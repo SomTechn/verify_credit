@@ -1053,6 +1053,7 @@ body.nav-min .sn-vt span{display:none}
       <button class="netpill hidden" id="netPill"></button>
       <button class="iconbtn hidden" id="btnInstall" title="Instalar la app">📲</button>
       <button class="iconbtn hidden" id="btnAviso" title="Enviar aviso al equipo">📢</button>
+      <button class="iconbtn hidden" id="btnPanel" title="Abrir el Panel de gestión" aria-label="Abrir el Panel de gestión">📊</button>
       <button class="iconbtn hidden" id="btnVent" title="Abrir ventanita de Mi trabajo" aria-label="Abrir ventanita de Mi trabajo" aria-pressed="false"></button>
       <button class="iconbtn" id="btnNov" title="Novedades de la app">✨</button>
       <button class="iconbtn" id="btnBell" title="Notificaciones">🔔</button>
@@ -1077,15 +1078,19 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-28.2330';
+const APP_VER = '2026-11-28.2359';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
-const APP_AVISO = 'todos';
+const APP_AVISO = 'admin';
 // Novedades que ve cada usuario al abrir una versión nueva (la más reciente primero).
 // Al publicar cambios: subir APP_VER y agregar aquí una entrada con la misma versión.
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-28.2359', f:'28 de noviembre de 2026', items:[
+    { i:'•', t:'Acceso rápido al Panel de gestión', r:['admin'],
+      d:'En la barra superior aparece un botón con el ícono de panel (para el administrador y la gerencia) que abre el Panel de gestión en otra pestaña: indicador global, crédito, cobros y administración (gastos y rentabilidad).' }
+  ]},
   { v:'2026-11-28.2330', f:'28 de noviembre de 2026', items:[
     { i:'•', t:'Cobro: meta al cierre, ranking por logro y pagos en la gestión', r:['gestor','asesor','analista'],
       d:'La meta del ciclo ahora muestra la meta a la fecha (cuotas que vencen hasta hoy) y la meta al cierre (meta del sistema general, se actualiza cada día). La supervisión y la meta por gestor van en ranking por porcentaje de logro. Al marcar "Ya pagó" en una gestión se pone cuánto pagó y la fecha: el monto se aplica primero a mora, luego a intereses y lo que sobra a capital; los pagos reportados del día se ven en Cobro y en Supervisión.' }]},
@@ -1732,7 +1737,7 @@ async function init(){
   if (vuelta){ window.scrollTo(0, vuelta.y || 0); if (vuelta.det != null && S.sols.some(x => x.id === vuelta.det)) abrirDetalle(vuelta.det); if (vuelta.ver) toast(`✨ App actualizada a la versión más reciente`); }
   if (outbox().length) programarEnvio(1500);
   setTimeout(() => mostrarNovedades(), vuelta ? 1200 : 700);
-  vigilarVersion(); mostrarInstalar(); pushRevisar(); $('#btnAviso').classList.toggle('hidden', rol() !== 'admin'); revisarMeta(); iniciarMotivacion();
+  vigilarVersion(); mostrarInstalar(); pushRevisar(); $('#btnAviso').classList.toggle('hidden', rol() !== 'admin'); $('#btnPanel').classList.toggle('hidden', !(rol() === 'admin' || (S.me?.roles_extra || []).includes('gerente'))); revisarMeta(); iniciarMotivacion();
   // Abierta desde un aviso: va directo a la solicitud
   const solQ = +new URLSearchParams(location.search).get('sol');
   if (solQ){ history.replaceState(null, '', location.pathname); if (S.sols.some(x => x.id === solQ)) abrirDetalle(solQ); }
@@ -2006,6 +2011,7 @@ function avisoGrande(t, b){
 }
 const textoVozAviso = (t, b) => { const ti = String(t || '').replace(/[\p{Extended_Pictographic}️‍]/gu, '').trim(); return `${ti || 'Aviso'}. ${b || ''}`; };
 // ================== Avisos personalizados (solo admin) ==================
+$('#btnPanel').onclick = () => { if (rol() === 'admin' || (S.me?.roles_extra || []).includes('gerente')) window.open('panel.html', '_blank', 'noopener'); };
 $('#btnAviso').onclick = () => {
   if (rol() !== 'admin') return;
   const ROLES = [['todos','Todo el equipo'],['asesor','Asesores'],['analista','Analistas'],['verificador','Verificadores'],['admin','Administradores'],['personas','Personas específicas']];
@@ -2204,10 +2210,11 @@ const ICO = {
   out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   bellOff:'<path d="M8.7 3A6 6 0 0 1 18 8c0 2.9.5 5 1.2 6.4M17 17H3s3-2 3-9c0-.8.1-1.5.4-2.2"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0M2 2l20 20"/>',
   phoneDl:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/>',
-  megaphone:'<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8M20 5a9 9 0 0 1 0 14"/>'
+  megaphone:'<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8M20 5a9 9 0 0 1 0 14"/>',
+  panel:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'
 };
 // Botones del encabezado (celular) con íconos SVG
-['btnInstall:phoneDl','btnAviso:megaphone','btnNov:star','btnOut:out','btnBell:bell'].forEach(x => { const [id, n] = x.split(':'); const b = document.getElementById(id); if (b) b.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n] || ''}</svg>`; });
+['btnInstall:phoneDl','btnAviso:megaphone','btnPanel:panel','btnNov:star','btnOut:out','btnBell:bell'].forEach(x => { const [id, n] = x.split(':'); const b = document.getElementById(id); if (b) b.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n] || ''}</svg>`; });
 // Emojis que todavía quedan en textos de pantalla → íconos SVG (preferencia de diseño: sin emojis)
 Object.assign(ICO, {
   building:'<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4M8 7h2M14 7h2M8 11h2M14 11h2"/>',
@@ -2342,7 +2349,7 @@ function pintarNav(){
   document.querySelectorAll('[data-nueva]').forEach(b => b.onclick = () => nuevaSolicitudDlg());
   const mas = $('#botNav [data-mas]');
   if (mas) mas.onclick = () => {
-    const cuenta = [['btnNov', 'star', 'Novedades de la app'], ['btnInstall', 'phoneDl', 'Instalar la app'], ['btnAviso', 'megaphone', 'Enviar aviso al equipo'], ['btnOut', 'out', 'Salir']]
+    const cuenta = [['btnNov', 'star', 'Novedades de la app'], ['btnInstall', 'phoneDl', 'Instalar la app'], ['btnAviso', 'megaphone', 'Enviar aviso al equipo'], ['btnPanel', 'panel', 'Panel de gestión'], ['btnOut', 'out', 'Salir']]
       .filter(([id]) => $('#' + id) && !$('#' + id).classList.contains('hidden'));
     const w = dialogo(`<h3 style="margin-top:0">Más opciones</h3><div class="mas-l">${resto.map(t => item(t, 'nv')).join('')}
       <div class="mas-sep">Cuenta · ${esc(nombre(S.me?.id))}</div>${cuenta.map(([id, i, tx]) => `<button class="nv" data-hb="${id}">${ico(i)}<span>${tx}</span></button>`).join('')}</div>
@@ -3513,7 +3520,7 @@ function gestorDetalle(id){
 }
 async function initGestor(){
   S.perfiles = { [S.me.id]: S.me }; S.params = S.params || {}; S.sols = []; S.tab = 'cobro';
-  $('#btnAviso').classList.add('hidden');
+  $('#btnAviso').classList.add('hidden'); $('#btnPanel').classList.add('hidden');
   pintarTabs(); $('#main').innerHTML = '<div class="empty">Cargando su cartera…</div>';
   await cargarGestor(); pintar();
   nvCargar().then(() => pintarNav());

@@ -84,7 +84,8 @@ table{width:100%;border-collapse:collapse}
 th{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 td{padding:11px 10px;border-bottom:1px solid var(--line2);font-size:13.5px}
 tr:last-child td{border-bottom:0}
-.num{text-align:right;font-variant-numeric:tabular-nums}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrap td{white-space:normal!important}
 th.num{text-align:right}
 .logro{display:flex;align-items:center;gap:8px;min-width:130px}
 .logro .tr{flex:1;height:8px;background:var(--gray-soft);border-radius:999px;overflow:hidden}
@@ -129,10 +130,53 @@ svg text{font-family:inherit}
 @media (max-width:640px){main{padding:14px 12px 50px}.top .in{padding:10px 12px;gap:10px}.g-kpi,.g-3,.g-eq{grid-template-columns:1fr 1fr}.g-3{grid-template-columns:1fr}.g-eq{grid-template-columns:1fr}.card{padding:14px 14px}.kpi .v{font-size:23px}.cifras{grid-template-columns:1fr 1fr}.usr{display:none}.minis{gap:4px}.hero{gap:16px}}
 @media (max-width:640px){.ch{overflow-x:auto;-webkit-overflow-scrolling:touch}.ch svg{min-width:620px}.ch.s svg{min-width:0}td,th{white-space:nowrap;padding:10px 8px}.logro{min-width:96px}.kpi .spark{display:none}.nobar .logro .tr{display:none}.nobar .logro{min-width:0}.mini svg{max-width:100%;height:auto}.mini .s{font-size:11px}.titulo h1{font-size:19px}}
 @media print{.top .btn,.top .sel{display:none}body{background:#fff}}
+/* ---------- Pestañas por área ---------- */
+.tabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15}
+.tabs .in{max-width:1480px;margin:0 auto;padding:0 24px;display:flex;gap:4px;overflow-x:auto}
+.tab{border:0;background:transparent;padding:13px 16px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--brand);border-bottom-color:var(--brand)}
+.tab small{margin-left:6px;font-weight:700;font-size:11.5px;border-radius:999px;padding:2px 7px;background:var(--gray-soft);color:var(--muted)}
+.tab small.ok{background:var(--green-soft);color:var(--green)} .tab small.mid{background:var(--amber-soft);color:#a46d00} .tab small.bad{background:var(--red-soft);color:var(--red)}
+/* ---------- Resumen global ---------- */
+.areas{display:grid;gap:12px}
+.area{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;cursor:pointer;text-align:left;width:100%}
+.area:hover{border-color:#c5d3ee;background:#fafcff}
+.area .tx{flex:1;min-width:0}
+.area .tx b{display:block;font-size:14px}
+.area .tx span{display:block;font-size:12.5px;color:var(--muted)}
+.area .tx em{font-style:normal;font-weight:700;color:var(--ink2);font-size:13px}
+.aten{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.aten li{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 12px;background:var(--gray-soft);font-size:13.5px}
+.aten li i{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px}
+.aten li.bad{background:var(--red-soft)} .aten li.mid{background:var(--amber-soft)} .aten li.ok{background:var(--green-soft)}
+.nota{font-size:12px;color:var(--muted);margin-top:10px}
+/* ---------- Administración ---------- */
+.acciones{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bp{border:0;background:var(--brand);color:#fff;border-radius:10px;padding:10px 16px;font-weight:700}
+.bp:hover{background:#174fc0} .bp:disabled{opacity:.6}
+.bs{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:10px;padding:9px 14px;font-weight:600}
+.bs:hover{background:var(--gray-soft)}
+.tp{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700}
+.tp.ingreso{background:var(--green-soft);color:var(--green)} .tp.gasto{background:var(--red-soft);color:var(--red)} .tp.socios{background:var(--brand-soft);color:var(--brand)} .tp.neutro{background:var(--gray-soft);color:var(--muted)}
+select.mini-sel{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;background:#fff}
+/* ---------- Ventana para pegar el balance ---------- */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(15,27,51,.55);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto}
+.modal .box{background:#fff;border-radius:16px;width:100%;max-width:860px;padding:22px 24px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.modal h2{margin:0 0 4px;font-size:19px} .modal p{margin:0 0 12px;color:var(--muted)}
+.modal textarea{width:100%;min-height:190px;border:1px solid var(--line);border-radius:10px;padding:12px;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical}
+.modal textarea:focus{outline:2px solid var(--brand-soft);border-color:var(--brand)}
+.modal .pie{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.chk{border-radius:10px;padding:9px 12px;font-size:13px;margin-top:10px}
+.chk.ok{background:var(--green-soft);color:#0b7a44} .chk.mal{background:var(--amber-soft);color:#8a5a00}
+.sec-tabla{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px}
+.sec-tabla label{font-weight:700;display:flex;gap:8px;align-items:center;margin-bottom:6px}
+@media (max-width:640px){.tabs .in{padding:0 8px}.tab{padding:12px 12px}.modal .box{padding:16px 14px}}
 </style>
 </head>
 <body>
 <div id="tip"></div>
+<div id="modal" class="modal hidden"></div>
 
 <!-- Acceso -->
 <section class="acceso hidden" id="vAcceso">
@@ -167,6 +211,7 @@ svg text{font-family:inherit}
     <div class="usr"><b id="uNombre"></b><span id="uRol"></span></div>
     <button class="btn" id="btnSalir" type="button">Salir</button>
   </div></header>
+  <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="empty">Cargando el panel…</div></main>
 </div>
 
@@ -323,7 +368,8 @@ async function cargarDatos(){
   const [rh, rs, rp, rprev, rtp, rd, lv] = await Promise.all([op(rpc('estadisticas', { p_desde: hoy, p_hasta: hoy })), op(rpc('estadisticas', { p_desde: lun, p_hasta: hoy })),
     op(rpc('estadisticas', { p_desde: p0, p_hasta: p1 })), op(rpc('estadisticas', { p_desde: p0, p_hasta: pFin })), op(rpc('estadisticas_tiempos', { p_desde: p0, p_hasta: p1 })),
     op(rpc('reporte_tiempos', { p_desde: R.d0, p_hasta: R.d1 })), op(live)]);
-  return { R, hoy, lun, p0, pFin, r, rt, rh, rs, rp, rprev, rtp, rd, live: lv };
+  const [co, fi] = await Promise.all([op(rpc('panel_cobros')), op(rpc('panel_finanzas'))]);
+  return { R, hoy, lun, p0, pFin, r, rt, rh, rs, rp, rprev, rtp, rd, live: lv, co, fi };
 }
 
 // ================== Pintado ==================
@@ -362,7 +408,7 @@ function pintar(D){
   const sparkCre = (r.por_dia || []).map(x => +x.creadas || 0), sparkDes = (r.por_dia || []).map(x => +x.desembolsadas || 0);
   const kpi = (tt, v, pie, sp, col) => `<div class="card kpi"><div class="t">${tt}</div>${sp ? spark(sp, col) : ''}<div class="v">${v}</div><div class="p">${pie}</div></div>`;
 
-  let h = `<div class="titulo"><div><h1>Estado de la empresa</h1><p>Ciclo del ${fDL(R.d0)} al ${fDL(R.dFin)}${R.actual ? '' : ' · ciclo cerrado'}</p></div>
+  let h = `<div class="titulo"><div><h1>Crédito</h1><p>Ciclo del ${fDL(R.d0)} al ${fDL(R.dFin)}${R.actual ? '' : ' · ciclo cerrado'}</p></div>
       <div class="muted" style="color:var(--muted);font-size:12.5px">Metas diarias: lunes a viernes ${L(P.params.meta_diaria_lv ?? 40000)} · sábado ${L(P.params.meta_diaria_sab ?? 20000)}</div></div>
 
     <div class="grid g-hero">
@@ -441,8 +487,267 @@ function pintar(D){
           return it.length ? `<div class="donut">${dona(it)}<div class="leyenda" style="flex-direction:column;margin:0">${it.map(x => `<span><i style="background:${x.c}"></i>${x.t} · <b>${L(x.v)}</b> (${x.n})</span>`).join('')}</div></div>` : '<div class="empty">Sin datos en el ciclo</div>'; })()}</div>
     </div>
     <div class="sub" style="margin-top:22px;text-align:center">Actualizado ${new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })} · las cifras de colocación cuentan el capital nuevo (en refinanciamiento se resta el saldo anterior) · ciclo contable del 9 al 8</div>`;
-  $('#main').innerHTML = h;
-  document.querySelectorAll('#main .ch').forEach(e => { e.scrollLeft = e.scrollWidth; });   // en celular se ve primero lo más reciente
+  const partes = [R.actual ? (ritmo != null ? topar(ritmo) : null) : topar(pctMeta), dentro == null ? null : topar(dentro)].filter(v => v != null);
+  return { html: h, score: partes.length ? partes.reduce((a, v) => a + v, 0) / partes.length : null, actual: R.actual, ritmo, alertas: alertas.length, fuera, colocado, metaTotal, pctMeta, d0: R.d0, dFin: R.dFin };
+}
+
+// ================== Áreas: Cobros y Administración, resumen global ==================
+const sum = (a, f) => (a || []).reduce((s, x) => s + (+f(x) || 0), 0);
+const kp = (tt, v, pie) => `<div class="card kpi"><div class="t">${tt}</div><div class="v">${v}</div><div class="p">${pie || ''}</div></div>`;
+const prom = a => { a = a.filter(v => v != null && isFinite(v)); return a.length ? a.reduce((s, v) => s + v, 0) / a.length : null; };
+const topar = v => v == null ? null : Math.max(0, Math.min(100, v));
+const TIPO_F = { ingreso: 'Ingreso', gasto: 'Gasto', socios: 'Socios / financiamiento', neutro: 'Neutro' };
+const sinDatos = (t, d) => `<div class="card"><h3>${t}</h3><div class="empty">${d}</div></div>`;
+
+// ---------- Cobros ----------
+function pintarCobros(C){
+  if (!C) return { html: sinDatos('Cobros', 'No se pudieron cargar los datos de cobros.'), score: null };
+  const gs = C.cobrado || [], cobG = gs.filter(g => g.im != null);
+  const im = sum(cobG, g => g.im), moraC = sum(cobG, g => g.mora), capC = sum(cobG, g => g.cap);
+  const metaF = +C.meta_fecha || sum(gs, g => g.meta), metaC = C.meta_cierre != null ? +C.meta_cierre : null;
+  const hayReg = cobG.length > 0 && metaF > 0;
+  const pctF = hayReg ? im / metaF * 100 : null, pctC = hayReg && metaC ? im / metaC * 100 : null;
+  const falta = metaC != null ? Math.max(0, metaC - im) : null;
+  const tr = C.tramos || [], saldoMora = sum(tr, x => x.saldo), nMora = sum(tr, x => x.n);
+  const capRiesgo = sum(tr.filter(x => x.t !== '1-7' && x.t !== '8-30'), x => x.cap), nRiesgo = sum(tr.filter(x => x.t !== '1-7' && x.t !== '8-30'), x => x.n);
+  const capCart = +(C.cartera && C.cartera.capital) || 0, par = capCart ? capRiesgo / capCart * 100 : null;
+  const g = C.gestiones || {}, nGest = gs.length, metaGes = (g.meta_dia || 40) * nGest, cumpl = (g.cumplidas || 0) + (g.incumplidas || 0);
+  const t90 = tr.find(x => x.t === '90+');
+  const estTxt = pctF == null ? 'Sin lo cobrado registrado' : pctF >= 100 ? 'Meta a la fecha cumplida' : pctF >= 85 ? 'Cerca de la meta a la fecha' : 'Por debajo de la meta a la fecha';
+  let h = `<div class="titulo"><div><h1>Cobros</h1><p>Ciclo del ${fDL(addDias(C.ciclo, 0))} al ${fDL(C.ciclo_fin)} · lista de préstamos del ${C.fecha_prestamos ? fDL(C.fecha_prestamos) : 'sin cargar'}</p></div>
+      <div style="color:var(--muted);font-size:12.5px">Los datos de cobros siempre son del ciclo actual</div></div>
+    <div class="grid g-hero">
+      <div class="card"><h3>Logro de la meta de intereses</h3><div class="sub">Intereses y mora cobrados según el sistema general contra la meta del ciclo</div>
+        <div class="hero"><div class="anillo">${anillo(pctF, { size: 196, sw: 17, sub: 'a la fecha', fs: 44, aria: 'Logro de la meta de cobros' })}</div>
+          <div class="datos"><span class="estado ${semCls(pctF)}">${estTxt}</span>
+            <div class="cifras">
+              <div class="cifra"><div class="l">Cobrado del ciclo</div><div class="v">${hayReg ? L(im) : '—'}</div></div>
+              <div class="cifra"><div class="l">Meta a la fecha</div><div class="v">${metaF ? L(metaF) : '—'}</div></div>
+              <div class="cifra"><div class="l">Meta al cierre del ciclo</div><div class="v">${metaC != null ? L(metaC) : '—'}<br><small>${pctC == null ? '' : Math.round(pctC) + '% avanzado'}</small></div></div>
+              <div class="cifra"><div class="l">Falta para la meta de cierre</div><div class="v">${falta == null ? '—' : L(falta)}</div></div>
+              <div class="cifra"><div class="l">De lo cobrado: mora</div><div class="v">${hayReg ? L(moraC) : '—'}</div></div>
+              <div class="cifra"><div class="l">De lo cobrado: capital</div><div class="v">${hayReg ? L(capC) : '—'}</div></div>
+            </div>
+            ${metaC ? `<div class="barra"><div class="f" style="width:${Math.min(100, pctC || 0)}%;background:${sem(pctF)}"></div>${metaF ? `<div class="m" style="left:${Math.min(100, metaF / metaC * 100)}%" title="Meta a la fecha"></div>` : ''}</div>
+            <div class="barra-leyenda"><span>${L(0)}</span><span>Meta a la fecha: ${L(metaF)}</span><span>${L(metaC)}</span></div>` : ''}
+          </div></div></div>
+      <div class="card"><h3>Gestión del equipo</h3><div class="sub">Trabajo de cobro en el sistema</div>
+        <div class="minis">
+          <div class="mini">${anillo(metaGes ? (g.hoy || 0) / metaGes * 100 : null, { size: 112, sw: 11, color: 'var(--brand)', aria: 'Gestiones de hoy' })}<div class="t">Gestiones hoy</div><div class="s">${n0(g.hoy)} de ${metaGes ? n0(metaGes) : '—'}</div></div>
+          <div class="mini">${anillo(cumpl ? (g.cumplidas || 0) / cumpl * 100 : null, { size: 112, sw: 11, aria: 'Promesas cumplidas' })}<div class="t">Promesas cumplidas</div><div class="s">${g.cumplidas || 0} de ${cumpl} en 7 días</div></div>
+          <div class="mini">${anillo(par == null ? null : 100 - par, { size: 112, sw: 11, color: par == null ? null : par <= 5 ? 'var(--green)' : par <= 10 ? 'var(--amber)' : 'var(--red)', aria: 'Cartera sana' })}<div class="t">Cartera sana</div><div class="s">${par == null ? '—' : par.toFixed(1) + '% con más de 30 días'}</div></div>
+        </div>
+        <div class="scroll nobar" style="margin-top:8px"><table><tbody>
+          <tr><td>Gestiones de la semana</td><td class="num"><b>${n0(g.sem)}</b></td></tr>
+          <tr><td>Promesas pendientes</td><td class="num"><b>${n0(g.prom_pend_n)}</b> · ${L(g.prom_pend_m)}</td></tr>
+          <tr><td>Promesas incumplidas (7 días)</td><td class="num"><b>${n0(g.incumplidas)}</b></td></tr></tbody></table></div></div>
+    </div>
+    <div class="sec">Indicadores de cartera</div>
+    <div class="grid g-kpi">
+      ${kp('Capital en cartera', Lc(capCart), `<span>${n0(C.cartera && C.cartera.prestamos)} préstamos</span>`)}
+      ${kp('Saldo en mora', Lc(saldoMora), `<span>${n0(nMora)} clientes con atraso</span>`)}
+      ${kp('Cartera en riesgo (más de 30 días)', par == null ? '—' : par.toFixed(1) + '<small>%</small>', `<span>${Lc(capRiesgo)} de capital · ${n0(nRiesgo)} clientes</span>`)}
+      ${kp('Más de 90 días de atraso', t90 ? Lc(t90.saldo) : 'L 0', `<span>${t90 ? n0(t90.n) : 0} clientes</span>`)}
+    </div>
+    <div class="grid g-eq" style="margin-top:16px">
+      <div class="card"><h3>Mora por días de atraso</h3><div class="sub">Saldo adeudado de las cuotas que cuentan como mora</div>
+        ${tr.length ? (() => { const mx = Math.max(...tr.map(x => x.saldo), 1), col = { '1-7': '#9db7ec', '8-30': '#e39a06', '31-60': '#e6711a', '61-90': '#d92d3a', '90+': '#9b1c28' };
+          return tr.map(x => hb(x.t + ' días', x.saldo / mx * 100, col[x.t] || '#98a2b3', `${Lc(x.saldo)} <span style="color:var(--muted);font-weight:500">· ${x.n}</span>`)).join(''); })() : '<div class="empty">Sin reporte de cuotas cargado</div>'}</div>
+      <div class="card"><h3>Avance por gestor</h3><div class="sub">Cobrado contra la meta a la fecha y al cierre</div>
+        ${gs.some(x => x.meta > 0 || x.im != null) ? `<div class="scroll nobar"><table><thead><tr><th>Gestor</th><th class="num">Cobrado</th><th class="num">Meta fecha</th><th>Logro</th></tr></thead><tbody>
+          ${gs.filter(x => x.meta > 0 || x.im != null).slice().sort((a, b) => (b.im != null && b.meta ? b.im / b.meta : -1) - (a.im != null && a.meta ? a.im / a.meta : -1)).map(x => { const lg = x.im != null && x.meta ? x.im / x.meta * 100 : null;
+            return `<tr><td><b>${esc(x.nombre)}</b></td><td class="num">${x.im == null ? '<span style="color:var(--muted2)">Sin registrar</span>' : L(x.im)}</td><td class="num">${x.meta ? L(x.meta) : '—'}</td><td>${logroBar(lg)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">Aún no se registra lo cobrado del ciclo</div>'}</div>
+    </div>`;
+  return { html: h, score: topar(pctF), pctF, pctC, im, metaF, metaC, saldoMora, par, nRiesgo, t90, capCart, hayReg, prPend: g.prom_pend_m };
+}
+
+// ---------- Administración (gastos y rentabilidad) ----------
+function calcAdmin(F){
+  if (!F || !F.actual) return null;
+  const ing = +F.actual.ingreso || 0, gas = +F.actual.gasto || 0, util = ing - gas, cap = +F.capital || 0, meta = +F.meta_pct || 10;
+  const ini = F.ciclo, fin = (() => { const d = new Date(ini + 'T12:00'); d.setMonth(d.getMonth() + 1); d.setDate(d.getDate() - 1); return d.toLocaleDateString('en-CA'); })();
+  const tot = diasEntre(ini, fin).length, trans = Math.max(1, Math.min(tot, diasEntre(ini, F.actual.fecha).length)), frac = trans / tot;
+  const rent = cap ? util / cap * 100 : null, esperada = meta * frac, score = rent == null ? null : topar(rent / esperada * 100);
+  return { ing, gas, util, cap, meta, rent, esperada, frac, score, necesaria: cap * meta / 100, fecha: F.actual.fecha, socios: +F.actual.socios || 0 };
+}
+function graficoCortes(cortes){
+  if (!cortes.length) return '<div class="empty">Sin cortes en el ciclo</div>';
+  const W = 560, H = 210, pl = 8, pb = 26, pt = 22, n = cortes.length, mx = Math.max(...cortes.map(c => Math.max(c.ingreso, c.gasto)), 1), step = (W - pl * 2) / n, bw = Math.min(26, step * .36), y = v => pt + (H - pt - pb) * (1 - v / mx);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ingresos y gastos por corte">`;
+  cortes.forEach((c, i) => { const cx = pl + step * i + step / 2, u = c.ingreso - c.gasto;
+    s += `<rect x="${cx - bw - 1}" y="${y(c.ingreso)}" width="${bw}" height="${Math.max(0, y(0) - y(c.ingreso))}" rx="4" fill="#1d5fe0" ${tip(fDL(c.fecha), `<br>Ingresos: ${L(c.ingreso)}<br>Gastos: ${L(c.gasto)}<br>Utilidad: ${L(u)}`)}/>
+      <rect x="${cx + 1}" y="${y(c.gasto)}" width="${bw}" height="${Math.max(0, y(0) - y(c.gasto))}" rx="4" fill="#f0a3aa" ${tip(fDL(c.fecha), `<br>Ingresos: ${L(c.ingreso)}<br>Gastos: ${L(c.gasto)}<br>Utilidad: ${L(u)}`)}/>
+      <text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#98a2b3">${fD(c.fecha)}</text>`; });
+  return s + '</svg>';
+}
+function pintarAdmin(F){
+  const btn = `<div class="acciones"><button class="bp" type="button" onclick="abrirPegar()">Pegar balance</button></div>`;
+  if (!F) return { html: `<div class="titulo"><div><h1>Administración</h1><p>Gastos y rentabilidad</p></div>${btn}</div>` + sinDatos('Gastos y rentabilidad', 'No se pudieron cargar los datos. Verifique que se haya aplicado la actualización de la base de datos.'), score: null };
+  const A = calcAdmin(F), meses = F.ciclos || [];
+  if (!A) return { html: `<div class="titulo"><div><h1>Administración</h1><p>Gastos y rentabilidad del ciclo que empezó el ${fDL(F.ciclo)}</p></div>${btn}</div>
+    <div class="card"><h3>Todavía no hay balance en este ciclo</h3><div class="sub">Copie el texto del Resumen y del Balance general del sistema y use “Pegar balance”. El balance es acumulado del ciclo (del 9 al 8) y se guarda con la fecha de hoy. Con eso se calculan los gastos por categoría, la utilidad y la rentabilidad.</div>
+    <button class="bp" type="button" onclick="abrirPegar()">Pegar balance</button></div>`, score: null, sinBalance: true };
+  const gastos = (F.lineas || []).filter(l => l.t === 'gasto').map(l => ({ ...l, m: (+l.e || 0) - (+l.i || 0) })).filter(l => l.m !== 0).sort((a, b) => b.m - a.m);
+  const socios = (F.lineas || []).filter(l => l.t === 'socios').map(l => ({ ...l, m: (+l.e || 0) - (+l.i || 0) })).filter(l => l.m !== 0);
+  const sinClas = (F.lineas || []).filter(l => !l.cat);
+  const estTxt = A.score == null ? 'Sin capital en cartera cargado' : A.score >= 100 ? 'Rentabilidad en o sobre lo esperado' : A.score >= 85 ? 'Cerca de la rentabilidad esperada' : 'Por debajo de la rentabilidad esperada';
+  const falta = Math.max(0, A.necesaria - A.util), mx = Math.max(...gastos.map(x => x.m), 1), cols = ['#d92d3a', '#e6711a', '#e39a06', '#6d4bd8', '#0e8f9b', '#1d5fe0'];
+  let h = `<div class="titulo"><div><h1>Administración</h1><p>Gastos y rentabilidad · ciclo desde el ${fDL(F.ciclo)} · balance al ${fDL(A.fecha)}</p></div>${btn}</div>
+    <div class="grid g-hero">
+      <div class="card"><h3>Rentabilidad del ciclo</h3><div class="sub">Utilidad neta sobre el capital en cartera; la marca negra es lo esperado a esta fecha de la meta de ${A.meta}%</div>
+        <div class="hero"><div class="anillo">${anillo(A.rent == null ? null : Math.max(0, A.rent) / A.meta * 100, { size: 196, sw: 17, color: sem(A.score), marca: A.frac * 100, sub: 'de la meta', fs: 44, aria: 'Rentabilidad del ciclo' })}</div>
+          <div class="datos"><span class="estado ${semCls(A.score)}">${estTxt}</span>
+            <div class="cifras">
+              <div class="cifra"><div class="l">Ingresos (intereses cobrados)</div><div class="v">${L(A.ing)}</div></div>
+              <div class="cifra"><div class="l">Gastos operativos</div><div class="v">${L(A.gas)}</div></div>
+              <div class="cifra"><div class="l">Utilidad neta</div><div class="v" style="color:${A.util >= 0 ? 'var(--green)' : 'var(--red)'}">${A.util < 0 ? '−' : ''}${L(Math.abs(A.util))}</div></div>
+              <div class="cifra"><div class="l">Rentabilidad actual</div><div class="v">${A.rent == null ? '—' : A.rent.toFixed(2) + '%'}<br><small>esperada a hoy ${A.esperada.toFixed(2)}% · meta ${A.meta}%</small></div></div>
+              <div class="cifra"><div class="l">Capital en cartera</div><div class="v">${A.cap ? L(A.cap) : '—'}<br><small>${F.capital_fecha ? 'al ' + fDL(F.capital_fecha) : ''}</small></div></div>
+              <div class="cifra"><div class="l">Utilidad para llegar a ${A.meta}%</div><div class="v">${A.cap ? L(A.necesaria) : '—'}<br><small>${A.cap ? (falta ? 'faltan ' + L(falta) : 'meta alcanzada') : ''}</small></div></div>
+            </div>
+            ${A.cap ? `<div class="barra"><div class="f" style="width:${Math.min(100, Math.max(0, A.util) / A.necesaria * 100)}%;background:${sem(A.score)}"></div><div class="m" style="left:${Math.min(100, A.frac * 100)}%" title="Esperado a esta fecha"></div></div>
+            <div class="barra-leyenda"><span>${L(0)}</span><span>Esperado a la fecha: ${L(A.necesaria * A.frac)}</span><span>${L(A.necesaria)}</span></div>` : ''}
+          </div></div></div>
+      <div class="card"><h3>Ingresos y gastos por corte</h3><div class="sub"><span style="color:#1d5fe0;font-weight:700">Ingresos</span> · <span style="color:#d4747e;font-weight:700">Gastos</span> · cada corte es un balance pegado</div><div class="ch s">${graficoCortes(F.cortes || [])}</div>
+        <div class="scroll nobar wrap"><table class="wrap"><tbody>
+          <tr><td>Margen (utilidad / ingresos)</td><td class="num"><b>${A.ing ? (A.util / A.ing * 100).toFixed(1) + '%' : '—'}</b></td></tr>
+          <tr><td>Gastos sobre ingresos</td><td class="num"><b>${A.ing ? (A.gas / A.ing * 100).toFixed(1) + '%' : '—'}</b></td></tr>
+          <tr><td>Salidas a socios y financiamiento (no cuentan)</td><td class="num"><b>${L(A.socios)}</b></td></tr></tbody></table></div></div>
+    </div>`;
+  if (sinClas.length) h += `<div class="card" style="margin-top:16px;border-color:#f2d58a;background:var(--amber-soft)"><h3>Categorías por clasificar</h3><div class="sub">Se contaron como gasto mientras no las clasifique. Indique qué es cada una para que la utilidad sea correcta.</div>
+      <div class="scroll"><table><tbody>${sinClas.map(l => `<tr><td><b>${esc(l.c)}</b> · ${esc(l.n.replace(/^[A-Z0-9]{1,6}\s*[-–]\s*/, ''))}</td><td class="num">${L((+l.e || 0) - (+l.i || 0))}</td><td><select class="mini-sel" id="cl_${esc(l.c)}">${Object.keys(TIPO_F).map(k => `<option value="${k}" ${k === l.t ? 'selected' : ''}>${TIPO_F[k]}</option>`).join('')}</select> <button class="bs" type="button" onclick="clasificar('${esc(l.c).replace(/'/g, '')}','${esc(l.n).replace(/'/g, '')}')">Guardar</button></td></tr>`).join('')}</tbody></table></div></div>`;
+  h += `<div class="sec">Gastos por categoría</div>
+    <div class="grid g-2">
+      <div class="card"><h3>En qué se va el gasto operativo</h3><div class="sub">Acumulado del ciclo · porcentaje sobre el total de gastos</div>
+        ${gastos.length ? gastos.map((x, i) => hb(`${x.c} · ${x.n.replace(/^.*?\s-\s/, '')}`, x.m / mx * 100, cols[i % cols.length], `${L(x.m)} <span style="color:var(--muted);font-weight:500">· ${pc(x.m, A.gas)}</span>`)).join('') : '<div class="empty">Sin gastos en el balance</div>'}</div>
+      <div class="card"><h3>Ciclos anteriores</h3><div class="sub">Último balance de cada ciclo</div>
+        ${meses.length ? `<div class="scroll nobar"><table><thead><tr><th>Ciclo</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Utilidad</th><th class="num">Margen</th></tr></thead><tbody>
+          ${meses.slice().reverse().map(m => { const u = m.ingreso - m.gasto, d = new Date(m.ciclo + 'T12:00'); return `<tr><td>${fD(m.ciclo)} – ${MESES[(d.getMonth() + 1) % 12]}${m.ciclo === F.ciclo ? ' (actual)' : ''}</td><td class="num">${L(m.ingreso)}</td><td class="num">${L(m.gasto)}</td><td class="num ${u >= 0 ? 'pos' : 'neg'}">${L(u)}</td><td class="num">${m.ingreso ? (u / m.ingreso * 100).toFixed(0) + '%' : '—'}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">Sin datos</div>'}</div>
+    </div>
+    ${socios.length ? `<div class="card" style="margin-top:16px"><h3>Salidas a socios y financiamiento</h3><div class="sub">No se restan de la utilidad</div><div class="scroll nobar"><table><tbody>${socios.map(x => `<tr><td><b>${esc(x.c)}</b> · ${esc(x.n.replace(/^.*?\s-\s/, ''))}</td><td class="num">${L(x.m)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+    <div class="nota">La rentabilidad es la utilidad neta del ciclo dividida entre el capital en cartera de la última lista de préstamos cargada en Cobro. La utilidad es ingresos menos gastos operativos. El balance pegado es acumulado del ciclo.</div>`;
+  return { html: h, score: A.score, A, sinClas: sinClas.length };
+}
+
+async function clasificar(cod, nom){
+  const t = document.getElementById('cl_' + cod).value;
+  try { await rpc('fin_catalogo_guardar', { p_codigo: cod, p_nombre: nom, p_tipo: t }); refrescar(true); } catch (e) { alert('No se pudo guardar: ' + (e.message || e)); }
+}
+
+// ---------- Pegar balance ----------
+const numTok = t => /^\(?-?\d[\d,]*(?:\.\d+)?\)?%?$/.test(t);
+const aNum = t => { const neg = /^\(/.test(t) || /^-/.test(t); const v = parseFloat(t.replace(/[(),%-]/g, '')); return neg ? -v : v; };
+function parsearBalance(txt){
+  const secs = []; let act = { filas: [], total: null };
+  const cierra = () => { if (act.filas.length || act.total) secs.push(act); act = { filas: [], total: null }; };
+  for (const raw of String(txt || '').split(/\r?\n/)){
+    const ln = raw.replace(/ /g, ' ').trim(); if (!ln) continue;
+    const tk = ln.split(/\s+/), ns = []; let ti = tk.length;
+    while (ti > 0 && numTok(tk[ti - 1])){ ns.unshift(tk[ti - 1]); ti--; }
+    const nombre = tk.slice(0, ti).join(' ').trim(), vals = ns.filter(t => !t.endsWith('%')).map(aNum);
+    if (/^total/i.test(nombre) || /total\s+general/i.test(nombre)){ act.total = vals; cierra(); continue; }
+    if (!nombre || !vals.length) continue;
+    if (/^(c[oó]digo|descripci[oó]n|concepto|ingreso|egreso|resumen|balance)\b/i.test(nombre) && !vals.length) continue;
+    const m = nombre.match(/^([A-Z0-9]{1,6})\s*[-–]\s*(.+)$/);
+    const cod = m ? m[1] : nombre.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+    const esInt = /^interes/i.test(m ? m[2] : nombre) || /interes/i.test(nombre);
+    const i = vals.length >= 2 ? vals[0] : esInt ? vals[0] : 0, e = vals.length >= 2 ? vals[1] : esInt ? 0 : vals[0];
+    act.filas.push({ c: cod, n: nombre, i, e });
+  }
+  cierra();
+  return secs.filter(s => s.filas.length);
+}
+const tipoDe = (f) => { const k = (P.F && P.F.catalogo || []).find(x => x.c === f.c); return k ? k.t : /^interes/i.test(f.n.replace(/^[A-Z0-9]{1,6}\s*[-–]\s*/, '')) || /^interes/i.test(f.n) ? 'ingreso' : 'gasto'; };
+function abrirPegar(){
+  P.pegar = { secs: [], sel: 0 };
+  $('#modal').innerHTML = `<div class="box"><h2>Pegar balance del ciclo</h2><p>Copie del sistema el texto del Resumen y del Balance general (acumulado del ciclo) y péguelo aquí. Se guarda con la fecha de hoy.</p>
+    <textarea id="txtBal" placeholder="Pegue aquí el texto del sistema" spellcheck="false"></textarea><div id="prevBal"></div>
+    <div class="pie"><button class="bs" type="button" onclick="cerrarPegar()">Cancelar</button><button class="bp" id="btnGuardarBal" type="button" disabled onclick="guardarBalance()">Guardar balance</button></div></div>`;
+  $('#modal').classList.remove('hidden'); $('#txtBal').focus();
+  $('#txtBal').addEventListener('input', previewBalance);
+}
+function cerrarPegar(){ $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; }
+function previewBalance(){
+  const secs = parsearBalance($('#txtBal').value); P.pegar.secs = secs;
+  if (!secs.length){ $('#prevBal').innerHTML = ''; $('#btnGuardarBal').disabled = true; return; }
+  P.pegar.sel = secs.reduce((b, s, i) => sum(s.filas, f => f.i) > sum(secs[b].filas, f => f.i) ? i : b, 0);
+  pintarPreview();
+}
+function selSeccion(i){ P.pegar.sel = i; pintarPreview(); }
+function pintarPreview(){
+  const { secs, sel } = P.pegar;
+  $('#prevBal').innerHTML = secs.map((s, i) => { const ti = sum(s.filas, f => f.i), te = sum(s.filas, f => f.e), tt = s.total;
+    const ok = tt && tt.length ? Math.abs(ti - (tt.length > 1 ? tt[0] : 0)) < 0.5 && Math.abs(te - (tt.length > 1 ? tt[1] : tt[0])) < 0.5 : null;
+    return `<div class="sec-tabla"><label><input type="radio" name="secBal" ${i === sel ? 'checked' : ''} onchange="selSeccion(${i})"> Tabla ${i + 1} · ${s.filas.length} líneas</label>
+      ${i === sel ? `<div class="scroll"><table><thead><tr><th>Código</th><th>Descripción</th><th class="num">Ingreso</th><th class="num">Egreso</th><th>Se cuenta como</th></tr></thead><tbody>
+        ${s.filas.map(f => { const t = tipoDe(f); return `<tr><td><b>${esc(f.c)}</b></td><td>${esc(f.n)}</td><td class="num">${f.i ? L(f.i) : ''}</td><td class="num">${f.e ? L(f.e) : ''}</td><td><span class="tp ${t}">${TIPO_F[t]}</span></td></tr>`; }).join('')}
+        <tr><td colspan="2"><b>Suma de las líneas</b></td><td class="num"><b>${L(ti)}</b></td><td class="num"><b>${L(te)}</b></td><td></td></tr></tbody></table></div>` : ''}
+      ${ok === true ? `<div class="chk ok">La suma coincide con el total general de la tabla.</div>` : ok === false ? `<div class="chk mal">La suma no coincide con el total general (${tt.map(v => L(v)).join(' / ')}). Revise que copió todas las líneas.</div>` : '<div class="chk mal">No se encontró la línea de total general; no se puede validar la suma.</div>'}</div>`; }).join('');
+  $('#btnGuardarBal').disabled = false;
+}
+async function guardarBalance(){
+  const s = P.pegar.secs[P.pegar.sel]; if (!s) return; const b = $('#btnGuardarBal'); b.disabled = true; b.textContent = 'Guardando…';
+  try { await rpc('fin_balance_guardar', { p_lineas: s.filas.map(f => ({ c: f.c, n: f.n, i: f.i, e: f.e })) }); cerrarPegar(); P.tab = 'admin'; refrescar(true); }
+  catch (e) { b.disabled = false; b.textContent = 'Guardar balance'; $('#prevBal').insertAdjacentHTML('beforeend', `<div class="err">${esc(e.message || e)}</div>`); }
+}
+
+// ---------- Resumen global ----------
+function pintarResumen(cr, co, ad){
+  const partes = [['credito', 'Crédito', cr.score, 'Colocación y velocidad'], ['cobros', 'Cobros', co.score, 'Intereses cobrados'], ['admin', 'Administración', ad.score, 'Rentabilidad']];
+  const glob = prom(partes.map(p => p[2])), nParte = partes.filter(p => p[2] != null).length;
+  const estTxt = glob == null ? 'Sin datos suficientes' : glob >= 100 ? 'La empresa va en su meta' : glob >= 85 ? 'La empresa va cerca de su meta' : 'La empresa va por debajo de su meta';
+  const A = ad.A, al = [];
+  if (cr.actual && cr.ritmo != null && cr.ritmo < 85) al.push(['bad', `Colocación al ${Math.round(cr.ritmo)}% del ritmo esperado a esta hora.`]);
+  else if (cr.actual && cr.ritmo != null && cr.ritmo < 100) al.push(['mid', `Colocación al ${Math.round(cr.ritmo)}% del ritmo esperado.`]);
+  if (cr.alertas > 0) al.push(['mid', `${cr.alertas} solicitud(es) con alerta de seguimiento o demora.`]);
+  if (cr.fuera > 0) al.push(['mid', `${cr.fuera} solicitud(es) fuera de la meta de tiempo en su paso.`]);
+  if (co.pctF != null && co.pctF < 85) al.push(['bad', `Cobrado al ${Math.round(co.pctF)}% de la meta a la fecha.`]);
+  else if (co.pctF != null && co.pctF < 100) al.push(['mid', `Cobrado al ${Math.round(co.pctF)}% de la meta a la fecha.`]);
+  if (co.score == null && !co.sinDatos) al.push(['mid', 'Falta registrar lo cobrado del ciclo según el sistema general.']);
+  if (co.t90 && co.t90.n > 0) al.push(['mid', `${co.t90.n} cliente(s) con más de 90 días de atraso (${Lc(co.t90.saldo)}).`]);
+  if (ad.sinBalance) al.push(['mid', 'Todavía no se pega el balance de este ciclo.']);
+  else if (A && A.fecha < addDias(hoyHN(), -3)) al.push(['mid', `El último balance pegado es del ${fDL(A.fecha)}.`]);
+  if (ad.score != null && ad.score < 85) al.push(['bad', `Rentabilidad de ${A.rent.toFixed(2)}% contra ${A.esperada.toFixed(2)}% esperada a esta fecha.`]);
+  if (ad.sinClas) al.push(['mid', `${ad.sinClas} categoría(s) de gasto sin clasificar.`]);
+  const colA = { bad: 'var(--red)', mid: 'var(--amber)', ok: 'var(--green)' };
+  if (!al.length) al.push(['ok', 'Sin alertas. Todo va dentro de lo esperado.']);
+  let h = `<div class="titulo"><div><h1>Estado de la empresa</h1><p>Ciclo del ${fDL(cr.d0)} al ${fDL(cr.dFin)} · todas las áreas en un solo indicador</p></div></div>
+    <div class="grid g-hero">
+      <div class="card"><h3>Indicador global</h3><div class="sub">Promedio del logro de Crédito, Cobros y Administración</div>
+        <div class="hero"><div class="anillo">${anillo(glob, { size: 196, sw: 17, sub: 'logro global', fs: 44, aria: 'Indicador global de la empresa' })}</div>
+          <div class="datos"><span class="estado ${semCls(glob)}">${estTxt}</span>
+            <div class="cifras" style="margin-top:16px">${[['Colocado', cr.colocado == null ? '—' : Lc(cr.colocado)], ['Cobrado', co.hayReg ? Lc(co.im) : '—'], ['Utilidad del ciclo', A ? (A.util < 0 ? '−' : '') + Lc(Math.abs(A.util)) : '—'], ['Rentabilidad', A && A.rent != null ? A.rent.toFixed(2) + '%' : '—']]
+              .map(([l, v]) => `<div class="cifra"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>
+            <div class="nota">Cada área vale lo mismo (${nParte} con datos). Crédito: promedio entre el ritmo de colocación contra lo esperado y el porcentaje de solicitudes dentro de la meta de tiempo. Cobros: lo cobrado contra la meta a la fecha. Administración: rentabilidad contra la esperada a esta fecha de la meta de ${A ? A.meta : 10}%. Cada puntaje se limita a 100%.</div>
+          </div></div></div>
+      <div class="card"><h3>Por área</h3><div class="sub">Toque un área para ver el detalle</div>
+        <div class="areas">${partes.map(([k, nm, sc, dsc]) => `<button class="area" type="button" onclick="irTab('${k}')">${anillo(sc, { size: 64, sw: 8, fs: 15, aria: nm })}<div class="tx"><b>${nm}</b><span>${dsc}</span><em>${k === 'credito' ? (cr.colocado == null ? '' : `${Lc(cr.colocado)} de ${Lc(cr.metaTotal)}`) : k === 'cobros' ? (co.hayReg ? `${Lc(co.im)} de ${Lc(co.metaF)}` : 'Sin lo cobrado registrado') : (A && A.rent != null ? `${A.rent.toFixed(2)}% de ${A.meta}%` : 'Sin balance')}</em></div></button>`).join('')}</div></div>
+    </div>
+    <div class="sec">Indicadores clave</div>
+    <div class="grid g-kpi">
+      ${kp('Capital colocado', cr.colocado == null ? '—' : Lc(cr.colocado), `<span>${cr.pctMeta == null ? '' : Math.round(cr.pctMeta) + '% de la meta del ciclo'}</span>`)}
+      ${kp('Cobrado del ciclo', co.hayReg ? Lc(co.im) : '—', `<span>${co.pctF == null ? 'sin registrar' : Math.round(co.pctF) + '% de la meta a la fecha'}</span>`)}
+      ${kp('Capital en cartera', co.capCart ? Lc(co.capCart) : '—', `<span>${co.par == null ? '' : co.par.toFixed(1) + '% en riesgo (más de 30 días)'}</span>`)}
+      ${kp('Utilidad neta del ciclo', A ? (A.util < 0 ? '−' : '') + Lc(Math.abs(A.util)) : '—', `<span>${A ? 'ingresos ' + Lc(A.ing) + ' · gastos ' + Lc(A.gas) : 'sin balance pegado'}</span>`)}
+    </div>
+    <div class="sec">Qué requiere atención</div>
+    <div class="card"><ul class="aten">${al.map(([c, t]) => `<li class="${c}"><i style="background:${colA[c]}"></i><span>${esc(t)}</span></li>`).join('')}</ul></div>`;
+  return { html: h, glob };
+}
+
+// ---------- Pestañas ----------
+const TABS = [['resumen', 'Resumen'], ['credito', 'Crédito'], ['cobros', 'Cobros'], ['admin', 'Administración']];
+function irTab(t){ P.tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); window.scrollTo({ top: 0 }); }
+function render(){
+  if (!P.vistas) return;
+  const sc = { credito: P.vistas.cr.score, cobros: P.vistas.co.score, admin: P.vistas.ad.score };
+  $('#tabs').innerHTML = `<div class="in">${TABS.map(([k, nm]) => { const v = k === 'resumen' ? P.vistas.glob : sc[k];
+    return `<button class="tab ${P.tab === k ? 'on' : ''}" type="button" onclick="irTab('${k}')">${nm}${v == null ? '' : `<small class="${semCls(v)}">${Math.round(v)}%</small>`}</button>`; }).join('')}</div>`;
+  $('#selCiclo').classList.toggle('hidden', !['resumen', 'credito'].includes(P.tab));
+  const sx = window.scrollY, v = P.vistas;
+  $('#main').innerHTML = P.tab === 'credito' ? v.cr.html : P.tab === 'cobros' ? v.co.html : P.tab === 'admin' ? v.ad.html : v.res.html;
+  document.querySelectorAll('#main .ch').forEach(e => { e.scrollLeft = e.scrollWidth; });
+  window.scrollTo({ top: sx });
 }
 
 // ================== Flujo ==================
@@ -451,7 +756,8 @@ async function refrescar(silencioso){
   try {
     if (!silencioso) $('#main').innerHTML = '<div class="empty">Cargando el panel…</div>';
     const D = await cargarDatos(); if (tk !== P.t) return;
-    pintar(D); $('#live').classList.remove('off'); $('#liveTxt').textContent = 'En vivo · ' + new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+    P.F = D.fi; const cr = pintar(D), co = pintarCobros(D.co), ad = pintarAdmin(D.fi), res = pintarResumen(cr, co, ad);
+    P.vistas = { cr, co, ad, res, glob: res.glob }; render(); $('#live').classList.remove('off'); $('#liveTxt').textContent = 'En vivo · ' + new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
   } catch (e) {
     $('#live').classList.add('off'); $('#liveTxt').textContent = 'Sin conexión con los datos';
     if (!silencioso || !$('#main').querySelector('.card')) $('#main').innerHTML = `<div class="card"><h3>No se pudieron cargar los datos</h3><div class="sub">${esc(e.message || e)}</div><button class="btn" style="color:var(--ink);border-color:var(--line)" onclick="refrescar()">Reintentar</button></div>`;
@@ -465,7 +771,7 @@ async function entrar(){
   const ok = pf && pf.activo !== false && (pf.rol === 'admin' || (pf.roles_extra || []).includes('gerente'));
   if (error || !ok) return vista('vSinPermiso');
   P.me = pf; $('#uNombre').textContent = pf.nombre; $('#uRol').textContent = pf.rol === 'admin' ? 'Administrador' : 'Gerencia';
-  P.ciclo = P.ciclo || cicloKey(hoyHN());
+  P.ciclo = P.ciclo || cicloKey(hoyHN()); P.tab = P.tab || (location.hash.slice(1) || 'resumen'); if (!TABS.some(t => t[0] === P.tab)) P.tab = 'resumen';
   $('#selCiclo').innerHTML = listaCiclos().map(c => `<option value="${c.k}" ${c.k === P.ciclo ? 'selected' : ''}>${c.t}</option>`).join('');
   vista('vPanel'); refrescar();
   // Tiempo real: cualquier cambio en las solicitudes actualiza el panel (máximo una vez cada 8 segundos)
@@ -475,7 +781,7 @@ $('#fLogin').onsubmit = async e => { e.preventDefault(); const b = $('#lGo'), er
   const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
   b.disabled = false; if (error){ er.textContent = error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos' : error.message; er.classList.remove('hidden'); return; }
   $('#lPass').value = ''; entrar(); };
-const salir = async () => { try { if (P.canal) sb.removeChannel(P.canal); } catch (e) {} P.canal = null; await sb.auth.signOut(); P.me = null; vista('vAcceso'); };
+const salir = async () => { try { if (P.canal) sb.removeChannel(P.canal); } catch (e) {} P.canal = null; await sb.auth.signOut(); P.me = null; P.vistas = null; vista('vAcceso'); };
 $('#btnSalir').onclick = salir; $('#btnSalir2').onclick = salir;
 $('#btnAct').onclick = () => refrescar();
 $('#selCiclo').onchange = e => { P.ciclo = e.target.value; refrescar(); };
