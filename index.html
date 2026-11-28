@@ -882,6 +882,18 @@ body.nav-min .sn-vt span{display:none}
 .nv-tot-c{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px;padding:10px 12px}.nv-tot-c div{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted)}.nv-tot-c b{color:var(--ink);font-size:15px}.nv-tot-c .t b{color:var(--brand);font-size:17px}
 .nv-proy td.nv-cel{cursor:pointer;white-space:nowrap}.nv-proy td.nv-cel b{margin-left:6px}.nv-proy td.nv-cel small{display:block;font-size:11px;color:var(--muted)}.nv-proy td.nv-cel:hover{background:color-mix(in srgb,var(--brand) 6%,transparent)}.nv-proy td.nv-cel.on{background:color-mix(in srgb,var(--brand) 14%,transparent);box-shadow:inset 0 0 0 1.5px var(--brand)}.nv-rd{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-radius:50%;vertical-align:middle}.nv-proy td.on .nv-rd{border-color:var(--brand);background:radial-gradient(var(--brand) 45%,transparent 50%)}
 .nv-kpis .mt-kpi span.small{display:block;margin-top:2px;font-size:11.5px}
+/* Cobro */
+.cb-hero{background:linear-gradient(135deg,#0A2A66,#1450B8);color:#fff;border-radius:10px;padding:14px 18px;margin-bottom:14px}
+.cb-hero-t{font:700 11.5px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.cb-hero-n{font:800 26px Poppins,Inter,sans-serif;margin-top:2px}.cb-hero-n span{font:600 14px Inter,sans-serif;opacity:.8}
+.cb-pbar{position:relative;height:12px;background:rgba(255,255,255,.16);border-radius:8px;margin:12px 0 20px}.cb-pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#FFD400,#FFE566)}
+.cb-pbar b{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff}.cb-pbar b span{position:absolute;top:19px;left:50%;transform:translateX(-50%);font:600 11px Inter,sans-serif;opacity:.85}
+.cb-hero-m{font-size:14px}.cb-hero-m b{color:#FFD400}.cb-hero-s{font-size:11.5px;opacity:.7;margin-top:6px}
+.cb-amt{flex:none;text-align:right;min-width:104px}.cb-amt b{display:block;font:800 16px Poppins,Inter,sans-serif;color:var(--ink)}.cb-amt span{font-size:11.5px;color:var(--muted)}
+.cb-med{display:inline-flex;gap:2px;vertical-align:-1px;margin-right:6px}.cb-med i{width:5px;height:11px;border-radius:2px;background:var(--line)}
+.cb-ord{width:auto;margin-left:auto;padding:6px 10px;font-size:13px}
+.cb-vista .body{max-width:1100px}
+@media (max-width:640px){.cb-c{flex-wrap:wrap}.cb-amt{min-width:0}.cb-hero-n{font-size:21px}}
 .gs-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 4px}.gs-f .seg{flex:1;min-width:260px}.gs-f select{width:auto}
 .mt-c.gy{border-left-color:var(--gray,#8A94A6)}
 .gs-c{cursor:pointer}
@@ -1025,7 +1037,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-28.1530';
+const APP_VER = '2026-11-28.1830';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1034,6 +1046,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-28.1830', f:'28 de noviembre de 2026', items:[
+    { i:'•', t:'Nueva pestaña Cobro (primera parte)', r:['gestor','asesor','analista'],
+      d:'Cartera en mora de cada gestor con la meta del ciclo (del 9 al 8): cuánto se ha cobrado, cuánto falta y cuánto hay que cobrar por día. Cada cliente muestra sus cuotas pendientes, días de atraso, interés y capital pendientes, sus préstamos con el disponible para refinanciar y su historial de pagos. El analista, el gerente o el administrador suben cada día el reporte de cuotas, la lista de préstamos y el reporte del ciclo. Pronto: registro de gestiones, promesas y WhatsApp.' }]},
   { v:'2026-11-28.1530', f:'28 de noviembre de 2026', items:[
     { i:'•', t:'Estadísticas: rendimiento por persona y ritmo', r:['asesor','analista','verificador'],
       d:'Nueva sección en Estadísticas con el top de cada función (asesores, análisis, verificación, desembolsos y gestores de cobro). Se puede ordenar el top por distintas medidas, como capital colocado, enviadas, dictámenes, visitas, contactados o el más rápido, y cada persona muestra su cambio contra el mismo período del mes anterior. Al tocar a una persona aparece su ritmo: acciones por día, promedio diario y por hora comparado con el equipo, mejor día, a qué hora empieza y termina normalmente, y a qué horas trabaja más.' } ] },
@@ -2059,14 +2074,15 @@ function tabsRol(){
     whatsapp:['whatsapp','WhatsApp'],
     gestor:['gestor','Mi cartera'],
     nivelado:['nivelado','Cámbiate a nivelado'],
+    cobro:['cobro','Cobro'],
     tutoriales:['tutoriales','Tutoriales'],
     stats:['stats','Estadísticas'], referidos:['referidos','Referidos'], usuarios:['usuarios','Usuarios'], params:['params','Parámetros'], pagos:['pagos','Pago verificadores'], vercomo:['vercomo','Vista verificador'], notifs:['notifs','Notificaciones']
   };
   const m = { asesor:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','proceso','verificar',...(asesorDesembolsa() ? ['desembolsos'] : []),'todas','refi','nivelado','historial','stats'],
-    analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','nivelado','referidos','historial','stats'],
+    analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','nivelado','referidos','historial','stats'],
     verificador:['trabajo','verificar','tablero','verificadas','historial','stats'],
-    gestor:['gestor','nivelado'],
-    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','nivelado','referidos','historial','stats','pagos','vercomo','usuarios','notifs','params'] };
+    gestor:['cobro','gestor','nivelado'],
+    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','cobro','nivelado','referidos','historial','stats','pagos','vercomo','usuarios','notifs','params'] };
   let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : m[rol()];
   if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
   if (['asesor','analista','gestor','admin'].includes(rol()) && !lista.includes('tutoriales')) lista = [...lista, 'tutoriales'];   // videos de entrenamiento
@@ -2179,13 +2195,13 @@ const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hi
 // Ícono de cada pestaña
 const TAB_ICO = { trabajo:'home', tablero:'board', todas:'list', refi:'refresh', desembolsos:'bank', posteo:'receipt', verificar:'pin', verificadas:'checksq',
   historial:'clock', stats:'bars', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
-  referidos:'users', gestor:'briefcase', nivelado:'nivel', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell' };
+  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell' };
 // Accesos principales por rol (el resto queda en "Más")
 const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','desembolsos','refi'],
   verificador:['trabajo','verificar','verificadas','historial'], admin:['trabajo','tablero','posteo','todas'],
-  gerente:['trabajo','tablero','desembolsos','referidos'], gestor:['gestor','nivelado'] };
+  gerente:['trabajo','tablero','desembolsos','referidos'], gestor:['cobro','gestor','nivelado'] };
 const NAV_TXT = { todas:'Todas las solicitudes', verificar:'Por verificar', verificadas:'Mis verificaciones' };
-const NAV_CORTO = { gestor:'Mi cartera', nivelado:'Nivelado', todas:'Todas', verificar:'Por verificar', verificadas:'Hechas', trabajo:'Mi trabajo', desembolsos:'Desembolsos' };
+const NAV_CORTO = { cobro:'Cobro', gestor:'Mi cartera', nivelado:'Nivelado', todas:'Todas', verificar:'Por verificar', verificadas:'Hechas', trabajo:'Mi trabajo', desembolsos:'Desembolsos' };
 
 // ---------- Comentarios no leídos ----------
 const COM_DESDE = '2026-11-21T20:00:00Z';   // lo anterior al rediseño se toma como leído
@@ -2787,7 +2803,7 @@ const esGerente = (u = S.me) => (u?.roles_extra || []).includes('gerente');
 const rolTxt = (u = S.me) => (ROL[u?.rol] || u?.rol || '') + (esGerente(u) ? ' · Gerente' : '');
 const esGestor = () => rol() === 'gestor';
 const puedeCrear = () => es('asesor') || esGestor();
-const CARTERAS_DEF = [{ id:2, nombre:'Gestión Telefónica' }, { id:3, nombre:'Gestión Presencial' }, { id:4, nombre:'Gestión Telefónica #2' }];
+const CARTERAS_DEF = [{ id:2, nombre:'Gestión Telefónica' }, { id:3, nombre:'Gestión Presencial' }, { id:4, nombre:'Gestión Telefónica #2' }, { id:6, nombre:'Mora Temprana' }];
 const carterasLista = () => (S.carteras && S.carteras.length ? S.carteras : CARTERAS_DEF).filter(c => c.activa !== false);
 const carteraNombre = id => (S.carteras || CARTERAS_DEF).find(c => c.id === +id)?.nombre || null;
 const carteraNuevas = () => { const v = +(S.params?.cartera_nuevas ?? 0) || 0; return carterasLista().some(c => c.id === v) ? v : 0; };
@@ -3446,7 +3462,7 @@ function gestorDetalle(id){
     <div class="btns"><button class="btn pri" data-close>Cerrar</button></div>`);
 }
 async function initGestor(){
-  S.perfiles = { [S.me.id]: S.me }; S.params = S.params || {}; S.sols = []; S.tab = 'gestor';
+  S.perfiles = { [S.me.id]: S.me }; S.params = S.params || {}; S.sols = []; S.tab = 'cobro';
   $('#btnAviso').classList.add('hidden');
   pintarTabs(); $('#main').innerHTML = '<div class="empty">Cargando su cartera…</div>';
   await cargarGestor(); pintar();
@@ -3938,6 +3954,276 @@ function nvCargaDlg(){
     const r = await rpc('niv_cargar', { p_archivo: nombre, p_filas: filas });
     await cerrarDialogo(w); await nvCargar(true); NV.f.v = null; if (S.tab === 'nivelado') pintarNivelado();
     toast(`Listado cargado: ${r.filas} préstamos (${r.nuevos} nuevos), ${r.aplican} aplican${r.salieron ? `, ${r.salieron} salieron` : ''}`);
+  });
+}
+
+// ================== Cobro (antes Mora Pro) — fase 1 (28-nov-2026) ==================
+// Carga diaria de 3 archivos del sistema (cuotas pendientes, lista de préstamos y cuotas del ciclo para la meta)
+// y vista de la cartera en mora con la meta del ciclo (9 al 8). Reglas en supabase/migrations/20261128180000_cobro_base.sql.
+// Gestores: solo sus carteras. Asesor, analista, gerente y admin: todo. Cargan archivos: analista, gerente y admin.
+const CB = { d:null, cargado:false, at:0, err:null, f:{ q:'', cart:'', v:'todos', ord:'atraso' }, lim:60 };
+const CB_TRAMOS = [['hoy','Vence hoy',0,0],['t1','1 a 7 días',1,7],['t2','8 a 30 días',8,30],['t3','31 a 60',31,60],['t4','61 a 90',61,90],['t5','91 a 150',91,150],['t6','Más de 150',151,1e9]];
+async function cbCargar(silencioso){
+  try { CB.d = await rpc('cobro_datos', {}); CB.err = null; CB.cargado = true; CB.at = Date.now(); cbPrep(); }
+  catch(e){ CB.err = errMsg(e); CB.cargado = true; if (!silencioso) console.error(e); }
+}
+const cbDias = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+const cbSum = (a, f) => a.reduce((s, x) => s + (+f(x) || 0), 0);
+// Cada cliente: totales de lo que cuenta como mora, días de atraso (hoy − cuota pendiente más antigua que cuenta),
+// préstamos agrupados y disponible para refinanciamiento (capital inicial − saldo de capital)
+function cbPrep(){
+  const hoy = CB.d.hoy || hoyHN();
+  for (const c of CB.d.clientes || []){
+    const q = (c.q || []).map(x => ({ f:x[0], m:x[1] || '', cap:+x[2], i:+x[3], bt:+x[4], ip:+x[5], cp:+x[6], cuenta:!!x[7], mora:+x[8] }));
+    const qc = q.filter(x => x.cuenta);
+    c.cuotas = q; c.nq = qc.length;
+    c.ip = cbSum(qc, x => x.ip); c.cp = cbSum(qc, x => x.cp); c.bt = cbSum(qc, x => x.bt);
+    c.res = cbSum(q.filter(x => !x.cuenta), x => x.bt);
+    c.vieja = qc.length ? qc.reduce((m, x) => x.f < m ? x.f : m, qc[0].f) : null;
+    c.dias = c.vieja ? Math.max(0, cbDias(c.vieja, hoy)) : null;
+    c.residual = !qc.length;
+    c.niv = q.some(x => /^NIVEL/i.test(x.m));
+    c.prest = (c.p || []).map(x => ({ t:x[0] || '', f:x[1], cap:+x[2], bal:+x[3], tot:+x[4], dia:x[5] || '', mora:+x[6] }));
+    c.disp = cbSum(c.prest, p => Math.max(0, (p.cap || 0) - (p.bal || 0)));
+    c.tramo = c.residual ? 'res' : (CB_TRAMOS.find(t => c.dias >= t[2] && c.dias <= t[3]) || [])[0];
+    c.pg = c.pg || { n:0, tardios:0 };
+  }
+}
+const cbMias = () => { const d = CB.d; return (d.carteras || []).filter(c => d.todos || (d.mias || []).includes(c.id)); };
+const cbAlcance = () => CB.f.cart ? [+CB.f.cart] : CB.d.todos ? null : (CB.d.mias || []);
+const cbGestor = id => (CB.d.gestores || []).filter(g => (g.carteras || []).includes(id)).map(g => g.nombre).join(', ');
+function cbMeta(ids){
+  const cs = (CB.d.ciclo?.carteras || []).filter(x => !ids || ids.includes(x.cartera_id));
+  const meta = cbSum(cs, x => x.meta), cc = cbSum(cs, x => x.cobrado_ciclo), cv = cbSum(cs, x => x.cobrado_viejo);
+  return { meta, cc, cv, cob:cc + cv, pct:meta ? (cc + cv) / meta * 100 : 0, cs };
+}
+// Días hábiles (lunes a sábado) desde hoy hasta el fin del ciclo, contando hoy
+function cbHabiles(fin){
+  let n = 0, d = new Date(hoyHN() + 'T12:00'); const f = new Date(fin + 'T12:00');
+  while (d <= f){ if (d.getDay() !== 0) n++; d.setDate(d.getDate() + 1); }
+  return n;
+}
+function cbMedidor(n){
+  const col = n >= 7 ? '#B42318' : n >= 4 ? '#E4630B' : n >= 2 ? '#E0A030' : '#1F9D57';
+  return `<span class="cb-med">${Array.from({ length:7 }, (_, i) => `<i${i < Math.min(n, 7) ? ` style="background:${col}"` : ''}></i>`).join('')}</span>`;
+}
+function cbFiltrar(){
+  const f = CB.f, ids = cbAlcance(), q = rfHn(f.q);
+  let ls = (CB.d.clientes || []).filter(c => !ids || ids.includes(c.cartera_id));
+  if (f.v === 'res') ls = ls.filter(c => c.residual);
+  else if (f.v === 'multi') ls = ls.filter(c => c.prest.length > 1);
+  else if (f.v === 'tard') ls = ls.filter(c => c.pg.tardios > 0);
+  else if (f.v !== 'todos') ls = ls.filter(c => c.tramo === f.v);
+  else ls = ls.filter(c => !c.residual);
+  if (q) ls = ls.filter(c => rfHn(c.nombre).includes(q) || (c.tel && telLimpio(c.tel).includes(q)));
+  const o = { atraso:(a, b) => (b.dias ?? -1) - (a.dias ?? -1) || b.ip - a.ip, interes:(a, b) => b.ip - a.ip, nombre:(a, b) => a.nombre.localeCompare(b.nombre) }[f.ord];
+  return ls.slice().sort(o);
+}
+function cbHero(){
+  const d = CB.d, ci = d.ciclo || {}, m = cbMeta(cbAlcance());
+  if (!ci.fecha_meta) return `<div class="alert info">Aún no se ha cargado el reporte de cuotas del ciclo (${rfFd(ci.ini)} al ${rfFd(ci.fin)}) para calcular la meta.</div>`;
+  const falta = Math.max(0, m.meta - m.cob), hab = cbHabiles(ci.fin), pct = Math.min(100, m.pct);
+  return `<div class="cb-hero"><div class="cb-hero-t">Meta del ciclo · ${rfFd(ci.ini)} al ${rfFd(ci.fin)}${CB.f.cart ? ' · ' + esc(carteraNombre(CB.f.cart) || '') : ''}</div>
+    <div class="cb-hero-n">${rfL0(m.cob)} <span>cobrados de ${rfL0(m.meta)} · ${m.pct.toFixed(1)}%</span></div>
+    <div class="cb-pbar"><i style="width:${pct}%"></i><b style="left:85%"><span>85%</span></b></div>
+    <div class="cb-hero-m">${falta > 0 ? `Faltan <b>${rfL0(falta)}</b> para el 100%. Quedan ${hab} día${hab === 1 ? '' : 's'} hábil${hab === 1 ? '' : 'es'}${hab ? `: <b>${rfL0(falta / hab)} por día</b>` : ''}.` : '<b>Meta del ciclo cumplida.</b>'}</div>
+    <div class="cb-hero-s">Meta = intereses de las cuotas del ciclo (reporte del ${rfFd(ci.fecha_meta)}). Cobrado = ${rfL0(m.cc)} de cuotas del ciclo + ${rfL0(m.cv)} de cuotas anteriores al ciclo.</div></div>`;
+}
+function cbTablaCarteras(){
+  const d = CB.d, ids = cbAlcance(), cs = (d.ciclo?.carteras || []).filter(x => !ids || ids.includes(x.cartera_id));
+  if (cs.length < 2) return '';
+  const tot = cbMeta(ids);
+  const fila = (t, g, x, b) => { const cob = (+x.cobrado_ciclo || 0) + (+x.cobrado_viejo || 0), p = x.meta ? cob / x.meta * 100 : 0;
+    return `<tr${b ? ' class="nv-tot"' : ''}><td>${b ? '<b>Total</b>' : esc(t)}</td><td class="muted">${esc(g || '')}</td><td class="num">${rfL0(x.meta)}</td><td class="num">${rfL0(x.cobrado_ciclo)}</td><td class="num">${rfL0(x.cobrado_viejo)}</td>
+      <td class="num"><b>${rfL0(cob)}</b></td><td class="nv-av"><div class="row" style="gap:8px"><div class="nv-bar" style="height:8px"><i style="width:${Math.min(100, p)}%;background:${p >= 100 ? 'var(--green)' : 'var(--brand)'}"></i></div><b>${p.toFixed(0)}%</b></div></td><td class="num">${rfL0(Math.max(0, x.meta - cob))}</td></tr>`; };
+  const ord = cs.slice().sort((a, b) => (carteraNombre(a.cartera_id) || '').localeCompare(carteraNombre(b.cartera_id) || ''));
+  return `<div class="mt-sec">Meta por cartera</div><div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t nv-t"><thead><tr><th>Cartera</th><th>Gestor</th><th class="num">Meta</th><th class="num">Cobrado del ciclo</th><th class="num">Cuotas anteriores</th><th class="num">Total cobrado</th><th>Avance</th><th class="num">Falta</th></tr></thead>
+    <tbody>${ord.map(x => fila(carteraNombre(x.cartera_id) || 'Sin cartera', cbGestor(x.cartera_id), x)).join('')}${fila('', '', { meta:tot.meta, cobrado_ciclo:tot.cc, cobrado_viejo:tot.cv }, true)}</tbody></table></div>`;
+}
+function cbCard(c){
+  const tono = c.residual ? 'gr' : c.dias > 60 ? 'rd' : c.dias > 7 ? 'am' : '';
+  const verCart = CB.d.todos || cbMias().length > 1;
+  const atr = c.residual ? 'solo saldo residual' : c.dias === 0 ? 'vence hoy' : `${c.dias} día${c.dias === 1 ? '' : 's'} de atraso (desde ${rfFd(c.vieja)})`;
+  const tel = c.tel ? { telefono:c.tel } : null;
+  return `<div class="mt-c ${tono} cb-c" data-cb="${esc(c.k)}"><div class="mt-tx">
+      <div class="mt-nm">${esc(c.nombre)}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(carteraNombre(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}</div>
+      <div class="mt-meta">${cbMedidor(c.nq || c.cuotas.length)}${c.nq} cuota${c.nq === 1 ? '' : 's'} · ${atr} · ${c.niv ? 'Nivelado' : 'Solo interés'}</div>
+      <div class="mt-meta">${c.cp > 0 ? `Capital pendiente ${rfL0(c.cp)} · ` : ''}Total en mora ${L(c.bt || c.res)}${c.disp >= 1 ? ` · disponible para refinanciar ${rfL0(c.disp)}` : ''}</div></div>
+    <div class="cb-amt"><b>${L(c.residual ? c.res : c.ip)}</b><span>${c.residual ? 'saldo residual' : 'interés pendiente'}</span></div>
+    <div class="mt-acc">${tel ? `<a class="mt-b gh ic" href="tel:${telLimpio(c.tel)}" title="Llamar" data-stop>${ico('phone')}</a>${waUrl(tel) ? `<a class="mt-b gh ic" href="${waUrl(tel)}" target="_blank" rel="noopener" title="WhatsApp" data-stop>${ico('msg')}</a>` : ''}` : ''}</div></div>`;
+}
+function cbLista(ls){
+  if (!ls.length) return `<div class="empty">${CB.f.q ? 'No hay resultados para la búsqueda.' : 'No hay clientes en esta vista.'}</div>`;
+  return ls.slice(0, CB.lim).map(cbCard).join('') + (ls.length > CB.lim ? `<button class="btn ghost" style="width:100%" id="cbMas">Mostrar más (${ls.length - CB.lim})</button>` : '');
+}
+function cbEnlazar(){
+  document.querySelectorAll('#cbL [data-stop]').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
+  document.querySelectorAll('#cbL [data-cb]').forEach(c => c.onclick = () => cbDetalle(c.dataset.cb));
+  const mas = $('#cbMas'); if (mas) mas.onclick = () => { CB.lim += 60; $('#cbL').innerHTML = cbLista(cbFiltrar()); cbEnlazar(); };
+}
+async function pintarCobro(){
+  const m = $('#main');
+  if (!CB.cargado){ m.innerHTML = '<div class="empty">Cargando la cartera en mora…</div>'; await cbCargar(); if (S.tab !== 'cobro') return; }
+  else if (Date.now() - CB.at > 120000) cbCargar(true).then(() => { if (S.tab === 'cobro' && !(S.dlgs || []).some(w => w.isConnected)) pintarCobro(); });
+  const d = CB.d;
+  if (!d){ m.innerHTML = `<div class="alert err">No se pudo cargar el cobro${CB.err ? ': ' + esc(CB.err) : ''}.</div>`; return; }
+  const f = CB.f, mias = cbMias(), ids = cbAlcance();
+  const todos = (d.clientes || []).filter(c => !ids || ids.includes(c.cartera_id)), mora = todos.filter(c => !c.residual);
+  const fq = d.fecha_cuotas, viejo = fq && fq < (d.hoy || hoyHN());
+  const pagos = (d.pagos_dia || []).filter(p => p.fecha === fq && (!ids || ids.includes(p.cartera_id)));
+  const k = (t, v, s, cls = '') => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${s ? `<span class="small">${s}</span>` : ''}</div>`;
+  const cnt = v => { const p = f.v; f.v = v; const q = f.q; f.q = ''; const n = cbFiltrar().length; f.v = p; f.q = q; return n; };
+  const vistas = [['todos','En mora'], ...CB_TRAMOS.map(t => [t[0], t[1]]), ['multi','Más de 1 préstamo'], ['tard','Con pagos tardíos'], ['res','Saldo residual']];
+  const P = d.params || {};
+  m.innerHTML = `<div class="mt-hdr"><div><h2>Cobro</h2><div class="muted small">${d.todos ? 'Todas las carteras' : mias.length ? esc(mias.map(c => c.nombre).join(' · ')) : 'Sin carteras asignadas'}${fq ? ` · reporte de cuotas del ${rfFd(fq)}` : ''}</div></div>
+      ${d.carga ? `<button class="mt-b gh" id="cbCargarB">${ico('file')}Cargar archivos del día</button>` : ''}
+      <div class="mt-srch">${ico('search', 'sm')}<input id="cbQ" placeholder="Buscar cliente o teléfono" value="${esc(f.q)}"></div></div>
+    ${CB.err && !navigator.onLine ? '<div class="alert warn small">Sin señal: mostrando lo último guardado.</div>' : ''}
+    ${!fq ? `<div class="alert info">${d.carga ? 'Aún no se han cargado los archivos de cobro. Toque "Cargar archivos del día" y elija el reporte de cuotas pendientes, la lista de préstamos y el reporte de cuotas del ciclo.' : 'Aún no se han cargado los archivos de cobro.'}</div>` : `
+    ${viejo ? `<div class="alert warn small">El reporte de cuotas es del ${rfFd(fq)}. ${d.carga ? 'Suba el de hoy para ver los pagos del día.' : 'Los datos se actualizan cuando se suba el reporte de hoy.'}</div>` : ''}
+    ${mias.length > 1 ? `<div class="gs-f"><select id="cbCart"><option value="">${d.todos ? 'Todas las carteras' : 'Todas mis carteras'}</option>${mias.map(c => `<option value="${c.id}" ${String(f.cart) === String(c.id) ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></div>` : ''}
+    ${cbHero()}
+    ${!f.cart ? cbTablaCarteras() : ''}
+    <div class="mt-kpis">${k('Clientes en mora', mora.length, `${cbSum(mora, c => c.nq)} cuotas que cuentan`)}${k('Interés pendiente', rfL0(cbSum(mora, c => c.ip)), 'solo intereses (lo que suma a la meta)')}${k('Capital pendiente', rfL0(cbSum(mora, c => c.cp)), 'de cuotas niveladas')}${k('Pagos detectados', rfL0(cbSum(pagos, p => p.monto)), `${cbSum(pagos, p => p.n)} cuota(s) que bajaron o salieron del reporte`, 'g')}${k('Saldo residual', todos.length - mora.length, 'clientes que no cuentan como mora')}</div>
+    <div class="small muted" style="margin:-6px 2px 10px">No cuentan como mora: cuotas solo interés de ${rfL0(P.prest_min ?? 100)} o menos o con menos del ${P.prest_pct ?? 20}% del interés pendiente, y cuotas niveladas de menos de ${rfL0(P.niv_min ?? 200)}. Días de atraso = hoy menos la cuota pendiente más antigua.</div>
+    <div class="nv-vs">${vistas.map(([v, t]) => [v, t, cnt(v)]).filter(([v, , n]) => n || v === 'todos' || f.v === v).map(([v, t, n]) => `<button data-cbv="${v}" class="${f.v === v ? 'on' : ''}">${t} <b>${n}</b></button>`).join('')}
+      <select id="cbOrd" class="cb-ord"><option value="atraso" ${f.ord === 'atraso' ? 'selected' : ''}>Más días de atraso</option><option value="interes" ${f.ord === 'interes' ? 'selected' : ''}>Mayor interés pendiente</option><option value="nombre" ${f.ord === 'nombre' ? 'selected' : ''}>Nombre</option></select></div>
+    <div id="cbL">${cbLista(cbFiltrar())}</div>`}`;
+  if ($('#cbCargarB')) $('#cbCargarB').onclick = () => cbCargaDlg();
+  if ($('#cbCart')) $('#cbCart').onchange = e => { f.cart = e.target.value; CB.lim = 60; pintarCobro(); };
+  if ($('#cbOrd')) $('#cbOrd').onchange = e => { f.ord = e.target.value; $('#cbL').innerHTML = cbLista(cbFiltrar()); cbEnlazar(); };
+  m.querySelectorAll('[data-cbv]').forEach(b => b.onclick = () => { f.v = b.dataset.cbv; CB.lim = 60; pintarCobro(); });
+  const qi = $('#cbQ'); if (qi) qi.oninput = e => { f.q = e.target.value; CB.lim = 60; if ($('#cbL')){ $('#cbL').innerHTML = cbLista(cbFiltrar()); cbEnlazar(); } };
+  cbEnlazar();
+}
+// Vista completa del cliente: cuotas, préstamos con disponible e historial de pagos
+function cbDetalle(k){
+  const c = (CB.d?.clientes || []).find(x => x.k === k); if (!c) return;
+  const w = document.createElement('div'); w.className = 'sheet cb-vista';
+  w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2>${esc(c.nombre)}</h2><span></span></div><div class="body"></div>`;
+  document.body.appendChild(w); history.pushState({ cb:1 }, ''); S.dlgs = (S.dlgs || []).concat(w);
+  const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
+  const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); document.body.style.overflow = ov; } }); obs.observe(document.body, { childList:true });
+  w.querySelector('[data-x]').onclick = () => cerrarDialogo(w);
+  const P = CB.d.params || {}, hoy = CB.d.hoy || hoyHN(), tel = c.tel ? { telefono:c.tel } : null;
+  const k2 = (t, v, s, cls = '') => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${s ? `<span class="small">${s}</span>` : ''}</div>`;
+  const filaQ = q => { const dd = Math.max(0, cbDias(q.f, hoy));
+    return `<tr${q.cuenta ? '' : ' class="muted"'}><td>${rfFd(q.f)}</td><td>${esc(q.m)}</td><td class="num">${L(q.cap)}</td><td class="num">${L(q.i)}</td><td class="num"><b>${L(q.bt)}</b>${q.mora > 0 ? `<div class="small muted">mora ${L(q.mora)}</div>` : ''}</td><td class="num">${L(q.ip)}</td><td class="num">${L(q.cp)}</td>
+      <td class="num">${q.cuenta ? `<span class="chip ${dd > 60 ? 'c-red' : dd > 7 ? 'c-amber' : 'c-blue'}">${dd} d</span>` : '<span class="chip c-gray">Residual</span>'}</td></tr>`; };
+  const filaP = p => `<tr><td>${esc(p.t)}</td><td>${rfFd(p.f)}</td><td class="num">${L(p.cap)}</td><td class="num">${L(p.bal)}</td><td class="num"><b>${L(Math.max(0, p.cap - p.bal))}</b></td><td class="num">${L(p.tot)}</td><td>${esc(p.dia)}</td></tr>`;
+  const pg = c.pg || {}, ult = pg.ult || [];
+  w.querySelector('.body').innerHTML = `<div class="cb-vh">
+      <div class="row" style="flex-wrap:wrap;gap:6px">${c.cartera_id ? `<span class="chip c-gray">${esc(carteraNombre(c.cartera_id) || '')}</span>` : ''}${c.residual ? '<span class="chip c-gray">Saldo residual</span>' : `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias === 0 ? 'Vence hoy' : c.dias + ' días de atraso'}</span>`}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}</div>
+      ${tel ? `<div class="row" style="gap:8px;margin-top:10px"><a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>${waUrl(tel) ? `<a class="mt-b" style="background:#1f9d57" href="${waUrl(tel)}" target="_blank" rel="noopener">${ico('msg')}WhatsApp</a>` : ''}</div>` : '<div class="small muted" style="margin-top:8px">Sin teléfono en las solicitudes de VerifyCredit.</div>'}</div>
+    <div class="mt-kpis" style="margin-top:12px">${k2('Interés pendiente', L(c.ip), 'suma a la meta')}${k2('Capital pendiente', L(c.cp), c.niv ? 'cuotas niveladas' : 'solo interés: no aplica')}${k2('Total en mora', L(c.bt), 'capital + intereses + mora')}${k2('Cuotas que cuentan', c.nq, c.vieja ? 'la más antigua del ' + rfFd(c.vieja) : '')}${c.res > 0 ? k2('Saldo residual', L(c.res), 'no cuenta como mora') : ''}</div>
+    <div class="mt-sec">Cuotas pendientes <small>reporte del ${rfFd(CB.d.fecha_cuotas)}</small></div>
+    <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Fecha cuota</th><th>Modalidad</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Balance total</th><th class="num">Interés pend.</th><th class="num">Capital pend.</th><th class="num">Atraso</th></tr></thead>
+      <tbody>${c.cuotas.map(filaQ).join('')}</tbody></table>
+      <div class="small muted" style="padding:6px 2px">Nivelado: interés pendiente = Balance total − Capital (si da menos de cero, 0). Solo interés: todo el Balance total es interés.</div></div>
+    <div class="mt-sec">Préstamos <small>${c.prest.length ? `lista del ${rfFd(CB.d.fecha_prestamos)} · disponible total ${rfL0(c.disp)}` : ''}</small></div>
+    ${c.prest.length ? `<div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Tipo</th><th>Desembolso</th><th class="num">Capital inicial</th><th class="num">Saldo capital</th><th class="num">Disponible</th><th class="num">Balance total</th><th>Día de pago</th></tr></thead>
+      <tbody>${c.prest.map(filaP).join('')}</tbody></table><div class="small muted" style="padding:6px 2px">Disponible para refinanciamiento = capital inicial − saldo de capital.</div></div>`
+      : '<div class="card small muted">El cliente no aparece en la última lista de préstamos cargada.</div>'}
+    <div class="mt-sec">Historial de pagos</div>
+    <div class="mt-kpis">${k2('Pagos registrados', pg.n || 0)}${k2('Pagos tardíos', pg.tardios || 0, `más de ${P.dias_tardio ?? 3} días después de la cuota`, pg.tardios ? '' : 'g')}${k2('Mayor atraso al pagar', pg.max != null ? pg.max + ' días' : '—')}</div>
+    ${ult.length ? `<div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Pagó</th><th>Cuota del</th><th class="num">Monto</th><th class="num">Días</th><th></th></tr></thead>
+      <tbody>${ult.map(u => `<tr><td>${rfFd(u[0])}</td><td>${rfFd(u[1])}</td><td class="num">${L(u[2])}</td><td class="num">${u[3]}</td><td>${u[4] ? '<span class="chip c-green">Cuota pagada</span>' : '<span class="chip c-blue">Abono</span>'}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="card small muted">Aún no hay pagos registrados. Se detectan comparando el reporte de cuotas de cada día con el anterior: la cuota que sale del reporte se cuenta como pagada ese día.</div>'}`;
+}
+// ----- Carga de archivos del día -----
+async function cbLeer(file){
+  const X = await rfXlsx();
+  const wb = X.read(await file.arrayBuffer(), { type:'array', cellDates:true });
+  for (const sn of wb.SheetNames){
+    const a = X.utils.sheet_to_json(wb.Sheets[sn], { header:1, raw:true, defval:null });
+    let hi = -1, idx = {};
+    for (let i = 0; i < Math.min(a.length, 30); i++){ const h = (a[i] || []).map(rfHn); if (h.includes('cliente')){ hi = i; h.forEach((x, j) => { if (x && !(x in idx)) idx[x] = j; }); break; } }
+    if (hi < 0) continue;
+    const pk = (r, ...ns) => { for (const n of ns) if (n in idx) return r[idx[n]]; return null; };
+    const rows = a.slice(hi + 1).filter(r => r && r[idx.cliente] != null && String(r[idx.cliente]).trim() !== '');
+    const fs = file.name.match(/\d{4}-\d{2}-\d{2}/g) || [];
+    if ('fechacuota' in idx){
+      if (!['balancetotal', 'montopendientetotal', 'balance'].some(n => n in idx)) throw new Error(`${file.name}: no trae la columna "Balance total".`);
+      const data = rows.map(r => ({ c:String(pk(r, 'cliente')).trim(), m:String(pk(r, 'modalidad', 'tipo') || '').trim(), f:rfISO(pk(r, 'fechacuota')),
+        cap:rfNum(pk(r, 'capital')), i:rfNum(pk(r, 'interes')), bc:rfNum(pk(r, 'balancecuota')), mora:rfNum(pk(r, 'morapendiente', 'mora')),
+        bt:rfNum(pk(r, 'balancetotal', 'montopendientetotal', 'balance')), cart:String(pk(r, 'cartera') || '').trim() })).filter(x => x.f);
+      const fechas = data.map(x => x.f).sort(), pagadas = data.filter(x => x.bt <= 0.004).length;
+      return { kind:/meta/i.test(file.name) || pagadas > 0 ? 'metas' : 'cuotas', name:file.name, rows:data, desde:fechas[0], hasta:fechas[fechas.length - 1],
+               fdesde:fs.length > 1 ? fs[fs.length - 2] : null, fhasta:fs[fs.length - 1] || null, pagadas };
+    }
+    if ('capital' in idx && ('balancecapital' in idx || 'balance' in idx) && ('tipo' in idx || 'diaspago' in idx)){
+      const nn = v => v == null || v === '' ? null : rfNum(v);
+      return { kind:'prestamos', name:file.name, rows:rows.map(r => ({ c:String(pk(r, 'cliente')).trim(), t:String(pk(r, 'tipo', 'modalidad') || '').trim(), f:rfISO(pk(r, 'fecha', 'fechainicio')),
+        cap:rfNum(pk(r, 'capital')), bal:nn(pk(r, 'balancecapital', 'balance')), cuo:nn(pk(r, 'balancecuotas')), mora:nn(pk(r, 'balancemora')), tot:nn(pk(r, 'balancetotal')),
+        dia:String(pk(r, 'diaspago', 'diapago') || '').trim(), cart:String(pk(r, 'cartera') || '').trim() })) };
+    }
+  }
+  return { kind:'desconocido', name:file.name, rows:[] };
+}
+const cbCicloIni = d => { const [y, m, dd] = d.split('-').map(Number); const t = dd >= 9 ? new Date(y, m - 1, 9) : new Date(y, m - 2, 9); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-09`; };
+function cbCargaDlg(){
+  const KIND = { cuotas:['Cuotas pendientes','c-blue'], prestamos:['Lista de préstamos','c-green'], metas:['Cuotas del ciclo (meta)','c-amber'], desconocido:['No reconocido','c-red'] };
+  const P = CB.d?.params || {};
+  let st = [];
+  const w = dialogo(`<h3 style="margin-top:0">Cargar archivos del día</h3>
+    <div class="small muted">Suba los 3 archivos del sistema (el tipo se detecta solo):<br>
+      1. <b>Reporte de cuotas pendientes</b> desde el 1 de enero hasta hoy.<br>2. <b>Lista de préstamos</b> de todas las carteras.<br>3. <b>Reporte de cuotas del ciclo</b> (desde el 9) para la meta: trae cuotas pagadas y pendientes.<br>
+      Si vuelve a subir el mismo día se reemplaza lo de ese día. Los pagos se detectan comparando con el reporte de cuotas del día anterior.</div>
+    <label class="btn ghost" style="display:block;text-align:center;margin-top:10px">${ico('file', 'sm')} Elegir archivos<input id="cbFiles" type="file" accept=".xlsx,.xls,.csv" multiple hidden></label>
+    <div id="cbSt" style="margin-top:8px"></div>
+    <label class="f">Fecha del reporte</label><input id="cbFecha" type="date" max="${hoyHN()}" value="${hoyHN()}">
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="cbSubir" disabled>Cargar</button></div>`);
+  const q = s => w.querySelector(s);
+  const resumen = f => {
+    if (f.kind === 'cuotas'){
+      const niv = x => /^NIVEL/i.test(x.m), ip = x => niv(x) ? Math.max(0, x.bt - x.cap) : x.bt;
+      const cuenta = x => niv(x) ? x.bt >= (P.niv_min ?? 200) : x.bt > (P.prest_min ?? 100) && x.bt >= x.i * (P.prest_pct ?? 20) / 100;
+      const qc = f.rows.filter(cuenta), cli = new Set(f.rows.map(x => rfKey(x.c))), cliM = new Set(qc.map(x => rfKey(x.c)));
+      const av = []; if (f.fdesde && !/-01-0[1-9]$/.test(f.fdesde.slice(4))) av.push(`El reporte empieza el ${rfFd(f.fdesde)}: descárguelo desde el 1 de enero para ver todo el atraso.`);
+      return { txt:`${f.rows.length} cuotas de ${cli.size} clientes · ${rfFd(f.desde)} a ${rfFd(f.hasta)}<br>En mora: ${cliM.size} clientes · interés pendiente ${rfL0(cbSum(qc, ip))} · balance total ${rfL0(cbSum(f.rows, x => x.bt))}`, av };
+    }
+    if (f.kind === 'metas'){
+      const ini = cbCicloIni(q('#cbFecha').value || hoyHN()), dentro = f.rows.filter(x => x.f >= ini), por = {};
+      dentro.forEach(x => por[x.cart || 'Sin cartera'] = (por[x.cart || 'Sin cartera'] || 0) + x.i);
+      const av = []; if (dentro.length < f.rows.length) av.push(`${f.rows.length - dentro.length} cuota(s) son de antes del ${rfFd(ini)} y no cuentan para la meta de este ciclo.`);
+      return { txt:`${f.rows.length} cuotas · ${f.pagadas} pagadas · ${rfFd(f.desde)} a ${rfFd(f.hasta)}<br>Meta (suma de intereses): <b>${rfL0(cbSum(dentro, x => x.i))}</b>${Object.entries(por).map(([c, v]) => `<br><span class="muted">${esc(c)}: ${rfL0(v)}</span>`).join('')}`, av };
+    }
+    if (f.kind === 'prestamos'){
+      const cli = new Set(f.rows.map(x => rfKey(x.c))), por = {}; f.rows.forEach(x => por[x.cart || 'Sin cartera'] = (por[x.cart || 'Sin cartera'] || 0) + 1);
+      return { txt:`${f.rows.length} préstamos de ${cli.size} clientes${Object.entries(por).map(([c, n]) => `<br><span class="muted">${esc(c)}: ${n}</span>`).join('')}`,
+               av:Object.keys(por).length < 3 ? ['La lista trae pocas carteras: revise que se haya bajado con todas.'] : [] };
+    }
+    return { txt:'No se reconoció el archivo. Debe ser el reporte de cuotas o la lista de préstamos del sistema.', av:[] };
+  };
+  const pintarSt = () => {
+    q('#cbSt').innerHTML = st.map((f, i) => { const r = resumen(f);
+      return `<div class="ob-item"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="word-break:break-all">${esc(f.name)}</b><button class="btn sm ghost" data-rm="${i}">Quitar</button></div>
+        <div style="margin:6px 0">${f.kind === 'cuotas' || f.kind === 'metas' ? `<select data-kd="${i}" style="width:auto;padding:4px 8px"><option value="cuotas" ${f.kind === 'cuotas' ? 'selected' : ''}>Cuotas pendientes</option><option value="metas" ${f.kind === 'metas' ? 'selected' : ''}>Cuotas del ciclo (meta)</option></select>` : `<span class="chip ${KIND[f.kind][1]}">${KIND[f.kind][0]}</span>`}</div>
+        <div class="small">${r.txt}</div>${r.av.map(a => `<div class="small" style="margin-top:4px;color:var(--amber)">${esc(a)}</div>`).join('')}</div>`; }).join('');
+    q('#cbSt').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { st.splice(+b.dataset.rm, 1); pintarSt(); });
+    q('#cbSt').querySelectorAll('[data-kd]').forEach(s => s.onchange = () => { st[+s.dataset.kd].kind = s.value; pintarSt(); });
+    const tipos = st.map(f => f.kind).filter(k => k !== 'desconocido'), dup = tipos.length !== new Set(tipos).size;
+    q('#cbSubir').disabled = !tipos.length || dup;
+    q('#cbSubir').textContent = dup ? 'Hay dos archivos del mismo tipo' : tipos.length ? `Cargar ${tipos.length} archivo${tipos.length > 1 ? 's' : ''}` : 'Cargar';
+  };
+  q('#cbFecha').onchange = () => pintarSt();
+  q('#cbFiles').onchange = async e => {
+    const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+    q('#cbSt').insertAdjacentHTML('beforeend', '<div class="muted small" data-ley>Leyendo…</div>');
+    for (const file of files){
+      try { const f = await cbLeer(file); st = st.filter(x => x.name !== f.name); st.push(f);
+        if (f.kind === 'cuotas' && f.fhasta && f.fhasta <= hoyHN()) q('#cbFecha').value = f.fhasta; }
+      catch(err){ toast(errMsg(err), true); }
+    }
+    pintarSt();
+  };
+  q('#cbSubir').onclick = ev => run(ev.target, async () => {
+    const g = k => st.find(f => f.kind === k), fecha = q('#cbFecha').value || hoyHN();
+    if (fecha > hoyHN()) throw new Error('La fecha del reporte no puede ser posterior a hoy');
+    const r = await rpc('cobro_cargar', { p_fecha:fecha, p_cuotas:g('cuotas')?.rows || null, p_prestamos:g('prestamos')?.rows || null, p_metas:g('metas')?.rows || null,
+      p_arch_cuotas:g('cuotas')?.name || null, p_arch_prestamos:g('prestamos')?.name || null, p_arch_metas:g('metas')?.name || null });
+    await cerrarDialogo(w); await cbCargar(true); if (S.tab === 'cobro') pintarCobro();
+    toast(`Cargado el ${rfFd(r.fecha)}: ${r.clientes} clientes con cuotas pendientes${r.pagos ? `, ${r.pagos} pago(s) detectado(s)` : ''}`);
   });
 }
 
@@ -4773,6 +5059,7 @@ function pintar(){
   $('#main').classList.toggle('board-wide', S.tab === 'tablero');
   if (S.tab === 'gestor') return pintarGestor();
   if (S.tab === 'nivelado') return pintarNivelado();
+  if (S.tab === 'cobro') return pintarCobro();
   if (S.tab === 'tutoriales') return pintarTutoriales();
   if (S.tab === 'trabajo') return pintarTrabajo();
   if (S.tab === 'tablero') return pintarTablero();
