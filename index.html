@@ -1037,15 +1037,18 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-28.1830';
+const APP_VER = '2026-11-28.1900';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
-const APP_AVISO = 'todos';
+const APP_AVISO = 'admin';
 // Novedades que ve cada usuario al abrir una versión nueva (la más reciente primero).
 // Al publicar cambios: subir APP_VER y agregar aquí una entrada con la misma versión.
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-28.1900', f:'28 de noviembre de 2026', items:[
+    { i:'•', t:'Nueva pestaña Panel de la empresa', r:['admin'],
+      d:'Vista ejecutiva en tiempo real, solo para administrador y gerente: colocado del ciclo y de hoy contra la meta con proyección al cierre, solicitudes por etapa, capital en proceso, alertas, velocidad de desembolso, embudo y desempeño por asesor. Se actualiza sola cada minuto.' } ] },
   { v:'2026-11-28.1830', f:'28 de noviembre de 2026', items:[
     { i:'•', t:'Nueva pestaña Cobro (primera parte)', r:['gestor','asesor','analista'],
       d:'Cartera en mora de cada gestor con la meta del ciclo (del 9 al 8): cuánto se ha cobrado, cuánto falta y cuánto hay que cobrar por día. Cada cliente muestra sus cuotas pendientes, días de atraso, interés y capital pendientes, sus préstamos con el disponible para refinanciar y su historial de pagos. El analista, el gerente o el administrador suben cada día el reporte de cuotas, la lista de préstamos y el reporte del ciclo. Pronto: registro de gestiones, promesas y WhatsApp.' }]},
@@ -2076,14 +2079,16 @@ function tabsRol(){
     nivelado:['nivelado','Cámbiate a nivelado'],
     cobro:['cobro','Cobro'],
     tutoriales:['tutoriales','Tutoriales'],
+    panel:['panel','Panel', s => false],
     stats:['stats','Estadísticas'], referidos:['referidos','Referidos'], usuarios:['usuarios','Usuarios'], params:['params','Parámetros'], pagos:['pagos','Pago verificadores'], vercomo:['vercomo','Vista verificador'], notifs:['notifs','Notificaciones']
   };
   const m = { asesor:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','proceso','verificar',...(asesorDesembolsa() ? ['desembolsos'] : []),'todas','refi','nivelado','historial','stats'],
     analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','nivelado','referidos','historial','stats'],
     verificador:['trabajo','verificar','tablero','verificadas','historial','stats'],
     gestor:['cobro','gestor','nivelado'],
-    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','cobro','nivelado','referidos','historial','stats','pagos','vercomo','usuarios','notifs','params'] };
+    admin:['trabajo','panel','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','cobro','nivelado','referidos','historial','stats','pagos','vercomo','usuarios','notifs','params'] };
   let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : m[rol()];
+  if (panelVe() && !lista.includes('panel')) lista = [lista[0], 'panel', ...lista.slice(1)];   // Panel de la empresa: solo administrador y gerente
   if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
   if (['asesor','analista','gestor','admin'].includes(rol()) && !lista.includes('tutoriales')) lista = [...lista, 'tutoriales'];   // videos de entrenamiento
   return lista.map(k => T[k]);
@@ -2194,7 +2199,7 @@ const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hi
 
 // Ícono de cada pestaña
 const TAB_ICO = { trabajo:'home', tablero:'board', todas:'list', refi:'refresh', desembolsos:'bank', posteo:'receipt', verificar:'pin', verificadas:'checksq',
-  historial:'clock', stats:'bars', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
+  historial:'clock', stats:'bars', panel:'chart', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
   referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell' };
 // Accesos principales por rol (el resto queda en "Más")
 const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','desembolsos','refi'],
@@ -5047,7 +5052,7 @@ function pintarSuave(){
   if ((S.dlgs || []).some(w => w.isConnected)) return;
   if (document.body.classList.contains('arrastrando-kc')) return;   // no repintar mientras se arrastra una tarjeta
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'q') return;
-  if (['stats','pagos','params','usuarios','refi','referidos','vercomo','gestor','nivelado','tutoriales','notifs'].includes(S.tab)) return;   // pantallas pesadas: se actualizan al entrar
+  if (['panel','stats','pagos','params','usuarios','refi','referidos','vercomo','gestor','nivelado','tutoriales','notifs'].includes(S.tab)) return;   // pantallas pesadas: se actualizan al entrar
   pintarConservando();
 }
 function pintar(){
@@ -5064,6 +5069,7 @@ function pintar(){
   if (S.tab === 'trabajo') return pintarTrabajo();
   if (S.tab === 'tablero') return pintarTablero();
   if (S.tab === 'historial') return pintarHistorial();
+  if (S.tab === 'panel') return pintarPanel();
   if (S.tab === 'stats') return pintarStats();
   if (S.tab === 'referidos') return pintarReferidos();
   if (S.tab === 'prospectos') return pintarProspectos();
@@ -8680,6 +8686,82 @@ async function pintarStats(){
   nvStatsPintar(d0, d1);
   rendPintar(d0, d1, p0, p1);
 }
+// ================== Panel de la empresa (solo administrador y gerente) ==================
+// Vista ejecutiva en tiempo real: colocación contra la meta del ciclo, estado actual de las solicitudes,
+// velocidad y embudo. Reutiliza los cálculos de Estadísticas (RPC estadisticas / estadisticas_tiempos) y se actualiza cada minuto.
+function panelVe(){ return rol() === 'admin' || (S.me?.roles_extra || []).includes('gerente'); }
+const PN = { t: 0 };
+function panelCicloKey(){ const d = new Date(hoyHN() + 'T12:00'); d.setDate(d.getDate() - 8); return 'm:' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+async function pintarPanel(silencioso){
+  const M = $('#main'), tok = ++PN.t;
+  if (!silencioso) M.innerHTML = '<div class="empty">Cargando el panel…</div>';
+  const [d0, d1, dFin] = rango(panelCicloKey()), hoy = hoyHN();
+  let r, rt, rh;
+  try { [r, rt, rh] = await Promise.all([rpc('estadisticas', { p_desde: d0, p_hasta: d1 }), rpc('estadisticas_tiempos', { p_desde: d0, p_hasta: d1 }), rpc('estadisticas', { p_desde: hoy, p_hasta: hoy })]); }
+  catch(e){ if (tok === PN.t && S.tab === 'panel') M.innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; return; }
+  if (tok !== PN.t || S.tab !== 'panel') return;
+  // ---- Colocación contra la meta del ciclo ----
+  const dias = diasEntreISO(d0, dFin || d1), metaTotal = dias.reduce((a, x) => a + metaDia(x), 0);
+  const colocado = +r.monto_desembolsado || 0, pct = metaTotal ? colocado / metaTotal * 100 : 0;
+  const mHoy = metaDia(hoy), cHoy = +rh.monto_desembolsado || 0, pctHoy = mHoy ? cHoy / mHoy * 100 : null;
+  const t = new Date(new Date().toLocaleString('en-US', { timeZone: TZ })), min = t.getHours() * 60 + t.getMinutes(), sab = t.getDay() === 6;
+  const fracHoy = Math.max(0, Math.min(1, (min - (8 * 60 + 30)) / ((sab ? 12 * 60 : 16 * 60 + 30) - (8 * 60 + 30))));
+  const metaTrans = dias.filter(x => x < hoy).reduce((a, x) => a + metaDia(x), 0) + (hoy <= (dFin || d1) ? mHoy * fracHoy : 0);
+  const proy = metaTrans > 0 ? colocado / metaTrans * metaTotal : null, pctProy = proy != null && metaTotal ? proy / metaTotal * 100 : null;
+  const color = v => v == null ? 'var(--line)' : v >= 100 ? 'var(--green)' : v >= 85 ? 'var(--amber)' : 'var(--red)';
+  const restantes = dias.filter(x => x >= hoy && metaDia(x) > 0), falta = Math.max(0, metaTotal - colocado), ritmo = restantes.length ? falta / restantes.length : null;
+  // ---- Estado actual de las solicitudes (tiempo real) ----
+  const vivas = S.sols.filter(s => !s.importado && !CERRADAS.includes(s.estado));
+  const cuenta = e => vivas.filter(s => s.estado === e).length;
+  const enProc = vivas.filter(s => ['aprobada', 'por_verificar', 'desembolso_pendiente'].includes(s.estado) && !s.en_espera);
+  const capProc = enProc.reduce((a, s) => a + capitalColocado(s), 0);
+  const nEspera = vivas.filter(s => s.en_espera).length, alertas = vivas.filter(s => alertaDe(s));
+  const lento = vivas.filter(s => !s.en_espera && s.estado_desde && Date.now() - new Date(s.estado_desde) > 3600e3 && ['en_analisis', 'por_verificar', 'desembolso_pendiente'].includes(s.estado)).length;
+  // ---- Velocidad y embudo ----
+  const ci = rt.ciclo || {}, dentro = ci.n ? Math.round(ci.dentro_meta / ci.n * 100) : null;
+  const dict = r.aprobadas + r.denegadas, tasa = dict ? Math.round(r.aprobadas / dict * 100) : null;
+  const kpi = (l, v, s, c, sz) => `<div class="kpi" style="border-top:3px solid ${c || 'var(--line)'}"><div class="l">${l}</div><div class="v" style="font-size:${sz || 22}px">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+  const etapa = (k, n) => `<div class="st"><b>${n}</b><span class="small">${EST[k].t}</span></div>`;
+  M.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+      <div><h3 style="margin:0">Panel de la empresa</h3><div class="small muted">Ciclo del ${fDate(d0 + 'T12:00')} al ${fDate((dFin || d1) + 'T12:00')} · actualizado ${new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })}</div></div>
+      <button class="btn sm ghost" id="pnStats">Ver estadísticas completas</button></div>
+    <h4 class="sec">Colocación del ciclo</h4>
+    <div class="kpis">
+      ${kpi('Colocado en el ciclo', L(colocado), `${pct.toFixed(1)}% de la meta de ${L(metaTotal)}${metaTrans > 0 ? ' · ' + Math.round(colocado / metaTrans * 100) + '% de lo esperado a hoy' : ''}`, color(metaTrans > 0 ? colocado / metaTrans * 100 : null))}
+      ${kpi('Colocado hoy', L(cHoy), mHoy ? `${Math.round(pctHoy)}% de la meta del día (${L(mHoy)})` : 'Hoy no tiene meta', color(pctHoy))}
+      ${kpi(hoy > (dFin || d1) ? 'Resultado del ciclo' : 'Proyección al cierre', proy == null ? '—' : L(Math.round(proy)), pctProy == null ? 'Aún sin datos para proyectar' : `${pctProy.toFixed(0)}% de la meta al ritmo actual`, color(pctProy))}
+      ${kpi(falta ? 'Falta para la meta' : 'Meta cumplida', falta ? L(falta) : '—', ritmo != null && falta ? `${L(Math.round(ritmo))} por día hábil (${restantes.length} días)` : '', falta ? 'var(--amber)' : 'var(--green)')}
+    </div>
+    <div style="background:var(--gray-bg);border-radius:8px;height:12px;overflow:hidden;margin:2px 0 4px"><div style="height:100%;width:${Math.min(100, pct)}%;background:${pct >= 100 ? 'var(--green)' : 'var(--brand)'}"></div></div>
+    <h4 class="sec">Estado de las solicitudes ahora</h4>
+    <div class="pipe">${['en_analisis', 'aprobada', 'por_verificar', 'desembolso_pendiente'].map(k => etapa(k, cuenta(k))).join('')}</div>
+    <div class="kpis" style="margin-top:8px">
+      ${kpi('Capital en proceso', L(capProc), `${enProc.length} solicitud(es) por desembolsar`, 'var(--accent)', 20)}
+      ${kpi('Con alerta', String(alertas.length), 'Seguimiento vencido o más de 48 h pendientes', alertas.length ? 'var(--red)' : 'var(--green)', 20)}
+      ${kpi('Más de 1 hora en su paso', String(lento), 'Análisis, verificación o desembolso', lento ? 'var(--amber)' : 'var(--green)', 20)}
+      ${kpi('En espera', String(nEspera), 'Detenidas por el cliente o el equipo', 'var(--line)', 20)}
+    </div>
+    <h4 class="sec">Velocidad y embudo del ciclo</h4>
+    <div class="kpis">
+      ${kpi('Ciclo promedio (hábil)', fmtDur(ci.prom_habil_seg), 'de la creación al desembolso', 'var(--brand)', 20)}
+      ${kpi('Dentro de la meta de tiempo', dentro == null ? '—' : dentro + '%', ci.n ? `${ci.dentro_meta} de ${ci.n} desembolsadas` : '', color(dentro), 20)}
+      ${kpi('Solicitudes creadas', String(r.creadas), `${r.desembolsadas} desembolsadas`, 'var(--line)', 20)}
+      ${kpi('Aprobación', tasa == null ? '—' : tasa + '%', `${r.aprobadas} aprobadas · ${r.denegadas} denegadas`, 'var(--line)', 20)}
+    </div>
+    <div class="grid-ch" style="margin-top:8px">
+      <div class="card"><h4 class="sec" style="margin-top:0">Colocado por día</h4><div class="chart" id="pnCap"></div></div>
+      <div class="card"><h4 class="sec" style="margin-top:0">Embudo del ciclo</h4>${barras([['Creadas', r.creadas, String(r.creadas)], ['Aprobadas', r.aprobadas, String(r.aprobadas)], ['Desembolsadas', r.desembolsadas, String(r.desembolsadas)], ['Denegadas', r.denegadas, String(r.denegadas), 'var(--red)']])}</div>
+    </div>
+    <h4 class="sec">Por asesor</h4>
+    <div class="card" style="overflow-x:auto">${(r.por_asesor || []).length ? `<table class="t"><thead><tr><th>Asesor</th><th class="num">Creadas</th><th class="num">Desemb.</th><th class="num">Rechaz.</th><th class="num">Capital colocado</th></tr></thead><tbody>
+      ${r.por_asesor.map(a => `<tr><td>${esc(a.nombre)}</td><td class="num">${a.creadas}</td><td class="num">${a.desembolsadas}</td><td class="num">${a.rechazadas}</td><td class="num">${L(a.monto)}</td></tr>`).join('')}</tbody></table>` : '<div class="muted small">Sin datos en el ciclo</div>'}</div>
+    ${(r.motivos_denegacion || []).length ? `<h4 class="sec">Motivos de denegación</h4><div class="card">${barras(r.motivos_denegacion.map(m => [m.nota || 'Sin nota', m.n, m.n]))}</div>` : ''}`;
+  $('#pnStats').onclick = () => { S.tab = 'stats'; pintarTabs(); pintar(); window.scrollTo(0, 0); };
+  const fd = x => `${+x.dia.slice(8)}/${+x.dia.slice(5, 7)}`;
+  graficoLinea($('#pnCap'), (r.por_dia || []).filter(x => x.desembolsadas > 0).map(x => ({ l: fd(x), v: +x.capital, t: L(Math.round(x.capital)), tip: `${fDate(x.dia + 'T12:00')}<br>${L(x.capital)} · ${x.desembolsadas} exitosa(s)` })));
+}
+// El panel se actualiza solo cada minuto mientras está abierto
+setInterval(() => { if (S.me && S.tab === 'panel' && !document.hidden && !(S.dlgs || []).some(w => w.isConnected) && $('#sheet').classList.contains('hidden')) pintarPanel(true); }, 60000);
 // ================== Estadísticas · Rendimiento por persona (top) y ritmo ==================
 // Datos: RPC rendimiento_personas(desde, hasta). Solo trabajo de crédito (sin cambio de modalidad ni reestructuración)
 // más las gestiones de cobro de Cámbiate a nivelado. El ritmo cuenta "acciones": solicitudes movidas de paso, visitas y gestiones.
