@@ -17,6 +17,7 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.hostname.endsWith('supabase.co') || u.hostname.endsWith('supabase.in')) return;   // datos en vivo
+  if (u.pathname.endsWith('/panel.html')) return;   // Panel de gestión (archivo aparte): no se guarda como si fuera la app
   if (u.searchParams.has('vc')) return;   // revisión de versión nueva: siempre directo a la red
   if (u.pathname.includes('/tutoriales/')) return;   // videos: directo a la red (se piden por partes y no se guardan)
   // La app (index.html y archivos propios): red primero, con límite de 5 s; si falla, la copia guardada

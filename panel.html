@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1b33">
+<title>Panel de gestión · Más Pisto</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#f3f5f9; --card:#fff; --line:#e4e8f0; --line2:#eef1f6; --ink:#101828; --ink2:#344054; --muted:#667085; --muted2:#98a2b3;
+  --navy:#0f1b33; --brand:#1d5fe0; --brand-soft:#e8f0fe; --green:#0f9d58; --green-soft:#e6f6ee; --amber:#e39a06; --amber-soft:#fdf3dc;
+  --red:#d92d3a; --red-soft:#fdecee; --violet:#6d4bd8; --teal:#0e8f9b; --gray-soft:#f2f4f7;
+  --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+.hidden{display:none!important}
+/* ---------- Barra superior ---------- */
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;box-shadow:0 2px 10px rgba(15,27,51,.25)}
+.top .in{max-width:1480px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+.brand img{width:30px;height:30px;border-radius:8px;background:#fff}
+.brand small{display:block;font-weight:500;color:#9db0d3;font-size:11.5px;letter-spacing:.3px;margin-top:-2px}
+.top .sp{flex:1}
+.live{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#b9c7e4}
+.live i{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:pulso 2s infinite}
+.live.off i{background:#f5a524;animation:none}
+@keyframes pulso{70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+.sel{background:#16284a;color:#fff;border:1px solid #2a3e68;border-radius:9px;padding:8px 12px;font-weight:600}
+.btn{border:1px solid #2a3e68;background:transparent;color:#dbe5fb;border-radius:9px;padding:8px 12px;font-weight:600}
+.btn:hover{background:#16284a}
+.usr{font-size:12.5px;color:#b9c7e4;text-align:right;line-height:1.25}
+.usr b{display:block;color:#fff;font-size:13px}
+/* ---------- Estructura ---------- */
+main{max-width:1480px;margin:0 auto;padding:22px 24px 60px}
+.titulo{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.titulo h1{margin:0;font-size:22px;letter-spacing:-.2px}
+.titulo p{margin:2px 0 0;color:var(--muted)}
+.sec{margin:26px 0 12px;font-size:12px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--muted)}
+.grid{display:grid;gap:16px}
+.g-hero{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.g-kpi{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g-2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.g-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-eq{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;min-width:0}
+.card h3{margin:0 0 2px;font-size:14.5px}
+.card .sub{color:var(--muted);font-size:12.5px;margin-bottom:12px}
+.empty{color:var(--muted2);padding:18px 0;text-align:center}
+/* ---------- Hero de logro ---------- */
+.hero{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+.hero .anillo{flex:none}
+.hero .datos{flex:1;min-width:260px}
+.estado{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:700}
+.estado.ok{background:var(--green-soft);color:var(--green)} .estado.mid{background:var(--amber-soft);color:#a46d00} .estado.bad{background:var(--red-soft);color:var(--red)}
+.cifras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;margin-top:14px}
+.cifra .l{font-size:12px;color:var(--muted);font-weight:600}
+.cifra .v{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.cifra .v small{font-size:12px;font-weight:600;color:var(--muted)}
+.barra{position:relative;height:10px;background:var(--gray-soft);border-radius:999px;margin-top:16px;overflow:visible}
+.barra .f{height:100%;border-radius:999px;background:var(--brand)}
+.barra .m{position:absolute;top:-4px;width:2px;height:18px;background:var(--ink);border-radius:2px}
+.barra-leyenda{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:8px}
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mini{text-align:center;padding:6px 4px}
+.mini .t{font-size:12px;font-weight:700;color:var(--ink2);margin-top:6px}
+.mini .s{font-size:11.5px;color:var(--muted)}
+/* ---------- KPI ---------- */
+.kpi{position:relative;overflow:hidden}
+.kpi .t{font-size:12.5px;font-weight:600;color:var(--muted)}
+.kpi .v{font-size:27px;font-weight:700;letter-spacing:-.6px;margin:6px 0 4px}
+.kpi .v small{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0}
+.kpi .p{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.kpi .spark{position:absolute;right:14px;top:16px;opacity:.95}
+.dl{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-weight:700;font-size:12px}
+.dl.up{background:var(--green-soft);color:var(--green)} .dl.down{background:var(--red-soft);color:var(--red)} .dl.flat{background:var(--gray-soft);color:var(--muted)}
+.dl svg{width:9px;height:9px}
+/* ---------- Tablas ---------- */
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line2);font-size:13.5px}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+th.num{text-align:right}
+.logro{display:flex;align-items:center;gap:8px;min-width:130px}
+.logro .tr{flex:1;height:8px;background:var(--gray-soft);border-radius:999px;overflow:hidden}
+.logro .tr i{display:block;height:100%;border-radius:999px}
+.logro b{min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
+.pos{color:var(--green);font-weight:700} .neg{color:var(--red);font-weight:700}
+.scroll{overflow-x:auto}
+/* ---------- Etapas ---------- */
+.etapas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.etapa{border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-top:4px solid var(--c);background:#fff}
+.etapa .n{font-size:28px;font-weight:700;letter-spacing:-.6px}
+.etapa .t{font-size:12.5px;font-weight:700;color:var(--ink2)}
+.etapa .d{font-size:12px;color:var(--muted);margin-top:6px}
+.etapa .d b{color:var(--ink2)}
+.etapa.warn{background:var(--amber-soft);border-color:#f2d58a}
+/* ---------- Barras horizontales ---------- */
+.hb{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:10px;align-items:center;margin:9px 0;font-size:13px}
+.hb .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}
+.hb .tr{position:relative;height:10px;background:var(--gray-soft);border-radius:999px}
+.hb .tr i{position:absolute;left:0;top:0;height:100%;border-radius:999px}
+.hb .tr u{position:absolute;top:-3px;width:2px;height:16px;background:var(--ink);text-decoration:none;border-radius:2px}
+.hb .vl{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12.5px;color:var(--ink2)}
+.leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.donut{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+/* ---------- Tooltip ---------- */
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--navy);color:#fff;border-radius:9px;padding:8px 11px;font-size:12.5px;box-shadow:0 8px 24px rgba(15,27,51,.3);max-width:260px;opacity:0;transition:opacity .08s}
+#tip b{display:block;margin-bottom:2px}
+svg text{font-family:inherit}
+/* ---------- Acceso ---------- */
+.acceso{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#0f1b33,#1c3566)}
+.acceso .box{background:#fff;border-radius:18px;padding:30px 28px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.acceso h2{margin:10px 0 2px;font-size:20px} .acceso p{margin:0 0 18px;color:var(--muted)}
+.acceso label{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin:12px 0 5px}
+.acceso input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit}
+.acceso input:focus{outline:2px solid var(--brand-soft);border-color:var(--brand)}
+.acceso .go{width:100%;margin-top:18px;border:0;background:var(--brand);color:#fff;border-radius:10px;padding:12px;font-weight:700}
+.acceso .go:disabled{opacity:.6}
+.err{margin-top:12px;background:var(--red-soft);color:var(--red);border-radius:10px;padding:9px 12px;font-size:13px}
+/* ---------- Adaptación a pantallas pequeñas ---------- */
+@media (max-width:1100px){.g-hero,.g-2{grid-template-columns:1fr}.g-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.g-3{grid-template-columns:1fr 1fr}.etapas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){main{padding:14px 12px 50px}.top .in{padding:10px 12px;gap:10px}.g-kpi,.g-3,.g-eq{grid-template-columns:1fr 1fr}.g-3{grid-template-columns:1fr}.g-eq{grid-template-columns:1fr}.card{padding:14px 14px}.kpi .v{font-size:23px}.cifras{grid-template-columns:1fr 1fr}.usr{display:none}.minis{gap:4px}.hero{gap:16px}}
+@media (max-width:640px){.ch{overflow-x:auto;-webkit-overflow-scrolling:touch}.ch svg{min-width:620px}.ch.s svg{min-width:0}td,th{white-space:nowrap;padding:10px 8px}.logro{min-width:96px}.kpi .spark{display:none}.nobar .logro .tr{display:none}.nobar .logro{min-width:0}.mini svg{max-width:100%;height:auto}.mini .s{font-size:11px}.titulo h1{font-size:19px}}
+@media print{.top .btn,.top .sel{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="tip"></div>
+
+<!-- Acceso -->
+<section class="acceso hidden" id="vAcceso">
+  <form class="box" id="fLogin" autocomplete="on">
+    <img src="icon-192.png" width="46" height="46" alt="" style="border-radius:12px">
+    <h2>Panel de gestión</h2>
+    <p>Acceso para administración y gerencia.</p>
+    <label for="lEmail">Correo</label><input id="lEmail" type="email" autocomplete="username" required>
+    <label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required>
+    <button class="go" id="lGo" type="submit">Entrar</button>
+    <div class="err hidden" id="lErr"></div>
+  </form>
+</section>
+
+<!-- Sin permiso -->
+<section class="acceso hidden" id="vSinPermiso">
+  <div class="box">
+    <h2>Sin acceso</h2>
+    <p>Este panel es solo para administración y gerencia. Si necesita verlo, pídale acceso al administrador.</p>
+    <button class="go" id="btnSalir2" type="button">Salir</button>
+  </div>
+</section>
+
+<!-- Panel -->
+<div id="vPanel" class="hidden">
+  <header class="top"><div class="in">
+    <div class="brand"><img src="icon-192.png" alt=""><div>Más Pisto<small>Panel de gestión</small></div></div>
+    <div class="sp"></div>
+    <div class="live" id="live"><i></i><span id="liveTxt">En vivo</span></div>
+    <select class="sel" id="selCiclo" aria-label="Ciclo"></select>
+    <button class="btn" id="btnAct" type="button">Actualizar</button>
+    <div class="usr"><b id="uNombre"></b><span id="uRol"></span></div>
+    <button class="btn" id="btnSalir" type="button">Salir</button>
+  </div></header>
+  <main id="main"><div class="empty">Cargando el panel…</div></main>
+</div>
+
+<script>
+// ================== Configuración ==================
+const SB_URL = 'https://edmvfqelxsxevpmxgbav.supabase.co';
+const SB_KEY = 'sb_publishable_lgTmmLtUESDDyX2sff6ArQ_z65Ti9d6';
+const TZ = 'America/Tegucigalpa';
+const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const P = { params: {}, feriados: new Set(), ciclo: null, me: null, cargando: false, t: 0, canal: null };
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const TIPO = { nuevo:'Nuevo', reingreso:'Reingreso', refinanciamiento:'Refinanciamiento', reestructuracion:'Reestructuración', cambio_modalidad:'Cambio de modalidad' };
+const TIPO_C = { nuevo:'#1d5fe0', reingreso:'#6d4bd8', refinanciamiento:'#e39a06', reestructuracion:'#0e8f9b', cambio_modalidad:'#98a2b3' };
+const TIPOS_NEG = ['cambio_modalidad', 'reestructuracion'];
+const PASO = { borrador:'Captura', cola_analisis:'Espera de análisis', en_analisis:'Análisis', aprobada:'Completar datos', por_verificar:'Verificación', desembolso_pendiente:'Desembolso' };
+const CERRADAS = ['desembolsada', 'denegada', 'rechazada_verificacion', 'desistida'];
+
+// ================== Utilidades ==================
+const n0 = n => Number(n || 0).toLocaleString('es-HN', { maximumFractionDigits: 0 });
+const L = n => 'L ' + n0(n);
+const Lc = n => { n = +n || 0; const a = Math.abs(n); return a >= 1e6 ? 'L ' + (n / 1e6).toFixed(2) + ' M' : a >= 1e4 ? 'L ' + Math.round(n / 1e3) + ' K' : L(n); };
+const pc = (a, b, d = 0) => b ? (a / b * 100).toFixed(d) + '%' : '—';
+const hoyHN = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+const fD = iso => new Date(iso + 'T12:00').toLocaleDateString('es-HN', { day: 'numeric', month: 'short' }).replace('.', '');
+const fDL = iso => new Date(iso + 'T12:00').toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' });
+const fDur = s => { if (s == null || isNaN(s)) return '—'; s = Math.max(0, Math.round(s)); if (s < 60) return '<1 min'; const m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return h < 1 ? m + ' min' : d < 1 ? h + ' h ' + String(m % 60).padStart(2, '0') + ' min' : d + ' d ' + (h % 24) + ' h'; };
+const sem = v => v == null ? 'var(--muted2)' : v >= 100 ? 'var(--green)' : v >= 85 ? 'var(--amber)' : 'var(--red)';
+const semCls = v => v == null ? 'mid' : v >= 100 ? 'ok' : v >= 85 ? 'mid' : 'bad';
+const addDias = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+const diasEntre = (a, b) => { const o = []; for (let d = a; d <= b; d = addDias(d, 1)) o.push(d); return o; };
+const mesAntes = iso => { const x = new Date(iso + 'T12:00'), dia = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() - 1); x.setDate(Math.min(dia, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return x.toLocaleDateString('en-CA'); };
+const lunesDe = iso => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toLocaleDateString('en-CA'); };
+function metaDia(iso){ const dow = new Date(iso + 'T12:00').getDay(); if (dow === 0 || P.feriados.has(iso)) return 0;
+  return dow === 6 ? (P.params.meta_diaria_sab ?? 20000) : (P.params.meta_diaria_lv ?? 40000); }
+// Ciclo contable: del 9 al 8 del mes siguiente
+function cicloKey(h){ const d = new Date(h + 'T12:00'); d.setDate(d.getDate() - 8); return 'c:' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function rango(k){ const hoy = hoyHN(); const [y, m] = k.slice(2).split('-').map(Number);
+  const a = new Date(y, m - 1, 9, 12), b = new Date(y, m, 8, 12), iso = x => x.toLocaleDateString('en-CA'); const fin = iso(b);
+  return { d0: iso(a), d1: fin > hoy ? hoy : fin, dFin: fin, actual: fin >= hoy && iso(a) <= hoy }; }
+function listaCiclos(){ const d = new Date(hoyHN() + 'T12:00'); d.setDate(d.getDate() - 8); const out = [];
+  for (let i = 0; i < 7; i++){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1, 12);
+    out.push({ k: 'c:' + x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'), t: `9 ${MESES[x.getMonth()]} – 8 ${MESES[(x.getMonth() + 1) % 12]}${i === 0 ? ' (actual)' : ''}` }); }
+  return out; }
+// Segundos hábiles (misma regla que la base de datos: L–V, sábado medio día, sin domingos ni feriados). Honduras = UTC−6.
+function segHab(t0, t1){ const off = 6 * 3600e3, a = new Date(t0).getTime() - off, b = new Date(t1).getTime() - off; if (!(b > a)) return 0;
+  const hi = (P.params.hora_inicio ?? 8.5) * 3600e3, hlv = (P.params.hora_cierre_lv ?? 16.5) * 3600e3, hs = (P.params.hora_cierre_sab ?? 12) * 3600e3;
+  let tot = 0, da = new Date(a), d = Date.UTC(da.getUTCFullYear(), da.getUTCMonth(), da.getUTCDate());
+  for (; d <= b; d += 864e5){ const dt = new Date(d), dow = dt.getUTCDay(); if (dow === 0 || P.feriados.has(dt.toISOString().slice(0, 10))) continue;
+    const ini = Math.max(d + hi, a), fin = Math.min(d + (dow === 6 ? hs : hlv), b); if (fin > ini) tot += fin - ini; }
+  return Math.round(tot / 1000); }
+const capCol = s => { if (TIPOS_NEG.includes(s.tipo)) return 0; if (s.capital_colocado_hist != null) return +s.capital_colocado_hist;
+  const m = +(s.monto_solicitado || s.monto_aprobado || 0); return s.tipo !== 'nuevo' ? Math.max(0, m - (+s.saldo_capital || 0)) : m; };
+function alertaDe(s){ if (s.importado) return null; const ah = Date.now();
+  if (s.seguimiento_en) return new Date(s.seguimiento_en).getTime() <= ah ? 'seg' : null;
+  const lim = (P.params.alerta_horas || 48) * 3600e3;
+  return ah - new Date(s.creado_en).getTime() > lim && (!s.vigente_en || ah - new Date(s.vigente_en).getTime() > lim) ? 'vieja' : null; }
+
+// ================== Elementos gráficos (SVG) ==================
+const tip = (t, d) => `data-tip="${esc(`<b>${t}</b>${d}`)}"`;
+function anillo(pct, o = {}){
+  const size = o.size || 120, sw = o.sw || 12, r = (size - sw) / 2, c = 2 * Math.PI * r, v = Math.max(0, Math.min(+pct || 0, 100)), col = o.color || sem(pct);
+  let marca = '';
+  if (o.marca != null){ const a = Math.max(0, Math.min(o.marca, 100)) / 100 * 2 * Math.PI - Math.PI / 2, cx = size / 2, cy = size / 2;
+    marca = `<line x1="${cx + (r - sw / 2 - 3) * Math.cos(a)}" y1="${cy + (r - sw / 2 - 3) * Math.sin(a)}" x2="${cx + (r + sw / 2 + 3) * Math.cos(a)}" y2="${cy + (r + sw / 2 + 3) * Math.sin(a)}" stroke="#101828" stroke-width="2.5" stroke-linecap="round"/>`; }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(o.aria || 'Logro')}">
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#eef1f6" stroke-width="${sw}"/>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})"/>${marca}
+    <text x="50%" y="${o.sub ? '48%' : '52%'}" text-anchor="middle" dominant-baseline="middle" font-size="${o.fs || size * 0.24}" font-weight="700" fill="#101828">${pct == null || isNaN(pct) ? '—' : Math.round(pct) + '%'}</text>
+    ${o.sub ? `<text x="50%" y="66%" text-anchor="middle" font-size="${Math.max(10, size * 0.09)}" fill="#667085">${esc(o.sub)}</text>` : ''}</svg>`;
+}
+function spark(vals, col){
+  if (!vals || vals.length < 2) return '';
+  const W = 92, H = 34, mx = Math.max(...vals, 1), mn = Math.min(...vals, 0), x = i => 2 + (W - 4) * i / (vals.length - 1), y = v => H - 3 - (H - 8) * (v - mn) / ((mx - mn) || 1);
+  const d = vals.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d} L${x(vals.length - 1)},${H} L${x(0)},${H} Z" fill="${col}" opacity=".12"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function delta(a, b, o = {}){
+  if (a == null || b == null || !isFinite(a) || !isFinite(b)) return '';
+  let d, txt;
+  if (o.pts){ d = a - b; txt = (d > 0 ? '+' : '') + d.toFixed(1) + ' pts'; }
+  else { if (!b) return ''; d = (a - b) / Math.abs(b) * 100; txt = (d > 0 ? '+' : '') + d.toFixed(1) + '%'; }
+  const up = d > 0.05, dn = d < -0.05, bien = up !== !!o.malo, cls = !up && !dn ? 'flat' : bien ? 'up' : 'down';
+  const ar = up ? '<svg viewBox="0 0 10 10"><path d="M5 1 9.5 9H.5z" fill="currentColor"/></svg>' : dn ? '<svg viewBox="0 0 10 10"><path d="M5 9 .5 1h9z" fill="currentColor"/></svg>' : '';
+  return `<span class="dl ${cls}" title="${esc(o.titulo || 'Contra el ciclo anterior a la misma fecha')}">${ar}${txt}</span>`;
+}
+function ejeY(max, n = 4){ const paso = Math.pow(10, Math.floor(Math.log10(max / n || 1))); let p = paso; for (const k of [1, 2, 2.5, 5, 10]) if (max / (paso * k) <= n){ p = paso * k; break; } return { p, top: Math.ceil(max / p) * p }; }
+
+// Colocación acumulada: real contra meta y contra el ciclo anterior
+function graficoAcumulado(dias, real, meta, prev, hoy){
+  const W = 760, H = 280, pl = 56, pr = 14, pt = 16, pb = 30, n = dias.length;
+  const mx = Math.max(...meta, ...real.filter(v => v != null), ...prev.filter(v => v != null), 1), ax = ejeY(mx), top = ax.top;
+  const x = i => pl + (W - pl - pr) * (n > 1 ? i / (n - 1) : 0.5), y = v => pt + (H - pt - pb) * (1 - v / top);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Colocación acumulada contra la meta"><defs><linearGradient id="gA" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1d5fe0" stop-opacity=".28"/><stop offset="1" stop-color="#1d5fe0" stop-opacity="0"/></linearGradient></defs>`;
+  for (let v = 0; v <= top + 1; v += ax.p) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f6"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#98a2b3">${Lc(v).replace('L ', '')}</text>`;
+  const cada = n > 16 ? Math.ceil(n / 12) : 1;
+  dias.forEach((d, i) => { if (i % cada === 0 || i === n - 1) s += `<text x="${x(i)}" y="${H - 9}" text-anchor="middle" font-size="11" fill="#98a2b3">${+d.slice(8)}</text>`; });
+  const lin = arr => arr.map((v, i) => v == null ? null : (i && arr[i - 1] != null ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).filter(Boolean).join(' ');
+  s += `<path d="${lin(meta)}" fill="none" stroke="#101828" stroke-width="1.6" stroke-dasharray="5 4" opacity=".55"/>`;
+  if (prev.some(v => v != null)) s += `<path d="${lin(prev)}" fill="none" stroke="#98a2b3" stroke-width="2" stroke-linejoin="round"/>`;
+  const ult = real.reduce((a, v, i) => v != null ? i : a, -1);
+  if (ult >= 0){ s += `<path d="${lin(real)} L${x(ult)},${y(0)} L${x(0)},${y(0)} Z" fill="url(#gA)"/><path d="${lin(real)}" fill="none" stroke="#1d5fe0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(ult)}" cy="${y(real[ult])}" r="5" fill="#1d5fe0" stroke="#fff" stroke-width="2"/>`; }
+  dias.forEach((d, i) => { const w = (W - pl - pr) / Math.max(1, n - 1);
+    const det = `Meta acumulada: ${L(meta[i])}${real[i] != null ? `<br>Colocado: ${L(real[i])} (${pc(real[i], meta[i])} de la meta)` : ''}${prev[i] != null ? `<br>Ciclo anterior: ${L(prev[i])}` : ''}`;
+    s += `<rect x="${x(i) - w / 2}" y="${pt}" width="${w}" height="${H - pt - pb}" fill="transparent" ${tip(fD(d), '<br>' + det)}/>`; });
+  return s + '</svg>';
+}
+// Colocado por día contra la meta de cada día
+function graficoDiario(filas, ancho){
+  if (!filas.length) return '<div class="empty">Sin datos en el ciclo</div>';
+  const W = ancho || 760, H = 250, pl = 56, pr = 10, pt = 16, pb = 30, n = filas.length;
+  const mx = Math.max(...filas.map(f => Math.max(f.c, f.m)), 1), ax = ejeY(mx, 4), top = ax.top, step = (W - pl - pr) / n, bw = Math.min(30, step * 0.62), y = v => pt + (H - pt - pb) * (1 - v / top);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Colocado por día contra la meta diaria">`;
+  for (let v = 0; v <= top + 1; v += ax.p) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f6"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#98a2b3">${Lc(v).replace('L ', '')}</text>`;
+  const cada = n > 16 ? Math.ceil(n / 14) : 1;
+  filas.forEach((f, i) => { const cx = pl + step * i + step / 2, lg = f.m ? f.c / f.m * 100 : null, col = f.m ? sem(lg) : 'var(--brand)';
+    s += `<rect x="${cx - bw / 2}" y="${y(f.c)}" width="${bw}" height="${Math.max(0, y(0) - y(f.c))}" rx="4" fill="${col}" ${tip(fDL(f.d), `<br>Colocado: ${L(f.c)}<br>Meta: ${f.m ? L(f.m) : 'sin meta'}${f.m ? `<br>Logro: ${Math.round(lg)}%` : ''}`)}/>`;
+    if (f.m) s += `<line x1="${cx - bw / 2 - 3}" x2="${cx + bw / 2 + 3}" y1="${y(f.m)}" y2="${y(f.m)}" stroke="#101828" stroke-width="2.2" stroke-linecap="round"/>`;
+    if (i % cada === 0) s += `<text x="${cx}" y="${H - 9}" text-anchor="middle" font-size="11" fill="#98a2b3">${+f.d.slice(8)}</text>`; });
+  return s + '</svg>';
+}
+function graficoMeses(meses){
+  if (!meses.length) return '<div class="empty">Sin datos</div>';
+  const W = 520, H = 200, pl = 8, pb = 26, pt = 24, n = meses.length, mx = Math.max(...meses.map(m => +m.capital), 1), step = (W - pl * 2) / n, bw = Math.min(46, step * .6), y = v => pt + (H - pt - pb) * (1 - v / mx);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Capital colocado por ciclo">`;
+  meses.forEach((m, i) => { const mi = +m.mes.slice(5) - 1, cx = pl + step * i + step / 2, act = i === n - 1;
+    s += `<rect x="${cx - bw / 2}" y="${y(+m.capital)}" width="${bw}" height="${Math.max(0, y(0) - y(+m.capital))}" rx="5" fill="${act ? '#1d5fe0' : '#b9cdf5'}" ${tip(`9 ${MESES[mi]} – 8 ${MESES[(mi + 1) % 12]}`, `<br>${L(m.capital)}<br>${m.n} desembolso(s)`)}/>
+      <text x="${cx}" y="${y(+m.capital) - 7}" text-anchor="middle" font-size="11" font-weight="700" fill="#344054">${Lc(m.capital).replace('L ', '')}</text>
+      <text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#98a2b3">${MESES[mi]}–${MESES[(mi + 1) % 12]}</text>`; });
+  return s + '</svg>';
+}
+function dona(items, size = 150){
+  const tot = items.reduce((a, x) => a + x.v, 0); if (!tot) return '<div class="empty">Sin datos</div>';
+  const r = size / 2 - 12, c = 2 * Math.PI * r; let off = 0, s = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Distribución del capital colocado">`;
+  items.forEach(x => { const len = c * x.v / tot; s += `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${x.c}" stroke-width="22" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-off}" transform="rotate(-90 ${size / 2} ${size / 2})" ${tip(x.t, `<br>${L(x.v)} · ${(x.v / tot * 100).toFixed(1)}%`)}/>`; off += len; });
+  return s + `<text x="50%" y="48%" text-anchor="middle" font-size="11" fill="#667085">Total</text><text x="50%" y="60%" text-anchor="middle" font-size="15" font-weight="700" fill="#101828">${Lc(tot).replace('L ', '')}</text></svg>`;
+}
+const hb = (nm, pctW, col, vl, marca) => `<div class="hb"><span class="nm" title="${esc(nm)}">${esc(nm)}</span><div class="tr"><i style="width:${Math.max(0, Math.min(100, pctW))}%;background:${col}"></i>${marca != null ? `<u style="left:${Math.min(100, marca)}%"></u>` : ''}</div><span class="vl">${vl}</span></div>`;
+const logroBar = (lg, col, txt) => { col = col || sem(lg); return `<div class="logro"><div class="tr"><i style="width:${Math.min(100, lg || 0)}%;background:${col}"></i></div><b style="color:${col}">${txt ?? (lg == null ? '—' : Math.round(lg) + '%')}</b></div>`; };
+
+// ================== Datos ==================
+const rpc = (fn, a) => sb.rpc(fn, a).then(r => { if (r.error) throw r.error; return r.data; });
+async function cargarDatos(){
+  const [pa, fe] = await Promise.all([sb.from('parametros').select('clave,valor'), sb.from('feriados').select('fecha')]);
+  if (pa.error) throw pa.error;
+  P.params = Object.fromEntries((pa.data || []).map(p => [p.clave, +p.valor])); P.feriados = new Set((fe.data || []).map(f => f.fecha));
+  const hoy = hoyHN(), R = rango(P.ciclo), p0 = mesAntes(R.d0), p1 = mesAntes(R.d1), pFin = mesAntes(R.dFin), lun = lunesDe(hoy);
+  const op = p => p.catch(() => null);
+  const live = sb.from('solicitudes').select('id,estado,tipo,monto_solicitado,monto_aprobado,saldo_capital,capital_colocado_hist,en_espera,creado_en,estado_desde,importado,seguimiento_en,vigente_en')
+    .not('estado', 'in', '(' + CERRADAS.join(',') + ')').limit(3000).then(r => r.error ? null : r.data);
+  const [r, rt] = await Promise.all([rpc('estadisticas', { p_desde: R.d0, p_hasta: R.d1 }), rpc('estadisticas_tiempos', { p_desde: R.d0, p_hasta: R.d1 })]);
+  const [rh, rs, rp, rprev, rtp, rd, lv] = await Promise.all([op(rpc('estadisticas', { p_desde: hoy, p_hasta: hoy })), op(rpc('estadisticas', { p_desde: lun, p_hasta: hoy })),
+    op(rpc('estadisticas', { p_desde: p0, p_hasta: p1 })), op(rpc('estadisticas', { p_desde: p0, p_hasta: pFin })), op(rpc('estadisticas_tiempos', { p_desde: p0, p_hasta: p1 })),
+    op(rpc('reporte_tiempos', { p_desde: R.d0, p_hasta: R.d1 })), op(live)]);
+  return { R, hoy, lun, p0, pFin, r, rt, rh, rs, rp, rprev, rtp, rd, live: lv };
+}
+
+// ================== Pintado ==================
+function pintar(D){
+  const { R, hoy, lun, r, rt, rh, rs, rp, rprev, rtp, rd } = D, live = D.live || [];
+  const dias = diasEntre(R.d0, R.dFin), cap = Object.fromEntries((r.por_dia || []).map(x => [x.dia, +x.capital || 0]));
+  const metaTotal = dias.reduce((a, x) => a + metaDia(x), 0), colocado = +r.monto_desembolsado || 0, pctMeta = metaTotal ? colocado / metaTotal * 100 : 0;
+  const mHoy = metaDia(hoy), cHoy = rh ? +rh.monto_desembolsado || 0 : (cap[hoy] || 0), pctHoy = mHoy ? cHoy / mHoy * 100 : null;
+  const semDias = diasEntre(lun, addDias(lun, 6)), mSem = semDias.reduce((a, x) => a + metaDia(x), 0), cSem = rs ? +rs.monto_desembolsado || 0 : null, pctSem = cSem != null && mSem ? cSem / mSem * 100 : null;
+  // Ritmo: lo esperado a esta hora contra lo colocado (hoy cuenta la parte del horario ya transcurrida)
+  const t = new Date(new Date().toLocaleString('en-US', { timeZone: TZ })), mins = t.getHours() * 60 + t.getMinutes(), sab = t.getDay() === 6;
+  const hIni = (P.params.hora_inicio ?? 8.5) * 60, hFin = (sab ? (P.params.hora_cierre_sab ?? 12) : (P.params.hora_cierre_lv ?? 16.5)) * 60, frac = Math.max(0, Math.min(1, (mins - hIni) / (hFin - hIni)));
+  const esperado = R.actual ? dias.filter(x => x < hoy).reduce((a, x) => a + metaDia(x), 0) + metaDia(hoy) * frac : metaTotal, pctEsp = metaTotal ? esperado / metaTotal * 100 : 0;
+  const ritmo = esperado > 0 ? colocado / esperado * 100 : null;
+  const proy = R.actual ? (esperado > 0 ? colocado / esperado * metaTotal : null) : colocado, pctProy = proy != null && metaTotal ? proy / metaTotal * 100 : null;
+  const falta = Math.max(0, metaTotal - colocado), restantes = R.actual ? dias.filter(x => x >= hoy && metaDia(x) > 0) : [], porDia = restantes.length ? falta / restantes.length : null;
+  const estTxt = !R.actual ? 'Ciclo cerrado' : ritmo == null ? 'Sin datos de ritmo' : ritmo >= 100 ? 'Por encima del ritmo' : ritmo >= 85 ? 'Cerca del ritmo esperado' : 'Por debajo del ritmo';
+  const ritmoHoy = mHoy ? (frac >= 1 ? pctHoy : frac > 0.05 ? cHoy / (mHoy * frac) * 100 : (cHoy > 0 ? 100 : null)) : null;
+  const espSem = semDias.filter(x => x < hoy).reduce((a, x) => a + metaDia(x), 0) + mHoy * frac, ritmoSem = cSem != null && espSem > 0 ? cSem / espSem * 100 : null;
+  const habT = dias.filter(x => metaDia(x) > 0).length, habP = dias.filter(x => x <= R.d1 && metaDia(x) > 0).length, promHab = habP ? colocado / habP : null;
+  // Acumulados para la gráfica
+  let aR = 0, aM = 0, aP = 0; const pdias = rprev ? (rprev.por_dia || []).map(x => +x.capital || 0) : [];
+  const real = [], meta = [], prev = [];
+  dias.forEach((d, i) => { aM += metaDia(d); meta.push(aM); if (d <= R.d1){ aR += cap[d] || 0; real.push(aR); } else real.push(null);
+    if (rprev && i < pdias.length){ aP += pdias[i]; prev.push(d <= R.d1 || !R.actual ? aP : null); } else prev.push(null); });
+  const filas = dias.filter(d => d <= R.d1 && (metaDia(d) > 0 || cap[d])).map(d => ({ d, c: cap[d] || 0, m: metaDia(d) }));
+  // Datos vivos
+  const vivas = live.filter(s => !s.importado), enProc = vivas.filter(s => ['aprobada', 'por_verificar', 'desembolso_pendiente'].includes(s.estado) && !s.en_espera);
+  const capProc = enProc.reduce((a, s) => a + capCol(s), 0), alertas = vivas.filter(alertaDe), nEsp = vivas.filter(s => s.en_espera).length;
+  const metaPaso = (P.params.meta_paso_min || 60) * 60, metaTot = (P.params.meta_total_min || 120) * 60;
+  const fuera = vivas.filter(s => !s.en_espera && s.estado_desde && ['en_analisis', 'por_verificar', 'desembolso_pendiente'].includes(s.estado) && segHab(s.estado_desde, Date.now()) > metaPaso).length;
+  // Tiempos y embudo
+  const ci = rt.ciclo || {}, cip = (rtp && rtp.ciclo) || {}, dentro = ci.n ? ci.dentro_meta / ci.n * 100 : null, dentroP = cip.n ? cip.dentro_meta / cip.n * 100 : null;
+  const dict = r.aprobadas + r.denegadas, tasa = dict ? r.aprobadas / dict * 100 : null, dictP = rp ? rp.aprobadas + rp.denegadas : 0, tasaP = rp && dictP ? rp.aprobadas / dictP * 100 : null;
+  const sparkCap = dias.filter(d => d <= R.d1).map(d => cap[d] || 0).reduce((a, v) => (a.push((a.length ? a[a.length - 1] : 0) + v), a), []);
+  const sparkCre = (r.por_dia || []).map(x => +x.creadas || 0), sparkDes = (r.por_dia || []).map(x => +x.desembolsadas || 0);
+  const kpi = (tt, v, pie, sp, col) => `<div class="card kpi"><div class="t">${tt}</div>${sp ? spark(sp, col) : ''}<div class="v">${v}</div><div class="p">${pie}</div></div>`;
+
+  let h = `<div class="titulo"><div><h1>Estado de la empresa</h1><p>Ciclo del ${fDL(R.d0)} al ${fDL(R.dFin)}${R.actual ? '' : ' · ciclo cerrado'}</p></div>
+      <div class="muted" style="color:var(--muted);font-size:12.5px">Metas diarias: lunes a viernes ${L(P.params.meta_diaria_lv ?? 40000)} · sábado ${L(P.params.meta_diaria_sab ?? 20000)}</div></div>
+
+    <div class="grid g-hero">
+      <div class="card"><h3>Logro de la meta de colocación</h3><div class="sub">Capital colocado del ciclo contra la meta · la marca negra es lo esperado a esta hora</div>
+        <div class="hero"><div class="anillo">${anillo(pctMeta, { size: 196, sw: 17, color: sem(ritmo), marca: R.actual ? pctEsp : null, sub: 'de la meta', fs: 44, aria: 'Logro de la meta del ciclo' })}</div>
+          <div class="datos"><span class="estado ${semCls(ritmo)}">${estTxt}${ritmo != null && R.actual ? ' · ' + Math.round(ritmo) + '% del ritmo' : ''}</span>
+            <div class="cifras">
+              <div class="cifra"><div class="l">Colocado</div><div class="v">${L(colocado)}</div></div>
+              <div class="cifra"><div class="l">Meta del ciclo</div><div class="v">${L(metaTotal)}</div></div>
+              <div class="cifra"><div class="l">${falta ? 'Falta para la meta' : 'Meta cumplida'}</div><div class="v" style="color:${falta ? 'var(--ink)' : 'var(--green)'}">${falta ? L(falta) : 'Sí'}${porDia && falta ? `<br><small>${L(porDia)} por día hábil · ${restantes.length} días</small>` : ''}</div></div>
+              <div class="cifra"><div class="l">${R.actual ? 'Proyección al cierre' : 'Resultado final'}</div><div class="v" style="color:${sem(pctProy)}">${proy == null ? '—' : L(proy)}<br><small>${pctProy == null ? '' : Math.round(pctProy) + '% de la meta'}</small></div></div>
+              <div class="cifra"><div class="l">Promedio por día hábil</div><div class="v">${promHab == null ? '—' : L(promHab)}<br><small>meta promedio ${habT ? L(metaTotal / habT) : '—'}</small></div></div>
+              <div class="cifra"><div class="l">Días hábiles</div><div class="v">${habP} de ${habT}<br><small>${R.actual ? 'faltan ' + restantes.length : 'ciclo cerrado'}</small></div></div>
+            </div>
+            <div class="barra"><div class="f" style="width:${Math.min(100, pctMeta)}%;background:${sem(ritmo)}"></div>${R.actual ? `<div class="m" style="left:${Math.min(100, pctEsp)}%" title="Esperado a esta hora"></div>` : ''}</div>
+            <div class="barra-leyenda"><span>${L(0)}</span><span>${R.actual ? 'Esperado a hoy: ' + L(esperado) : ''}</span><span>${L(metaTotal)}</span></div>
+          </div></div></div>
+      <div class="card"><h3>Logro por período</h3><div class="sub">Qué porcentaje de la meta se lleva en cada plazo</div>
+        <div class="minis">
+          <div class="mini">${anillo(pctHoy, { size: 112, sw: 11, color: sem(ritmoHoy), aria: 'Logro de hoy' })}<div class="t">Hoy</div><div class="s">${L(cHoy)} de ${mHoy ? L(mHoy) : 'sin meta'}</div></div>
+          <div class="mini">${anillo(pctSem, { size: 112, sw: 11, color: sem(ritmoSem), aria: 'Logro de la semana' })}<div class="t">Semana</div><div class="s">${cSem == null ? '—' : L(cSem)} de ${L(mSem)}</div></div>
+          <div class="mini">${anillo(pctProy, { size: 112, sw: 11, aria: 'Proyección del ciclo' })}<div class="t">${R.actual ? 'Proyección' : 'Resultado'}</div><div class="s">${proy == null ? '—' : L(proy)}</div></div>
+        </div>
+        <div class="scroll nobar" style="margin-top:8px"><table><thead><tr><th>Período</th><th class="num">Colocado</th><th class="num">Meta</th><th>Logro</th></tr></thead><tbody>
+          <tr><td><b>Hoy</b></td><td class="num">${L(cHoy)}</td><td class="num">${mHoy ? L(mHoy) : '—'}</td><td>${logroBar(pctHoy, sem(ritmoHoy))}</td></tr>
+          <tr><td><b>Semana</b></td><td class="num">${cSem == null ? '—' : L(cSem)}</td><td class="num">${L(mSem)}</td><td>${logroBar(pctSem, sem(ritmoSem))}</td></tr>
+          <tr><td><b>Ciclo</b></td><td class="num">${L(colocado)}</td><td class="num">${L(metaTotal)}</td><td>${logroBar(pctMeta, sem(ritmo))}</td></tr></tbody></table></div><div class="sub" style="margin:8px 0 0">El porcentaje es contra la meta completa; el color mide el ritmo contra lo esperado a esta hora (verde 100% o más, ámbar 85% a 99%, rojo menos de 85%).</div></div>
+    </div>
+
+    <div class="sec">Indicadores del ciclo</div>
+    <div class="grid g-kpi">
+      ${kpi('Capital colocado', Lc(colocado), `${delta(colocado, rp && +rp.monto_desembolsado)}<span>${r.desembolsadas} desembolsos</span>`, sparkCap, '#1d5fe0')}
+      ${kpi('Solicitudes creadas', n0(r.creadas), `${delta(r.creadas, rp && rp.creadas)}<span>${n0(r.desembolsadas)} desembolsadas</span>`, sparkCre, '#6d4bd8')}
+      ${kpi('Tasa de aprobación', tasa == null ? '—' : tasa.toFixed(0) + '<small>%</small>', `${delta(tasa, tasaP, { pts: true })}<span>${r.aprobadas} aprobadas · ${r.denegadas} denegadas</span>`)}
+      ${kpi('Ciclo promedio (hábil)', fDur(ci.prom_habil_seg), `${delta(ci.prom_habil_seg, cip.prom_habil_seg, { malo: true })}<span>meta ${fDur(metaTot)}</span>`)}
+      ${kpi('Dentro de la meta de tiempo', dentro == null ? '—' : dentro.toFixed(0) + '<small>%</small>', `${delta(dentro, dentroP, { pts: true })}<span>${ci.n ? ci.dentro_meta + ' de ' + ci.n : ''}</span>`)}
+      ${kpi('Capital en proceso', Lc(capProc), `<span>${enProc.length} solicitud(es) por desembolsar</span>`)}
+      ${kpi('Solicitudes con alerta', n0(alertas.length), `<span>${alertas.length ? 'Seguimiento vencido o más de ' + (P.params.alerta_horas || 48) + ' h' : 'Sin alertas'}</span>`)}
+      ${kpi('Fuera de meta ahora', n0(fuera), `<span>más de ${fDur(metaPaso)} en su paso</span>`)}
+    </div>
+
+    <div class="sec">Avance del ciclo</div>
+    <div class="grid g-2">
+      <div class="card"><h3>Colocación acumulada</h3><div class="sub"><span style="color:#1d5fe0;font-weight:700">Real</span> · <span style="color:#667085">ciclo anterior</span> · <span style="color:#101828">meta (línea punteada)</span></div><div class="ch">${graficoAcumulado(dias, real, meta, prev, hoy)}</div></div>
+      <div class="card"><h3>Capital por ciclo</h3><div class="sub">Últimos seis ciclos contables (del 9 al 8)</div><div class="ch s">${graficoMeses(r.meses || [])}</div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h3>Colocado por día contra la meta diaria</h3><div class="sub">Color por logro: <b style="color:var(--green)">100% o más</b> · <b style="color:var(--amber)">85% a 99%</b> · <b style="color:var(--red)">menos de 85%</b>. La marca negra es la meta de ese día.</div><div class="ch">${graficoDiario(filas, innerWidth < 700 ? 760 : 1320)}</div></div>
+    <div class="card" style="margin-top:16px"><h3>Cumplimiento diario</h3><div class="sub">Últimos días del ciclo</div><div class="scroll nobar"><table><thead><tr><th>Día</th><th class="num">Meta</th><th class="num">Colocado</th><th class="num">Diferencia</th><th>Logro</th></tr></thead><tbody>
+      ${filas.slice().reverse().slice(0, 10).map(f => { const df = f.c - f.m, lg = f.m ? f.c / f.m * 100 : null;
+        return `<tr><td>${new Date(f.d + 'T12:00').toLocaleDateString('es-HN', { weekday: 'short', day: '2-digit', month: 'short' })}${f.d === hoy ? ' · hoy' : ''}</td><td class="num">${f.m ? L(f.m) : '—'}</td><td class="num">${L(f.c)}</td><td class="num ${df >= 0 ? 'pos' : 'neg'}">${df >= 0 ? '+' : '−'}${L(Math.abs(df))}</td><td>${logroBar(lg)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">Sin datos</td></tr>'}</tbody></table></div></div>
+
+    <div class="sec">Operación en este momento</div>
+    <div class="etapas">${[['en_analisis', 'Análisis', '#6d4bd8'], ['aprobada', 'Completar datos', '#1d5fe0'], ['por_verificar', 'Verificación', '#e39a06'], ['desembolso_pendiente', 'Desembolso', '#0e8f9b']].map(([k, nm, c]) => {
+      const it = vivas.filter(s => s.estado === k), act = it.filter(s => !s.en_espera), cp = act.reduce((a, s) => a + capCol(s), 0), vieja = act.reduce((a, s) => Math.max(a, s.estado_desde ? segHab(s.estado_desde, Date.now()) : 0), 0), mala = vieja > metaPaso && k !== 'aprobada';
+      return `<div class="etapa ${mala ? 'warn' : ''}" style="--c:${c}"><div class="t">${nm}</div><div class="n">${act.length}</div><div class="d">Capital: <b>${L(cp)}</b></div><div class="d">Más antigua: <b>${act.length ? fDur(vieja) : '—'}</b>${it.length - act.length ? ` · ${it.length - act.length} en espera` : ''}</div></div>`; }).join('')}</div>
+
+    <div class="grid g-eq" style="margin-top:16px">
+      <div class="card"><h3>Velocidad por paso</h3><div class="sub">Tiempo hábil mediano por etapa; la marca negra es la meta de ${fDur(metaPaso)}</div>
+        ${rd && (rd.por_paso || []).length ? (() => { const mx = Math.max(metaPaso * 1.6, ...rd.por_paso.map(x => +x.p90_seg || 0)); return rd.por_paso.map(x => {
+          const med = +x.mediana_seg || 0, p90 = +x.p90_seg || 0, col = med > metaPaso ? 'var(--red)' : med > metaPaso * .75 ? 'var(--amber)' : 'var(--green)';
+          return hb(PASO[x.estado] || x.estado, med / mx * 100, col, `${fDur(med)} <span style="color:var(--muted);font-weight:500">· p90 ${fDur(p90)}</span>`, metaPaso / mx * 100); }).join(''); })() : '<div class="empty">Sin datos en el ciclo</div>'}
+        <div class="sub" style="margin:10px 0 0">Ciclo completo: promedio <b>${fDur(ci.prom_habil_seg)}</b> contra meta <b>${fDur(metaTot)}</b></div></div>
+      <div class="card"><h3>Embudo del ciclo</h3><div class="sub">De la solicitud al desembolso</div>
+        ${(() => { const mx = Math.max(r.creadas, r.aprobadas, r.desembolsadas, 1); return hb('Creadas', r.creadas / mx * 100, '#b9cdf5', n0(r.creadas)) + hb('Aprobadas', r.aprobadas / mx * 100, '#6d4bd8', `${n0(r.aprobadas)} <span style="color:var(--muted);font-weight:500">· ${pc(r.aprobadas, r.creadas)}</span>`)
+          + hb('Desembolsadas', r.desembolsadas / mx * 100, 'var(--green)', `${n0(r.desembolsadas)} <span style="color:var(--muted);font-weight:500">· ${pc(r.desembolsadas, r.creadas)}</span>`) + hb('Denegadas', r.denegadas / mx * 100, 'var(--red)', n0(r.denegadas)); })()}
+        ${(r.motivos_denegacion || []).length ? `<div class="sub" style="margin:14px 0 4px"><b>Motivos de denegación</b></div>${(() => { const mx = Math.max(...r.motivos_denegacion.map(m => m.n), 1); return r.motivos_denegacion.slice(0, 5).map(m => hb(m.nota || 'Sin nota', m.n / mx * 100, '#f0a3aa', m.n)).join(''); })()}` : ''}</div>
+    </div>
+
+    <div class="grid g-2" style="margin-top:16px">
+      <div class="card"><h3>Capital colocado por asesor</h3><div class="sub">Participación sobre el capital del ciclo</div>
+        ${(r.por_asesor || []).length ? `<div class="scroll"><table><thead><tr><th>Asesor</th><th class="num">Creadas</th><th class="num">Desemb.</th><th class="num">Rechaz.</th><th class="num">Capital</th><th>Participación</th></tr></thead><tbody>
+        ${r.por_asesor.slice().sort((a, b) => b.monto - a.monto).map(a => { const sh = colocado ? a.monto / colocado * 100 : 0;
+          return `<tr><td><b>${esc(a.nombre)}</b></td><td class="num">${a.creadas}</td><td class="num">${a.desembolsadas}</td><td class="num">${a.rechazadas}</td><td class="num">${L(a.monto)}</td><td><div class="logro"><div class="tr"><i style="width:${Math.min(100, sh)}%;background:var(--brand)"></i></div><b>${Math.round(sh)}%</b></div></td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">Sin datos en el ciclo</div>'}</div>
+      <div class="card"><h3>Tipo de colocación</h3><div class="sub">Capital nuevo por tipo de préstamo</div>
+        ${(() => { const ct = r.colocado_por_tipo || {}, it = Object.keys(ct).map(k => ({ t: TIPO[k] || k, v: +ct[k].capital || 0, c: TIPO_C[k] || '#98a2b3', n: ct[k].n })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+          return it.length ? `<div class="donut">${dona(it)}<div class="leyenda" style="flex-direction:column;margin:0">${it.map(x => `<span><i style="background:${x.c}"></i>${x.t} · <b>${L(x.v)}</b> (${x.n})</span>`).join('')}</div></div>` : '<div class="empty">Sin datos en el ciclo</div>'; })()}</div>
+    </div>
+    <div class="sub" style="margin-top:22px;text-align:center">Actualizado ${new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })} · las cifras de colocación cuentan el capital nuevo (en refinanciamiento se resta el saldo anterior) · ciclo contable del 9 al 8</div>`;
+  $('#main').innerHTML = h;
+  document.querySelectorAll('#main .ch').forEach(e => { e.scrollLeft = e.scrollWidth; });   // en celular se ve primero lo más reciente
+}
+
+// ================== Flujo ==================
+async function refrescar(silencioso){
+  if (P.cargando) return; P.cargando = true; const tk = ++P.t;
+  try {
+    if (!silencioso) $('#main').innerHTML = '<div class="empty">Cargando el panel…</div>';
+    const D = await cargarDatos(); if (tk !== P.t) return;
+    pintar(D); $('#live').classList.remove('off'); $('#liveTxt').textContent = 'En vivo · ' + new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+  } catch (e) {
+    $('#live').classList.add('off'); $('#liveTxt').textContent = 'Sin conexión con los datos';
+    if (!silencioso || !$('#main').querySelector('.card')) $('#main').innerHTML = `<div class="card"><h3>No se pudieron cargar los datos</h3><div class="sub">${esc(e.message || e)}</div><button class="btn" style="color:var(--ink);border-color:var(--line)" onclick="refrescar()">Reintentar</button></div>`;
+  } finally { P.cargando = false; }
+}
+function vista(v){ ['vAcceso', 'vSinPermiso', 'vPanel'].forEach(x => $('#' + x).classList.toggle('hidden', x !== v)); }
+async function entrar(){
+  const { data } = await sb.auth.getSession(), ses = data && data.session;
+  if (!ses) return vista('vAcceso');
+  const { data: pf, error } = await sb.from('perfiles').select('nombre,rol,roles_extra,activo').eq('id', ses.user.id).maybeSingle();
+  const ok = pf && pf.activo !== false && (pf.rol === 'admin' || (pf.roles_extra || []).includes('gerente'));
+  if (error || !ok) return vista('vSinPermiso');
+  P.me = pf; $('#uNombre').textContent = pf.nombre; $('#uRol').textContent = pf.rol === 'admin' ? 'Administrador' : 'Gerencia';
+  P.ciclo = P.ciclo || cicloKey(hoyHN());
+  $('#selCiclo').innerHTML = listaCiclos().map(c => `<option value="${c.k}" ${c.k === P.ciclo ? 'selected' : ''}>${c.t}</option>`).join('');
+  vista('vPanel'); refrescar();
+  // Tiempo real: cualquier cambio en las solicitudes actualiza el panel (máximo una vez cada 8 segundos)
+  if (!P.canal){ let w = null; try { P.canal = sb.channel('panel-solicitudes').on('postgres_changes', { event: '*', schema: 'public', table: 'solicitudes' }, () => { clearTimeout(w); w = setTimeout(() => { if (!document.hidden) refrescar(true); }, 8000); }).subscribe(); } catch (e) {} }
+}
+$('#fLogin').onsubmit = async e => { e.preventDefault(); const b = $('#lGo'), er = $('#lErr'); b.disabled = true; er.classList.add('hidden');
+  const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+  b.disabled = false; if (error){ er.textContent = error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos' : error.message; er.classList.remove('hidden'); return; }
+  $('#lPass').value = ''; entrar(); };
+const salir = async () => { try { if (P.canal) sb.removeChannel(P.canal); } catch (e) {} P.canal = null; await sb.auth.signOut(); P.me = null; vista('vAcceso'); };
+$('#btnSalir').onclick = salir; $('#btnSalir2').onclick = salir;
+$('#btnAct').onclick = () => refrescar();
+$('#selCiclo').onchange = e => { P.ciclo = e.target.value; refrescar(); };
+// Actualización automática cada minuto y al volver a la pestaña
+setInterval(() => { if (P.me && !document.hidden) refrescar(true); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && P.me) refrescar(true); });
+// Tooltip de las gráficas
+const tipEl = $('#tip');
+document.addEventListener('mousemove', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (!t){ tipEl.style.opacity = 0; return; }
+  tipEl.innerHTML = t.getAttribute('data-tip'); tipEl.style.opacity = 1; const w = tipEl.offsetWidth; tipEl.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + 'px'; tipEl.style.top = (e.clientY + 16) + 'px'; });
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (!t || !('ontouchstart' in window)) return;
+  tipEl.innerHTML = t.getAttribute('data-tip'); tipEl.style.opacity = 1; tipEl.style.left = Math.max(8, Math.min(e.clientX - 60, innerWidth - 270)) + 'px'; tipEl.style.top = (e.clientY + 18) + 'px'; setTimeout(() => tipEl.style.opacity = 0, 2500); });
+entrar();
+</script>
+</body>
+</html>
