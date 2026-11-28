@@ -42,6 +42,31 @@
 }}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+/* Estadísticas · rendimiento por persona */
+.rk-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.rk-sort{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-2px 0 12px}.rk-sort>span{font-size:12px;font-weight:700;color:var(--muted);margin-right:2px}
+.rk-sort button,.rk-tabs button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--ink);cursor:pointer}
+.rk-tabs button{font-weight:600;padding:7px 14px}.rk-tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.rk-sort button.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.rk-list{display:flex;flex-direction:column;gap:8px}
+.rk-row{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.rk-row:hover{border-color:var(--s1)}.rk-row.on{border-color:var(--s1);box-shadow:0 0 0 3px color-mix(in srgb,var(--s1) 18%,transparent)}
+.rk-pos{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 15px/1 Poppins,Inter,sans-serif;background:var(--bg);color:var(--muted);border:1.5px solid var(--line)}
+.rk-pos.p1{background:#f5c542;border-color:#e0ac1c;color:#5a4300}.rk-pos.p2{background:#d5dbe2;border-color:#aeb8c3;color:#38424d}.rk-pos.p3{background:#e3a676;border-color:#c8814b;color:#4d2a10}
+.rk-nom{font-weight:700;font-size:15px;line-height:1.2}.rk-rol{font-size:12px;color:var(--muted);font-weight:500;margin-left:6px}
+.rk-bar{height:6px;border-radius:99px;background:var(--line);margin:7px 0 6px;overflow:hidden}.rk-bar i{display:block;height:100%;border-radius:99px;background:var(--s1)}
+.rk-row:first-child .rk-bar i{background:#e0ac1c}
+.rk-sub{font-size:12.5px;color:var(--muted);display:flex;gap:4px 12px;flex-wrap:wrap}.rk-sub b{color:var(--ink);font-weight:700}
+.rk-val{text-align:right;min-width:96px}.rk-val .v{font:800 20px/1.1 Poppins,Inter,sans-serif}.rk-val .l{font-size:11.5px;color:var(--muted)}
+.rk-val .d{font-size:11.5px;font-weight:700;margin-top:2px}.rk-val .d.up{color:var(--green)}.rk-val .d.down{color:var(--red)}
+.rk-spark{display:block;margin-top:4px}
+.rk-ritmo{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.rk-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0 14px}@media (min-width:760px){.rk-kpis{grid-template-columns:repeat(4,1fr)}}
+.rk-k{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.rk-k .l{font-size:12px;color:var(--muted);font-weight:600}.rk-k .v{font:800 19px/1.2 Poppins,Inter,sans-serif;margin-top:3px}.rk-k .s{font-size:11.5px;color:var(--muted);margin-top:2px}
+.rk-k .s.up{color:var(--green);font-weight:700}.rk-k .s.down{color:var(--red);font-weight:700}
+.rk-ch{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:980px){.rk-ch{grid-template-columns:3fr 2fr}}
+@media (max-width:560px){.rk-row{grid-template-columns:34px 1fr}.rk-val{grid-column:2;text-align:left;display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline;min-width:0}.rk-val .v{font-size:18px}.rk-val .d{flex-basis:100%}.rk-spark{display:none}}
+.rk-val .v{white-space:nowrap}
 .kpi .cmp{font-size:11.5px;font-weight:700;margin-top:3px;color:var(--muted)}.kpi .cmp.up{color:var(--green)}.kpi .cmp.down{color:var(--red)}.kpi .cmp span{font-weight:500;color:var(--muted)}
 .entrega{display:flex;flex-wrap:wrap;max-width:420px;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:8px 12px;border-radius:8px;border:2px solid var(--green);background:var(--green-bg,#e8f7ee);color:var(--green)}
 .entrega.tr{border-color:var(--brand);background:var(--blue-bg,#e3eefc);color:var(--brand-dk,#0B5AD6)}
@@ -1000,7 +1025,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-28.1330';
+const APP_VER = '2026-11-28.1530';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1009,6 +1034,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-28.1530', f:'28 de noviembre de 2026', items:[
+    { i:'•', t:'Estadísticas: rendimiento por persona y ritmo', r:['asesor','analista','verificador'],
+      d:'Nueva sección en Estadísticas con el top de cada función (asesores, análisis, verificación, desembolsos y gestores de cobro). Se puede ordenar el top por distintas medidas, como capital colocado, enviadas, dictámenes, visitas, contactados o el más rápido, y cada persona muestra su cambio contra el mismo período del mes anterior. Al tocar a una persona aparece su ritmo: acciones por día, promedio diario y por hora comparado con el equipo, mejor día, a qué hora empieza y termina normalmente, y a qué horas trabaja más.' } ] },
   { v:'2026-11-28.1330', f:'28 de noviembre de 2026', items:[
     { i:'•', t:'Cámbiate a nivelado: el gestor sube el contrato firmado', r:['gestor','asesor','analista'],
       d:'Al generar la solicitud de cambio a nivelado, el gestor sube las fotos del contrato firmado por el cliente; sin el contrato no se puede enviar. La solicitud pasa directo a análisis. El gestor también puede poner cuánto se le condona al cliente y qué se condona. El monto del nuevo préstamo es el total adeudado (capital, intereses y mora) menos la condonación, redondeado hacia abajo a cientos: por ejemplo, L 1,575 queda en L 1,500.' } ] },
@@ -8323,6 +8351,8 @@ async function pintarStats(){
     <div class="kpi"><div class="l">Dentro de la meta</div><div class="v">${ci.n ? Math.round(ci.dentro_meta / ci.n * 100) + '%' : '—'}</div>${ci.n && cip.n ? cmp(Math.round(ci.dentro_meta / ci.n * 100), Math.round(cip.dentro_meta / cip.n * 100), v => v + '%') : ''}<div class="s">${ci.dentro_meta||0} de ${ci.n||0} · meta ${fmtDur((S.params.meta_total_min||0)*60)}</div></div>
     <div class="kpi"><div class="l">Visitas de verificadores</div><div class="v">${r.visitas_total || 0}</div>${cmpN(r.visitas_total || 0, rp && (rp.visitas_total || 0))}<div class="s">🏠 ${visT.dom} · 🏢 ${visT.tra} · 💵 ${visT.des}</div></div>
   </div>
+  <h4 class="sec" id="stRendT">Rendimiento por persona</h4>
+  <div class="card" id="stRend"><div class="muted small">Cargando…</div></div>
   <div class="grid-ch">
     <div class="card"><h4 class="sec" style="margin-top:0">Colocado últimas 5 semanas</h4><div class="chart" id="chSem"></div></div>
     <div class="card"><h4 class="sec" style="margin-top:0">Capital colocado por mes contable</h4><div class="chart" id="chMes"></div></div>
@@ -8361,6 +8391,128 @@ async function pintarStats(){
   graficoBarras($('#chExi'), activos.map(x => ({ l: fd(x), v: x.desembolsadas, t: String(x.desembolsadas), tip: `${fDate(x.dia + 'T12:00')}<br>${x.desembolsadas} exitosa(s) · ${L(x.capital)}` })));
   if (es('analista')) mapaVisitas(d0, d1);
   nvStatsPintar(d0, d1);
+  rendPintar(d0, d1, p0, p1);
+}
+// ================== Estadísticas · Rendimiento por persona (top) y ritmo ==================
+// Datos: RPC rendimiento_personas(desde, hasta). Solo trabajo de crédito (sin cambio de modalidad ni reestructuración)
+// más las gestiones de cobro de Cámbiate a nivelado. El ritmo cuenta "acciones": solicitudes movidas de paso, visitas y gestiones.
+const pctTxt = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+const REND_F = {
+  captura: { t:'Asesores', u:'enviadas', med:'Tiempo de captura', medS:'de que se crea a que se envía a análisis',
+    sorts:[['capital','Capital colocado', x => +x.capital, x => L(Math.round(x.capital))], ['enviadas','Enviadas a análisis', x => x.enviadas], ['desembolsadas','Desembolsadas', x => x.desembolsadas],
+           ['aprob','% de aprobación', x => (x.aprobadas + x.denegadas) >= 3 ? x.aprobadas / (x.aprobadas + x.denegadas) : null, x => pctTxt(x.aprobadas, x.aprobadas + x.denegadas)], ['rapido','Más rápido', null]],
+    sub: x => [`<b>${x.enviadas}</b> enviadas`, `<b>${x.creadas}</b> creadas`, `<b>${x.desembolsadas}</b> desembolsadas`, `<b>${L(Math.round(x.capital))}</b> colocado`, `aprobación <b>${pctTxt(x.aprobadas, x.aprobadas + x.denegadas)}</b>`] },
+  analisis: { t:'Análisis', u:'dictámenes', med:'Tiempo de análisis', medS:'de que la toma a que dictamina',
+    sorts:[['dictamenes','Dictámenes', x => x.dictamenes], ['rapido','Más rápido', null]],
+    sub: x => [`<b>${x.aprobadas}</b> aprobadas`, `<b>${x.denegadas}</b> denegadas`, `<b>${x.devueltas}</b> devueltas`, `aprueba el <b>${pctTxt(x.aprobadas, x.dictamenes)}</b>`] },
+  verificacion: { t:'Verificación', u:'verificaciones', med:'Tiempo de verificación', medS:'de que llega a verificar a que la termina',
+    sorts:[['verificaciones','Verificaciones', x => x.verificaciones], ['visitas','Visitas', x => x.visitas], ['rapido','Más rápido', null]],
+    sub: x => [`<b>${x.verificaciones}</b> verificaciones`, `<b>${x.visitas}</b> visitas`, `<b>${x.rechazadas}</b> rechazadas`] },
+  desembolso: { t:'Desembolsos', u:'desembolsos', med:'Tiempo para desembolsar', medS:'de que queda pendiente a que se marca desembolsada',
+    sorts:[['desembolsos','Desembolsos', x => x.desembolsos], ['rapido','Más rápido', null]],
+    sub: x => [`<b>${x.desembolsos}</b> desembolsos`] },
+  cobro: { t:'Gestores de cobro', u:'contactados', med:null,
+    sorts:[['contactados','Contactados', x => x.contactados], ['gestiones','Gestiones', x => x.gestiones], ['aceptaron','Aceptaron', x => x.aceptaron], ['solicitudes','Solicitudes', x => x.solicitudes]],
+    sub: x => [`<b>${x.gestiones}</b> gestiones`, `<b>${x.contactados}</b> contactados`, `<b>${x.aceptaron}</b> aceptaron (${pctTxt(x.aceptaron, x.contactados)})`, `<b>${x.solicitudes}</b> solicitudes`] }
+};
+const REND = { f: null, sort: {}, sel: null };
+const minHM = s => { const [h, m] = String(s || '0:0').split(':'); return +h * 60 + +m; };
+const hmTxt = m => { if (m == null) return '—'; const h = Math.floor(m / 60), mi = Math.round(m % 60); const h12 = h % 12 || 12; return `${h12}:${String(mi).padStart(2,'0')} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
+const mediana = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
+function rendDias(d0, d1){ const out = []; const x = new Date(d0 + 'T12:00'), fin = new Date(d1 + 'T12:00'); while (x <= fin && out.length < 92){ out.push(x.toLocaleDateString('en-CA')); x.setDate(x.getDate() + 1); } return out; }
+// Ritmo de una persona: por día y por hora (todas sus acciones del período)
+function rendRitmo(d, id){
+  const dias = d.dias.filter(x => x.id === id), horas = d.horas.filter(x => x.id === id);
+  const n = dias.reduce((a, x) => a + x.n, 0), act = dias.length;
+  const horasJ = dias.reduce((a, x) => a + Math.max(1, (minHM(x.fin) - minHM(x.ini)) / 60), 0);
+  const mejor = dias.reduce((a, x) => !a || x.n > a.n ? x : a, null);
+  return { n, act, prom: act ? n / act : null, porHora: horasJ ? n / horasJ : null, ini: mediana(dias.map(x => minHM(x.ini))), fin: mediana(dias.map(x => minHM(x.fin))), mejor, dias, horas };
+}
+function rendSpark(diasP, id, d){
+  const m = {}; d.dias.filter(x => x.id === id).forEach(x => m[x.dia] = x.n);
+  const v = diasP.map(k => m[k] || 0), max = Math.max(1, ...v), W = 120, H = 26, st = W / Math.max(1, v.length - 1);
+  const pts = v.map((y, i) => `${(i * st).toFixed(1)},${(H - 3 - (H - 6) * y / max).toFixed(1)}`).join(' ');
+  return `<svg class="rk-spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--s1)" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+async function rendPintar(d0, d1, p0, p1){
+  const box = $('#stRend'); if (!box) return;
+  let d, dp = null;
+  try { [d, dp] = await Promise.all([rpc('rendimiento_personas', { p_desde: d0, p_hasta: d1 }), rpc('rendimiento_personas', { p_desde: p0, p_hasta: p1 }).catch(() => null)]); }
+  catch(e){ box.innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; return; }
+  if (!$('#stRend')) return;
+  const per = {}; (d.personas || []).forEach(p => per[p.id] = p);
+  const fs = Object.keys(REND_F).filter(k => (d[k] || []).length);
+  if (!fs.length){ box.innerHTML = '<div class="muted small">Sin actividad en el período.</div>'; return; }
+  if (!fs.includes(REND.f)) REND.f = fs[0];
+  const diasP = rendDias(d0, d1);
+  const pintar = () => {
+    const F = REND_F[REND.f], lista = d[REND.f].map(x => ({ ...x, nombre: per[x.id]?.nombre || 'Usuario', rol: per[x.id]?.rol }));
+    const sk = REND.sort[REND.f] || F.sorts[0][0], S0 = F.sorts.find(s => s[0] === sk) || F.sorts[0];
+    const cant = x => x[F.u] ?? x.desembolsos ?? 0;
+    let orden;
+    if (S0[0] === 'rapido') orden = [...lista].sort((a, b) => ((a.med == null || cant(a) < 3) - (b.med == null || cant(b) < 3)) || (a.med ?? 1e12) - (b.med ?? 1e12));
+    else orden = [...lista].sort((a, b) => (S0[2](b) ?? -1) - (S0[2](a) ?? -1) || cant(b) - cant(a));
+    const prev = {}; ((dp && dp[REND.f]) || []).forEach(x => prev[x.id] = x);
+    const vMax = S0[0] === 'rapido' ? null : Math.max(...orden.map(x => S0[2](x) || 0), 0);
+    const medMin = S0[0] === 'rapido' ? Math.min(...orden.filter(x => x.med != null && cant(x) >= 3).map(x => x.med)) : null;
+    if (!REND.sel || !orden.some(x => x.id === REND.sel)) REND.sel = orden[0].id;
+    const fila = (x, i) => {
+      const val = S0[0] === 'rapido' ? (x.med != null && cant(x) >= 3 ? fmtDur(x.med) : '—') : (S0[3] ? S0[3](x) : String(S0[2](x) ?? '—'));
+      const w = S0[0] === 'rapido' ? (x.med != null && cant(x) >= 3 && medMin ? Math.max(6, Math.round(medMin / x.med * 100)) : 0) : (vMax ? Math.round((S0[2](x) || 0) / vMax * 100) : 0);
+      let delta = '';
+      if (S0[0] !== 'rapido' && S0[0] !== 'aprob' && dp != null){
+        const a = S0[2](x) || 0, b = prev[x.id] ? (S0[2](prev[x.id]) || 0) : 0;
+        delta = !b && !a ? '' : !b ? '<div class="d up">nuevo vs mes anterior</div>' : a === b ? '<div class="d">= mes anterior</div>' : `<div class="d ${a > b ? 'up' : 'down'}">${a > b ? '+' : '−'}${Math.abs(Math.round((a - b) / b * 100))}% vs mes anterior</div>`;
+      }
+      const sub = F.sub(x).concat(F.med && x.med != null ? [`${F.med.toLowerCase()} <b>${fmtDur(x.med)}</b>`] : []);
+      return `<div class="rk-row${x.id === REND.sel ? ' on' : ''}" data-rk="${x.id}">
+        <div class="rk-pos${i < 3 ? ' p' + (i + 1) : ''}">${i + 1}</div>
+        <div style="min-width:0"><div class="rk-nom">${esc(x.nombre)}<span class="rk-rol">${esc(ROL[x.rol] || x.rol || '')}</span></div>
+          <div class="rk-bar"><i style="width:${w}%"></i></div><div class="rk-sub">${sub.map(s => `<span>${s}</span>`).join('')}</div></div>
+        <div class="rk-val"><div class="v">${val}</div><div class="l">${esc(S0[1].toLowerCase())}</div>${delta}${rendSpark(diasP, x.id, d)}</div></div>`;
+    };
+    box.innerHTML = `<div class="rk-tabs">${fs.map(k => `<button data-rkf="${k}" class="${k === REND.f ? 'on' : ''}">${REND_F[k].t} <span style="opacity:.7">${d[k].length}</span></button>`).join('')}</div>
+      <div class="rk-sort"><span>Top por</span>${F.sorts.map(s => `<button data-rks="${s[0]}" class="${s[0] === S0[0] ? 'on' : ''}">${s[1]}</button>`).join('')}</div>
+      <div class="rk-list">${orden.map(fila).join('')}</div>
+      <div class="small muted" style="margin-top:8px">${S0[0] === 'rapido' ? `Más rápido = menor ${F.med ? F.med.toLowerCase() : 'tiempo'} (mediana, horas hábiles, ${F.medS}); necesita al menos 3 en el período.` : 'La comparación es contra el mismo período del mes anterior. La línea pequeña es su actividad día por día.'} Toque a una persona para ver su ritmo.</div>
+      <div class="rk-ritmo" id="rkRitmo"></div>`;
+    box.querySelectorAll('[data-rkf]').forEach(b => b.onclick = () => { REND.f = b.dataset.rkf; REND.sel = null; pintar(); });
+    box.querySelectorAll('[data-rks]').forEach(b => b.onclick = () => { REND.sort[REND.f] = b.dataset.rks; REND.sel = null; pintar(); });
+    box.querySelectorAll('[data-rk]').forEach(r => r.onclick = () => { REND.sel = r.dataset.rk; box.querySelectorAll('[data-rk]').forEach(x => x.classList.toggle('on', x === r)); ritmo(); $('#rkRitmo').scrollIntoView({ behavior:'smooth', block:'nearest' }); });
+    ritmo();
+    function ritmo(){
+      const el = $('#rkRitmo'); if (!el) return;
+      const id = REND.sel, x = orden.find(o => o.id === id), R = rendRitmo(d, id);
+      const eq = orden.map(o => rendRitmo(d, o.id)).filter(o => o.act), eqProm = eq.length ? eq.reduce((a, o) => a + o.prom, 0) / eq.length : null;
+      const eqHora = eq.filter(o => o.porHora).length ? eq.reduce((a, o) => a + (o.porHora || 0), 0) / eq.filter(o => o.porHora).length : null;
+      const Rp = dp ? rendRitmo(dp, id) : null;
+      const vs = (a, b, txt) => a == null || b == null || !b ? '' : `<div class="s ${a >= b ? 'up' : 'down'}">${a >= b ? '+' : '−'}${Math.abs(Math.round((a - b) / b * 100))}% ${txt}</div>`;
+      const n1 = v => v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('es-HN');
+      el.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><b style="font-size:16px">Ritmo de ${esc(x?.nombre || '')}</b>
+          <span class="small muted">Acciones = solicitudes que movió de paso, visitas y gestiones de cobro</span></div>
+        <div class="rk-kpis">
+          <div class="rk-k"><div class="l">Acciones en el período</div><div class="v">${R.n}</div>${Rp && Rp.n ? vs(R.n, Rp.n, 'vs mes anterior') : `<div class="s">${R.act} día(s) con actividad</div>`}</div>
+          <div class="rk-k"><div class="l">Promedio por día trabajado</div><div class="v">${n1(R.prom)}</div>${vs(R.prom, eqProm, 'vs promedio del equipo') || `<div class="s">${R.act} día(s) con actividad</div>`}</div>
+          <div class="rk-k"><div class="l">Por hora de jornada</div><div class="v">${n1(R.porHora)}</div>${vs(R.porHora, eqHora, 'vs promedio del equipo') || '<div class="s">de la primera a la última acción del día</div>'}</div>
+          <div class="rk-k"><div class="l">Mejor día</div><div class="v">${R.mejor ? R.mejor.n : '—'}</div><div class="s">${R.mejor ? fDate(R.mejor.dia + 'T12:00') : ''}</div></div>
+          <div class="rk-k"><div class="l">Empieza normalmente</div><div class="v">${hmTxt(R.ini)}</div><div class="s">primera acción del día (mediana)</div></div>
+          <div class="rk-k"><div class="l">Termina normalmente</div><div class="v">${hmTxt(R.fin)}</div><div class="s">última acción del día (mediana)</div></div>
+          <div class="rk-k"><div class="l">Días con actividad</div><div class="v">${R.act}</div><div class="s">de ${diasP.length} día(s) del período</div></div>
+          <div class="rk-k"><div class="l">${F.med || 'Tasa de aceptación'}</div><div class="v">${F.med ? (x?.med != null ? fmtDur(x.med) : '—') : pctTxt(x?.aceptaron || 0, x?.contactados || 0)}</div><div class="s">${F.med ? 'mediana, horas hábiles' : 'de los contactados'}</div></div>
+        </div>
+        <div class="rk-ch"><div><div class="small" style="font-weight:700;margin-bottom:4px">Acciones por día</div><div class="chart" id="rkDia"></div></div>
+          <div><div class="small" style="font-weight:700;margin-bottom:4px">A qué hora trabaja</div><div class="chart" id="rkHora"></div></div></div>`;
+      const m = {}; R.dias.forEach(o => m[o.dia] = o);
+      const fd = k => `${+k.slice(8)}/${+k.slice(5, 7)}`;
+      graficoBarras($('#rkDia'), diasP.filter(k => new Date(k + 'T12:00').getDay() !== 0 || m[k]).map(k => ({ l: fd(k), v: m[k]?.n || 0, t: String(m[k]?.n || 0),
+        tip: `${fDate(k + 'T12:00')}<br>${m[k] ? `${m[k].n} acción(es) · de ${hmTxt(minHM(m[k].ini))} a ${hmTxt(minHM(m[k].fin))}` : 'Sin actividad'}` })));
+      const hs = {}; R.horas.forEach(o => hs[o.h] = o.n);
+      const hk = Object.keys(hs).map(Number), h0 = Math.min(7, ...hk), h1 = Math.max(18, ...hk);
+      const hl = h => `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`;
+      graficoBarras($('#rkHora'), Array.from({ length: h1 - h0 + 1 }, (_, i) => h0 + i).map(h => ({ l: hl(h), v: hs[h] || 0, t: String(hs[h] || 0), tip: `${hmTxt(h * 60)} a ${hmTxt(h * 60 + 59)}<br>${hs[h] || 0} acción(es)` })));
+    }
+  };
+  pintar();
 }
 // Estadísticas · Cámbiate a nivelado: contactos por día y por gestor en el período.
 // Por gestor y día se cuentan clientes distintos: contactados (habló con el cliente), aceptaron, no aceptaron,
