@@ -480,6 +480,7 @@ table.ht td.nota{max-width:220px;overflow:hidden;text-overflow:ellipsis;color:va
 .bd-cap .sec .v{font-size:19px;color:var(--ink2)}
 .bd-sum .kpi.prom .v{color:var(--green)}
 .board{display:grid;grid-template-columns:repeat(7,minmax(238px,1fr));gap:10px;align-items:start}
+.alm-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding:7px 12px;border-radius:10px;background:var(--teal-bg);color:var(--teal);font:500 12.5px Inter,system-ui,sans-serif}.alm-bar b{font-weight:700}.alm-bar span{opacity:.8}
 .bd-nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .bd-nav::-webkit-scrollbar{display:none}
 .bd-nav button{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:999px;padding:7px 12px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;min-height:36px}
@@ -1283,7 +1284,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-29.2100';
+const APP_VER = '2026-11-29.2200';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1292,6 +1293,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-29.2200', f:'29 de noviembre de 2026', items:[
+    { i:'•', t:'El almuerzo ya no cuenta en los tiempos',
+      d:'Los tiempos de cada paso descuentan el almuerzo que la persona responsable marcó en Mi Planilla. Si alguien está en almuerzo, se ve en su solicitud y arriba del tablero.' } ] },
   { v:'2026-11-29.2100', f:'29 de noviembre de 2026', items:[
     { i:'•', t:'PIN para entrar',
       d:'Cada usuario crea un PIN de 5 números. La app lo pide cada mañana y, desde las 6:30 p. m., cuando pasan 30 minutos sin usarla. Si lo olvida, toque "Olvidé mi PIN", entre con su contraseña y cree uno nuevo.' },
@@ -1989,7 +1993,7 @@ async function init(){
   setTimeout(vtBoton, 0);
   lkPrevio();
   if (me.rol === 'gestor'){ lkIniciar(); return initGestor(); }
-  await Promise.all([cargarPerfiles(), cargarParams(), cargarCarteras()]);
+  await Promise.all([cargarPerfiles(), cargarParams(), cargarCarteras(), cargarAlmuerzos()]);
   lkIniciar();
   await cargarSolicitudes();
   S.tab = tabsRol()[0][0];
@@ -2598,7 +2602,7 @@ async function cargarSolicitudes(){
   }
   S.sols = data || [];
   const desdeEv = new Date(Date.now() - 120 * 864e5).toISOString();
-  const { data: evr } = await sb.from('eventos').select('solicitud_id,de_estado,duracion_seg,duracion_habil_seg,creado_en').gte('creado_en', desdeEv).order('creado_en');
+  const { data: evr } = await sb.from('eventos').select('solicitud_id,de_estado,duracion_seg,duracion_habil_seg,almuerzo_seg,creado_en').gte('creado_en', desdeEv).order('creado_en');
   S.evs = {}; (evr || []).forEach(e => { if (e.de_estado) (S.evs[e.solicitud_id] = S.evs[e.solicitud_id] || []).push(e); });
   await cargarComentariosMeta();
   if (rol() === 'admin') await cargarPosteos();
@@ -2974,7 +2978,7 @@ function trabajoKpis(d){
 // Tiempo hábil en el paso (o en espera / sin tomar) con semáforo según la meta por paso
 function mtDesde(s){ return s.en_espera ? s.espera_desde : (s.estado === 'en_analisis' && !s.analisis_tomado_en ? (s.enviado_analisis_en || s.estado_desde) : s.estado_desde) || s.creado_en; }
 function mtTiempo(s){
-  const desde = mtDesde(s), seg = segHabiles(desde, new Date()), cls = s.en_espera || s.estado === 'desembolso_pendiente' ? '' : semPaso(seg, pasoActual(s), s);   // confirmar desembolso: del gerente, sin meta
+  const desde = mtDesde(s), seg = segHabiles(desde, new Date(), s.en_espera ? null : respUid(s)), cls = s.en_espera || s.estado === 'desembolso_pendiente' ? '' : semPaso(seg, pasoActual(s), s);   // confirmar desembolso: del gerente, sin meta
   const et = s.en_espera ? 'En espera' : s.estado === 'en_analisis' && !s.analisis_tomado_en ? 'Esperando analista' : 'En este paso';
   return `<span class="mt-t ${cls}" data-mtt="${s.id}">${ico('clock', 'sm')}${et} ${fmtDur(seg)}</span>`;
 }
@@ -3309,7 +3313,7 @@ function vtPintar(ya){
   if (!ya){ clearTimeout(VT.pend); VT.pend = setTimeout(() => vtPintar(true), 250); return; }
   const doc = VT.win.document, root = doc.getElementById('vt'); if (!root || !S.me) return;
   const d = trabajoDatos(), coms = trabajoComentarios(), r = rol(), ahora = new Date(), ini = hoyIni();
-  const its = d.toca.map(x => { const s = x.s, seg = segHabiles(mtDesde(s), ahora);
+  const its = d.toca.map(x => { const s = x.s, seg = segHabiles(mtDesde(s), ahora, s.en_espera ? null : respUid(s));
     return { x, s, seg, cls: s.en_espera ? 'esp' : s.estado === 'desembolso_pendiente' ? 'ger' : semPaso(seg, pasoActual(s), s), tomar: x.acc.some(a => a[0] === 'tomar') }; });
   const late = its.filter(i => i.cls === 'late').sort((a, b) => b.seg - a.seg);
   const paso = s => PASO[pasoActual(s)]?.t || estT(s);
@@ -6949,8 +6953,8 @@ function asignarHTML(s){
   const trab = itemAplica(s, 'trabajo') && itemAplica(s, 'domicilio');
   if (es('analista','asesor')){
     const vs = Object.values(S.perfiles).filter(p => p.rol === 'verificador' && p.activo);
-    return `<div class="asig" data-stop><label style="display:block">${trab ? '🏠 Domicilio' : 'Verificador'}: <select data-asig="${s.id}"><option value="">— Sin asignar —</option>${vs.map(p => `<option value="${p.id}" ${p.id === s.verificador_id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
-      ${trab ? `<label style="display:block;margin-top:4px">🏢 Trabajo: <select data-asigt="${s.id}"><option value="">El mismo del domicilio</option>${vs.map(p => `<option value="${p.id}" ${p.id === s.verificador_trabajo_id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>` : ''}</div>`;
+    return `<div class="asig" data-stop><label style="display:block">${trab ? '🏠 Domicilio' : 'Verificador'}: <select data-asig="${s.id}"><option value="">— Sin asignar —</option>${vs.map(p => `<option value="${p.id}" ${p.id === s.verificador_id ? 'selected' : ''}>${esc(p.nombre)}${enAlm(p.id) ? ' · en almuerzo' : ''}</option>`).join('')}</select></label>
+      ${trab ? `<label style="display:block;margin-top:4px">🏢 Trabajo: <select data-asigt="${s.id}"><option value="">El mismo del domicilio</option>${vs.map(p => `<option value="${p.id}" ${p.id === s.verificador_trabajo_id ? 'selected' : ''}>${esc(p.nombre)}${enAlm(p.id) ? ' · en almuerzo' : ''}</option>`).join('')}</select></label>` : ''}</div>`;
   }
   if (rol() === 'verificador' && s.verificador_trabajo_id && s.verificador_trabajo_id !== s.verificador_id)
     return `<div class="asig" data-stop>${s.verificador_id === S.me.id ? '🏠 Usted: domicilio' : '🏢 Usted: trabajo'} · ${s.verificador_id === S.me.id ? '🏢 Trabajo: ' + esc(nombre(s.verificador_trabajo_id)) : '🏠 Domicilio: ' + esc(nombre(s.verificador_id))}</div>`;
@@ -7131,7 +7135,7 @@ async function mapaVerificar(pts){
       <span class="small">${esc(dirLinea(s, x.lugar === 'trabajo' ? 'trab' : 'dom') || 'Sin dirección')}</span>
       ${s.forma_desembolso === 'efectivo' && montoLibre(s) != null ? `<br>💵 Entregar <b>${L(montoLibre(s))}</b>` : ''}
       ${puede ? `<div style="margin-top:6px"><label class="small">Verificador ${x.lugar === 'trabajo' && fnAsig === 't' ? 'del trabajo' : ''}</label><br>
-        <select data-mapasig="${s.id}" data-fn="${fnAsig}" style="width:100%;padding:4px"><option value="">${fnAsig === 't' ? 'El mismo del domicilio' : '— Sin asignar —'}</option>${verifs.map(p => `<option value="${p.id}" ${p.id === (fnAsig === 't' ? s.verificador_trabajo_id : s.verificador_id) ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select>
+        <select data-mapasig="${s.id}" data-fn="${fnAsig}" style="width:100%;padding:4px"><option value="">${fnAsig === 't' ? 'El mismo del domicilio' : '— Sin asignar —'}</option>${verifs.map(p => `<option value="${p.id}" ${p.id === (fnAsig === 't' ? s.verificador_trabajo_id : s.verificador_id) ? 'selected' : ''}>${esc(p.nombre)}${enAlm(p.id) ? ' · en almuerzo' : ''}</option>`).join('')}</select>
         ${sug.length ? `<div class="small" style="margin-top:4px">📍 Más cerca: ${sug.map(([v, c]) => `<a href="#" data-mapsug="${v}" style="color:${avColor(v)};font-weight:700">${esc(nombre(v))}</a> (${fKm(c.d)} de ${esc(nombreCorto(c.o.s.nombre_cliente))})`).join(' · ')}</div>` : ''}</div>`
         : `<br>Verificador: ${esc(x.ver ? nombre(x.ver) : 'Sin asignar')}`}
       <div style="margin-top:6px"><a href="#" data-open="${s.id}">Abrir solicitud</a> · <a href="${linkRuta(x.lat, x.lng)}" target="_blank" rel="noopener">🧭 Cómo llegar</a>${s.estado === 'por_verificar' ? ` · <a href="#" data-mapwa="${s.id}">💬 WhatsApp</a>` : ''}</div></div>`;
@@ -7311,8 +7315,8 @@ function analisisTopHTML(s){
     <div class="small">Enviada a análisis ${hace(s.enviado_analisis_en || s.estado_desde)}. El tiempo de análisis empieza a contar cuando se toca "Tomar análisis"; la espera se mide aparte.</div>
     ${es('analista') ? `<div class="al-btns"><button class="btn pri" data-tomaran="${s.id}">🙋 Tomar análisis</button></div>` : ''}</div>`;
   const mio = s.analisis_tomado_por === S.me?.id;
-  return `<div class="seg-box"><b>🔎 En análisis ${mio ? 'por usted' : 'por ' + esc(nombre(s.analisis_tomado_por))}</b>
-    <div class="small">La tomó ${fDT(s.analisis_tomado_en)} · lleva ${fmtDur(segHabiles(s.analisis_tomado_en, new Date()))} hábiles</div>
+  return `<div class="seg-box"><b>🔎 En análisis ${mio ? 'por usted' : 'por ' + esc(nombre(s.analisis_tomado_por))}</b> ${almChip(s.analisis_tomado_por)}
+    <div class="small">La tomó ${fDT(s.analisis_tomado_en)} · lleva ${fmtDur(segHabiles(s.analisis_tomado_en, new Date(), s.analisis_tomado_por))} hábiles sin contar el almuerzo</div>
     ${es('analista') && !mio ? `<div class="al-btns"><button class="btn sm ghost" data-tomaran="${s.id}" data-otro="${esc(nombre(s.analisis_tomado_por))}">🙋 Tomarla yo</button></div>` : ''}</div>`;
 }
 document.addEventListener('click', e => {
@@ -9854,7 +9858,7 @@ function fmtDur(sec){
   return `${d} d ${h % 24} h`;
 }
 // Segundos hábiles (misma regla que la BD: L-V 8:30–16:30, sáb 8:30–12:00, sin domingos ni feriados). Honduras = UTC-6 fijo.
-function segHabiles(t0, t1){
+function segHabiles(t0, t1, uid){
   const P = S.params, off = 6 * 3600e3;
   const a = new Date(t0).getTime() - off, b = new Date(t1).getTime() - off;
   if (!(b > a)) return 0;
@@ -9866,8 +9870,39 @@ function segHabiles(t0, t1){
     const ini = Math.max(d + hi, a), fin = Math.min(d + (dow === 6 ? hs : hlv), b);
     if (fin > ini) tot += fin - ini;
   }
+  return Math.max(0, Math.round(tot / 1000) - (uid ? almSeg(uid, t0, t1) : 0));
+}
+// Almuerzo (marcajes de Mi Planilla): el tiempo de un paso no cuenta el almuerzo de la persona responsable de ese paso
+S.alm = S.alm || { int:{}, en:{}, activo:true };
+async function cargarAlmuerzos(){
+  if (!S.me || S.me.rol === 'gestor' || !navigator.onLine) return;
+  try {
+    const { data, error } = await sb.rpc('almuerzos_estado'); if (error || !data) return;
+    const int = {}, en = {};
+    (data.int || []).forEach(x => (int[x.u] = int[x.u] || []).push([+new Date(x.i), +new Date(x.f)]));
+    (data.en || []).forEach(x => { en[x.u] = x.d; });
+    S.alm = { int, en, activo: data.activo !== false };
+  } catch(e){}
+}
+function almSeg(uid, t0, t1){
+  const L = S.alm?.activo && uid && S.alm.int[uid]; if (!L) return 0;
+  const a = +new Date(t0), b = +new Date(t1), enI = S.alm.en[uid] ? +new Date(S.alm.en[uid]) : null, cap = (S.params?.almuerzo_max_min ?? 120) * 60000, ya = Date.now();
+  let tot = 0;
+  for (const [i, f0] of L){ const f = enI === i ? Math.min(ya, i + cap) : f0, x = Math.min(f, b) - Math.max(i, a); if (x > 0) tot += x; }
   return Math.round(tot / 1000);
 }
+const enAlm = uid => (uid && S.alm?.activo && S.alm.en?.[uid]) || null;
+const horaCorta = d => new Date(d).toLocaleTimeString('es-HN', { timeZone:TZ, hour:'numeric', minute:'2-digit' });
+function almChip(uid){
+  const d = enAlm(uid); if (!d) return '';
+  return `<span class="chip c-teal" title="${esc(nombre(uid))} marcó el almuerzo a las ${horaCorta(d)} en Mi Planilla. Su tiempo no cuenta mientras tanto.">${ico('clock','sm')}En almuerzo desde ${horaCorta(d)}</span>`;
+}
+// Quién tiene la solicitud en cada paso (misma regla que la BD)
+const respUid = (s, k) => { k = k || pasoActual(s); return k === 'borrador' || k === 'aprobada' ? s.asesor_id : k === 'en_analisis' ? s.analisis_tomado_por : k === 'por_verificar' ? s.verificador_id : null; };
+const almEvSeg = s => (S.evs[s.id] || []).reduce((a, e) => a + (e.almuerzo_seg || 0), 0);
+// Tiempo total hábil de una solicitud abierta, sin el almuerzo de los pasos anteriores ni del actual
+const totHabil = (s, ahora) => Math.max(0, segHabiles(s.creado_en, ahora) - almEvSeg(s) - almSeg(respUid(s), s.estado_desde || s.actualizado_en, ahora));
+const totAttrs = s => `data-live-tot="${s.creado_en}" data-almev="${almEvSeg(s)}" data-resp="${respUid(s) || ''}" data-desde="${s.estado_desde || s.actualizado_en || ''}"`;
 const ESPERA = { borrador:'Asesor', en_analisis:'Analista', aprobada:'Asesor', por_verificar:'Verificador', desembolso_pendiente:'Gerente' };
 // Código de color por rol y nombre de cada paso
 const RC = {
@@ -9903,9 +9938,9 @@ function pasosHTML(s){
   return `<div class="pasos">${ORDEN_PASOS.map(k => {
     const a = acc[k], cur = ab && pasoActual(s) === k;
     if (!a && !cur) return '';
-    const seg = (a?.seg || 0) + (cur ? segHabiles(desde, ahora) : 0);
-    const late = cur && clsMeta(segHabiles(desde, ahora), metaPasoMin(k, s)) === 'late';
-    return `<span class="${cur ? 'cur' : ''} ${late ? 'late' : ''}" style="${rcVars(PASO[k].c)}" title="${PASO[k].t} (${RC[PASO[k].r].t})${a?.n > 1 ? ' · ' + a.n + ' veces' : ''}" ${cur ? `data-live-acc="${a?.seg || 0}" data-meta="${metaPasoMin(k, s)}" data-desde="${desde}" data-lbl="${PASO[k].t}"` : ''}>${PASO[k].t}${a?.n > 1 ? ' ×' + a.n : ''} ${cur ? '⏱ ' : ''}${fmtDur(seg)}</span>`;
+    const ru = respUid(s, k), seg = (a?.seg || 0) + (cur ? segHabiles(desde, ahora, ru) : 0);
+    const late = cur && clsMeta(segHabiles(desde, ahora, ru), metaPasoMin(k, s)) === 'late';
+    return `<span class="${cur ? 'cur' : ''} ${late ? 'late' : ''}" style="${rcVars(PASO[k].c)}" title="${PASO[k].t} (${RC[PASO[k].r].t})${a?.n > 1 ? ' · ' + a.n + ' veces' : ''}" ${cur ? `data-live-acc="${a?.seg || 0}" data-resp="${respUid(s, k) || ''}" data-meta="${metaPasoMin(k, s)}" data-desde="${desde}" data-lbl="${PASO[k].t}"` : ''}>${PASO[k].t}${a?.n > 1 ? ' ×' + a.n : ''} ${cur ? '⏱ ' : ''}${fmtDur(seg)}</span>`;
   }).join('')}</div>`;
 }
 // Meta de tiempo de creación a desembolso: préstamos nuevos (primer ingreso) y el resto de gestiones (refinanciamiento, reingreso, cambios…)
@@ -9925,12 +9960,12 @@ function tiemposHTML(s, evs){
   const pasos = evs.filter(e => e.de_estado || ['en_espera','reanudada','verificador_asignado','analisis_reasignado'].includes(e.accion));
   const cerrada = CERRADAS.includes(s.estado);
   const ahora = new Date();
-  const totHab = cerrada ? s.duracion_total_habil_seg : segHabiles(s.creado_en, ahora);
+  const totHab = cerrada ? s.duracion_total_habil_seg : totHabil(s, ahora);
   const totCal = cerrada ? s.duracion_total_seg : (ahora - new Date(s.creado_en)) / 1000;
   const creada = evs.find(e => e.accion === 'creada');
   const accP = pasosDe(s);
   let h = `<div class="card"><h4 class="sec" style="margin-top:0">Tiempos por paso</h4>
-    <div class="res" style="margin:0 0 10px"><div class="box"><div class="l">${cerrada ? 'Tiempo total (hábil)' : 'Lleva en total (hábil)'}</div><div class="v" ${cerrada?'':`data-live-tot="${s.creado_en}"`}>${fmtDur(totHab)}</div><div class="small muted">${fmtDur(totCal)} calendario</div></div>
+    <div class="res" style="margin:0 0 10px"><div class="box"><div class="l">${cerrada ? 'Tiempo total (hábil)' : 'Lleva en total (hábil)'}</div><div class="v" ${cerrada?'':totAttrs(s)}>${fmtDur(totHab)}</div><div class="small muted">${fmtDur(totCal)} calendario</div></div>
     <div class="box"><div class="l">Meta creación → desembolso${s.tipo === 'nuevo' ? ' (préstamo nuevo)' : ''}</div><div class="v">${fmtDur(metaTotalMin(s) * 60)}</div><div class="small muted">${totHab != null ? (totHab <= metaTotalMin(s) * 60 ? '✓ dentro de la meta' : '⚠ fuera de la meta') : ''}</div></div></div>
     ${pasosHTML(s)}
     <div class="steps" style="margin-top:8px">
@@ -9944,7 +9979,7 @@ function tiemposHTML(s, evs){
   if (!cerrada){
     const desde = s.estado_desde || s.actualizado_en, pa = pasoActual(s);
     h += `<div class="stp now" style="${rcVars(colorDe(s.estado))}"><i></i><div><span class="pn">${PASO[pa].t} · ${RC[rolDe(s.estado)].t}</span> <b>${pa === 'cola_analisis' ? 'sin tomar' : 'en curso'}</b><br><small class="muted">desde ${fDT(desde)}</small></div>
-      <div class="d" data-live-paso="${desde}" data-meta="${metaPasoMin(pa, s)}">${fmtDur(segHabiles(desde, ahora))}<small>en curso</small></div></div>`;
+      <div class="d" data-live-paso="${desde}" data-resp="${respUid(s, pa) || ''}" data-meta="${metaPasoMin(pa, s)}">${fmtDur(segHabiles(desde, ahora, respUid(s, pa)))}<small>en curso</small></div></div>`;
   }
   return h + `</div><div class="small muted" style="margin-top:8px">Tiempos hábiles: L–V ${hh(S.params.hora_inicio)}–${hh(S.params.hora_cierre_lv)}, sáb ${hh(S.params.hora_inicio)}–${hh(S.params.hora_cierre_sab)}, sin domingos ni feriados.</div></div>`;
 }
@@ -10018,9 +10053,9 @@ function pintarTablero(){
       <div class="kpi"><div class="l">En proceso ahora</div><div class="v">${base.filter(s => abiertas(s) && !s.en_espera).length}</div><div class="s">${base.filter(s => abiertas(s) && !s.en_espera && diaHN(s.creado_en) < hoy).length} de días anteriores${base.some(s => abiertas(s) && s.en_espera) ? ` · ${base.filter(s => abiertas(s) && s.en_espera).length} en espera aparte` : ''}</div></div>
     </div>
     ${(() => { const ahoraB = new Date(), listas = COLS.map(c => [c, enCol(c)]);
-      const tarde = l => l.filter(s => abiertas(s) && !s.en_espera && semPaso(segHabiles(s.estado_desde || s.actualizado_en, ahoraB), pasoActual(s), s) === 'late').length;
+      const tarde = l => l.filter(s => abiertas(s) && !s.en_espera && semPaso(segHabiles(s.estado_desde || s.actualizado_en, ahoraB, respUid(s)), pasoActual(s), s) === 'late').length;
       const nAl = esHoy ? base.filter(s => alertaDe(s)).length : 0;
-      return `${nAl ? `<button type="button" class="al-band" id="irAlertas">⚠️ <b>${nAl}</b> solicitud${nAl > 1 ? 'es requieren' : ' requiere'} confirmación o seguimiento <span>Ver alertas ›</span></button>` : ''}<div class="bd-nav">${listas.map(([c, l]) => { const t = c.espera || c.k === 'fin' ? 0 : tarde(l); return `<button type="button" data-ir="${c.k}" style="--cc:${c.c}"><i></i>${c.t.replace('⏸ ', '')} <b>${l.length}</b>${t ? `<span class="tarde" title="Pasaron el tiempo meta del paso">${t} ⏰</span>` : ''}</button>`; }).join('')}</div>
+      return `${almBarra()}${nAl ? `<button type="button" class="al-band" id="irAlertas">⚠️ <b>${nAl}</b> solicitud${nAl > 1 ? 'es requieren' : ' requiere'} confirmación o seguimiento <span>Ver alertas ›</span></button>` : ''}<div class="bd-nav">${listas.map(([c, l]) => { const t = c.espera || c.k === 'fin' ? 0 : tarde(l); return `<button type="button" data-ir="${c.k}" style="--cc:${c.c}"><i></i>${c.t.replace('⏸ ', '')} <b>${l.length}</b>${t ? `<span class="tarde" title="Pasaron el tiempo meta del paso">${t} ⏰</span>` : ''}</button>`; }).join('')}</div>
     <div class="board-wrap"><div class="board">${listas.map(([c, l]) => { const t = c.espera || c.k === 'fin' ? 0 : tarde(l);
       const cap = c.k === 'fin' ? l.filter(s => s.estado === 'desembolsada').reduce((a, s) => a + capitalColocado(s), 0) : c.monto ? l.reduce((a, s) => a + capitalColocado(s), 0) : 0;
       const extra = [c.k === 'fin' && l.length ? `${l.filter(s => s.estado === 'desembolsada' && !esNeg(s)).length} desembolsada(s)` : '', cap ? L(cap) : '', t ? `<span class="tarde">${t} fuera de tiempo</span>` : ''].filter(Boolean).join(' · ');
@@ -10049,6 +10084,11 @@ function pintarTablero(){
   $('#main').querySelectorAll('.kc').forEach(c => c.onclick = () => { if (Date.now() - (S._dragFin || 0) < 400) return; abrirDetalle(+c.dataset.id); });
   activarArrastre($('#main').querySelector('.board'));
 }
+function almBarra(){
+  const en = Object.entries(S.alm?.en || {}).filter(([u]) => S.alm?.activo && S.perfiles[u]).sort((a, b) => a[1] < b[1] ? -1 : 1);
+  if (!en.length) return '';
+  return `<div class="alm-bar" title="Marcaron el almuerzo en Mi Planilla. Su tiempo no cuenta mientras están en almuerzo.">${ico('clock','sm')}<b>En almuerzo:</b> ${en.map(([u, d]) => `${esc(nombre(u).split(' ').slice(0,2).join(' '))} <span>desde ${horaCorta(d)}</span>`).join(' · ')}</div>`;
+}
 function tomaChip(s){
   if (s.estado !== 'en_analisis') return '';
   return s.analisis_tomado_en ? `<span class="chip c-violet" title="Tomó el análisis ${fDT(s.analisis_tomado_en)}">🙋 ${esc(nombre(s.analisis_tomado_por).split(' ')[0])}</span>`
@@ -10061,8 +10101,8 @@ function cardK(s, dia){
   const colorEst = { gray:'var(--gray)', blue:'var(--blue)', green:'var(--green)', red:'var(--red)', amber:'var(--amber)', violet:'var(--violet)', teal:'var(--teal)' }[EST[s.estado].c];
   let tm = '';
   if (ab){
-    const pHab = segHabiles(desde, ahora), tHab = segHabiles(s.creado_en, ahora);
-    tm = (s.en_espera ? '' : `<span class="${semPaso(pHab, pasoActual(s), s)}" data-live-kp="${desde}" data-meta="${metaPasoMin(pasoActual(s), s)}" title="Tiempo hábil en este paso · meta ${fmtDur(metaPasoMin(pasoActual(s), s) * 60)}">● En este paso ${fmtDur(pHab)}</span>`) + `<span class="${clsMeta(tHab, metaTotalMin(s))}" data-live-tot="${s.creado_en}" data-meta="${metaTotalMin(s)}" title="Tiempo hábil total desde que se creó · meta ${fmtDur(metaTotalMin(s) * 60)}">⏱ ${fmtDur(tHab)}</span>`;
+    const pHab = segHabiles(desde, ahora, respUid(s)), tHab = totHabil(s, ahora);
+    tm = (s.en_espera ? '' : `<span class="${semPaso(pHab, pasoActual(s), s)}" data-live-kp="${desde}" data-resp="${respUid(s) || ''}" data-meta="${metaPasoMin(pasoActual(s), s)}" title="Tiempo hábil en este paso · meta ${fmtDur(metaPasoMin(pasoActual(s), s) * 60)}">● En este paso ${fmtDur(pHab)}</span>`) + `<span class="${clsMeta(tHab, metaTotalMin(s))}" ${totAttrs(s)} data-meta="${metaTotalMin(s)}" title="Tiempo hábil total desde que se creó · meta ${fmtDur(metaTotalMin(s) * 60)}">⏱ ${fmtDur(tHab)}</span>`;
   } else {
     const t = s.duracion_total_habil_seg;
     tm = `<span class="${s.estado === 'desembolsada' ? (t != null && t <= metaTotalMin(s) * 60 ? 'good' : 'warn') : ''}" title="Tiempo hábil total">⏱ ${fmtDur(t)}</span><span>${fDT(s.cerrado_en || s.actualizado_en).split(',').pop().trim()}</span>`;
@@ -10071,7 +10111,7 @@ function cardK(s, dia){
   return `<div class="kc${s.en_espera ? ' espera' : ''}${alertaDe(s) ? ' alerta' : ''}" data-id="${s.id}" style="${rcVars(colorDe(s.estado))}">
     <div class="rolbar">${rolPill(s)}${previo}</div>
     <div class="nm">${conCopiar(s.nombre_cliente)}</div>
-    <div class="ln">${ab && !s.en_espera ? '' : chipS(s)}${tipoChip(s.tipo)}${esperaChip(s)}${pendChip(s)}${tomaChip(s)}${s.estado === 'por_verificar' && !s.verificador_id && !s.en_espera ? '<span class="chip c-red">⚠ Sin verificador</span>' : ''}</div>
+    <div class="ln">${ab && !s.en_espera ? '' : chipS(s)}${tipoChip(s.tipo)}${esperaChip(s)}${pendChip(s)}${tomaChip(s)}${ab && !s.en_espera ? almChip(respUid(s)) : ''}${s.estado === 'por_verificar' && !s.verificador_id && !s.en_espera ? '<span class="chip c-red">⚠ Sin verificador</span>' : ''}</div>
     ${s.en_espera ? `<div class="ln" style="color:var(--gray)">${ESP_CAT[s.espera_categoria]?.i || '⏸'} ${esc(s.espera_motivo||'')} · ${hace(s.espera_desde)}</div>` : ''}
     <div class="ln"><span>${esc(s.codigo)}</span><span>👤 ${esc(nombre(s.asesor_id).split(' ')[0])}</span>${monto ? `<b style="color:var(--ink)">${monto}</b>` : ''}${comChip(s)}</div>
     ${['aprobada','por_verificar'].includes(s.estado) && (dirTexto(s, 'dom').lugar || sectorDe(s) || ciudadDe(s)) ? `<div class="ln">📍 ${esc(dirTexto(s, 'dom').lugar || [sectorDe(s), ciudadDe(s)].filter(Boolean).join(' · '))}</div>` : ''}
@@ -10302,23 +10342,30 @@ setInterval(() => {
   const ahora = new Date();
   document.querySelectorAll('[data-live-esp]').forEach(el => { el.textContent = fmtDur(segHabiles(el.dataset.liveEsp, ahora)); });
   document.querySelectorAll('[data-live-paso]').forEach(el => {
-    const v = segHabiles(el.dataset.livePaso, ahora);
+    const v = segHabiles(el.dataset.livePaso, ahora, el.dataset.resp);
     const small = el.querySelector('small');
     if (small) el.firstChild.textContent = fmtDur(v);
     else { el.textContent = '⏱ ' + fmtDur(v); if (el.closest('.kc')) el.className = clsMeta(v, +el.dataset.meta || 60); }
   });
-  document.querySelectorAll('[data-live-kp]').forEach(el => { const v = segHabiles(el.dataset.liveKp, ahora); el.textContent = '● En este paso ' + fmtDur(v); el.className = clsMeta(v, +el.dataset.meta || 60) || 'good'; });
+  document.querySelectorAll('[data-live-kp]').forEach(el => { const v = segHabiles(el.dataset.liveKp, ahora, el.dataset.resp); el.textContent = '● En este paso ' + fmtDur(v); el.className = clsMeta(v, +el.dataset.meta || 60) || 'good'; });
   document.querySelectorAll('[data-live-acc]').forEach(el => {
-    const v = +el.dataset.liveAcc + segHabiles(el.dataset.desde, ahora);
+    const v = +el.dataset.liveAcc + segHabiles(el.dataset.desde, ahora, el.dataset.resp);
     el.textContent = el.dataset.lbl + ' ⏱ ' + fmtDur(v);
-    el.classList.toggle('late', clsMeta(segHabiles(el.dataset.desde, ahora), +el.dataset.meta || 60) === 'late');
+    el.classList.toggle('late', clsMeta(segHabiles(el.dataset.desde, ahora, el.dataset.resp), +el.dataset.meta || 60) === 'late');
   });
   document.querySelectorAll('[data-live-tot]').forEach(el => {
-    const v = segHabiles(el.dataset.liveTot, ahora);
+    const v = Math.max(0, segHabiles(el.dataset.liveTot, ahora) - (+el.dataset.almev || 0) - almSeg(el.dataset.resp, el.dataset.desde, ahora));
     if (el.closest('.kc')){ el.textContent = '⏱ ' + fmtDur(v); el.className = clsMeta(v, +el.dataset.meta || metaTotalMin({})); }
     else el.textContent = fmtDur(v);
   });
 }, 30000);
+
+// Almuerzos: se consulta cada minuto; si cambia quién está en almuerzo se repinta el tablero
+setInterval(async () => {
+  if (!S.me || S.me.rol === 'gestor' || document.hidden) return;
+  const a = JSON.stringify(S.alm?.en || {}); await cargarAlmuerzos();
+  if (a !== JSON.stringify(S.alm?.en || {})){ try { if (S.tab === 'tablero') pintarTablero(); } catch(e){} }
+}, 60000);
 
 // ================== Historial (tabla con filtros y orden) ==================
 const H_COLS = [
@@ -11588,6 +11635,8 @@ const PRM_CAT = [
     ['meta_paso_aprobada_min','Meta por paso: Completar datos','min','Asesor: de la aprobación a que la envía a verificar.'],
     ['meta_paso_por_verificar_min','Meta por paso: Verificación (otras ciudades)','min','Verificación de domicilio y trabajo cuando la ciudad no tiene meta propia o no se sabe.'],
     ['meta_paso_desembolso_pendiente_min','Meta por paso: Desembolso','min','De que queda pendiente a que se marca desembolsada.'],
+    ['descontar_almuerzo','Descontar el almuerzo del tiempo','n','1 = sí, 0 = no. Usa los marcajes de almuerzo de Mi Planilla de la persona responsable del paso.'],
+    ['almuerzo_max_min','Almuerzo máximo si no marca el regreso','min','Si alguien no marca el regreso, el almuerzo cuenta hasta este máximo.'],
     ['meta_paso_min','Tiempo meta por paso (anterior)','min','Se usa solo si un paso no tiene su propia meta.'],
     ['alerta_horas','Alerta de solicitud pendiente','horas','Horas desde que se creó una solicitud para avisar que sigue pendiente.'] ] },
   { k:'horario', t:'Horario y feriados', ico:'cal', d:'Define el tiempo hábil.', ps:[
