@@ -1182,7 +1182,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-29.1600';
+const APP_VER = '2026-11-29.1700';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1191,6 +1191,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-29.1700', f:'29 de noviembre de 2026', items:[
+    { i:'•', t:'Reglas adicionales en Parámetros', r:['admin'],
+      d:'En Parámetros hay una sección nueva, Reglas adicionales, para crear reglas propias sin pedir cambios: se elige cuándo se cumple (antigüedad, pagos tardíos, atraso, ingreso, límite, saldo) y qué pasa (pedir aprobación especial, rechazar, dar o quitar la tasa preferencial, reducir o limitar el límite, o solo avisar). Se pueden apagar y editar en cualquier momento.' } ] },
   { v:'2026-11-29.1600', f:'29 de noviembre de 2026', items:[
     { i:'•', t:'Meta de tiempo según el tipo', r:['asesor','analista','admin'],
       d:'La meta de tiempo de la creación al desembolso ahora es de 2 horas y media para préstamos nuevos y de 40 minutos para las demás gestiones (refinanciamientos, reingresos y cambios). El tablero, el detalle y las estadísticas usan la meta que le toca a cada solicitud.' },
@@ -2220,6 +2223,9 @@ async function cargarParams(){
   if (r1.error || r2.error){ const c = (await KV.get(ck('params'))) || { p:[], f:[] }; r1.data = c.p; r2.data = c.f; }
   else KV.set(ck('params'), { p:r1.data, f:r2.data });
   S.params = Object.fromEntries((r1.data||[]).map(p => [p.clave, +p.valor]));
+  try { const rx = r1.error ? null : await sb.from('config_app').select('valor').eq('clave', 'reglas_extra').maybeSingle();
+    if (rx && !rx.error){ S.reglasExtra = JSON.parse(rx.data?.valor || '[]'); KV.set(ck('reglas_extra'), S.reglasExtra); }
+    else S.reglasExtra = (await KV.get(ck('reglas_extra'))) || S.reglasExtra || []; } catch(e){ S.reglasExtra = S.reglasExtra || []; }
   S.paramsRows = r1.data || [];
   S.feriadosRows = r2.data || []; S.feriados = new Set(S.feriadosRows.map(f => f.fecha));
 }
@@ -8226,6 +8232,44 @@ function reglasCredito(){
     redMant:n('red_tardios_mantiene', 2), redDesde:n('red_tardios_reduce', 3), redPct:n('red_pct_tardio', 10),
     aumDias:n('aum_dias_ultimo', 90), aumAntig:n('aum_antig_dias', 90), aumR1:n('aum_ratio_1', 40) / 100, aumF1:n('aum_factor_1', 50) / 100, aumR2:n('aum_ratio_2', 70) / 100, aumF2:n('aum_factor_2', 80) / 100 };
 }
+// Reglas adicionales creadas por el administrador en Parámetros (config_app 'reglas_extra'): si se cumplen todas las condiciones, se aplica la acción
+const RX_CAMPOS = {
+  antig:{ t:'La antigüedad del cliente', u:'meses' }, tard:{ t:'Los pagos tardíos', u:'n' }, tard7:{ t:'Los pagos con 7 días de atraso o más', u:'n' },
+  atraso:{ t:'El mayor atraso de un pago', u:'dias' }, prom:{ t:'El ingreso promedio', u:'L' }, lim:{ t:'El límite actual', u:'L' },
+  ratio:{ t:'El límite actual sobre el promedio', u:'pct' }, aum:{ t:'Los días desde el último aumento', u:'dias' }, saldo:{ t:'El saldo pendiente (capital e intereses)', u:'L' } };
+const RX_OPS = { '>=':'es al menos', '<=':'es como máximo', '>':'es mayor que', '<':'es menor que', '=':'es igual a' };
+const RX_ACC = {
+  especial:{ t:'Pedir aprobación especial', f:() => 'pide aprobación especial' },
+  rechazar:{ t:'Rechazar la solicitud', f:() => 'se rechaza' },
+  pref_si:{ t:'Dar tasa preferencial', f:() => 'se da la tasa preferencial' },
+  pref_no:{ t:'Quitar la tasa preferencial', f:() => 'no aplica la tasa preferencial' },
+  reducir:{ t:'Reducir el límite', u:'pct', f:v => `se reduce el límite un ${+v}%` },
+  tope:{ t:'Limitar el límite a un máximo', u:'L', f:v => `el límite máximo es ${L(+v)}` },
+  aviso:{ t:'Solo avisar al analista', f:() => 'se avisa al analista' } };
+function rxFmt(u, v){ return u === 'L' ? L(+v) : u === 'pct' ? +v + '%' : u === 'meses' ? `${+v} ${+v === 1 ? 'mes' : 'meses'}` : u === 'dias' ? `${+v} ${+v === 1 ? 'día' : 'días'}` : String(+v); }
+function rxTexto(r){
+  const cs = (r.cond || []).map(c => { const f = RX_CAMPOS[c.c]; return f ? `${f.t.toLowerCase()} ${RX_OPS[c.o] || ''} ${rxFmt(f.u, c.v)}` : ''; }).filter(Boolean);
+  const a = RX_ACC[r.acc?.t];
+  return `${cs.length ? 'Si ' + cs.join(' y ') + ', ' : ''}${a ? a.f(r.acc.v) : ''}.`.replace(/^(\S)/, m => m.toUpperCase());
+}
+function reglasExtraAplicar(ctx){
+  const out = { f:1, tope:null, pref:null, rechazos:[], esp:[], avisos:[], hits:[] };
+  (S.reglasExtra || []).filter(r => r && r.activa !== false && r.cond?.length && RX_ACC[r.acc?.t]).forEach(r => {
+    const ok = r.cond.every(c => { const x = ctx[c.c], v = +c.v; if (x == null || isNaN(x) || isNaN(v)) return false;
+      return c.o === '>=' ? x >= v : c.o === '<=' ? x <= v : c.o === '>' ? x > v : c.o === '<' ? x < v : Math.abs(x - v) < 1e-9; });
+    if (!ok) return;
+    const n = r.nombre || 'Regla adicional', t = r.acc.t, v = +r.acc.v;
+    out.hits.push({ n, t, v });
+    if (t === 'reducir') out.f *= Math.max(0, 1 - v / 100);
+    else if (t === 'tope') out.tope = out.tope == null ? v : Math.min(out.tope, v);
+    else if (t === 'pref_no') out.pref = 'no';
+    else if (t === 'pref_si' && out.pref !== 'no') out.pref = 'si';
+    else if (t === 'rechazar') out.rechazos.push(n);
+    else if (t === 'especial') out.esp.push(n);
+    else if (t === 'aviso') out.avisos.push(n);
+  });
+  return out;
+}
 function calcRefi(s, c){
   const P = S.params, hoy = hoyHN(), RG = reglasCredito();
   const prom = c.promedio || 0;
@@ -8249,8 +8293,10 @@ function calcRefi(s, c){
   const pctAprob = manual ? +s.pct_manual : (tard3 >= RG.redDesde ? Math.max(0, 1 - redN * RG.redPct / 100) : 1);
   const basePen = manual ? sugerido : tard3 >= RG.redMant ? baseMantiene : sugerido;
   const maxDif = pagos.reduce((m, p) => Math.max(m, p.dif || 0), 0);
+  const XR = reglasExtraAplicar({ antig:antig == null ? null : antig / 30.4375, tard:tard3, tard7, atraso:maxDif, prom:prom || null, lim:limAct, ratio:prom ? limAct / prom * 100 : null, aum:diasAum === 99999 ? null : diasAum, saldo:(+s.saldo_capital || 0) + (+s.saldo_intereses || 0) });
   const bloqDias = P.bloqueo_dias_atraso ?? 45, limMin = P.limite_minimo_bloqueo ?? 5000;
-  const limPen = mround(basePen * pctAprob, 1000);
+  let limPen = mround(basePen * pctAprob * (manual ? 1 : XR.f), 1000);
+  if (!manual && XR.tope != null) limPen = Math.min(limPen, mround(XR.tope, 1000));
   const bloq45 = maxDif >= bloqDias, bloqMin = !manual && tard3 >= RG.redDesde && limPen < limMin, bloqueado = bloq45 || bloqMin;
   // Política tipo B: 20% nivelado, máx. L 5,000, plazo 3 meses. Entra automático si el ingreso está entre L 10,000 y el mínimo normal (13,000);
   // por pagos tardíos sin mucha mora lo decide el analista
@@ -8275,8 +8321,8 @@ function calcRefi(s, c){
   const tardList = pagos.filter(p => p.dif > RG.tard), tMen7 = tardList.filter(p => p.dif < RG.prefAltD).length, tMas15 = tardList.filter(p => p.dif > RG.prefMaxD).length;
   const meses4 = (() => { if (!s.fecha_ingreso) return false; const d = new Date(s.fecha_ingreso + 'T12:00'); d.setMonth(d.getMonth() + RG.prefMeses); return d <= new Date(hoy + 'T12:00'); })();
   const prefTard = tMas15 === 0 && (tardList.length <= RG.prefMaxT || (tardList.length <= RG.prefAltT && tMen7 === tardList.length));
-  const prefCalc = s.tipo !== 'nuevo' && meses4 && prefTard;
-  const prefMotivo = !s.fecha_ingreso ? 'Sin fecha de ingreso: no se puede calcular la preferencial'
+  const prefCalc = s.tipo !== 'nuevo' && (XR.pref === 'no' ? false : XR.pref === 'si' ? true : meses4 && prefTard);
+  const prefMotivo = XR.pref ? `${XR.pref === 'si' ? 'Aplica' : 'No aplica'} preferencial por la regla adicional «${XR.hits.find(h => h.t.startsWith('pref'))?.n}»` : !s.fecha_ingreso ? 'Sin fecha de ingreso: no se puede calcular la preferencial'
     : !meses4 ? `No aplica preferencial: menos de ${RG.prefMeses} meses de antigüedad`
     : tMas15 ? `No aplica preferencial: ${tMas15} pago${tMas15 > 1 ? 's' : ''} con más de ${RG.prefMaxD} días de atraso`
     : !prefTard ? `No aplica preferencial: ${tardList.length} pagos tardíos (máx. ${RG.prefMaxT} de hasta ${RG.prefMaxD} días, o ${RG.prefAltT} menores a ${RG.prefAltD} días)`
@@ -8299,18 +8345,21 @@ function calcRefi(s, c){
   const plazoMin = prom ? (viables[0]?.plazo || null) : null;
   if (prom && !viables.length) motivos.push('ningún plazo deja la cuota dentro del 25% del ingreso');
   if (!(bloqueado && !politicaB) && disponible < (P.disponible_minimo ?? 2000)) motivos.push(`disponible menor a ${L(P.disponible_minimo ?? 2000)}`);
+  if (!politicaB) XR.rechazos.forEach(n => motivos.push(n));
   let dictamen;
   if (motivos.length) dictamen = 'RECHAZADO';
   else if (politicaB) dictamen = 'APROBADO · POLÍTICA TIPO B';
   else if (tard3 >= RG.redMant){ dictamen = 'REQUIERE APROBACIÓN ESPECIAL'; motivos.push(`${tard3} pagos tardíos`); }
   else dictamen = 'APROBADO AUTOMÁTICO';
+  if (dictamen === 'APROBADO AUTOMÁTICO' && XR.esp.length) dictamen = 'REQUIERE APROBACIÓN ESPECIAL';
+  if (dictamen.startsWith('REQUIERE')) XR.esp.forEach(n => { if (!motivos.includes(n)) motivos.push(n); });
   const en3 = () => { const d = new Date(hoy + 'T12:00'); d.setMonth(d.getMonth() + 3); return fDate(d); };
   const proxAum = politicaB ? 'Según comportamiento en tipo B' : bloqueado ? 'Bloqueado por mora' : (pctAprob < 1 || tard3 >= RG.redMant) ? en3() : (prom && limAct / prom >= 0.68 ? 'Máximo alcanzado' : en3());
   const r2 = prom ? limAprob / prom : 0;
   const proxLim = bloqueado && !politicaB ? null : Math.min(P.techo_refi || 30000, mround(prom * (r2 < RG.aumR1 ? RG.aumF1 : r2 < RG.aumR2 ? RG.aumF2 : 1), 1000));
   const peldano = (antig == null || antig < RG.aumAntig) ? `${Math.round(RG.aumF1 * 100)}% (menos de ${RG.aumAntig} días)` : diasAum < RG.aumDias ? `Se mantiene (último aumento hace menos de ${RG.aumDias} días)` : `${Math.round(factor * 100)}%`;
   return { elegido, limCalc, autorizado, prefCalc, yaPref, prefMotivo, prom, antig, diasAum: diasAum === 99999 ? null : diasAum, limAct, factor, peldano, sugerido, pagos, tard3, tard7, total, manual, pctAprob, penTxt, basePen,
-    limAprob, disponible, pref, tasaNueva, tMan, cuotas, plazoMin, dictamen, politicaB, ingresoB, sugB, maxDif, B, limB, motivos, proxAum, proxLim, techo, sinFecha: !s.fecha_ingreso };
+    limAprob, disponible, pref, tasaNueva, reglasExtra:XR, tMan, cuotas, plazoMin, dictamen, politicaB, ingresoB, sugB, maxDif, B, limB, motivos, proxAum, proxLim, techo, sinFecha: !s.fecha_ingreso };
 }
 // Recuadro con la decisión del analista y su nota (aprobación o rechazo)
 function dictamenBoxHTML(s, full, sinNota){
@@ -8554,6 +8603,7 @@ function refiResHTML(s, r){
       <div class="box"${r.tMan ? ' style="border:1.5px solid var(--brand)"' : ''}><div class="l">Tasa ${r.tMan ? 'fijada por el analista' : r.politicaB ? 'política tipo B' : r.pref ? 'preferencial' : 'nueva'}</div><div class="v">${pctT(r.tasaNueva)}</div><div class="small muted">${s.tasa_actual != null ? 'actual ' + (+s.tasa_actual * 100).toFixed(1).replace('.0','') + '%' + (r.yaPref ? ' (preferencial)' : '') : ''}${r.politicaB ? ' · tipo B' : r.pref ? ' · preferencial' : ' · normal'}</div>
         ${r.prefMotivo ? `<div class="small" style="font-weight:600;color:${r.prefCalc ? 'var(--green)' : 'var(--red)'}">${r.prefMotivo}</div>` : ''}
         ${s.dictamen_en ? `<div class="small" style="font-weight:600;color:var(--brand)">${autorizadoPor(s, 'ajuste_tasa')}</div>${r.prefCalc !== r.pref ? `<div class="small muted">Calculada: ${r.prefCalc ? 'preferencial' : 'normal'}</div>` : ''}` : ''}</div>
+      ${r.reglasExtra && r.reglasExtra.hits.length ? `<div class="box full"><div class="l">Reglas adicionales aplicadas</div>${r.reglasExtra.hits.map(h => `<div class="small" style="font-weight:600">${esc(h.n)} <span class="muted">· ${esc(RX_ACC[h.t]?.t || '')}${h.v ? ' ' + (h.t === 'tope' ? L(h.v) : h.v + '%') : ''}</span></div>`).join('')}</div>` : ''}
       <div class="box"><div class="l">Próximo aumento</div><div class="v" style="font-size:15px">${r.proxAum}</div></div>
       <div class="box"><div class="l">Próximo límite</div><div class="v">${r.proxLim == null ? 'BLOQUEADO' : L(r.proxLim)}</div></div>
       <div class="box"><div class="l">Saldo actual del préstamo</div><div class="v">${L((+s.saldo_capital || 0) + (+s.saldo_intereses || 0))}</div>
@@ -11087,6 +11137,7 @@ const PRM_CAT = [
     ['red_pct_tardio','Reducción por pago tardío','pct','Porcentaje del límite actual que se quita por cada pago tardío.'],
     ['bloqueo_dias_atraso','Bloqueo por atraso','dias','Se bloquea si algún pago tuvo esta cantidad de días de atraso o más.'],
     ['limite_minimo_bloqueo','Límite mínimo','L','Se bloquea si la reducción deja el límite por debajo de este monto.'] ] },
+  { k:'extra', t:'Reglas adicionales', ico:'plus', d:'Reglas propias: si se cumplen las condiciones, se aplica la acción. Se evalúan en cada análisis de refinanciamiento.', custom:'reglas' },
   { k:'refi', t:'Refinanciamiento', ico:'refresh', d:'Disponible, saldos y pantalla Refinanciar.', ps:[
     ['disponible_minimo','Disponible mínimo','L','Disponible mínimo para refinanciar.'],
     ['refi_tolerancia','Saldo que se ignora','L','Saldos pendientes hasta este monto no cuentan.'],
@@ -11185,6 +11236,14 @@ function pintarParams(){
   };
   const coincide = (c, p) => !q || norm([c.t, p[1], p[3], p[0]].join(' ')).includes(q);
   const html = cats.map(c => {
+    if (c.custom === 'reglas'){
+      const rs = (S.reglasExtra || []).map((r, i) => ({ r, i })).filter(x => !q || norm(['reglas adicionales', x.r.nombre, rxTexto(x.r)].join(' ')).includes(q));
+      if (q && !rs.length) return '';
+      return `<section class="pr-cat" id="prc-${c.k}"><div class="pr-h"><span class="pr-hi">${ico(c.ico, 'sm')}</span><div><h4>${esc(c.t)}</h4><small>${esc(c.d)}</small></div></div>
+        <div class="pr-g">${rs.map(({ r, i }) => `<button class="pr-r" data-rxe="${i}"><span class="pr-ic">${ico('list', 'sm')}</span><span class="pr-t"><b>${esc(r.nombre || 'Regla sin nombre')}</b><small>${esc(rxTexto(r))}</small></span>
+          <span class="pr-v" style="color:${r.activa === false ? 'var(--muted)' : 'var(--green)'}">${r.activa === false ? 'Apagada' : 'Activa'}</span>${ico('chevR', 'sm')}</button>`).join('')}
+          <button class="pr-r" data-rxe="nueva" style="color:var(--brand);font-weight:700"><span class="pr-ic">${ico('plus', 'sm')}</span><span class="pr-t"><b>Agregar regla</b>${(S.reglasExtra || []).length ? '' : '<small>Aún no hay reglas adicionales</small>'}</span>${ico('chevR', 'sm')}</button></div></section>`;
+    }
     const ps = (c.ps || []).filter(p => coincide(c, p)), ls = (c.listas || []).filter(l => !q || norm(c.t + ' ' + l[1]).includes(q)), fer = c.extra === 'feriados' && (!q || norm('feriados ' + c.t).includes(q));
     if (!ps.length && !ls.length && !fer) return '';
     const cuerpo = ps.map(fila).join('') + ls.map(l => `<button class="pr-r" data-prl="${l[0]}"><span class="pr-ic">${ico(l[2], 'sm')}</span><span class="pr-t"><b>${esc(l[1])}</b></span>${ico('chevR', 'sm')}</button>`).join('')
@@ -11200,6 +11259,7 @@ function pintarParams(){
   const m = $('#main');
   const qi = $('#prQ'); qi.oninput = () => { PRM.q = qi.value; const pos = qi.selectionStart; pintarParams(); const n = $('#prQ'); n.focus(); n.setSelectionRange(pos, pos); };
   m.querySelectorAll('[data-prgo]').forEach(b => b.onclick = () => $('#prc-' + b.dataset.prgo)?.scrollIntoView({ behavior:'smooth', block:'start' }));
+  m.querySelectorAll('[data-rxe]').forEach(b => b.onclick = () => rxEditar(b.dataset.rxe === 'nueva' ? null : +b.dataset.rxe));
   m.querySelectorAll('[data-prl]').forEach(b => b.onclick = () => { PRM.sub = b.dataset.prl; pintarParams(); window.scrollTo(0, 0); });
   m.querySelectorAll('[data-prb]').forEach(c => c.onchange = () => run(c.closest('.pr-r'), async () => {
     try { await rpc('actualizar_parametro', { p_clave:c.dataset.prb, p_valor:c.checked ? 1 : 0 }); await cargarParams(); toast('Guardado'); }
@@ -11245,6 +11305,55 @@ function prmEditar(x){
     }
     cerrarDialogo(w); toast('Guardado'); pintarParams();
   });
+}
+async function rxGuardar(lista){
+  const { error } = await sb.from('config_app').upsert({ clave:'reglas_extra', valor:JSON.stringify(lista) });
+  if (error) throw error;
+  S.reglasExtra = lista; KV.set(ck('reglas_extra'), lista);
+}
+function rxEditar(i){
+  const R = i == null ? { nombre:'', activa:true, cond:[{ c:'tard', o:'>=', v:2 }], acc:{ t:'especial', v:null } } : JSON.parse(JSON.stringify(S.reglasExtra[i]));
+  const w = dialogo(`<h3>${i == null ? 'Agregar regla' : 'Editar regla'}</h3>
+    <label class="f">Nombre de la regla</label><input id="rxN" maxlength="80" placeholder="Ej.: Cliente con mucho atraso" value="${esc(R.nombre)}" autocomplete="off">
+    <label class="f">Cuando se cumpla todo esto</label><div id="rxC"></div>
+    <button class="btn sm ghost" id="rxAdd" style="margin-top:2px">${ico('plus', 'sm')} Agregar condición</button>
+    <label class="f">Entonces</label><div class="row" style="gap:6px"><select id="rxA" style="flex:2"></select><div class="pr-in" id="rxVW" style="flex:1;display:none"><input id="rxV" inputmode="decimal" autocomplete="off"><span id="rxU"></span></div></div>
+    <div class="pr-res" id="rxT" style="margin-top:10px"></div>
+    <label class="pr-r" style="border:0;padding:10px 0"><span class="pr-t"><b>Regla activa</b><small>Si se apaga no se aplica, pero queda guardada.</small></span><span class="pr-sw"><input type="checkbox" id="rxOn" ${R.activa !== false ? 'checked' : ''}><i></i></span></label>
+    <div class="btns">${i != null ? '<button class="btn ghost" id="rxDel" style="color:var(--red)">Eliminar</button>' : ''}<button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="rxOk">${ico('check', 'sm')} Guardar</button></div>`);
+  const $w = q => w.querySelector(q);
+  const leerV = (u, raw) => raw === '' || raw == null ? null : u === 'L' ? cbMonto(raw) : num(raw);
+  const resumen = () => { $w('#rxT').textContent = rxTexto({ cond:R.cond.filter(c => c.v != null && !isNaN(c.v)), acc:R.acc }); };
+  const pintarC = () => {
+    $w('#rxC').innerHTML = R.cond.map((c, k) => { const f = RX_CAMPOS[c.c];
+      return `<div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap"><select data-k="${k}" data-r="c" style="flex:1 1 100%">${Object.entries(RX_CAMPOS).map(([id, x]) => `<option value="${id}" ${id === c.c ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select>
+        <select data-k="${k}" data-r="o" style="flex:1.3;min-width:120px">${Object.entries(RX_OPS).map(([o, t]) => `<option value="${o}" ${o === c.o ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <div class="pr-in" style="flex:1;min-width:100px"><input data-k="${k}" data-r="v" inputmode="decimal" autocomplete="off" value="${c.v ?? ''}"><span>${PRM_UNI[f.u] || ''}</span></div>
+        ${R.cond.length > 1 ? `<button class="x" data-k="${k}" data-r="x" aria-label="Quitar condición">×</button>` : ''}</div>`; }).join('');
+    $w('#rxC').querySelectorAll('select').forEach(el => el.onchange = () => { R.cond[+el.dataset.k][el.dataset.r] = el.value; if (el.dataset.r === 'c') pintarC(); else resumen(); });
+    $w('#rxC').querySelectorAll('input').forEach(el => el.oninput = () => { const c = R.cond[+el.dataset.k]; c.v = leerV(RX_CAMPOS[c.c].u, el.value); resumen(); });
+    $w('#rxC').querySelectorAll('[data-r="x"]').forEach(b => b.onclick = () => { R.cond.splice(+b.dataset.k, 1); pintarC(); });
+    resumen();
+  };
+  const acc = () => { const a = RX_ACC[R.acc.t]; $w('#rxVW').style.display = a.u ? '' : 'none'; $w('#rxU').textContent = PRM_UNI[a.u] || ''; $w('#rxV').value = a.u ? (R.acc.v ?? '') : ''; resumen(); };
+  $w('#rxA').innerHTML = Object.entries(RX_ACC).map(([id, a]) => `<option value="${id}" ${id === R.acc.t ? 'selected' : ''}>${a.t}</option>`).join('');
+  $w('#rxA').onchange = e => { R.acc = { t:e.target.value, v:null }; acc(); };
+  $w('#rxV').oninput = e => { R.acc.v = leerV(RX_ACC[R.acc.t].u, e.target.value); resumen(); };
+  $w('#rxAdd').onclick = () => { R.cond.push({ c:'tard', o:'>=', v:null }); pintarC(); };
+  pintarC(); acc();
+  if ($w('#rxDel')) $w('#rxDel').onclick = e => run(e.target, async () => {
+    if (!confirm('¿Eliminar esta regla? Dejará de aplicarse.')) return;
+    await rxGuardar(S.reglasExtra.filter((_, k) => k !== i)); cerrarDialogo(w); toast('Regla eliminada'); pintarParams(); });
+  $w('#rxOk').onclick = e => run(e.target.closest('button'), async () => {
+    const nombre = $w('#rxN').value.trim();
+    if (!nombre) throw new Error('Escriba el nombre de la regla');
+    if (R.cond.some(c => c.v == null || isNaN(c.v))) throw new Error('Complete el valor de todas las condiciones');
+    if (R.cond.some(c => c.v < 0)) throw new Error('Los valores no pueden ser negativos');
+    const a = RX_ACC[R.acc.t]; if (a.u && (R.acc.v == null || isNaN(R.acc.v) || R.acc.v < 0)) throw new Error('Escriba el valor de la acción');
+    if (R.acc.t === 'reducir' && R.acc.v > 100) throw new Error('La reducción no puede pasar de 100%');
+    const nueva = { id:R.id || 'r' + Date.now().toString(36), nombre, activa:$w('#rxOn').checked, cond:R.cond.map(c => ({ c:c.c, o:c.o, v:+c.v })), acc:{ t:R.acc.t, v:a.u ? +R.acc.v : null } };
+    const lista = [...(S.reglasExtra || [])]; if (i == null) lista.push(nueva); else lista[i] = nueva;
+    await rxGuardar(lista); cerrarDialogo(w); toast('Regla guardada'); pintarParams(); });
 }
 function pintarParamsSub(){
   const t = { feriados:'Feriados', plantillas:'Plantillas de WhatsApp (Por verificar)', lugares:'Banco de ciudades, sectores y colonias', empresas:'Listado de empresas' }[PRM.sub];
