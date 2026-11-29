@@ -109,6 +109,16 @@ th.num{text-align:right}
 .hb .tr i{position:absolute;left:0;top:0;height:100%;border-radius:999px}
 .hb .tr u{position:absolute;top:-3px;width:2px;height:16px;background:var(--ink);text-decoration:none;border-radius:2px}
 .hb .vl{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.vp{display:grid;grid-template-columns:minmax(110px,150px) minmax(80px,1fr) 78px 86px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line2);font-size:13px}
+.vp:last-of-type{border-bottom:0}
+.vp-h{font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700;padding:4px 0 8px;border-bottom:1px solid var(--line)}
+.vp .nm{color:var(--ink2);font-weight:600}
+.vp .tr{position:relative;height:12px;background:var(--gray-soft);border-radius:999px}
+.vp .tr i{position:absolute;left:0;top:0;height:100%;border-radius:999px}
+.vp .tr i.p9{background:#d6dbe6}
+.vp .tr u{position:absolute;top:-4px;width:2px;height:20px;background:var(--ink);border-radius:2px;text-decoration:none}
+.vp .num{white-space:nowrap}
+@media (max-width:640px){.vp{grid-template-columns:1fr 70px 78px;gap:6px 8px}.vp .nm{grid-column:1 / -1}.vp .tr{grid-column:1}.vp-h span:nth-child(2){display:none}.vp-h span:first-child{grid-column:1}}
 .leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12.5px;color:var(--ink2)}
 .leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .donut{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
@@ -476,11 +486,14 @@ function pintar(D){
       return `<div class="etapa ${mala ? 'warn' : ''}" style="--c:${c}"><div class="t">${nm}</div><div class="n">${act.length}</div><div class="d">Capital: <b>${L(cp)}</b></div><div class="d">Más antigua: <b>${act.length ? fDur(vieja) : '—'}</b>${it.length - act.length ? ` · ${it.length - act.length} en espera` : ''}</div></div>`; }).join('')}</div>
 
     <div class="grid g-eq" style="margin-top:16px">
-      <div class="card"><h3>Velocidad por paso</h3><div class="sub">Tiempo hábil típico por etapa (la mitad tarda menos). Al lado, lo que tardan 9 de cada 10. La marca negra es la meta de ${fDur(metaPaso)}</div>
-        ${rd && (rd.por_paso || []).length ? (() => { const mx = Math.max(metaPaso * 1.6, ...rd.por_paso.map(x => +x.p90_seg || 0)); return rd.por_paso.map(x => {
+      <div class="card"><h3>Velocidad por paso</h3><div class="sub">Cuánto tarda cada etapa, en horas hábiles</div>
+        ${rd && (rd.por_paso || []).length ? (() => { const mx = Math.max(metaPaso * 1.6, ...rd.por_paso.map(x => +x.p90_seg || 0));
+          return `<div class="vp vp-h"><span>Etapa</span><span></span><span class="num">Típico</span><span class="num">Casi todas</span></div>` + rd.por_paso.map(x => {
           const med = +x.mediana_seg || 0, p90 = +x.p90_seg || 0, col = med > metaPaso ? 'var(--red)' : med > metaPaso * .75 ? 'var(--amber)' : 'var(--green)';
-          return hb(PASO[x.estado] || x.estado, med / mx * 100, col, `${fDur(med)} <span style="color:var(--muted);font-weight:500">· 9 de 10 en ${fDur(p90)} o menos</span>`, metaPaso / mx * 100); }).join(''); })() : '<div class="empty">Sin datos en el ciclo</div>'}
-        <div class="sub" style="margin:10px 0 0">Ciclo completo: promedio <b>${fDur(ci.prom_habil_seg)}</b> contra meta <b>${fDur(metaTot)}</b></div></div>
+          return `<div class="vp"><span class="nm">${esc(PASO[x.estado] || x.estado)}</span>
+            <div class="tr"><i class="p9" style="width:${Math.min(100, p90 / mx * 100)}%"></i><i class="md" style="width:${Math.min(100, med / mx * 100)}%;background:${col}"></i><u style="left:${metaPaso / mx * 100}%"></u></div>
+            <b class="num" style="color:${col}">${fDur(med)}</b><span class="num">${fDur(p90)}</span></div>`; }).join('') + `<div class="leyenda" style="margin-top:12px"><span><i style="background:var(--green)"></i>Típico: la mitad tarda menos que esto</span><span><i style="background:#d6dbe6"></i>Casi todas: 9 de cada 10 tardan esto o menos</span><span><i style="background:var(--ink);width:3px;height:12px;border-radius:2px"></i>Meta por etapa ${fDur(metaPaso)}</span></div>`; })() : '<div class="empty">Sin datos en el ciclo</div>'}
+        <div class="sub" style="margin:12px 0 0">Ciclo completo: promedio <b>${fDur(ci.prom_habil_seg)}</b> contra meta <b>${fDur(metaTot)}</b></div></div>
       <div class="card"><h3>Embudo del ciclo</h3><div class="sub">De la solicitud al desembolso</div>
         ${(() => { const mx = Math.max(r.creadas, r.aprobadas, r.desembolsadas, 1); return hb('Creadas', r.creadas / mx * 100, '#b9cdf5', n0(r.creadas)) + hb('Aprobadas', r.aprobadas / mx * 100, '#6d4bd8', `${n0(r.aprobadas)} <span style="color:var(--muted);font-weight:500">· ${pc(r.aprobadas, r.creadas)}</span>`)
           + hb('Desembolsadas', r.desembolsadas / mx * 100, 'var(--green)', `${n0(r.desembolsadas)} <span style="color:var(--muted);font-weight:500">· ${pc(r.desembolsadas, r.creadas)}</span>`) + hb('Denegadas', r.denegadas / mx * 100, 'var(--red)', n0(r.denegadas)); })()}
