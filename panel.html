@@ -232,7 +232,7 @@ select.mini-sel{border:1px solid var(--line);border-radius:8px;padding:6px 8px;f
 const SB_URL = 'https://edmvfqelxsxevpmxgbav.supabase.co';
 const SB_KEY = 'sb_publishable_lgTmmLtUESDDyX2sff6ArQ_z65Ti9d6';
 // Versión de este panel: súbala en cada cambio; las ventanas abiertas se actualizan solas al detectar una versión distinta
-const PANEL_VER = '2026-11-28.1845';
+const PANEL_VER = '2026-11-28.1905';
 const TZ = 'America/Tegucigalpa';
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = s => document.querySelector(s);
@@ -422,7 +422,7 @@ function pintar(D){
   const metaPaso = (P.params.meta_paso_min || 60) * 60, metaTot = (P.params.meta_total_min || 120) * 60;
   const fuera = vivas.filter(s => !s.en_espera && s.estado_desde && ['en_analisis', 'por_verificar', 'desembolso_pendiente'].includes(s.estado) && segHab(s.estado_desde, Date.now()) > metaPaso).length;
   // Tiempos y embudo
-  const c7 = (rt7 && rt7.ciclo) || {}, ci = rt.ciclo || {}, cip = (rtp && rtp.ciclo) || {}, dentro = ci.n ? ci.dentro_meta / ci.n * 100 : null, dentroP = cip.n ? cip.dentro_meta / cip.n * 100 : null;
+  const c7 = (rt7 && rt7.ciclo) || {}, d7p = c7.n ? c7.dentro_meta / c7.n * 100 : null, ci = rt.ciclo || {}, cip = (rtp && rtp.ciclo) || {}, dentro = ci.n ? ci.dentro_meta / ci.n * 100 : null, dentroP = cip.n ? cip.dentro_meta / cip.n * 100 : null;
   const dict = r.aprobadas + r.denegadas, tasa = dict ? r.aprobadas / dict * 100 : null, dictP = rp ? rp.aprobadas + rp.denegadas : 0, tasaP = rp && dictP ? rp.aprobadas / dictP * 100 : null;
   const sparkCap = dias.filter(d => d <= R.d1).map(d => cap[d] || 0).reduce((a, v) => (a.push((a.length ? a[a.length - 1] : 0) + v), a), []);
   const sparkCre = (r.por_dia || []).map(x => +x.creadas || 0), sparkDes = (r.por_dia || []).map(x => +x.desembolsadas || 0);
@@ -465,8 +465,8 @@ function pintar(D){
       ${kpi('Capital colocado', Lc(colocado), `${delta(colocado, rp && +rp.monto_desembolsado)}<span>${r.desembolsadas} desembolsos</span>`, sparkCap, '#1d5fe0')}
       ${kpi('Solicitudes creadas', n0(r.creadas), `${delta(r.creadas, rp && rp.creadas)}<span>${n0(r.desembolsadas)} desembolsadas</span>`, sparkCre, '#6d4bd8')}
       ${kpi('Tasa de aprobación', tasa == null ? '—' : tasa.toFixed(0) + '<small>%</small>', `${delta(tasa, tasaP, { pts: true })}<span>${r.aprobadas} aprobadas · ${r.denegadas} denegadas</span>`)}
-      ${kpi('Ciclo promedio (hábil)', fDur(ci.prom_habil_seg), `${delta(ci.prom_habil_seg, cip.prom_habil_seg, { malo: true })}<span>del período · meta ${fDur(metaTot)}</span><span style="width:100%">Últimos 7 días: <b style="color:var(--ink2)">${c7.n ? fDur(c7.prom_habil_seg) : '—'}</b>${c7.n ? ' ' + delta(c7.prom_habil_seg, ci.prom_habil_seg, { malo: true, titulo: 'Contra el promedio del período' }) : ''}</span>`)}
-      ${kpi('Dentro de la meta de tiempo', dentro == null ? '—' : dentro.toFixed(0) + '<small>%</small>', `${delta(dentro, dentroP, { pts: true })}<span>${ci.n ? ci.dentro_meta + ' de ' + ci.n : ''}</span><span style="width:100%">Últimos 7 días: <b style="color:var(--ink2)">${c7.n ? (c7.dentro_meta / c7.n * 100).toFixed(0) + '%' : '—'}</b></span>`)}
+      ${kpi('Ciclo promedio · últimos 7 días', c7.n ? fDur(c7.prom_habil_seg) : '—', `${c7.n ? delta(c7.prom_habil_seg, ci.prom_habil_seg, { malo: true, titulo: 'Contra el promedio del período' }) : ''}<span>meta ${fDur(metaTot)} · ${c7.n || 0} solicitudes</span><span style="width:100%">Del período: <b style="color:var(--ink2)">${fDur(ci.prom_habil_seg)}</b> ${delta(ci.prom_habil_seg, cip.prom_habil_seg, { malo: true })}</span>`)}
+      ${kpi('Dentro de la meta de tiempo · 7 días', d7p == null ? '—' : d7p.toFixed(0) + '<small>%</small>', `<span>${c7.n ? c7.dentro_meta + ' de ' + c7.n : ''}</span><span style="width:100%">Del período: <b style="color:var(--ink2)">${dentro == null ? '—' : dentro.toFixed(0) + '%'}</b> ${delta(dentro, dentroP, { pts: true })}</span>`)}
       ${kpi('Capital en proceso', Lc(capProc), `<span>${enProc.length} solicitud(es) por desembolsar</span>`)}
       ${kpi('Solicitudes con alerta', n0(alertas.length), `<span>${alertas.length ? 'Seguimiento vencido o más de ' + (P.params.alerta_horas || 48) + ' h' : 'Sin alertas'}</span>`)}
       ${kpi('Fuera de meta ahora', n0(fuera), `<span>más de ${fDur(metaPaso)} en su paso</span>`)}
@@ -512,8 +512,9 @@ function pintar(D){
           return it.length ? `<div class="donut">${dona(it)}<div class="leyenda" style="flex-direction:column;margin:0">${it.map(x => `<span><i style="background:${x.c}"></i>${x.t} · <b>${L(x.v)}</b> (${x.n})</span>`).join('')}</div></div>` : '<div class="empty">Sin datos en el ciclo</div>'; })()}</div>
     </div>
     <div class="sub" style="margin-top:22px;text-align:center">Actualizado ${new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })} · las cifras de colocación cuentan el capital nuevo (en refinanciamiento se resta el saldo anterior) · ciclo contable del 9 al 8</div>`;
-  // Puntaje de Crédito: ritmo de colocación 80 % + solicitudes dentro de la meta de tiempo 20 % (si falta uno, cuenta el otro solo)
-  const sRit = R.actual ? (ritmo != null ? topar(ritmo) : null) : topar(pctMeta), sTie = dentro == null ? null : topar(dentro);
+  // Puntaje de Crédito: ritmo de colocación 80 % + ciclo promedio de los últimos 7 días contra la meta de tiempo 20 % (si falta uno, cuenta el otro solo)
+  const prom7 = c7.n ? +c7.prom_habil_seg : (ci.n ? +ci.prom_habil_seg : null);
+  const sRit = R.actual ? (ritmo != null ? topar(ritmo) : null) : topar(pctMeta), sTie = prom7 ? topar(metaTot / prom7 * 100) : null;
   const scoreCr = sRit != null && sTie != null ? sRit * 0.8 + sTie * 0.2 : sRit ?? sTie;
   return { html: h, score: scoreCr, actual: R.actual, ritmo, alertas: alertas.length, fuera, colocado, metaTotal, pctMeta, d0: R.d0, dFin: R.dFin };
 }
@@ -536,10 +537,12 @@ function pintarCobros(C){
   const pctF = hayReg ? im / metaF * 100 : null, pctC = hayReg && metaC ? im / metaC * 100 : null;
   const falta = hayReg ? Math.max(0, metaF - im) : null;
   const tr = C.tramos || [], saldoMora = sum(tr, x => x.saldo), nMora = sum(tr, x => x.n);
-  const capRiesgo = sum(tr.filter(x => x.t !== '1-7' && x.t !== '8-30'), x => x.cap), nRiesgo = sum(tr.filter(x => x.t !== '1-7' && x.t !== '8-30'), x => x.n);
+  const T_RIESGO = ['31-60', '61-90', '91-120', '121-150', '151+'], T_90 = ['91-120', '121-150', '151+'];
+  const capRiesgo = sum(tr.filter(x => T_RIESGO.includes(x.t)), x => x.cap), nRiesgo = sum(tr.filter(x => T_RIESGO.includes(x.t)), x => x.n);
+  const cl = C.clientes || {}, pAlDia = cl.total ? cl.al_dia / cl.total * 100 : null, pSinT = cl.total ? cl.sin_tardios / cl.total * 100 : null;
   const capCart = +(C.cartera && C.cartera.capital) || 0, par = capCart ? capRiesgo / capCart * 100 : null;
   const g = C.gestiones || {}, nGest = gs.length, metaGes = (g.meta_dia || 40) * nGest, cumpl = (g.cumplidas || 0) + (g.incumplidas || 0);
-  const t90 = tr.find(x => x.t === '90+');
+  const t90 = { n: sum(tr.filter(x => T_90.includes(x.t)), x => x.n), saldo: sum(tr.filter(x => T_90.includes(x.t)), x => x.saldo) };
   const estTxt = pctF == null ? 'Sin lo cobrado registrado' : pctF >= 100 ? 'Meta a la fecha cumplida' : pctF >= 85 ? 'Cerca de la meta a la fecha' : 'Por debajo de la meta a la fecha';
   let h = `<div class="titulo"><div><h1>Cobros</h1><p>Ciclo del ${fDL(addDias(C.ciclo, 0))} al ${fDL(C.ciclo_fin)} · lista de préstamos del ${C.fecha_prestamos ? fDL(C.fecha_prestamos) : 'sin cargar'}</p></div>
       <div style="color:var(--muted);font-size:12.5px">Los datos de cobros siempre son del ciclo actual</div></div>
@@ -559,10 +562,12 @@ function pintarCobros(C){
             <div class="barra-leyenda"><span>${L(0)}</span><span>Meta a la fecha: ${L(metaF)}</span><span>${L(metaC)}</span></div>` : ''}
           </div></div></div>
       <div class="card"><h3>Gestión del equipo</h3><div class="sub">Trabajo de cobro en el sistema</div>
-        <div class="minis">
-          <div class="mini">${anillo(metaGes ? (g.hoy || 0) / metaGes * 100 : null, { size: 112, sw: 11, color: 'var(--brand)', aria: 'Gestiones de hoy' })}<div class="t">Gestiones hoy</div><div class="s">${n0(g.hoy)} de ${metaGes ? n0(metaGes) : '—'}</div></div>
-          <div class="mini">${anillo(cumpl ? (g.cumplidas || 0) / cumpl * 100 : null, { size: 112, sw: 11, aria: 'Promesas cumplidas' })}<div class="t">Promesas cumplidas</div><div class="s">${g.cumplidas || 0} de ${cumpl} en 7 días</div></div>
-          <div class="mini">${anillo(par == null ? null : 100 - par, { size: 112, sw: 11, color: par == null ? null : par <= 5 ? 'var(--green)' : par <= 10 ? 'var(--amber)' : 'var(--red)', aria: 'Cartera sana' })}<div class="t">Cartera sana</div><div class="s">${par == null ? '—' : par.toFixed(1) + '% con más de 30 días'}</div></div>
+        <div class="minis m4">
+          <div class="mini">${anillo(metaGes ? (g.hoy || 0) / metaGes * 100 : null, { size: 104, sw: 10, fs: 24, color: 'var(--brand)', aria: 'Gestiones de hoy' })}<div class="t">Gestiones hoy</div><div class="s">${n0(g.hoy)} de ${metaGes ? n0(metaGes) : '—'}</div></div>
+          <div class="mini">${anillo(cumpl ? (g.cumplidas || 0) / cumpl * 100 : null, { size: 104, sw: 10, fs: 24, aria: 'Promesas cumplidas' })}<div class="t">Promesas cumplidas</div><div class="s">${g.cumplidas || 0} de ${cumpl} en 7 días</div></div>
+          <div class="mini">${anillo(pAlDia, { size: 104, sw: 10, fs: 24, color: 'var(--teal)', aria: 'Clientes al día' })}<div class="t">Clientes al día</div><div class="s">${cl.total ? n0(cl.al_dia) + ' de ' + n0(cl.total) : '—'}</div></div>
+          <div class="mini">${anillo(pSinT, { size: 104, sw: 10, fs: 24, color: 'var(--violet)', aria: 'Clientes sin pagos tardíos' })}<div class="t">Sin pagos tardíos</div><div class="s">${cl.total ? n0(cl.sin_tardios) + ' de ' + n0(cl.total) : '—'}</div></div>
+        
         </div>
         <div class="scroll nobar" style="margin-top:8px"><table><tbody>
           <tr><td>Gestiones de la semana</td><td class="num"><b>${n0(g.sem)}</b></td></tr>
@@ -574,12 +579,16 @@ function pintarCobros(C){
       ${kp('Capital en cartera', Lc(capCart), `<span>${n0(C.cartera && C.cartera.prestamos)} préstamos</span>`)}
       ${kp('Saldo en mora', Lc(saldoMora), `<span>${n0(nMora)} clientes con atraso</span>`)}
       ${kp('Cartera en riesgo (más de 30 días)', par == null ? '—' : par.toFixed(1) + '<small>%</small>', `<span>${Lc(capRiesgo)} de capital · ${n0(nRiesgo)} clientes</span>`)}
-      ${kp('Más de 90 días de atraso', t90 ? Lc(t90.saldo) : 'L 0', `<span>${t90 ? n0(t90.n) : 0} clientes</span>`)}
+      ${kp('Más de 90 días de atraso', Lc(t90.saldo), `<span>${n0(t90.n)} clientes</span>`)}
+      ${kp('Clientes al día', pAlDia == null ? '—' : pAlDia.toFixed(1) + '<small>%</small>', `<span>${cl.total ? n0(cl.al_dia) + ' de ' + n0(cl.total) + ' clientes' : ''}</span>`)}
+      ${kp('Clientes en mora', n0(cl.en_mora), `<span>${cl.total ? (100 - pAlDia).toFixed(1) + '% de los clientes' : ''}</span>`)}
+      ${kp('Sin pagos tardíos', pSinT == null ? '—' : pSinT.toFixed(1) + '<small>%</small>', `<span>${cl.total ? n0(cl.sin_tardios) + ' de ' + n0(cl.total) + ' clientes' : ''}</span>`)}
+      ${kp('Con pagos tardíos', n0(cl.tardios), `<span>más de ${cl.dias_tardio ?? 3} días de atraso, ahora o en pagos anteriores</span>`)}
     </div>
     <div class="grid g-eq" style="margin-top:16px">
-      <div class="card"><h3>Mora por días de atraso</h3><div class="sub">Saldo adeudado de las cuotas que cuentan como mora</div>
-        ${tr.length ? (() => { const mx = Math.max(...tr.map(x => x.saldo), 1), col = { '1-7': '#9db7ec', '8-30': '#e39a06', '31-60': '#e6711a', '61-90': '#d92d3a', '90+': '#9b1c28' };
-          return tr.map(x => hb(x.t + ' días', x.saldo / mx * 100, col[x.t] || '#98a2b3', `${Lc(x.saldo)} <span style="color:var(--muted);font-weight:500">· ${x.n}</span>`)).join(''); })() : '<div class="empty">Sin reporte de cuotas cargado</div>'}</div>
+      <div class="card"><h3>Mora por días de atraso</h3><div class="sub">Saldo adeudado de las cuotas que cuentan como mora · a la derecha, clientes en cada rango</div>
+        ${tr.length ? (() => { const mx = Math.max(...tr.map(x => x.saldo), 1), col = { '1-7': '#9db7ec', '8-15': '#f0b429', '16-30': '#e39a06', '31-60': '#e6711a', '61-90': '#d92d3a', '91-120': '#b91c2b', '121-150': '#9b1c28', '151+': '#6b0f1a' };
+          return tr.map(x => hb((x.t === '151+' ? '151 en adelante' : x.t + ' días'), x.saldo / mx * 100, col[x.t] || '#98a2b3', `${Lc(x.saldo)} <span style="color:var(--muted);font-weight:500">· ${x.n}</span>`)).join(''); })() : '<div class="empty">Sin reporte de cuotas cargado</div>'}</div>
       <div class="card"><h3>Avance por gestor</h3><div class="sub">Cobrado contra la meta a la fecha y al cierre</div>
         ${gs.some(x => x.meta > 0 || x.im != null) ? `<div class="scroll nobar"><table><thead><tr><th>Gestor</th><th class="num">Cobrado</th><th class="num">Meta fecha</th><th>Logro</th></tr></thead><tbody>
           ${gs.filter(x => x.meta > 0 || x.im != null).slice().sort((a, b) => (b.im != null && b.meta ? b.im / b.meta : -1) - (a.im != null && a.meta ? a.im / a.meta : -1)).map(x => { const lg = x.im != null && x.meta ? x.im / x.meta * 100 : null;
@@ -749,7 +758,7 @@ function pintarResumen(cr, co, ad){
           <div class="datos"><span class="estado ${semCls(glob)}">${estTxt}</span>
             <div class="cifras" style="margin-top:16px">${[['Colocado', cr.colocado == null ? '—' : Lc(cr.colocado)], ['Cobrado', co.hayReg ? Lc(co.im) : '—'], ['Utilidad del ciclo', A ? (A.util < 0 ? '−' : '') + Lc(Math.abs(A.util)) : '—'], ['Rentabilidad', A && A.rent != null ? A.rent.toFixed(2) + '%' : '—']]
               .map(([l, v]) => `<div class="cifra"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>
-            <div class="nota">Cada área vale lo mismo (${nParte} con datos). Crédito: 80% el ritmo de colocación contra lo esperado y 20% el porcentaje de solicitudes dentro de la meta de tiempo. Cobros: lo cobrado contra la meta a la fecha. Administración: rentabilidad contra la esperada a esta fecha de la meta de ${A ? A.meta : 10}%. Cada puntaje se limita a 100%.</div>
+            <div class="nota">Cada área vale lo mismo (${nParte} con datos). Crédito: 80% el ritmo de colocación contra lo esperado y 20% el ciclo promedio de los últimos 7 días contra la meta de tiempo. Cobros: lo cobrado contra la meta a la fecha. Administración: rentabilidad contra la esperada a esta fecha de la meta de ${A ? A.meta : 10}%. Cada puntaje se limita a 100%.</div>
           </div></div></div>
       <div class="card"><h3>Por área</h3><div class="sub">Toque un área para ver el detalle</div>
         <div class="areas">${partes.map(([k, nm, sc, dsc]) => `<button class="area" type="button" onclick="irTab('${k}')">${anillo(sc, { size: 64, sw: 8, fs: 15, aria: nm })}<div class="tx"><b>${nm}</b><span>${dsc}</span><em>${k === 'credito' ? (cr.colocado == null ? '' : `${Lc(cr.colocado)} de ${Lc(cr.metaTotal)}`) : k === 'cobros' ? (co.hayReg ? `${Lc(co.im)} de ${Lc(co.metaF)}` : 'Sin lo cobrado registrado') : (A && A.rent != null ? `${A.rent.toFixed(2)}% de ${A.meta}%` : 'Sin balance')}</em></div></button>`).join('')}</div></div>
