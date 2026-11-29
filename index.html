@@ -621,6 +621,40 @@ body.marco-cel #sheet > *{max-width:430px;margin-left:auto;margin-right:auto}
 .rf-head .rf-nm{font-family:Poppins,Inter,sans-serif;font-weight:700;font-size:17px;line-height:1.2}
 .rf-head .rf-sub{font-size:12.5px;opacity:.92;margin-top:2px}
 .dict{border-radius:8px;padding:10px 12px;font-weight:700;margin-top:10px;text-align:center;font-family:Poppins,Inter,sans-serif}
+/* Bloqueo con PIN */
+body.lk-on > :not(#vLock){visibility:hidden!important}
+body.lk-on{overflow:hidden}
+.lk{position:fixed;inset:0;z-index:100000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.lk-box{width:100%;max-width:340px;text-align:center}
+.lk-logo{width:64px;height:64px;border-radius:18px;object-fit:cover;margin-bottom:12px}
+.lk-hola{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.lk h2{margin:4px 0 6px;font:700 22px Poppins,Inter,sans-serif}
+.lk-sub{margin:0 auto 18px;font-size:13.5px;color:var(--ink2);line-height:1.45;max-width:300px}
+.lk-dots{display:flex;justify-content:center;gap:14px;margin:4px 0 8px}
+.lk-dots i{width:15px;height:15px;border-radius:50%;border:2px solid var(--ink2);transition:background .1s}
+.lk-dots i.on{background:var(--ink);border-color:var(--ink)}
+.lk-dots.mal{animation:lkMal .35s}
+@keyframes lkMal{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.lk-msg{min-height:20px;font-size:13px;font-weight:600;color:var(--red);margin-bottom:8px}
+.lk-pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px;justify-content:center}
+.lk-pad button{width:72px;height:72px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 26px Inter,sans-serif;cursor:pointer;display:grid;place-items:center}
+.lk-pad button:active{background:var(--gray-bg)}.lk-pad button .ic{width:24px;height:24px}
+.lk-acc{display:flex;justify-content:center;gap:18px;margin-top:20px}
+.lk-acc button{background:none;border:0;color:var(--brand-dk);font:600 13.5px Inter,sans-serif;cursor:pointer;padding:6px}
+.lk-spin{width:34px;height:34px;margin:10px auto;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand-dk);animation:lkGira 1s linear infinite}
+@keyframes lkGira{to{transform:rotate(360deg)}}
+/* Inicio del día */
+body.dia-on{overflow:hidden}
+.dia{position:fixed;inset:0;z-index:99990;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+.dia-in{max-width:900px;margin:0 auto;padding:22px 16px 40px}
+.dia-top h1{margin:2px 0 14px;font:700 26px/1.2 Poppins,Inter,sans-serif}.dia-f{font-size:13px;color:var(--muted);font-weight:600}
+.dia-msg{display:flex;gap:12px;align-items:flex-start;background:var(--brand-dk);color:#fff;border-radius:20px;padding:16px 18px;margin-bottom:12px}
+.dia-msg .ic{flex:none;width:22px;height:22px;margin-top:2px}.dia-msg p{margin:0;font-size:15px;line-height:1.55}
+.dia-kps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.dia-meta{display:flex;gap:22px;align-items:center;margin-top:12px}.dia-cif{flex:1;grid-template-columns:repeat(2,1fr)}
+.dia-t{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;text-align:center}.dia-t>div{display:flex;flex-direction:column;align-items:center;gap:4px}.dia-t b{font-size:13.5px}.dia-t small{font-size:12px;color:var(--muted)}
+.dia-btns{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}.dia-btns .btn{min-height:46px;padding:0 22px}
+@media (max-width:760px){.dia-kps{grid-template-columns:1fr}.dia-meta{flex-direction:column}.dia-cif{width:100%}.dia-btns{flex-direction:column-reverse}.dia-btns .btn{width:100%}.dia-top h1{font-size:23px}.dia-t .st-ring{width:70px;height:70px}}
 /* Estadísticas */
 .st-per{display:flex;align-items:center;gap:10px;margin:2px 0 8px;min-width:0}.st-per-l{font-size:12px;font-weight:700;color:var(--muted);flex:none}
 .st-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}.st-chips::-webkit-scrollbar{display:none}
@@ -1249,7 +1283,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-29.2000';
+const APP_VER = '2026-11-29.2100';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1258,6 +1292,13 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-29.2100', f:'29 de noviembre de 2026', items:[
+    { i:'•', t:'PIN para entrar',
+      d:'Cada usuario crea un PIN de 5 números. La app lo pide cada mañana y, desde las 6:30 p. m., cuando pasan 30 minutos sin usarla. Si lo olvida, toque "Olvidé mi PIN", entre con su contraseña y cree uno nuevo.' },
+    { i:'•', t:'Inicio del día', r:['asesor','analista','verificador','admin'],
+      d:'Al entrar en la mañana verá primero cómo van los números del equipo y los suyos, con un mensaje para empezar el día.' },
+    { i:'•', t:'Solicitudes desistidas en Estadísticas', r:['asesor','analista','admin'],
+      d:'En Estadísticas → Solicitudes se ve qué pasó con las solicitudes creadas (desembolsadas, en proceso, desistidas, denegadas y rechazadas en verificación) y los motivos de las desistidas.' } ] },
   { v:'2026-11-29.2000', f:'29 de noviembre de 2026', items:[
     { i:'•', t:'Meta de verificación por ciudad', r:['asesor','analista','verificador','admin'],
       d:'La meta de verificación (domicilio y trabajo) depende de la ciudad del cliente: San Pedro Sula 1 h 20 min, Choloma 1 h 30 min y Villanueva 2 h 20 min. Si el domicilio y el trabajo están en ciudades distintas se usa la meta más alta.' } ] },
@@ -1946,8 +1987,10 @@ async function init(){
   $('#vLogin').classList.add('hidden'); $('#vApp').classList.remove('hidden');
   $('#whoName').textContent = me.nombre; $('#whoRol').textContent = rolTxt(me);
   setTimeout(vtBoton, 0);
-  if (me.rol === 'gestor') return initGestor();
+  lkPrevio();
+  if (me.rol === 'gestor'){ lkIniciar(); return initGestor(); }
   await Promise.all([cargarPerfiles(), cargarParams(), cargarCarteras()]);
+  lkIniciar();
   await cargarSolicitudes();
   S.tab = tabsRol()[0][0];
   // Si la app se recargó por una actualización, vuelve a donde estaba el usuario
@@ -1956,11 +1999,246 @@ async function init(){
   pintarTabs(); pintar(); suscribir(); indicadorRed(); pbCargar();
   if (vuelta){ window.scrollTo(0, vuelta.y || 0); if (vuelta.det != null && S.sols.some(x => x.id === vuelta.det)) abrirDetalle(vuelta.det); if (vuelta.ver) toast(`✨ App actualizada a la versión más reciente`); }
   if (outbox().length) programarEnvio(1500);
-  setTimeout(() => mostrarNovedades(), vuelta ? 1200 : 700);
+  const nov = () => (LK.on || $('#vDia')) ? setTimeout(nov, 2500) : mostrarNovedades(); setTimeout(nov, vuelta ? 1200 : 700);
   vigilarVersion(); mostrarInstalar(); pushRevisar(); $('#btnAviso').classList.toggle('hidden', rol() !== 'admin'); $('#btnPanel').classList.toggle('hidden', !(rol() === 'admin' || (S.me?.roles_extra || []).includes('gerente'))); revisarMeta(); iniciarMotivacion();
   // Abierta desde un aviso: va directo a la solicitud
   const solQ = +new URLSearchParams(location.search).get('sol');
   if (solQ){ history.replaceState(null, '', location.pathname); if (S.sols.some(x => x.id === solQ)) abrirDetalle(solQ); }
+}
+// ================== Bloqueo con PIN e inicio del día ==================
+// Cada usuario tiene un PIN de 5 números (cifrado en la base). La app pide el PIN:
+//  · cada día al abrirla por primera vez (el último desbloqueo fue otro día);
+//  · después de la hora de bloqueo (Parámetros, 18:30) cuando pasan 30 minutos sin uso.
+// Al desbloquear en la mañana, los roles de crédito ven primero la pantalla "Inicio del día" (estadísticas y mensaje personal).
+// Sin señal se valida contra una huella del PIN guardada en el teléfono. 5 intentos fallidos obligan a entrar con la contraseña.
+const LK = { on:false, modo:null, pin:'', pin1:null, recien:false, est:null, ultEsc:0, malLocal:0, ocupado:false };
+const lkK = k => `vc_${k}_${S.me?.id}`;
+const lkGet = k => { try { return localStorage.getItem(lkK(k)); } catch(e){ return null; } };
+const lkSet = (k, v) => { try { v == null ? localStorage.removeItem(lkK(k)) : localStorage.setItem(lkK(k), String(v)); } catch(e){} };
+const minHN = () => { const t = new Date(new Date().toLocaleString('en-US', { timeZone: TZ })); return t.getHours() * 60 + t.getMinutes(); };
+const lkHoraTxt = () => prmHora(S.params?.bloqueo_hora ?? 18.5);
+function lkDebeBloquear(){
+  if (!S.me || S.verComo) return false;
+  if (lkGet('desbloq') !== hoyHN()) return true;
+  const P = S.params || {}, hora = (P.bloqueo_hora ?? 18.5) * 60, inact = (P.bloqueo_inactividad_min ?? 30) * 60000;
+  return minHN() >= hora && Date.now() - (+lkGet('act') || 0) > inact;
+}
+async function lkHuella(pin){
+  try { const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+    const b = await crypto.subtle.deriveBits({ name:'PBKDF2', salt:enc.encode('vc-pin:' + S.me.id), iterations:120000, hash:'SHA-256' }, k, 256);
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch(e){ return null; }
+}
+// Antes de cargar los datos: si toca PIN, la pantalla se tapa de una vez
+function lkPrevio(){
+  if (LK.recien){ lkSet('desbloq', hoyHN()); lkSet('act', Date.now()); }
+  lkEventos();
+  if (lkDebeBloquear()) lkMostrar('cargando');
+}
+// Revisa en la base si el usuario ya tiene PIN y si está bloqueado
+async function lkIniciar(){
+  let est = null;
+  if (navigator.onLine && !S.offline){ try { const { data, error } = await sb.rpc('pin_estado'); if (!error) est = data; } catch(e){} }
+  LK.est = est;
+  if (est && (!est.tiene_pin || est.bloqueado)){
+    if (!est.tiene_pin || est.puede_crear) return lkMostrar('crear');
+    return lkPedirContrasena('Su PIN está bloqueado por intentos fallidos. Entre con su contraseña y cree un PIN nuevo.');
+  }
+  if (!est && !lkGet('pinh')){ if (LK.on) lkCerrar(); return diaRevisar(); }   // sin señal y sin PIN guardado en este teléfono: no se puede pedir
+  if (lkDebeBloquear()) return lkMostrar('pin');
+  if (LK.on) lkCerrar();
+  diaRevisar();
+}
+function lkEventos(){
+  if (LK.ev) return; LK.ev = true;
+  const marca = () => { if (LK.on) return; const n = Date.now(); if (n - LK.ultEsc > 10000){ LK.ultEsc = n; lkSet('act', n); } };
+  ['pointerdown','keydown','touchstart','wheel','scroll'].forEach(t => window.addEventListener(t, marca, { passive:true, capture:true }));
+  const revisar = () => { if (!LK.on && S.me && lkDebeBloquear()) lkMostrar('pin'); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisar(); });
+  window.addEventListener('focus', revisar);
+  setInterval(revisar, 20000);
+  lkSet('act', Date.now());
+}
+async function lkPedirContrasena(msg){
+  lkMostrar('aviso', msg);
+  setTimeout(async () => { localStorage.removeItem('vc_ult_uid'); try { await sb.auth.signOut(); } catch(e){} location.reload(); }, 3500);
+}
+function lkMostrar(modo, msg){
+  LK.on = true; LK.modo = modo; LK.pin = ''; if (modo !== 'confirmar') LK.pin1 = modo === 'crear' ? null : LK.pin1;
+  document.body.classList.add('lk-on');
+  try { document.activeElement?.blur(); } catch(e){}
+  let w = $('#vLock'); if (!w){ w = document.createElement('div'); w.id = 'vLock'; w.className = 'lk'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); document.body.appendChild(w); }
+  const logo = document.querySelector('#vLogin .logo img')?.src || '';
+  const tit = { cargando:'Un momento', pin:'Ingrese su PIN', crear:'Cree su PIN', confirmar:'Repita su PIN', aviso:'PIN bloqueado' }[modo];
+  const sub = { cargando:'Revisando su acceso…', pin:minHN() >= (S.params?.bloqueo_hora ?? 18.5) * 60 && lkGet('desbloq') === hoyHN() ? 'La app se bloqueó por seguridad después de un rato sin uso.' : 'Para empezar el día, ingrese su PIN de 5 números.',
+    crear:`Elija 5 números que solo usted sepa. Lo usará cada mañana y cuando la app se bloquee después de las ${lkHoraTxt()}`.replace(/\.?$/, '.'), confirmar:'Escriba los mismos 5 números otra vez.', aviso:msg || '' }[modo];
+  const teclas = modo === 'pin' || modo === 'crear' || modo === 'confirmar';
+  w.innerHTML = `<div class="lk-box">
+    ${logo ? `<img class="lk-logo" src="${logo}" alt="">` : ''}
+    <div class="lk-hola">Hola, ${esc((S.me?.nombre || '').split(' ')[0])}</div>
+    <h2>${tit}</h2><p class="lk-sub">${esc(sub)}</p>
+    ${teclas ? `<div class="lk-dots" aria-live="polite">${[0,1,2,3,4].map(i => `<i class="${i < LK.pin.length ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="lk-msg" id="lkMsg">${esc(msg && modo !== 'aviso' ? msg : '')}</div>
+      <div class="lk-pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-lkn="${n}" aria-label="${n}">${n}</button>`).join('')}<span></span><button data-lkn="0" aria-label="0">0</button><button data-lkb aria-label="Borrar">${ico('chevL')}</button></div>
+      <div class="lk-acc">${modo === 'pin' ? '<button data-lkolv>Olvidé mi PIN</button>' : ''}${modo === 'confirmar' ? '<button data-lkre>Volver a elegir</button>' : ''}<button data-lkout>Cerrar sesión</button></div>`
+      : modo === 'cargando' ? '<div class="lk-spin"></div>' : ''}
+  </div>`;
+  w.querySelectorAll('[data-lkn]').forEach(b => b.onclick = () => lkTecla(b.dataset.lkn));
+  w.querySelector('[data-lkb]') && (w.querySelector('[data-lkb]').onclick = () => lkTecla('borrar'));
+  w.querySelector('[data-lkolv]') && (w.querySelector('[data-lkolv]').onclick = () => { if (confirm('Para crear un PIN nuevo debe entrar con su correo y contraseña. ¿Continuar?')) lkSalir(); });
+  w.querySelector('[data-lkre]') && (w.querySelector('[data-lkre]').onclick = () => lkMostrar('crear'));
+  w.querySelector('[data-lkout]') && (w.querySelector('[data-lkout]').onclick = () => { if (confirm('¿Cerrar sesión?')) lkSalir(); });
+}
+async function lkSalir(){ localStorage.removeItem('vc_ult_uid'); try { await pushDesactivar(); } catch(e){} try { await sb.auth.signOut(); } catch(e){} location.reload(); }
+document.addEventListener('keydown', e => {
+  if (!LK.on || !['pin','crear','confirmar'].includes(LK.modo)) return;
+  if (/^[0-9]$/.test(e.key)){ e.preventDefault(); lkTecla(e.key); } else if (e.key === 'Backspace'){ e.preventDefault(); lkTecla('borrar'); }
+}, true);
+function lkPuntos(){ $('#vLock')?.querySelectorAll('.lk-dots i').forEach((d, i) => d.classList.toggle('on', i < LK.pin.length)); }
+function lkError(t){ const w = $('#vLock'); if (!w) return; const m = w.querySelector('#lkMsg'); if (m) m.textContent = t; const d = w.querySelector('.lk-dots'); d?.classList.remove('mal'); void d?.offsetWidth; d?.classList.add('mal'); LK.pin = ''; lkPuntos(); }
+async function lkTecla(k){
+  if (LK.ocupado) return;
+  if (k === 'borrar'){ LK.pin = LK.pin.slice(0, -1); return lkPuntos(); }
+  if (LK.pin.length >= 5) return;
+  LK.pin += k; lkPuntos();
+  if (LK.pin.length < 5) return;
+  const pin = LK.pin; LK.ocupado = true;
+  try {
+    if (LK.modo === 'crear'){
+      if (/^(\d)\1{4}$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin)) return lkError('Ese PIN es muy fácil de adivinar. Elija otro.');
+      LK.pin1 = pin; return lkMostrar('confirmar');
+    }
+    if (LK.modo === 'confirmar'){
+      if (pin !== LK.pin1){ LK.pin1 = null; lkMostrar('crear', 'Los PIN no coinciden. Elija de nuevo.'); return; }
+      try { const { error } = await sb.rpc('pin_crear', { p_pin: pin }); if (error) throw error; }
+      catch(e){ if (esRed(e)) return lkError('Sin conexión: para crear el PIN necesita señal.'); LK.pin1 = null; lkMostrar('crear', errMsg(e)); return; }
+      lkSet('pinh', await lkHuella(pin)); toast('PIN creado. Úselo cada mañana para entrar.'); return lkAbrir();
+    }
+    // Verificar
+    let r = null;
+    if (navigator.onLine){ try { const { data, error } = await sb.rpc('pin_verificar', { p_pin: pin }); if (error) throw error; r = data; } catch(e){ if (!esRed(e)) return lkError(errMsg(e)); } }
+    if (!r){
+      const h = lkGet('pinh'); if (!h) return lkError('Sin conexión. Conéctese para validar su PIN.');
+      if ((await lkHuella(pin)) === h){ LK.malLocal = 0; return lkAbrir(); }
+      LK.malLocal++; if (LK.malLocal >= 5) return lkPedirContrasena('Demasiados intentos. Entre con su contraseña.');
+      return lkError(`PIN incorrecto. Le quedan ${5 - LK.malLocal} intento(s).`);
+    }
+    if (r.sin_pin) return lkMostrar('crear');
+    if (r.ok){ lkSet('pinh', await lkHuella(pin)); return lkAbrir(); }
+    if (r.bloqueado) return lkPedirContrasena('Su PIN quedó bloqueado por 5 intentos fallidos. Entre con su contraseña y cree un PIN nuevo.');
+    lkError(`PIN incorrecto. Le quedan ${r.restantes} intento(s).`);
+  } finally { LK.ocupado = false; }
+}
+function lkCerrar(){ LK.on = false; LK.modo = null; LK.pin = ''; $('#vLock')?.remove(); document.body.classList.remove('lk-on'); }
+function lkAbrir(){ lkSet('desbloq', hoyHN()); lkSet('act', Date.now()); lkCerrar(); diaRevisar(); }
+
+// ---------- Inicio del día: estadísticas de crédito y mensaje personal (una vez al día) ----------
+const diaRoles = () => !S.verComo && (['asesor','analista','verificador','admin'].includes(rol()) || gerenteAct());
+function diaRevisar(){ if (diaRoles() && lkGet('dia') !== hoyHN()) diaMostrar(); }
+function cicloRango(){
+  const d = new Date(hoyHN() + 'T12:00'); d.setDate(d.getDate() - 8);
+  return rango(`m:${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+}
+// Meta de colocación a la fecha (hoy cuenta solo la parte del horario transcurrida)
+function stMetaCalc(r, d0, d1, dFinR){
+  const hoy = hoyHN(), P = S.params || {};
+  const diasR = diasEntreISO(d0, dFinR), metaTot = diasR.reduce((a, x) => a + metaDia(x), 0), colocado = +r.monto_desembolsado || 0;
+  const actual = hoy >= d0 && hoy <= dFinR, mins = minHN(), esSab = new Date(hoy + 'T12:00').getDay() === 6;
+  const hIni = (P.hora_inicio ?? 8.5) * 60, hFin = (esSab ? (P.hora_cierre_sab ?? 12) : (P.hora_cierre_lv ?? 16.5)) * 60, frac = Math.max(0, Math.min(1, (mins - hIni) / (hFin - hIni)));
+  const esperado = hoy > dFinR ? metaTot : diasR.filter(x => x < hoy).reduce((a, x) => a + metaDia(x), 0) + (actual ? metaDia(hoy) * frac : 0);
+  const logro = esperado > 0 ? colocado / esperado * 100 : null, pctPer = metaTot ? colocado / metaTot * 100 : 0;
+  const faltaPer = Math.max(0, metaTot - colocado), restan = diasR.filter(x => x >= hoy && metaDia(x) > 0);
+  const proy = hoy > dFinR ? colocado : esperado > 0 ? colocado / esperado * metaTot : null;
+  return { diasR, metaTot, colocado, esperado, logro, pctPer, atraso: Math.max(0, esperado - colocado), adelante: Math.max(0, colocado - esperado), faltaPer, restan,
+    porDia: restan.length ? faltaPer / restan.length : null, proy, pctProy: proy != null && metaTot ? proy / metaTot * 100 : null };
+}
+const pl = (n, a, b) => `${n} ${+n === 1 ? a : b}`;
+const FRASES_DIA = ['Cada cliente bien atendido hoy es un cliente que regresa.', 'Los buenos números se construyen una solicitud a la vez.', 'La rapidez con orden es lo que nos distingue.',
+  'Hoy es un buen día para superar lo de ayer.', 'Un equipo enfocado llega a la meta antes de lo esperado.', 'Lo que hacemos bien hoy se nota al cierre del ciclo.', 'Constancia y buen servicio: esa es la fórmula.'];
+async function diaMostrar(){
+  let w = $('#vDia'); if (!w){ w = document.createElement('div'); w.id = 'vDia'; w.className = 'dia'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); document.body.appendChild(w); }
+  document.body.classList.add('dia-on');
+  const nom = (S.me?.nombre || '').split(' ')[0], hoy = hoyHN();
+  const fechaTxt = new Date(hoy + 'T12:00').toLocaleDateString('es-HN', { weekday:'long', day:'numeric', month:'long' }).replace(/^./, c => c.toUpperCase());
+  const saludo = minHN() < 12 * 60 ? 'Buenos días' : minHN() < 18 * 60 ? 'Buenas tardes' : 'Buenas noches';
+  w.innerHTML = `<div class="dia-in"><div class="dia-top"><div><div class="dia-f">${fechaTxt}</div><h1>${saludo}, ${esc(nom)}</h1></div></div><div class="empty">Preparando sus números…</div></div>`;
+  const [c0, c1, cFin] = cicloRango(), [s7a, s7b] = rango('7d');
+  let ay = sumarDias(hoy, -1); for (let i = 0; i < 8 && metaDia(ay) === 0; i++) ay = sumarDias(ay, -1);
+  const op = pr => pr.then(x => x, () => null);
+  const rq = (fn, a) => op(sb.rpc(fn, a).then(({ data, error }) => { if (error) throw error; return data; }));
+  const [r, rt7, rp, ra, rAy] = await Promise.all([rq('estadisticas', { p_desde:c0, p_hasta:c1 }), rq('estadisticas_tiempos', { p_desde:s7a, p_hasta:s7b }),
+    rq('rendimiento_personas', { p_desde:c0, p_hasta:c1 }), rq('rendimiento_personas', { p_desde:ay, p_hasta:ay }), rq('estadisticas', { p_desde:ay, p_hasta:ay })]);
+  if (!$('#vDia')) return;
+  const sinMonto = rol() === 'verificador';
+  const M = r ? stMetaCalc(r, c0, c1, cFin || c1) : null;
+  const yo = (d, k) => ((d && d[k]) || []).find(x => x.id === S.me.id);
+  const nomAy = ay === sumarDias(hoy, -1) ? 'Ayer' : 'El ' + new Date(ay + 'T12:00').toLocaleDateString('es-HN', { weekday:'long' });
+  const c7 = (rt7 && rt7.ciclo) || {};
+  const pctT = (n, d) => n ? Math.round(d / n * 100) : null;
+  const t7 = [pctT(c7.n, c7.dentro_meta), pctT(c7.n_nuevos, c7.dentro_meta_nuevos), pctT(c7.n_otros, c7.dentro_meta_otros)];
+  // Indicadores personales y mensaje según el rol
+  let kps = [], msg = [];
+  const r_ = rol(), esAs = r_ === 'asesor' || (gerenteAct() && r_ === 'asesor'), esAn = r_ === 'analista', esVe = r_ === 'verificador';
+  if (esVe){
+    const c = yo(rp, 'verificacion') || {}, a = yo(ra, 'verificacion') || {};
+    kps = [stKp('pin', `${nomAy} · verificaciones`, a.verificaciones || 0, `<span>${pl(a.visitas || 0, 'visita', 'visitas')}</span>`),
+      stKp('checksq', 'Verificaciones del ciclo', c.verificaciones || 0, `<span>${c.visitas || 0} visitas · ${c.rechazadas || 0} rechazadas</span>`),
+      stKp('clock', 'Tu tiempo típico de verificación', c.med != null ? fmtDur(c.med) : '—', '<span>la mitad de tus verificaciones tomó eso o menos</span>')];
+    msg.push(a.verificaciones ? `${nomAy} completaste ${pl(a.verificaciones, 'verificación', 'verificaciones')} con ${pl(a.visitas || 0, 'visita', 'visitas')}.` : `${nomAy} no registraste verificaciones.`);
+    if (c.verificaciones) msg.push(`En el ciclo llevas ${c.verificaciones} verificaciones${c.med != null ? ` y la mitad la cerraste en ${fmtDur(c.med)} o menos` : ''}.`);
+  } else if (esAn){
+    const c = yo(rp, 'analisis') || {}, a = yo(ra, 'analisis') || {}, dz = yo(rp, 'desembolso') || {};
+    kps = [stKp('search', `${nomAy} · dictámenes`, a.dictamenes || 0, `<span>${a.aprobadas || 0} aprobadas · ${a.denegadas || 0} denegadas</span>`),
+      stKp('checksq', 'Dictámenes del ciclo', c.dictamenes || 0, `<span>aprueba el ${pctTxt(c.aprobadas || 0, c.dictamenes || 0)}</span>`),
+      stKp('clock', 'Tu tiempo típico de análisis', c.med != null ? fmtDur(c.med) : '—', `<span>meta del paso ${fmtDur(metaPasoMin('en_analisis') * 60)}</span>`)];
+    msg.push(a.dictamenes ? `${nomAy} dictaminaste ${pl(a.dictamenes, 'solicitud', 'solicitudes')}${a.med != null ? `, con un análisis típico de ${fmtDur(a.med)}` : ''}.` : `${nomAy} no hubo dictámenes tuyos.`);
+    if (c.med != null) msg.push(c.med <= metaPasoMin('en_analisis') * 60 ? `Tu tiempo típico de análisis está dentro de la meta de ${fmtDur(metaPasoMin('en_analisis') * 60)}.` : `Tu tiempo típico de análisis (${fmtDur(c.med)}) está arriba de la meta de ${fmtDur(metaPasoMin('en_analisis') * 60)}: cada minuto cuenta para el cliente.`);
+    if (dz.desembolsos) msg.push(`Además confirmaste ${pl(dz.desembolsos, 'desembolso', 'desembolsos')} en el ciclo.`);
+  } else if (esAs){
+    const c = yo(rp, 'captura') || {}, a = yo(ra, 'captura') || {};
+    kps = [stKp('cash', `${nomAy} · colocado`, L(Math.round(+a.capital || 0)), `<span>${a.desembolsadas || 0} desembolso(s) · ${a.enviadas || 0} enviadas a análisis</span>`),
+      stKp('chart', 'Tu colocado del ciclo', L(Math.round(+c.capital || 0)), `<span>${c.desembolsadas || 0} desembolsos · aprobación ${pctTxt(c.aprobadas || 0, (c.aprobadas || 0) + (c.denegadas || 0))}</span>`),
+      stKp('clock', 'Tu tiempo típico de captura', c.med != null ? fmtDur(c.med) : '—', `<span>meta del paso ${fmtDur(metaPasoMin('borrador') * 60)}</span>`)];
+    msg.push(+a.capital ? `${nomAy} colocaste ${L(Math.round(+a.capital))} en ${pl(a.desembolsadas, 'préstamo', 'préstamos')}.` : `${nomAy} no tuviste desembolsos; hoy es un buen día para cerrar los que están en proceso.`);
+    if (+c.capital) msg.push(`En el ciclo llevas ${L(Math.round(+c.capital))} colocados.`);
+  } else {
+    const a = rAy || {};
+    kps = [stKp('cash', `${nomAy} · colocado del equipo`, L(Math.round(+a.monto_desembolsado || 0)), `<span>${a.desembolsadas || 0} desembolso(s) · ${a.creadas || 0} solicitudes creadas</span>`),
+      stKp('file', 'Solicitudes del ciclo', r ? r.creadas : '—', r ? `<span>${r.desembolsadas} desembolsadas · ${r.desistidas || 0} desistidas · ${r.denegadas} denegadas</span>` : ''),
+      stKp('clock', 'Dentro de la meta de tiempo · 7 días', t7[0] == null ? '—' : t7[0] + '%', `<span>${c7.dentro_meta || 0} de ${c7.n || 0} solicitudes</span>`)];
+    if (+a.monto_desembolsado) msg.push(`${nomAy} el equipo colocó ${L(Math.round(+a.monto_desembolsado))} en ${pl(a.desembolsadas, 'préstamo', 'préstamos')}.`);
+  }
+  if (M){
+    if (sinMonto) msg.push(M.logro == null ? '' : M.logro >= 100 ? `El equipo va al ${Math.round(M.logro)}% de la meta de colocación a la fecha. ¡Sigamos así!` : `El equipo va al ${Math.round(M.logro)}% de la meta de colocación a la fecha. Tus verificaciones rápidas ayudan a llegar.`);
+    else { const mh = metaDia(hoy) ? ` La meta de hoy es ${L(metaDia(hoy))}.` : '';
+      msg.push(M.atraso > 0 ? `El equipo va al ${Math.round(M.logro)}% de la meta a la fecha: faltan ${L(Math.round(M.atraso))} para estar al día.${mh}` : `El equipo va al ${Math.round(M.logro || 0)}% de la meta a la fecha, ${L(Math.round(M.adelante))} por encima.${mh}`); }
+  }
+  msg.push(FRASES_DIA[new Date(hoy + 'T12:00').getDate() % FRASES_DIA.length]);
+  const est = M == null ? '' : M.logro >= 100 ? 'Al día con la meta' : M.logro >= 85 ? 'Cerca de la meta' : 'Por debajo de la meta';
+  const meta = !M ? '' : stCard('Meta de colocación del equipo', `Ciclo del ${fDate(c0 + 'T12:00')} al ${fDate((cFin || c1) + 'T12:00')}`,
+    `<div class="dia-meta">${stAnillo(M.logro, { size: 132, sw: 13, color: stSem(M.logro), sub: 'a la fecha', aria: 'Logro de la meta a la fecha' })}
+      <div class="st-cifras dia-cif">${sinMonto
+        ? `<div class="st-cifra"><div class="l">Estado</div><div class="v" style="color:${stSem(M.logro)};font-size:17px">${est}</div></div>
+           <div class="st-cifra"><div class="l">Avance del ciclo</div><div class="v">${Math.round(M.pctPer)}%</div><div class="s">de la meta total</div></div>
+           <div class="st-cifra"><div class="l">Días hábiles que faltan</div><div class="v">${M.restan.length}</div></div>`
+        : `<div class="st-cifra"><div class="l">Colocado</div><div class="v">${L(Math.round(M.colocado))}</div></div>
+           <div class="st-cifra"><div class="l">Meta a la fecha</div><div class="v">${L(Math.round(M.esperado))}</div></div>
+           <div class="st-cifra"><div class="l">${M.atraso > 0 ? 'Atraso para estar en meta' : 'Adelante de la meta'}</div><div class="v" style="color:${M.atraso > 0 ? 'var(--red)' : 'var(--green)'}">${L(Math.round(M.atraso || M.adelante))}</div></div>
+           <div class="st-cifra"><div class="l">Meta de hoy</div><div class="v">${metaDia(hoy) ? L(metaDia(hoy)) : 'Sin meta'}</div></div>`}</div></div>`);
+  const tiempo = stCard('Meta de tiempo · últimos 7 días', 'Solicitudes desembolsadas dentro de la meta, de la creación al desembolso.',
+    `<div class="dia-t">${[['Global', t7[0], `${c7.dentro_meta || 0} de ${c7.n || 0}`], ['Préstamos nuevos', t7[1], `${c7.dentro_meta_nuevos || 0} de ${c7.n_nuevos || 0}`], ['Refinanciamientos', t7[2], `${c7.dentro_meta_otros || 0} de ${c7.n_otros || 0}`]]
+      .map(([t, v, s]) => `<div>${stAnillo(v, { size: 82, sw: 9, color: stSemT(v), aria: 'Meta de tiempo ' + t })}<b>${t}</b><small>${s}</small></div>`).join('')}</div>`);
+  const verStats = !sinMonto && tabsRol().some(t => t[0] === 'stats');
+  w.innerHTML = `<div class="dia-in">
+    <div class="dia-top"><div><div class="dia-f">${fechaTxt}</div><h1>${saludo}, ${esc(nom)}</h1></div></div>
+    <div class="dia-msg">${ico('star')}<p>${msg.filter(Boolean).map(esc).join(' ')}</p></div>
+    ${kps.length ? `<div class="dia-kps">${kps.join('')}</div>` : ''}
+    ${meta}${tiempo}
+    ${!r ? '<div class="alert info small">Sin conexión: algunos números no se pudieron cargar.</div>' : ''}
+    <div class="dia-btns">${verStats ? '<button class="btn ghost" id="diaStats">Ver estadísticas completas</button>' : ''}<button class="btn pri" id="diaOk">Empezar el día</button></div>
+  </div>`;
+  const cerrar = () => { lkSet('dia', hoyHN()); $('#vDia')?.remove(); document.body.classList.remove('dia-on'); };
+  $('#diaOk').onclick = cerrar;
+  if ($('#diaStats')) $('#diaStats').onclick = () => { cerrar(); S.statsTab = 'resumen'; S.tab = 'stats'; pintarTabs(); pintar(); window.scrollTo(0, 0); };
 }
 // ================== Instalar la app (PWA) ==================
 const INST = { ev: null };
@@ -2048,7 +2326,7 @@ $('#fLogin').onsubmit = async e => {
   await run(b, async () => {
     const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
     if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos' : error.message);
-    init();
+    LK.recien = true; init();
   });
 };
 $('#fBoot').onsubmit = async e => {
@@ -10252,7 +10530,7 @@ async function pintarStats(){
     op(rpc('estadisticas', { p_desde: p0, p_hasta: p1 })), op(rpc('estadisticas_tiempos', { p_desde: p0, p_hasta: p1 })), op(rpc('reporte_tiempos', { p_desde: d0, p_hasta: d1 })),
     op(rpc('estadisticas_tiempos', { p_desde: s7a, p_hasta: s7b })), op(rpc('reporte_tiempos', { p_desde: s7a, p_hasta: s7b }))]); }
   catch(e){ return $('#stBody').innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; }
-  const P = S.params, hoy = hoyHN(), dFinR = dFin || d1;
+  const P = S.params, hoy = hoyHN(), dFinR = dFin || d1, sinMonto = rol() === 'verificador';   // el verificador no ve montos
   const fRango = `${fDate(d0 + 'T12:00')} – ${fDate(dFinR + 'T12:00')}`;
   // Variación contra el mismo período del mes anterior (píldora verde si mejora, roja si empeora)
   const pill = (act, ant, malo, pts) => {
@@ -10278,16 +10556,16 @@ async function pintarStats(){
   const cifra = (l, v, s, col) => `<div class="st-cifra"><div class="l">${l}</div><div class="v"${col ? ` style="color:${col}"` : ''}>${v}</div><div class="s">${s}</div></div>`;
   const heroHTML = stCard('Meta de colocación', `${fRango} · el logro compara lo colocado con lo que se debía llevar a la fecha`,
     `<div class="st-hero"><div class="st-hero-r">${stAnillo(logro, { size: 176, sw: 16, color: stSem(logro), sub: 'logro a la fecha', aria: 'Logro de la meta a la fecha' })}<span class="st-est" style="color:${stSem(logro)}">${estTxt}</span></div>
-      <div class="st-cifras">
+      <div class="st-cifras">${sinMonto ? cifra('Avance del período', pctPer.toFixed(1) + '%', 'de la meta total') + cifra('Días hábiles que faltan', restan.length, `de ${diasR.filter(x => metaDia(x) > 0).length} en el período`) + cifra(hoy > dFinR ? 'Resultado del período' : 'Proyección al cierre', pctProy == null ? '—' : Math.round(pctProy) + '%', 'de la meta del período', stSem(pctProy)) : `
         ${cifra('Colocado', L(colocado), `${r.desembolsadas} desembolso(s) ${pill(colocado, rp && +rp.monto_desembolsado)}`)}
         ${cifra('Meta del período', L(metaTot), `${diasR.filter(x => metaDia(x) > 0).length} días hábiles · ${pctPer.toFixed(1)}% logrado`)}
         ${cifra('Meta a la fecha', L(Math.round(esperado)), 'lo que se debía llevar hoy')}
         ${cifra(atraso > 0 ? 'Atraso para estar en meta' : 'Adelante de la meta', L(Math.round(atraso > 0 ? atraso : adelante)), atraso > 0 ? 'falta colocar para estar al día' : 'por encima de lo esperado', atraso > 0 ? 'var(--red)' : 'var(--green)')}
         ${cifra(faltaPer > 0 ? 'Falta para la meta del período' : 'Meta del período cumplida', L(Math.round(faltaPer)), faltaPer > 0 && porDia != null ? `${L(Math.ceil(porDia))} por día en ${restan.length} día(s)` : faltaPer > 0 ? 'período cerrado' : 'superada')}
-        ${cifra(hoy > dFinR ? 'Resultado del período' : 'Proyección al cierre', proy == null ? '—' : L(Math.round(proy)), pctProy == null ? 'aún sin días transcurridos' : Math.round(pctProy) + '% de la meta del período', stSem(pctProy))}
+        ${cifra(hoy > dFinR ? 'Resultado del período' : 'Proyección al cierre', proy == null ? '—' : L(Math.round(proy)), pctProy == null ? 'aún sin días transcurridos' : Math.round(pctProy) + '% de la meta del período', stSem(pctProy))}`}
       </div>
       <div class="st-bar">${stBarra(pctPer, stSem(logro), metaTot && hoy <= dFinR ? esperado / metaTot * 100 : null).replace(' sm', '')}
-        <div class="st-bar-l"><span>${L(0)}</span><span>${hoy <= dFinR ? 'Meta a la fecha: ' + L(Math.round(esperado)) : ''}</span><span>${L(metaTot)}</span></div></div>
+        <div class="st-bar-l">${sinMonto ? `<span>0%</span><span>${hoy <= dFinR && metaTot ? 'Meta a la fecha: ' + Math.round(esperado / metaTot * 100) + '%' : ''}</span><span>100%</span>` : `<span>${L(0)}</span><span>${hoy <= dFinR ? 'Meta a la fecha: ' + L(Math.round(esperado)) : ''}</span><span>${L(metaTot)}</span>`}</div></div>
     </div>`, { cls: 'st-hero-c' });
   // ======== RESUMEN · meta de tiempo de la solicitud (últimos 7 días como principal; debajo, el período) ========
   const ci = rt.ciclo || {}, c7 = (rt7 && rt7.ciclo) || {}, cip = (rtp && rtp.ciclo) || {};
@@ -10346,10 +10624,18 @@ async function pintarStats(){
       + fila('Desembolsadas', r.desembolsadas, 'var(--green)', r.creadas ? Math.round(r.desembolsadas / r.creadas * 100) + '%' : '') + fila('Denegadas', r.denegadas, 'var(--red)', r.creadas ? Math.round(r.denegadas / r.creadas * 100) + '%' : ''); })();
   const motivos = (r.motivos_denegacion || []).length ? `<div class="st-sub2">Motivos de denegación</div>${(() => { const mx = Math.max(...r.motivos_denegacion.map(m => m.n), 1);
     return r.motivos_denegacion.map(m => `<div class="st-fn"><span class="nm" title="${esc(m.nota || 'Sin nota')}">${esc(m.nota || 'Sin nota')}</span>${stBarra(m.n / mx * 100, 'var(--red)')}<b>${m.n}</b><span class="pc"></span></div>`).join(''); })()}` : '';
-  const embudo = stCard('Embudo del período', 'Creadas en el período; aprobadas y denegadas según la fecha del dictamen; desembolsadas según el día de colocación. El porcentaje es sobre las creadas.', fun + motivos);
+  const cpe = r.creadas_por_estado || {}, enCurso = ['borrador','en_analisis','aprobada','por_verificar','desembolso_pendiente'].reduce((a, k) => a + (cpe[k] || 0), 0);
+  const destino = [['Desembolsadas', cpe.desembolsada || 0, 'var(--green)'], ['En proceso', enCurso, 'var(--brand)'], ['Desistidas (canceladas)', cpe.desistida || 0, 'var(--gray)'], ['Denegadas', cpe.denegada || 0, 'var(--red)'], ['Rechazadas en verificación', cpe.rechazada_verificacion || 0, 'var(--amber)']].filter(x => x[1]);
+  const totC = destino.reduce((a, x) => a + x[1], 0) || 1;
+  const queP = stCard('Qué pasó con las solicitudes creadas', `${r.creadas} creadas en el período (sin contar las que están en espera). Estado actual de cada una.`,
+    `<div class="dt-share" style="margin-top:12px">${destino.map(x => `<i style="width:${x[1] / totC * 100}%;background:${x[2]}" title="${x[0]} · ${x[1]}"></i>`).join('')}</div>
+    <div class="st-list">${destino.map(x => `<div class="st-dt"><i style="background:${x[2]}"></i><span>${x[0]}</span><b>${x[1]}</b><span class="pc">${Math.round(x[1] / totC * 100)}%</span></div>`).join('')}</div>
+    ${(r.motivos_desistida || []).length ? `<div class="st-sub2">Motivos de las desistidas${r.desistidas_tras_aprobar ? ` · ${r.desistidas_tras_aprobar} desistieron después de aprobadas` : ''}</div>${(() => { const mx = Math.max(...r.motivos_desistida.map(m => m.n), 1);
+      return r.motivos_desistida.map(m => `<div class="st-fn"><span class="nm" title="${esc(m.nota)}">${esc(m.nota)}</span>${stBarra(m.n / mx * 100, 'var(--gray)')}<b>${m.n}</b><span class="pc"></span></div>`).join(''); })()}` : ''}`);
+  const embudo = stCard('Embudo del período', 'Creadas en el período; aprobadas y denegadas según la fecha del dictamen (las aprobadas incluyen las que después desistieron o se rechazaron en verificación); desembolsadas según el día de colocación. El porcentaje es sobre las creadas.', fun + motivos);
   const pe = r.por_estado_actual || {};
   const procesoL = S.sols.filter(x => ['aprobada','por_verificar','desembolso_pendiente'].includes(x.estado) && !x.en_espera), capProc = procesoL.reduce((a, x) => a + capitalColocado(x), 0);
-  const enProc = stCard('En proceso ahora', `No depende del período. Capital por desembolsar (aprobadas, por verificar y desembolso): <b>${L(capProc)}</b> en ${procesoL.length} solicitud(es)${r.en_espera ? ` · ${r.en_espera} en espera aparte` : ''}.`,
+  const enProc = stCard('En proceso ahora', `No depende del período.${sinMonto ? '' : ` Capital por desembolsar (aprobadas, por verificar y desembolso): <b>${L(capProc)}</b> en ${procesoL.length} solicitud(es).`}${r.en_espera ? ` ${r.en_espera} en espera aparte.` : ''}`,
     `<div class="st-pipe">${['borrador','en_analisis','aprobada','por_verificar','desembolso_pendiente'].map(k => `<div style="${rcVars(PASO[k]?.c || 'cerrada')}"><b>${pe[k] || 0}</b><span>${EST[k].t}</span></div>`).join('')}</div>`);
 
   // ======== TIEMPOS · meta de cada paso (7 días como principal; período como referencia) ========
@@ -10382,11 +10668,12 @@ async function pintarStats(){
 
   // ======== Pestañas: cada indicador aparece en un solo lugar ========
   const TABS = [['resumen', 'Resumen'], ['colocacion', 'Colocación'], ['solicitudes', 'Solicitudes'], ['tiempos', 'Tiempos'], ['personas', 'Personas'], ['visitas', 'Visitas']];
+  if (sinMonto) TABS.splice(0, TABS.length, ...TABS.filter(t => !['colocacion','personas'].includes(t[0])));
   if (!TABS.some(t => t[0] === S.statsTab)) S.statsTab = 'resumen';
   const vistas = {
     resumen: () => heroHTML + tiempoHTML + notaCmp,
     colocacion: () => grafD + porTipo + ritmoC + tendencia + notaCmp,
-    solicitudes: () => solK + embudo + enProc + canalesHTML(d0, d1) + notaCmp,
+    solicitudes: () => solK + queP + embudo + enProc + (sinMonto ? '' : canalesHTML(d0, d1)) + notaCmp,
     tiempos: () => metaPasos + stDondeHTML(rd, fRango),
     personas: () => stCard('Rendimiento por persona', `${fRango} · toque a una persona para ver su ritmo`, '<div id="stRend"><div class="muted small">Cargando…</div></div>'),
     visitas: () => visK + visT + visD + notaCmp };
@@ -11099,7 +11386,9 @@ function pintarUsuarios(){
       <label class="chk" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="eWa" ${u.ver_whatsapp?'checked':''}> <span><b>Ver los chats de WhatsApp del bot</b><br><span class="small muted">Sección WhatsApp: conversaciones, fotos y datos que mandan los clientes. Contiene información personal: désela solo a quien la necesite. También el administrador necesita este permiso.</span></span></label>
       <label class="chk" style="margin-top:10px"><input type="checkbox" id="eA" ${u.activo?'checked':''}> Activo</label>
       <label class="f">Nueva contraseña (opcional)</label><input id="eP" type="text" placeholder="Dejar vacío para no cambiar">
+      <div class="row" style="margin-top:10px;gap:8px;align-items:center"><button class="btn sm ghost" id="ePin">${ico('lock', 'sm')} Restablecer PIN</button><span class="small muted">Al entrar creará un PIN nuevo.</span></div>
       <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="eOk">Guardar</button></div>`);
+    w.querySelector('#ePin').onclick = e => run(e.target.closest('button'), async () => { if (!confirm(`¿Restablecer el PIN de ${u.nombre}? La próxima vez que abra la app tendrá que crear uno nuevo.`)) return; await rpc('pin_restablecer', { p_perfil: u.id }); toast('PIN restablecido'); });
     usrRolExtraEnlazar(w, 'e', 'eR');
     w.querySelector('#eR').addEventListener('change', () => { w.querySelector('#eGpsF').style.display = w.querySelector('#eR').value === 'admin' ? 'none' : ''; });
     w.querySelector('#eOk').onclick = e => run(e.target, async () => {
@@ -11323,6 +11612,9 @@ const PRM_CAT = [
     ['nivelado_meses_sin_abono','Sin abono a capital','meses','Meses desde el desembolso para que aplique si no ha abonado a capital.'],
     ['nivelado_meses_antiguedad','Con abono a capital','meses','Meses desde el desembolso para que aplique aunque haya abonado.'],
     ['nivelado_tolerancia_abono','Abono que no cuenta','L','Abono a capital que todavía cuenta como "no ha abonado".'] ] },
+  { k:'seg', t:'Seguridad', ico:'lock', d:'Bloqueo de la app con PIN.', resumen:() => `Cada usuario entra en la mañana con su PIN de 5 números. Desde las <b>${prmHora(S.params.bloqueo_hora ?? 18.5)}</b> la app se bloquea si pasan <b>${S.params.bloqueo_inactividad_min ?? 30} minutos</b> sin uso. El PIN de un usuario se restablece en Usuarios.`, ps:[
+    ['bloqueo_hora','Bloqueo desde','h','Desde esta hora la app se bloquea por inactividad.'],
+    ['bloqueo_inactividad_min','Minutos sin uso para bloquear','min','Después de la hora de bloqueo.'] ] },
   { k:'pagos', t:'Referidos y pago a verificadores', ico:'cash', d:'Bonos y pagos por visita.', ps:[
     ['bono_referido_cliente','Bono por referido de cliente','L',''],
     ['bono_referido_empleado','Bono por referido de empleado','L',''],

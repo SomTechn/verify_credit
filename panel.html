@@ -932,12 +932,30 @@ async function refrescar(silencioso){
   } finally { P.cargando = false; }
 }
 function vista(v){ ['vAcceso', 'vSinPermiso', 'vPanel'].forEach(x => $('#' + x).classList.toggle('hidden', x !== v)); }
+// Bloqueo con PIN compartido con VerifyCredit (mismas marcas en este navegador)
+function panelBloqueado(uid){
+  const g = k => { try { return localStorage.getItem('vc_' + k + '_' + uid); } catch(e){ return null; } };
+  const t = new Date(new Date().toLocaleString('en-US', { timeZone: TZ })), m = t.getHours() * 60 + t.getMinutes();
+  const h = ((P.params && P.params.bloqueo_hora) ?? 18.5) * 60, ina = ((P.params && P.params.bloqueo_inactividad_min) ?? 30) * 60000;
+  return g('desbloq') !== hoyHN() || (m >= h && Date.now() - (+g('act') || 0) > ina);
+}
+function panelActividad(uid){
+  if (P.lkEv) return; P.lkEv = true; let u = 0;
+  const marca = () => { const n = Date.now(); if (n - u > 10000){ u = n; try { localStorage.setItem('vc_act_' + uid, String(n)); } catch(e){} } };
+  ['pointerdown','keydown','touchstart','wheel','scroll'].forEach(t => window.addEventListener(t, marca, { passive: true, capture: true }));
+  marca();
+  const rev = () => { if (panelBloqueado(uid)) location.replace('./'); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rev(); }); setInterval(rev, 20000);
+}
 async function entrar(){
   const { data } = await sb.auth.getSession(), ses = data && data.session;
   if (!ses) return vista('vAcceso');
   const { data: pf, error } = await sb.from('perfiles').select('nombre,rol,roles_extra,activo').eq('id', ses.user.id).maybeSingle();
   const ok = pf && pf.activo !== false && (pf.rol === 'admin' || (pf.roles_extra || []).includes('gerente'));
   if (error || !ok) return vista('vSinPermiso');
+  // Bloqueo con PIN (lo maneja VerifyCredit): si toca PIN, se va a la app para ingresarlo
+  if (panelBloqueado(ses.user.id)) return location.replace('./');
+  panelActividad(ses.user.id);
   P.me = pf; $('#uNombre').textContent = pf.nombre; $('#uRol').textContent = pf.rol === 'admin' ? 'Administrador' : 'Gerencia';
   P.ciclo = P.ciclo || cicloKey(hoyHN()); P.tab = P.tab || (location.hash.slice(1) || 'resumen'); if (!TABS.some(t => t[0] === P.tab)) P.tab = 'resumen';
   $('#selCiclo').innerHTML = listaCiclos().map(c => `<option value="${c.k}" ${c.k === P.ciclo ? 'selected' : ''}>${c.t}</option>`).join('');
@@ -947,7 +965,7 @@ async function entrar(){
 }
 $('#fLogin').onsubmit = async e => { e.preventDefault(); const b = $('#lGo'), er = $('#lErr'); b.disabled = true; er.classList.add('hidden');
   const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
-  b.disabled = false; if (error){ er.textContent = error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos' : error.message; er.classList.remove('hidden'); return; }
+  b.disabled = false; if (!error){ try { const { data: ss } = await sb.auth.getSession(); const id = ss?.session?.user?.id; if (id){ localStorage.setItem('vc_desbloq_' + id, hoyHN()); localStorage.setItem('vc_act_' + id, String(Date.now())); } } catch(e){} } if (error){ er.textContent = error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos' : error.message; er.classList.remove('hidden'); return; }
   $('#lPass').value = ''; entrar(); };
 const salir = async () => { try { if (P.canal) sb.removeChannel(P.canal); } catch (e) {} P.canal = null; await sb.auth.signOut(); P.me = null; P.vistas = null; vista('vAcceso'); };
 $('#btnSalir').onclick = salir; $('#btnSalir2').onclick = salir;
