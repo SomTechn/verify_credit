@@ -1157,7 +1157,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-29.1400';
+const APP_VER = '2026-11-29.1500';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1166,6 +1166,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-29.1500', f:'29 de noviembre de 2026', items:[
+    { i:'•', t:'Menú más corto', r:['asesor','analista','admin'],
+      d:'Se quitaron del menú Solicitudes, Revisadas, Análisis y Desembolsos, porque esas solicitudes ya se ven en Tablero y en Mi trabajo. En el celular, la barra de abajo del analista y de la gerencia muestra "Todas" en lugar de "Desembolsos". "Panel de gestión" ahora está dentro del grupo Administración.' } ] },
   { v:'2026-11-29.1400', f:'29 de noviembre de 2026', items:[
     { i:'•', t:'Menú ordenado por grupos', r:['asesor','analista','gestor','admin'],
       d:'El menú ahora está separado en Crédito, Cobro, Administración y Ayuda, en la computadora y en "Más opciones" del celular. En la computadora cada grupo se puede cerrar tocando su título y queda así la próxima vez; si un grupo cerrado tiene pendientes, se marca con un punto rojo.' } ] },
@@ -2359,21 +2362,25 @@ const TAB_ICO = { trabajo:'home', tablero:'board', todas:'list', refi:'refresh',
   historial:'clock', stats:'bars', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
   referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrosup:'eye', ruta:'route', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell' };
 // Accesos principales por rol (el resto queda en "Más")
-const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','desembolsos','refi'],
+const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','todas','refi'],
   verificador:['trabajo','verificar','verificadas','historial'], admin:['trabajo','tablero','posteo','todas'],
-  gerente:['trabajo','tablero','desembolsos','referidos'], gestor:['cobro','ruta','gestor','nivelado'] };
+  gerente:['trabajo','tablero','todas','referidos'], gestor:['cobro','ruta','gestor','nivelado'] };
 // Grupos del menú (en PC y en "Más opciones" del celular), en el orden en que se muestran
 const NAV_GRUPOS = [
   ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','posteo','todas','refi','referidos','historial','stats']],
   ['cobro', 'Cobro', ['cobro','cobrosup','ruta','gestor','nivelado']],
   ['admin', 'Administración', ['usuarios','params','notifs','pagos','vercomo']],
   ['ayuda', 'Ayuda', ['tutoriales']] ];
-// Agrupa las pestañas dadas; lo que no esté en ningún grupo va al final de Crédito
+// Listas que ya se ven en Tablero y Mi trabajo: no salen en el menú (siguen funcionando si se llega a ellas por un aviso)
+const NAV_OCULTAS = ['solicitudes','revisadas','analisis','desembolsos'];
+const puedePanel = () => rol() === 'admin' || (S.me?.roles_extra || []).includes('gerente');
+// Agrupa las pestañas dadas; lo que no esté en ningún grupo va al final de Crédito. "Panel de gestión" va en Administración.
 function navAgrupar(tabs){
-  const out = NAV_GRUPOS.map(([k, t, ks]) => ({ k, t, tabs:ks.map(x => tabs.find(y => y[0] === x)).filter(Boolean) }));
+  const out = NAV_GRUPOS.map(([k, t, ks]) => ({ k, t, tabs:ks.map(x => tabs.find(y => y[0] === x)).filter(Boolean), panel:k === 'admin' && puedePanel() }));
   const todos = NAV_GRUPOS.flatMap(g => g[2]); out[0].tabs.push(...tabs.filter(t => !todos.includes(t[0])));
-  return out.filter(g => g.tabs.length);
+  return out.filter(g => g.tabs.length || g.panel);
 }
+const navPanelBtn = () => `<button class="nv" data-hb="btnPanel" title="Abrir el Panel de gestión en otra pestaña">${ico('panel')}<span>Panel de gestión</span></button>`;
 const navGrpCerrado = k => { try { return localStorage.getItem('vc_nav_g_' + k) === '1'; } catch(e){ return false; } };
 const NAV_TXT = { todas:'Todas las solicitudes', verificar:'Por verificar', verificadas:'Mis verificaciones' };
 const NAV_CORTO = { cobro:'Cobro', cobrosup:'Supervisión', ruta:'Mi ruta', gestor:'Mi cartera', nivelado:'Nivelado', todas:'Todas', verificar:'Por verificar', verificadas:'Hechas', trabajo:'Mi trabajo', desembolsos:'Desembolsos' };
@@ -2441,7 +2448,7 @@ function navBadge(k, f){
 }
 const navMin = () => { try { return localStorage.getItem('vc_nav_min') === '1'; } catch(e){ return false; } };
 function pintarNav(){
-  const tabs = tabsRol(), prin = ((rol() === 'analista' && esGerente() ? NAV_PRIN.gerente : NAV_PRIN[rol()]) || []).filter(k => tabs.some(t => t[0] === k));
+  const tabs = tabsRol().filter(t => !NAV_OCULTAS.includes(t[0]) || S.tab === t[0]), prin = ((rol() === 'analista' && esGerente() ? NAV_PRIN.gerente : NAV_PRIN[rol()]) || []).filter(k => tabs.some(t => t[0] === k));
   const resto = tabs.filter(t => !prin.includes(t[0]));
   const item = ([k, t, f], cls = 'nv') => `<button class="${cls}${S.tab === k ? ' on' : ''}" data-nk="${k}" title="${esc(NAV_TXT[k] || t)}">${ico(TAB_ICO[k] || 'file')}<span>${esc((cls === 'bn' ? NAV_CORTO[k] : null) || NAV_TXT[k] || t)}</span>${navBadge(k, f)}</button>`;
   const yo = S.me ? nombre(S.me.id) : '';
@@ -2454,9 +2461,8 @@ function pintarNav(){
     ${puedeCrear() ? `<button class="sn-new" data-nueva title="Nueva solicitud">${ico('plus')}<span>Nueva solicitud</span></button>` : ''}
     ${navAgrupar(tabs).map((g, i, gs) => { const cerr = !min && gs.length > 1 && navGrpCerrado(g.k) && !g.tabs.some(t => t[0] === S.tab);
       return `<button class="sn-grp${i ? '' : ' pri'}${cerr ? ' cerr' : ''}" data-grp="${g.k}" aria-expanded="${!cerr}" title="${cerr ? 'Mostrar' : 'Ocultar'} ${esc(g.t)}"><span>${esc(g.t)}</span>${gs.length > 1 ? ico(cerr ? 'chevD' : 'chevU', 'sm') : ''}${cerr && g.tabs.some(t => navBadge(t[0], t[2])) ? '<i class="sn-dot"></i>' : ''}</button>`
-        + (cerr ? '' : g.tabs.map(t => item(t)).join('')); }).join('')}
+        + (cerr ? '' : g.tabs.map(t => item(t)).join('') + (g.panel ? navPanelBtn() : '')); }).join('')}
     ${typeof vtDisponible === 'function' && vtDisponible() && !esGestor() ? `<button class="sn-vt${VT && VT.win ? ' on' : ''}" data-vttog title="${VT && VT.win ? 'Cerrar ventanita' : 'Abrir ventanita de Mi trabajo (queda encima de cualquier programa)'}">${ico('ventana')}<span>${VT && VT.win ? 'Cerrar ventanita' : 'Abrir ventanita'}</span></button>` : ''}
-    ${(rol() === 'admin' || (S.me?.roles_extra || []).includes('gerente')) ? `<button class="sn-vt" style="margin-top:0" data-hb="btnPanel" title="Abrir el Panel de gestión en otra pestaña">${ico('panel')}<span>Panel de gestión</span></button>` : ''}
     <div class="sn-me"><div class="sn-who"><div class="av" style="background:${avColor(S.me?.id || '')}">${esc(iniciales(yo))}</div><div class="t"><b>${esc(yo)}</b><small>${esc(rolTxt())}</small></div></div>
       <div class="sn-ibs"><button class="sn-ib" data-hb="btnNov" title="Novedades">${ico('star')}<span>Novedades</span></button><button class="sn-ib" data-hb="btnBell" title="Notificaciones">${ico(typeof PUSH !== 'undefined' && PUSH.on ? 'bell' : 'bellOff')}<span>Avisos</span></button><button class="sn-ib" data-hb="btnOut" title="Salir">${ico('out')}<span>Salir</span></button></div></div>`;
   $('#botNav').innerHTML = prin.map(k => item(tabs.find(t => t[0] === k), 'bn')).join('')
@@ -2470,9 +2476,9 @@ function pintarNav(){
   document.querySelectorAll('[data-nueva]').forEach(b => b.onclick = () => nuevaSolicitudDlg());
   const mas = $('#botNav [data-mas]');
   if (mas) mas.onclick = () => {
-    const cuenta = [['btnNov', 'star', 'Novedades de la app'], ['btnInstall', 'phoneDl', 'Instalar la app'], ['btnAviso', 'megaphone', 'Enviar aviso al equipo'], ['btnPanel', 'panel', 'Panel de gestión'], ['btnOut', 'out', 'Salir']]
+    const cuenta = [['btnNov', 'star', 'Novedades de la app'], ['btnInstall', 'phoneDl', 'Instalar la app'], ['btnAviso', 'megaphone', 'Enviar aviso al equipo'], ['btnOut', 'out', 'Salir']]
       .filter(([id]) => $('#' + id) && !$('#' + id).classList.contains('hidden'));
-    const w = dialogo(`<h3 style="margin-top:0">Más opciones</h3><div class="mas-l">${navAgrupar(resto).map(g => `<div class="mas-sep">${esc(g.t)}</div>${g.tabs.map(t => item(t, 'nv')).join('')}`).join('')}
+    const w = dialogo(`<h3 style="margin-top:0">Más opciones</h3><div class="mas-l">${navAgrupar(resto).map(g => `<div class="mas-sep">${esc(g.t)}</div>${g.tabs.map(t => item(t, 'nv')).join('')}${g.panel ? navPanelBtn() : ''}`).join('')}
       <div class="mas-sep">Cuenta · ${esc(nombre(S.me?.id))}</div>${cuenta.map(([id, i, tx]) => `<button class="nv" data-hb="${id}">${ico(i)}<span>${tx}</span></button>`).join('')}</div>
       <div class="btns"><button class="btn ghost" data-close>Cerrar</button></div>`);
     w.querySelectorAll('[data-nk]').forEach(b => b.onclick = async () => { await cerrarDialogo(w); ir(b.dataset.nk); });
