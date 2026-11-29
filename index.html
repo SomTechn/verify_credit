@@ -973,7 +973,8 @@ body.nav-min .sn-vt span{display:none}
 .zn-ec{display:flex;gap:16px;margin:10px 0 2px;font-size:13.5px}
 .zn-v{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--c);box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,.35)}.zn-v.on{background:var(--c);transform:scale(1.25)}
 .zn-vm{width:14px;height:14px;border-radius:50%;background:var(--c);opacity:.45;border:2px solid #fff;box-sizing:border-box}
-.leaflet-tooltip.zn-lb{background:rgba(255,255,255,.88);border:0;box-shadow:none;color:#0A2A66;font:700 12px Inter,sans-serif;padding:2px 6px}.leaflet-tooltip.zn-lb.c{font-size:14px;background:rgba(255,255,255,.7)}.leaflet-tooltip.zn-lb:before{display:none}
+.leaflet-tooltip.zn-lb{background:rgba(255,255,255,.8);border:0;box-shadow:none;color:#0A2A66;font:600 10.5px/1.2 Inter,sans-serif;padding:1px 4px;border-radius:4px;white-space:nowrap}.leaflet-tooltip.zn-lb.c{font-weight:700;font-size:12px;background:rgba(255,255,255,.65)}.zn-mapa.lejos .leaflet-tooltip.zn-lb:not(.c){display:none}
+.zn-togs{display:flex;gap:16px;flex-wrap:wrap}.leaflet-tooltip.zn-lb:before{display:none}
 .rt-u{border-top:1px solid var(--line);padding:10px 0}.rt-u:first-of-type{border-top:0;padding-top:2px}
 .rt-uh{display:flex;align-items:center;gap:7px;margin-bottom:3px;font-size:14px}.rt-uh .chip{margin-left:auto}
 .rt-ub{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;align-items:center}.rt-ub .mt-b{padding:7px 11px;font-size:12.5px}
@@ -1147,7 +1148,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-29.1100';
+const APP_VER = '2026-11-29.1200';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1156,6 +1157,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-29.1200', f:'29 de noviembre de 2026', items:[
+    { i:'•', t:'Zonas más claras', r:['gestor','analista'],
+      d:'En "Zonas", las ciudades y sus sectores se ordenan por monto en mora, de mayor a menor. Los nombres en el mapa son más pequeños, se pueden ocultar con "Mostrar nombres de las zonas" y los de los sectores se esconden solos al alejar el mapa.' } ] },
   { v:'2026-11-29.1100', f:'29 de noviembre de 2026', items:[
     { i:'•', t:'Zonas de cobro', r:['gestor','analista'],
       d:'En "Mi ruta" hay un botón "Zonas": un mapa con las zonas por ciudad (Choloma, San Pedro Sula, La Lima, El Progreso, Villanueva) y, dentro de cada ciudad, por sector. Cada zona muestra cuántos clientes en mora tiene, cuántos con 30 días o más y el interés pendiente, con la lista de clientes y un botón para agregar a la ruta los de más atraso. "Sugerir paradas" agrupa ahora por zona.' },
@@ -5352,7 +5356,7 @@ async function rtSugerirDlg(){
 // ----- Geocercas: zonas por ciudad y, dentro de cada ciudad, por sector -----
 const RT_ZCOL = ['#1877F2', '#E4630B', '#1F9D57', '#7C3AED', '#D61F69', '#0E9384', '#B54708', '#475467'];
 const RT_ZCIU = ['Choloma', 'San Pedro Sula', 'La Lima', 'El Progreso', 'Villanueva'];
-const ZN = { sel:null, cli:true, ed:null };
+const ZN = { sel:null, cli:true, nom:true, ed:null };
 async function rtZonasCargar(){ RT.zn = await rpc('cobro_zonas_datos', {}); RT.znAt = Date.now(); return RT.zn; }
 const rtZonas = () => RT.zn?.zonas || [];
 const rtZonaColor = z => z.color || RT_ZCOL[z.id % RT_ZCOL.length];
@@ -5377,13 +5381,13 @@ const rtZonaNombre = pt => { const z = rtZonaDe(pt); return z.s ? z.s.nombre + (
 // Resumen de clientes (de la cartera visible) por zona
 function rtZonaStats(){
   const cl = (CB.d?.clientes || []).filter(c => !c.residual), st = new Map(), P = RT.d?.params || {}, minD = +(P.dias_atraso ?? 30);
-  const nuevo = () => ({ n:0, d30:0, ip:0, cl:[] });
+  const nuevo = () => ({ n:0, d30:0, ip:0, bt:0, cl:[] });
   const tot = { con:0, sin:0, fuera:0 };
   for (const c of cl){
     const pt = rtPuntoCli(c.k); if (!pt){ tot.sin++; continue; } tot.con++;
     const z = rtZonaDe(pt); if (!z.c && !z.s){ tot.fuera++; continue; }
-    for (const x of [z.c, z.s].filter(Boolean)){ const s = st.get(x.id) || nuevo(); s.n++; s.ip += c.ip; if (c.dias >= minD) s.d30++; s.cl.push(c); st.set(x.id, s); }
-    if (z.c && !z.s){ const key = 'f' + z.c.id, s = st.get(key) || nuevo(); s.n++; s.ip += c.ip; if (c.dias >= minD) s.d30++; s.cl.push(c); st.set(key, s); }
+    for (const x of [z.c, z.s].filter(Boolean)){ const s = st.get(x.id) || nuevo(); s.n++; s.ip += c.ip; s.bt += c.bt; if (c.dias >= minD) s.d30++; s.cl.push(c); st.set(x.id, s); }
+    if (z.c && !z.s){ const key = 'f' + z.c.id, s = st.get(key) || nuevo(); s.n++; s.ip += c.ip; s.bt += c.bt; if (c.dias >= minD) s.d30++; s.cl.push(c); st.set(key, s); }
   }
   return { st, tot, minD, total:cl.length };
 }
@@ -5399,9 +5403,11 @@ async function rtZonasDlg(){
 function rtZonasPintar(){
   const w = ZN.w; if (!w?.isConnected) return;
   const box = w.querySelector('#znR'), zs = rtZonas(), editar = !!RT.zn?.editar, E = ZN.ed;
-  const ciud = zs.filter(z => z.tipo === 'ciudad'), sect = id => zs.filter(z => z.tipo === 'sector' && z.padre === id);
-  const S3 = rtZonaStats(), st = id => S3.st.get(id) || { n:0, d30:0, ip:0, cl:[] };
-  const linea = s => `${s.n} cliente${s.n === 1 ? '' : 's'} en mora · ${s.d30} con ${S3.minD}+ días · ${rfL0(s.ip)}`;
+  const S3 = rtZonaStats(), st = id => S3.st.get(id) || { n:0, d30:0, ip:0, bt:0, cl:[] };
+  // Ciudades y sectores ordenados por monto en mora (mayor primero); las que no tienen, por nombre
+  const orden = (a, b) => st(b.id).bt - st(a.id).bt || a.nombre.localeCompare(b.nombre, 'es');
+  const ciud = zs.filter(z => z.tipo === 'ciudad').sort(orden), sect = id => zs.filter(z => z.tipo === 'sector' && z.padre === id).sort(orden);
+  const linea = s => `${rfL0(s.bt)} en mora · ${s.n} cliente${s.n === 1 ? '' : 's'} · ${s.d30} con ${S3.minD}+ días · interés ${rfL0(s.ip)}`;
   const fila = (z, sub) => `<div class="zn-f ${sub ? 'sub' : ''} ${ZN.sel === z.id ? 'on' : ''}" data-znsel="${z.id}"><i style="background:${rtZonaColor(z)}"></i>
       <div class="zn-fb"><b>${esc(z.nombre)}</b><span>${linea(st(z.id))}</span></div>
       ${editar && !E ? `<div class="zn-fa">${!sub ? `<button class="mt-b gh ic" data-znnew="${z.id}" title="Nuevo sector en ${esc(z.nombre)}" aria-label="Nuevo sector en ${esc(z.nombre)}">${ico('plus', 'sm')}</button>` : ''}<button class="mt-b gh ic" data-zned="${z.id}" title="Editar" aria-label="Editar ${esc(z.nombre)}">${ico('edit', 'sm')}</button></div>` : ''}</div>`;
@@ -5440,9 +5446,10 @@ function rtZonasPintar(){
       <div class="mt-kpi ${S3.tot.fuera ? 'cb-alerta' : ''}"><span>Fuera de las zonas</span><b>${S3.tot.fuera}</b><span class="small">con coordenadas que no caen en ninguna</span></div>
       <div class="mt-kpi ${S3.tot.sin ? 'cb-alerta' : ''}"><span>Sin coordenadas</span><b>${S3.tot.sin}</b><span class="small">no se pueden ubicar en una zona</span></div></div>
     <div class="zn-g"><div class="zn-p">${panel}</div><div class="zn-mc"><div id="znMap" class="zn-mapa"></div>
-      <label class="zn-tog small"><input type="checkbox" id="znCli" ${ZN.cli ? 'checked' : ''}> Mostrar clientes en el mapa</label></div></div>`;
+      <div class="zn-togs"><label class="zn-tog small"><input type="checkbox" id="znCli" ${ZN.cli ? 'checked' : ''}> Mostrar clientes</label><label class="zn-tog small"><input type="checkbox" id="znNom" ${ZN.nom ? 'checked' : ''}> Mostrar nombres de las zonas</label></div></div></div>`;
   const q = s => box.querySelector(s);
   q('#znCli').onchange = e => { ZN.cli = e.target.checked; rtZonasMapa(); };
+  q('#znNom').onchange = e => { ZN.nom = e.target.checked; rtZonasMapa(); };
   if (!E){
     if (q('#znNueva')) q('#znNueva').onclick = () => { ZN.ed = { tipo:ciud.length ? 'sector' : 'ciudad', nombre:'', padre:sel?.tipo === 'ciudad' ? sel.id : sel?.padre || ciud[0]?.id || null, color:RT_ZCOL[zs.length % RT_ZCOL.length], pts:[], vsel:null }; rtZonasPintar(); };
     box.querySelectorAll('[data-znsel]').forEach(el => el.onclick = e => { if (e.target.closest('button')) return; ZN.sel = +el.dataset.znsel; rtZonasPintar(); });
@@ -5496,7 +5503,7 @@ async function rtZonasMapa(){
     if (E && E.id === z.id) continue;
     const col = rtZonaColor(z), on = ZN.sel === z.id, ciudad = z.tipo === 'ciudad';
     const pg = LF.polygon(z.pol, { color:col, weight:on ? 4 : ciudad ? 3 : 2, opacity:E ? .5 : .9, fillOpacity:ciudad ? .04 : on ? .28 : .14, dashArray:ciudad ? '8 6' : null, interactive:!E }).addTo(map);
-    pg.bindTooltip(esc(z.nombre), { permanent:!ciudad || !zs.some(x => x.padre === z.id), direction:'center', className:'zn-lb' + (ciudad ? ' c' : '') });
+    pg.bindTooltip(esc(z.nombre), { permanent:ZN.nom && (!ciudad || !zs.some(x => x.padre === z.id)), direction:'center', className:'zn-lb' + (ciudad ? ' c' : '') });
     if (!E) pg.on('click', () => { ZN.sel = z.id; rtZonasPintar(); });
     if (!E || (z.tipo === 'ciudad' && z.id === E.padre)) bounds.push(...z.pol);
   }
@@ -5528,10 +5535,12 @@ async function rtZonasMapa(){
     const sel = zs.find(z => z.id === ZN.sel);
     if (sel){ bounds.length = 0; bounds.push(...sel.pol); vista = null; }
   }
+  // De lejos se ocultan los nombres de los sectores para que no se monten
+  const lejos = () => el.classList.toggle('lejos', map.getZoom() < 13); map.on('zoomend', lejos);
   if (vista) map.setView(vista.c, vista.z);
   else if (bounds.length) map.fitBounds(bounds, { padding:[30, 30], maxZoom:16 });
   else map.setView([15.53, -88.0], 11);
-  setTimeout(() => map.invalidateSize(), 120);
+  lejos(); setTimeout(() => map.invalidateSize(), 120);
 }
 // ----- Recorrido GPS (solo mientras la app está abierta) -----
 const rtBufGuardar = () => { try { localStorage.setItem('rtBuf', JSON.stringify(RT.rec.buf.slice(-500))); } catch(e){} };
