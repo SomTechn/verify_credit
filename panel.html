@@ -172,6 +172,24 @@ svg text{font-family:inherit}
 .tp{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700}
 .tp.ingreso{background:var(--green-soft);color:var(--green)} .tp.gasto{background:var(--red-soft);color:var(--red)} .tp.socios{background:var(--brand-soft);color:var(--brand)} .tp.neutro{background:var(--gray-soft);color:var(--muted)}
 select.mini-sel{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;background:#fff}
+/* ---------- Presupuestos ---------- */
+.pres .big{font-size:34px;font-weight:800;letter-spacing:-.8px;line-height:1.1;margin-top:12px}
+.pres .big small{font-size:14px;font-weight:600;color:var(--muted);letter-spacing:0}
+.pbar{position:relative;height:14px;background:var(--gray-soft);border-radius:999px;margin:20px 0 8px}
+.pbar i{position:absolute;left:0;top:0;height:100%;border-radius:999px}
+.pbar i.py{background:repeating-linear-gradient(45deg,#cdd5e5,#cdd5e5 5px,#e6ebf4 5px,#e6ebf4 10px)}
+.pbar u{position:absolute;top:-5px;width:2px;height:24px;background:var(--ink);text-decoration:none;border-radius:2px}
+.pbar-l{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.pbar-l b{color:var(--ink2)}
+.pry td,.pry th{padding:9px 8px}
+.pry tr.tt td{border-top:2px solid var(--line);font-weight:800}
+.ajus td{padding:7px 6px;vertical-align:middle} .ajus th{padding:6px}
+.fld{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;width:100%;background:#fff}
+.fld:focus{outline:2px solid var(--brand-soft);border-color:var(--brand)}
+.fld:disabled{background:var(--gray-soft);color:var(--muted2)}
+.aj2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.aj2 label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:5px}
+@media (max-width:640px){.aj2{grid-template-columns:1fr}.pres .big{font-size:28px}.ajus table,.ajus tbody,.ajus tr,.ajus td{display:block;width:100%}.ajus thead{display:none}.ajus tr{border-bottom:1px solid var(--line2);padding:8px 0}.ajus td{padding:4px 0}}
 /* ---------- Ventana para pegar el balance ---------- */
 .modal{position:fixed;inset:0;z-index:60;background:rgba(15,27,51,.55);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto}
 .modal .box{background:#fff;border-radius:16px;width:100%;max-width:860px;padding:22px 24px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
@@ -232,7 +250,7 @@ select.mini-sel{border:1px solid var(--line);border-radius:8px;padding:6px 8px;f
 const SB_URL = 'https://edmvfqelxsxevpmxgbav.supabase.co';
 const SB_KEY = 'sb_publishable_lgTmmLtUESDDyX2sff6ArQ_z65Ti9d6';
 // Versión de este panel: súbala en cada cambio; las ventanas abiertas se actualizan solas al detectar una versión distinta
-const PANEL_VER = '2026-11-28.1905';
+const PANEL_VER = '2026-11-28.1945';
 const TZ = 'America/Tegucigalpa';
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = s => document.querySelector(s);
@@ -604,7 +622,7 @@ function calcAdmin(F){
   const ini = F.ciclo, fin = (() => { const d = new Date(ini + 'T12:00'); d.setMonth(d.getMonth() + 1); d.setDate(d.getDate() - 1); return d.toLocaleDateString('en-CA'); })();
   const tot = diasEntre(ini, fin).length, trans = Math.max(1, Math.min(tot, diasEntre(ini, F.actual.fecha).length)), frac = trans / tot;
   const rent = cap ? util / cap * 100 : null, esperada = meta * frac, score = rent == null ? null : topar(rent / esperada * 100);
-  return { ing, gas, util, cap, meta, rent, esperada, frac, score, necesaria: cap * meta / 100, fecha: F.actual.fecha, socios: +F.actual.socios || 0 };
+  return { ing, gas, util, cap, meta, rent, esperada, frac, score, necesaria: cap * meta / 100, fecha: F.actual.fecha, socios: +F.actual.socios || 0, ini, fin, tot, trans };
 }
 function graficoCortes(cortes){
   if (!cortes.length) return '<div class="empty">Sin cortes en el ciclo</div>';
@@ -616,15 +634,118 @@ function graficoCortes(cortes){
       <text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#98a2b3">${fD(c.fecha)}</text>`; });
   return s + '</svg>';
 }
+
+// ---------- Presupuestos y proyección ----------
+const MODOS = { ritmo: 'Ritmo', fijo: 'Fijo', quincenal: 'Quincenal' };
+const MODO_TX = { ritmo: 'Se proyecta con el avance de los días del ciclo', fijo: 'Pago del ciclo: no crece con los días (se toma el monto indicado o lo ya pagado)', quincenal: 'Se paga el 15 y el último día del mes; se proyecta por quincenas pagadas' };
+function proyectarGastos(F, A){
+  const cat = c => (F.catalogo || []).find(x => x.c === c) || {};
+  const pagos = diasEntre(A.ini, A.fin).filter(d => +d.slice(8) === 15 || addDias(d, 1).slice(8) === '01'), pagados = pagos.filter(d => d <= A.fecha).length;
+  const mp = {};
+  (F.lineas || []).filter(l => l.t === 'gasto').forEach(l => { const v = (+l.e || 0) - (+l.i || 0); if (!v) return; const m = mp[l.c] || (mp[l.c] = { c: l.c, n: l.n.replace(/^.*?\s-\s/, ''), real: 0 }); m.real += v; });
+  (F.catalogo || []).filter(k => k.t === 'gasto' && k.mo !== 'ritmo' && +k.m > 0 && !mp[k.c]).forEach(k => { mp[k.c] = { c: k.c, n: k.n, real: 0, sinLinea: true }; });
+  const filas = Object.values(mp).map(f => { const k = cat(f.c), modo = k.mo || 'ritmo', monto = k.m == null ? null : +k.m;
+    let proy;
+    if (modo === 'fijo') proy = Math.max(f.real, monto || 0);
+    else if (modo === 'quincenal') proy = pagados ? f.real / pagados * pagos.length : (monto || 0);
+    else proy = A.frac ? f.real / A.frac : f.real;
+    return { ...f, modo, monto, proy }; }).sort((a, b) => b.proy - a.proy);
+  return { filas, real: sum(filas, f => f.real), proy: sum(filas, f => f.proy), pagos: pagos.length, pagados };
+}
+function pintarPresupuestos(F, A){
+  const pr = F.presupuesto || {}, pG = +pr.gastos || 0, pS = +pr.socios || 0, Y = proyectarGastos(F, A);
+  const restantes = Math.max(0, diasEntre(addDias(A.fecha, 1), A.fin).length), mx = x => Math.max(x, 1);
+  // Gastos
+  const realG = Y.real, proyG = Y.proy, dispG = pG - realG, margen = pG - proyG, rP = pG ? proyG / pG : null;
+  const clsG = !pG ? 'mid' : realG > pG ? 'bad' : rP <= 1 ? 'ok' : rP <= 1.1 ? 'mid' : 'bad';
+  const txG = !pG ? 'Sin presupuesto definido' : realG > pG ? 'Presupuesto superado' : rP <= 1 ? 'La proyección queda dentro del presupuesto' : rP <= 1.1 ? 'La proyección supera el presupuesto' : 'La proyección supera el presupuesto por mucho';
+  const colG = clsG === 'ok' ? 'var(--green)' : clsG === 'mid' ? 'var(--amber)' : 'var(--red)', scG = mx(Math.max(pG, proyG, realG));
+  // Socios
+  const realS = A.socios, dispS = pS - realS, pctS = pS ? realS / pS : null, porDia = restantes ? Math.max(0, dispS) / restantes : 0, ritS = A.frac ? realS / A.frac : realS;
+  const clsS = !pS ? 'mid' : realS > pS ? 'bad' : pctS >= .9 ? 'mid' : 'ok';
+  const txS = !pS ? 'Sin presupuesto definido' : realS > pS ? 'Retiros por encima del presupuesto' : pctS >= .9 ? 'Cerca del límite de retiros' : 'Retiros dentro del presupuesto';
+  const colS = clsS === 'ok' ? 'var(--green)' : clsS === 'mid' ? 'var(--amber)' : 'var(--red)', scS = mx(Math.max(pS, realS, ritS));
+  const soc = (F.lineas || []).filter(l => l.t === 'socios').map(l => ({ c: l.c, n: l.n.replace(/^.*?\s-\s/, ''), m: (+l.e || 0) - (+l.i || 0) })).filter(x => x.m !== 0).sort((a, b) => b.m - a.m);
+  const cifra = (l, v, sm) => `<div class="cifra"><div class="l">${l}</div><div class="v">${v}${sm ? `<br><small>${sm}</small>` : ''}</div></div>`;
+  const barra = (real, proy, pres, sc, col, proyOn) => `<div class="pbar">${proyOn ? `<i class="py" style="width:${Math.min(100, proy / sc * 100)}%"></i>` : ''}<i style="width:${Math.min(100, real / sc * 100)}%;background:${col}"></i><u style="left:${Math.min(100, pres / sc * 100)}%" title="Presupuesto"></u></div>`;
+  const h = `<div class="sec">Presupuestos del ciclo</div>
+    <div class="grid g-2">
+      <div class="card pres"><h3>Gastos operativos</h3><div class="sub">Presupuesto del ciclo ${L(pG)} · la marca negra es el presupuesto</div>
+        <span class="estado ${clsG}" style="margin-top:12px">${txG}</span>
+        <div class="big">${L(realG)} <small>${pG ? pc(realG, pG, 1) + ' del presupuesto' : ''}</small></div>
+        ${barra(realG, proyG, pG, scG, colG, true)}
+        <div class="pbar-l"><span><b style="color:${colG}">&#9632;</b> Gastado a la fecha</span><span>Rayado: proyección al cierre</span><span>Presupuesto <b>${L(pG)}</b></span></div>
+        <div class="cifras">
+          ${cifra('Disponible a la fecha', dispG >= 0 ? L(dispG) : '−' + L(-dispG), dispG >= 0 ? pc(dispG, pG, 1) + ' del presupuesto' : 'sobre el presupuesto')}
+          ${cifra('Proyección al cierre', L(proyG), pG ? pc(proyG, pG, 1) + ' del presupuesto' : '')}
+          ${cifra(margen >= 0 ? 'Margen proyectado' : 'Exceso proyectado', L(Math.abs(margen)), margen >= 0 ? 'quedaría sin gastar' : 'sobre el presupuesto')}
+          ${cifra('Días que faltan', String(restantes), 'hasta el ' + fDL(A.fin))}
+        </div></div>
+      <div class="card pres"><h3>Retiro de socios</h3><div class="sub">Presupuesto del ciclo ${L(pS)} · adelantos de dividendos y nueva inversión</div>
+        <span class="estado ${clsS}" style="margin-top:12px">${txS}</span>
+        <div class="big">${L(realS)} <small>${pS ? pc(realS, pS, 1) + ' del presupuesto' : ''}</small></div>
+        ${barra(realS, ritS, pS, scS, colS, false)}
+        <div class="pbar-l"><span><b style="color:${colS}">&#9632;</b> Retirado a la fecha</span><span>Presupuesto <b>${L(pS)}</b></span></div>
+        <div class="cifras">
+          ${cifra('Disponible para retirar', dispS >= 0 ? L(dispS) : '−' + L(-dispS), dispS >= 0 ? pc(dispS, pS, 1) + ' del presupuesto' : 'sobre el presupuesto')}
+          ${cifra('Promedio por día restante', dispS > 0 ? L(porDia) : '—', restantes + ' días hasta el cierre')}
+          ${cifra('Al ritmo actual cerraría en', L(ritS), pS ? pc(ritS, pS, 0) + ' del presupuesto' : '')}
+          ${cifra('Retiros sobre la utilidad', A.util > 0 ? pc(realS, A.util, 0) : '—', 'utilidad neta ' + (A.util < 0 ? '−' : '') + L(Math.abs(A.util)))}
+        </div>
+        ${soc.length ? soc.map((x, i) => hb(`${x.c} · ${x.n}`, x.m / mx(soc[0].m) * 100, ['#1d5fe0', '#6d4bd8', '#0e8f9b'][i % 3], `${L(x.m)} <span style="color:var(--muted);font-weight:500">· ${pc(x.m, realS)}</span>`)).join('') : ''}
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><h3>Proyección de gastos al cierre del ciclo</h3>
+      <div class="sub">Fijo: pago del ciclo que no crece con los días. Quincenal: planilla del 15 y fin de mes (${Y.pagados} de ${Y.pagos} pagadas). Ritmo: lo gastado dividido entre los días transcurridos (${A.trans} de ${A.tot}).</div></div>
+      <button class="bs" type="button" onclick="abrirAjustes()">Ajustar presupuestos y proyección</button></div>
+      <div class="scroll nobar"><table class="pry"><thead><tr><th>Categoría</th><th>Se proyecta</th><th class="num">A la fecha</th><th class="num">Proyectado</th></tr></thead><tbody>
+        ${Y.filas.map(f => `<tr><td><b>${esc(f.c)}</b> · ${esc(f.n)}</td><td><span class="tp ${f.modo === 'fijo' ? 'socios' : f.modo === 'quincenal' ? 'ingreso' : 'neutro'}" title="${esc(MODO_TX[f.modo])}">${MODOS[f.modo]}${f.monto ? ' · ' + L(f.monto) : ''}</span></td><td class="num">${f.real ? L(f.real) : '—'}</td><td class="num"><b>${L(f.proy)}</b></td></tr>`).join('')}
+        <tr class="tt"><td colspan="2">Total de gastos operativos</td><td class="num">${L(realG)}</td><td class="num">${L(proyG)}</td></tr></tbody></table></div></div>`;
+  return { html: h, Y, pG, pS, realG, proyG, realS, ritS, clsG, clsS };
+}
+function abrirAjustes(){
+  const F = P.F, A = calcAdmin(F); if (!A) return; const Y = proyectarGastos(F, A), pr = F.presupuesto || {};
+  P.ajus = Y.filas.map(f => ({ c: f.c, n: f.n, mo: f.modo, m: f.monto }));
+  $('#modal').innerHTML = `<div class="box ajus"><h2>Presupuestos y proyección</h2><p>Defina el presupuesto del ciclo y cómo se proyecta cada gasto. Los cambios se guardan para los ciclos siguientes.</p>
+    <div class="aj2"><div><label for="ajG">Presupuesto de gastos del ciclo (L)</label><input id="ajG" class="fld" type="number" min="0" step="0.01" value="${+pr.gastos || ''}"></div>
+      <div><label for="ajS">Presupuesto de retiro de socios del ciclo (L)</label><input id="ajS" class="fld" type="number" min="0" step="0.01" value="${+pr.socios || ''}"></div></div>
+    <div class="scroll"><table><thead><tr><th>Categoría</th><th>Cómo se proyecta</th><th>Monto del ciclo (opcional)</th></tr></thead><tbody>
+      ${P.ajus.map((f, i) => `<tr><td><b>${esc(f.c)}</b> · ${esc(f.n)}</td>
+        <td><select class="mini-sel" id="ajm${i}" onchange="ajModo(${i})"><option value="ritmo" ${f.mo === 'ritmo' ? 'selected' : ''}>Ritmo (según los días)</option><option value="fijo" ${f.mo === 'fijo' ? 'selected' : ''}>Fijo (pago del ciclo)</option><option value="quincenal" ${f.mo === 'quincenal' ? 'selected' : ''}>Quincenal (15 y fin de mes)</option></select></td>
+        <td><input id="aja${i}" class="fld" type="number" min="0" step="0.01" value="${f.m == null ? '' : f.m}" ${f.mo === 'ritmo' ? 'disabled' : ''} placeholder="Lo pagado a la fecha"></td></tr>`).join('')}
+      <tr><td colspan="3" style="padding-top:16px"><b>Agregar un gasto fijo que todavía no aparece en el balance</b> (por ejemplo, un pago que falta del ciclo)</td></tr>
+      <tr><td><div style="display:grid;grid-template-columns:90px 1fr;gap:8px"><input id="ajnc" class="fld" placeholder="Código" maxlength="6"><input id="ajnn" class="fld" placeholder="Descripción"></div></td>
+        <td><select class="mini-sel" id="ajnm"><option value="fijo">Fijo (pago del ciclo)</option><option value="quincenal">Quincenal</option></select></td><td><input id="ajna" class="fld" type="number" min="0" step="0.01" placeholder="Monto del ciclo"></td></tr></tbody></table></div>
+    <div id="ajErr"></div>
+    <div class="pie"><button class="bs" type="button" onclick="cerrarPegar()">Cancelar</button><button class="bp" id="btnAj" type="button" onclick="guardarAjustes()">Guardar</button></div></div>`;
+  $('#modal').classList.remove('hidden');
+}
+function ajModo(i){ const d = $('#ajm' + i).value === 'ritmo', e = $('#aja' + i); e.disabled = d; if (d) e.value = ''; }
+async function guardarAjustes(){
+  const b = $('#btnAj'), er = $('#ajErr'); er.innerHTML = ''; b.disabled = true; b.textContent = 'Guardando…';
+  try {
+    const g = parseFloat($('#ajG').value), so = parseFloat($('#ajS').value);
+    if (!(g > 0) || !(so > 0)) throw new Error('Escriba los dos presupuestos con un monto mayor que cero.');
+    const pr = P.F.presupuesto || {};
+    if (g !== +pr.gastos || so !== +pr.socios) await rpc('panel_presupuestos_guardar', { p_gastos: g, p_socios: so });
+    for (let i = 0; i < P.ajus.length; i++){
+      const f = P.ajus[i], mo = $('#ajm' + i).value, mv = $('#aja' + i).value.trim(), m = mo === 'ritmo' || mv === '' ? null : parseFloat(mv);
+      if (m != null && !(m >= 0)) throw new Error('El monto de ' + f.c + ' no es válido.');
+      if (mo !== f.mo || (m ?? null) !== (f.m ?? null)) await rpc('fin_proyeccion_guardar', { p_codigo: f.c, p_nombre: f.n, p_modo: mo, p_monto: m });
+    }
+    const nc = $('#ajnc').value.trim(), na = parseFloat($('#ajna').value);
+    if (nc){ if (!(na >= 0)) throw new Error('Escriba el monto del gasto nuevo.'); await rpc('fin_proyeccion_guardar', { p_codigo: nc, p_nombre: $('#ajnn').value.trim(), p_modo: $('#ajnm').value, p_monto: na }); }
+    cerrarPegar(); refrescar(true);
+  } catch (e) { b.disabled = false; b.textContent = 'Guardar'; er.innerHTML = `<div class="err">${esc(e.message || e)}</div>`; }
+}
 function pintarAdmin(F){
-  const btn = `<div class="acciones"><button class="bp" type="button" onclick="abrirPegar()">Pegar balance</button></div>`;
+  const btn = `<div class="acciones"><button class="bs" type="button" onclick="abrirAjustes()">Presupuestos</button><button class="bp" type="button" onclick="abrirPegar()">Pegar balance</button></div>`;
   if (!F) return { html: `<div class="titulo"><div><h1>Administración</h1><p>Gastos y rentabilidad</p></div>${btn}</div>` + sinDatos('Gastos y rentabilidad', 'No se pudieron cargar los datos. Verifique que se haya aplicado la actualización de la base de datos.'), score: null };
   const A = calcAdmin(F), meses = F.ciclos || [];
   if (!A) return { html: `<div class="titulo"><div><h1>Administración</h1><p>Gastos y rentabilidad del ciclo que empezó el ${fDL(F.ciclo)}</p></div>${btn}</div>
     <div class="card"><h3>Todavía no hay balance en este ciclo</h3><div class="sub">Copie el texto del Resumen y del Balance general del sistema y use “Pegar balance”. El balance es acumulado del ciclo (del 9 al 8) y se guarda con la fecha de hoy. Con eso se calculan los gastos por categoría, la utilidad y la rentabilidad.</div>
     <button class="bp" type="button" onclick="abrirPegar()">Pegar balance</button></div>`, score: null, sinBalance: true };
   const gastos = (F.lineas || []).filter(l => l.t === 'gasto').map(l => ({ ...l, m: (+l.e || 0) - (+l.i || 0) })).filter(l => l.m !== 0).sort((a, b) => b.m - a.m);
-  const socios = (F.lineas || []).filter(l => l.t === 'socios').map(l => ({ ...l, m: (+l.e || 0) - (+l.i || 0) })).filter(l => l.m !== 0);
   const sinClas = (F.lineas || []).filter(l => !l.cat);
   const estTxt = A.score == null ? 'Sin capital en cartera cargado' : A.score >= 100 ? 'Rentabilidad en o sobre lo esperado' : A.score >= 85 ? 'Cerca de la rentabilidad esperada' : 'Por debajo de la rentabilidad esperada';
   const faltaF = Math.max(0, A.necesaria * A.frac - A.util), mx = Math.max(...gastos.map(x => x.m), 1), cols = ['#d92d3a', '#e6711a', '#e39a06', '#6d4bd8', '#0e8f9b', '#1d5fe0'];
@@ -650,6 +771,7 @@ function pintarAdmin(F){
           <tr><td>Gastos sobre ingresos</td><td class="num"><b>${A.ing ? (A.gas / A.ing * 100).toFixed(1) + '%' : '—'}</b></td></tr>
           <tr><td>Salidas a socios y financiamiento (no cuentan)</td><td class="num"><b>${L(A.socios)}</b></td></tr></tbody></table></div></div>
     </div>`;
+  const PR = pintarPresupuestos(F, A); h += PR.html;
   if (sinClas.length) h += `<div class="card" style="margin-top:16px;border-color:#f2d58a;background:var(--amber-soft)"><h3>Categorías por clasificar</h3><div class="sub">Se contaron como gasto mientras no las clasifique. Indique qué es cada una para que la utilidad sea correcta.</div>
       <div class="scroll"><table><tbody>${sinClas.map(l => `<tr><td><b>${esc(l.c)}</b> · ${esc(l.n.replace(/^[A-Z0-9]{1,6}\s*[-–]\s*/, ''))}</td><td class="num">${L((+l.e || 0) - (+l.i || 0))}</td><td><select class="mini-sel" id="cl_${esc(l.c)}">${Object.keys(TIPO_F).map(k => `<option value="${k}" ${k === l.t ? 'selected' : ''}>${TIPO_F[k]}</option>`).join('')}</select> <button class="bs" type="button" onclick="clasificar('${esc(l.c).replace(/'/g, '')}','${esc(l.n).replace(/'/g, '')}')">Guardar</button></td></tr>`).join('')}</tbody></table></div></div>`;
   h += `<div class="sec">Gastos por categoría</div>
@@ -660,9 +782,8 @@ function pintarAdmin(F){
         ${meses.length ? `<div class="scroll nobar"><table><thead><tr><th>Ciclo</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Utilidad</th><th class="num">Margen</th></tr></thead><tbody>
           ${meses.slice().reverse().map(m => { const u = m.ingreso - m.gasto, d = new Date(m.ciclo + 'T12:00'); return `<tr><td>${fD(m.ciclo)} – ${MESES[(d.getMonth() + 1) % 12]}${m.ciclo === F.ciclo ? ' (actual)' : ''}</td><td class="num">${L(m.ingreso)}</td><td class="num">${L(m.gasto)}</td><td class="num ${u >= 0 ? 'pos' : 'neg'}">${L(u)}</td><td class="num">${m.ingreso ? (u / m.ingreso * 100).toFixed(0) + '%' : '—'}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">Sin datos</div>'}</div>
     </div>
-    ${socios.length ? `<div class="card" style="margin-top:16px"><h3>Salidas a socios y financiamiento</h3><div class="sub">No se restan de la utilidad</div><div class="scroll nobar"><table><tbody>${socios.map(x => `<tr><td><b>${esc(x.c)}</b> · ${esc(x.n.replace(/^.*?\s-\s/, ''))}</td><td class="num">${L(x.m)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
-    <div class="nota">La rentabilidad es la utilidad neta del ciclo dividida entre el capital en cartera de la última lista de préstamos cargada en Cobro. La utilidad es ingresos menos gastos operativos. El balance pegado es acumulado del ciclo.</div>`;
-  return { html: h, score: A.score, A, sinClas: sinClas.length };
+    <div class="nota">La rentabilidad es la utilidad neta del ciclo dividida entre el capital en cartera de la última lista de préstamos cargada en Cobro. La utilidad es ingresos menos gastos operativos. El balance pegado es acumulado del ciclo. Las salidas a socios (AD, ADE y NI) se comparan con su propio presupuesto y no restan de la utilidad.</div>`;
+  return { html: h, score: A.score, A, sinClas: sinClas.length, PR };
 }
 
 async function clasificar(cod, nom){
@@ -749,6 +870,11 @@ function pintarResumen(cr, co, ad){
   else if (A && A.fecha < addDias(hoyHN(), -3)) al.push(['mid', `El último balance pegado es del ${fDL(A.fecha)}.`]);
   if (ad.score != null && ad.score < 85) al.push(['bad', `Rentabilidad de ${A.rent.toFixed(2)}% contra ${A.esperada.toFixed(2)}% esperada a esta fecha.`]);
   if (ad.sinClas) al.push(['mid', `${ad.sinClas} categoría(s) de gasto sin clasificar.`]);
+  if (ad.PR && ad.PR.pG){ const q = ad.PR;
+    if (q.realG > q.pG) al.push(['bad', `Los gastos (${Lc(q.realG)}) ya superaron el presupuesto de ${Lc(q.pG)}.`]);
+    else if (q.proyG > q.pG) al.push([q.proyG > q.pG * 1.1 ? 'bad' : 'mid', `Gastos proyectados al cierre: ${Lc(q.proyG)} contra un presupuesto de ${Lc(q.pG)}.`]);
+    if (q.pS && q.realS > q.pS) al.push(['bad', `Los retiros de socios (${Lc(q.realS)}) superaron el presupuesto de ${Lc(q.pS)}.`]);
+    else if (q.pS && q.realS >= q.pS * .9) al.push(['mid', `Retiros de socios al ${Math.round(q.realS / q.pS * 100)}% del presupuesto.`]); }
   const colA = { bad: 'var(--red)', mid: 'var(--amber)', ok: 'var(--green)' };
   if (!al.length) al.push(['ok', 'Sin alertas. Todo va dentro de lo esperado.']);
   let h = `<div class="titulo"><div><h1>Estado de la empresa</h1><p>Ciclo del ${fDL(cr.d0)} al ${fDL(cr.dFin)} · todas las áreas en un solo indicador</p></div></div>

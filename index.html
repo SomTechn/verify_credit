@@ -918,6 +918,27 @@ body.nav-min .sn-vt span{display:none}
 .cb-pmh{flex:none;min-width:52px;font-weight:700;font-variant-numeric:tabular-nums}
 .cb-rk{display:flex;gap:10px;align-items:center;padding:5px 0;font-size:13.5px}.cb-rk span{width:18px;font-weight:800;color:var(--muted)}.cb-rk b:last-child{margin-left:auto}
 .cb-rk.me{background:var(--brand2);border-radius:7px;padding:5px 8px;margin:0 -8px;color:var(--brand)}
+.cb-pod{padding:0;overflow:hidden;border:0;box-shadow:0 8px 24px rgba(29,95,224,.18)}
+.cb-pod-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px;background:linear-gradient(135deg,#0f2a6b,#1d5fe0);color:#fff}
+.cb-pod-h b{display:block;font-size:17px;font-weight:800;letter-spacing:-.2px}.cb-pod-h span{font-size:12px;opacity:.8}
+.cb-pod-h em{font-style:normal;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;background:#f5b301;color:#4a3300;border-radius:999px;padding:4px 11px;white-space:nowrap}
+.cb-pod-b{padding:6px 14px 14px}
+.cb-rk2{display:flex;align-items:center;gap:12px;padding:11px 10px;border-radius:12px;margin-top:6px}
+.cb-rk2 .mdl{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;background:#eef1f6;color:#667085}
+.cb-rk2.p1 .mdl{background:linear-gradient(135deg,#ffd34d,#f5a400);color:#4a3300;box-shadow:0 2px 8px rgba(245,164,0,.45)}
+.cb-rk2.p2 .mdl{background:linear-gradient(135deg,#e6eaf0,#aab4c3);color:#2f3a4a}
+.cb-rk2.p3 .mdl{background:linear-gradient(135deg,#f0b27a,#c47a38);color:#fff}
+.cb-rk2 .rkm{flex:1;min-width:0}
+.cb-rk2 .rkn{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-rk2 .rkn i{font-style:normal;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;background:var(--brand);color:#fff;border-radius:999px;padding:2px 8px;margin-left:8px}
+.cb-rk2 .rkb{height:8px;border-radius:999px;background:#e9edf4;margin-top:7px;overflow:hidden}
+.cb-rk2 .rkb u{display:block;height:100%;border-radius:999px;background:var(--brand);text-decoration:none}
+.cb-rk2.ok .rkb u{background:#12a05c}
+.cb-rk2 .rkp{flex:none;font-size:24px;font-weight:800;letter-spacing:-.6px;min-width:68px;text-align:right}
+.cb-rk2.ok .rkp{color:#12a05c}
+.cb-rk2.me{background:var(--brand2);box-shadow:inset 0 0 0 2px var(--brand)}
+.cb-msg{margin-top:12px;border-radius:12px;padding:11px 14px;font-size:13.5px;font-weight:600;line-height:1.4}
+.cb-msg.g{background:#e6f6ee;color:#0b7a44}.cb-msg.a{background:var(--brand2);color:var(--brand)}
 .cb-vg{display:flex;flex-direction:column;gap:0 18px}.cb-vr{order:-1;margin-top:12px}
 @media (min-width:900px){.cb-vg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:start}.cb-vr{order:0}}
 .cb-canal button{display:inline-flex;align-items:center;justify-content:center;gap:5px}
@@ -1078,15 +1099,19 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-28.2401';
+const APP_VER = '2026-11-28.2501';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
-const APP_AVISO = 'admin';
+const APP_AVISO = 'todos';
 // Novedades que ve cada usuario al abrir una versión nueva (la más reciente primero).
 // Al publicar cambios: subir APP_VER y agregar aquí una entrada con la misma versión.
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-28.2501', f:'28 de noviembre de 2026', items:[
+    { i:'•', t:'Posición del equipo más visible', r:['cobro','gestor','nivelado'],
+      d:'En Cobro, la tabla "Posición del equipo" ahora tiene medallas para los primeros lugares, barra de avance de cada gestor, su porcentaje de la meta en grande y un mensaje que le dice cuántos puntos le faltan para subir de lugar.' }
+  ]},
   { v:'2026-11-28.2401', f:'28 de noviembre de 2026', items:[
     { i:'•', t:'Acceso rápido al Panel de gestión', r:['admin'],
       d:'En el menú lateral (abajo, junto a "Abrir ventanita") y en "Más opciones" del celular aparece el botón "Panel de gestión" (para el administrador y la gerencia) que abre el Panel en otra pestaña: indicador global, crédito, cobros y administración (gastos y rentabilidad).' }
@@ -4205,9 +4230,9 @@ function cbLado(){
       ${proms.length ? proms.slice(0, 8).map(c => `<div class="cb-pm" data-cbk="${esc(c.k)}"><span class="cb-pmh">${c.pr.fecha < hoy ? 'Vencida' : c.pr.hora ? String(c.pr.hora).slice(0, 5) : 'Hoy'}</span><div><b>${esc(c.nombre)}</b><span>${c.gHoy ? 'Ya gestionado hoy' : 'Llamar para confirmar'}</span></div><b>${rfL0(c.pr.monto)}</b></div>`).join('')
         : '<div class="small muted">No hay promesas para hoy.</div>'}
       ${p7.cumplidas || p7.incumplidas ? `<div class="small muted" style="margin-top:6px">Últimos 7 días: ${p7.cumplidas || 0} cumplidas, ${p7.incumplidas || 0} incumplidas.</div>` : ''}</div>
-    ${rk.length > 1 ? `<div class="card"><div class="mt-sec" style="margin:0 0 6px">Posición del equipo <small>por % de meta</small></div>
-      ${rk.map((r, i) => `<div class="cb-rk${r.id === yo ? ' me' : ''}"><span>${i + 1}</span>${r.id === yo ? '<b>Usted</b>' : esc(r.nombre.split(' ').slice(0, 2).join(' '))}<b>${pctR(r).toFixed(0)}%</b></div>`).join('')}
-      ${pos > 0 ? `<div class="small muted" style="margin-top:4px">Le faltan ${(pctR(rk[pos - 1]) - pctR(rk[pos])).toFixed(1)} puntos para el lugar ${pos}.</div>` : pos === 0 ? '<div class="small" style="margin-top:4px;color:var(--green);font-weight:600">Va en primer lugar.</div>' : ''}</div>` : ''}`;
+    ${rk.length > 1 ? `<div class="card cb-pod"><div class="cb-pod-h"><div><b>Posición del equipo</b><span>por % de la meta del ciclo</span></div>${pos === 0 ? '<em>Va en primer lugar</em>' : ''}</div>
+      <div class="cb-pod-b">${rk.map((r, i) => `<div class="cb-rk2 p${i + 1}${pctR(r) >= 100 ? ' ok' : ''}${r.id === yo ? ' me' : ''}"><span class="mdl">${i + 1}</span><div class="rkm"><div class="rkn">${esc(r.nombre.split(' ').slice(0, 2).join(' '))}${r.id === yo ? '<i>Usted</i>' : ''}</div><div class="rkb"><u style="width:${Math.max(2, Math.min(100, pctR(r)))}%"></u></div></div><b class="rkp">${pctR(r).toFixed(0)}%</b></div>`).join('')}
+      ${pos > 0 ? `<div class="cb-msg a">Le faltan ${(pctR(rk[pos - 1]) - pctR(rk[pos])).toFixed(1)} puntos para alcanzar el lugar ${pos}. Cada pago que cobre hoy lo acerca.</div>` : pos === 0 ? `<div class="cb-msg g">Va en primer lugar con ${(pctR(rk[0]) - pctR(rk[1])).toFixed(1)} puntos de ventaja. Siga así.</div>` : ''}</div></div>` : ''}`;
 }
 function cbCard(c){
   const tono = c.residual ? 'gr' : c.prVence ? 'am' : c.dias > 60 ? 'rd' : c.dias > 7 ? 'am' : '';
