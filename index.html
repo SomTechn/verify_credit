@@ -701,6 +701,18 @@ body.dia-on{overflow:hidden}
 .st-li{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:14px}
 .st-li-b{flex:1;min-width:0}.st-li-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.st-li-h b{font-size:14.5px}.st-li-v{font-size:17px;font-weight:750;font-variant-numeric:tabular-nums}
 .st-li-s{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:12px;color:var(--muted);margin-top:6px}
+.st-dts{grid-column:2/-1;font-size:12px;color:var(--muted);line-height:1.35;margin-top:-2px}
+.st-mot{border-top:1px solid var(--line);padding:2px 0}.st-mot:first-of-type{border-top:0}
+.st-mot summary{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:start;cursor:pointer;list-style:none;padding:10px 0}
+.st-mot summary::-webkit-details-marker{display:none}
+.st-mot summary .t{font-size:14px;font-weight:600;color:var(--ink);line-height:1.35;overflow-wrap:anywhere}
+.st-mot summary b{font-variant-numeric:tabular-nums;font-size:15px}
+.st-mot summary .st-bar-t{grid-column:1/-1;margin-top:0}
+.st-mot .det{padding:0 0 10px;display:flex;flex-direction:column;gap:8px}
+.st-mot .it{display:grid;grid-template-columns:26px 1fr;gap:2px 8px;font-size:13px;line-height:1.45;background:var(--bg);border-radius:10px;padding:8px 10px}
+.st-mot .it .n{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.st-mot .it .tx{color:var(--ink2);overflow-wrap:anywhere;white-space:pre-line}
+.st-mot .it .btn{grid-column:2;justify-self:start;margin-top:4px}
 .st-fn{display:grid;grid-template-columns:minmax(90px,170px) 1fr 44px 40px;gap:10px;align-items:center;margin-top:8px;font-size:13px}
 .st-fn .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}.st-fn .st-bar-t{margin-top:0}.st-fn b{text-align:right;font-variant-numeric:tabular-nums}.st-fn .pc{font-size:12px;color:var(--muted);text-align:right}
 .st-pipe{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
@@ -1284,7 +1296,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-29.2200';
+const APP_VER = '2026-11-29.2300';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1293,6 +1305,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-29.2300', f:'29 de noviembre de 2026', items:[
+    { i:'•', t:'Canceladas y denegadas en Estadísticas', r:['asesor','analista','admin'],
+      d:'Las canceladas que en realidad no cumplían un requisito (ingresos, información que no coincide, zona, historial) ahora cuentan como denegadas, igual que las rechazadas en verificación. Los motivos salen agrupados y se pueden leer completos.' } ] },
   { v:'2026-11-29.2200', f:'29 de noviembre de 2026', items:[
     { i:'•', t:'El almuerzo ya no cuenta en los tiempos',
       d:'Los tiempos de cada paso descuentan el almuerzo que la persona responsable marcó en Mi Planilla. Si alguien está en almuerzo, se ve en su solicitud y arriba del tablero.' } ] },
@@ -10360,6 +10375,13 @@ setInterval(() => {
   });
 }, 30000);
 
+// Reclasificar un motivo de canceladas a denegadas (y volver)
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-mclas]'); if (!b) return;
+  b.disabled = true;
+  try { await rpc('motivo_clasificar', { p_texto: b.dataset.mclas, p_clase: b.dataset.a }); toast(b.dataset.a === 'denegada' ? 'Ese motivo ahora cuenta como denegada' : 'Ese motivo vuelve a canceladas'); await pintarStats(); }
+  catch(err){ b.disabled = false; toast(err.message || String(err), true); }
+});
 // Almuerzos: se consulta cada minuto; si cambia quién está en almuerzo se repinta el tablero
 setInterval(async () => {
   if (!S.me || S.me.rol === 'gestor' || document.hidden) return;
@@ -10664,22 +10686,28 @@ async function pintarStats(){
     ${stKp('file', 'Solicitudes creadas', r.creadas, `${pill(r.creadas, rp && rp.creadas)}<span>en el período</span>`)}
     ${stKp('checksq', 'Tasa de aprobación', tasa == null ? '—' : Math.round(tasa) + '%', `${tasa != null && tasaP != null ? pill(tasa, tasaP, false, true) : ''}<span>${r.aprobadas} aprobadas de ${dict} dictaminadas</span>`)}
     ${stKp('check', 'Desembolsadas', r.desembolsadas, `${pill(r.desembolsadas, rp && rp.desembolsadas)}<span>solicitudes exitosas</span>`)}
-    ${stKp('x', 'Denegadas', r.denegadas, `${pctDen != null && pctDenP != null ? pill(pctDen, pctDenP, true, true) : ''}<span>${pctDen == null ? '—' : pctDen.toFixed(1) + '% de lo dictaminado'}</span>`)}</div>`;
+    ${stKp('x', 'Denegadas en análisis', r.denegadas, `${pctDen != null && pctDenP != null ? pill(pctDen, pctDenP, true, true) : ''}<span>${pctDen == null ? '—' : pctDen.toFixed(1) + '% de lo dictaminado'}</span>`)}</div>`;
   const fun = (() => { const mx = Math.max(r.creadas, r.aprobadas, r.desembolsadas, r.denegadas, 1);
     const fila = (t, v, col, s) => `<div class="st-fn"><span class="nm">${t}</span>${stBarra(v / mx * 100, col)}<b>${v}</b><span class="pc">${s || ''}</span></div>`;
     return fila('Creadas', r.creadas, 'var(--brand)', '') + fila('Aprobadas', r.aprobadas, 'var(--violet)', r.creadas ? Math.round(r.aprobadas / r.creadas * 100) + '%' : '')
-      + fila('Desembolsadas', r.desembolsadas, 'var(--green)', r.creadas ? Math.round(r.desembolsadas / r.creadas * 100) + '%' : '') + fila('Denegadas', r.denegadas, 'var(--red)', r.creadas ? Math.round(r.denegadas / r.creadas * 100) + '%' : ''); })();
+      + fila('Desembolsadas', r.desembolsadas, 'var(--green)', r.creadas ? Math.round(r.desembolsadas / r.creadas * 100) + '%' : '') + fila('Denegadas en análisis', r.denegadas, 'var(--red)', r.creadas ? Math.round(r.denegadas / r.creadas * 100) + '%' : ''); })();
   const motivos = (r.motivos_denegacion || []).length ? `<div class="st-sub2">Motivos de denegación</div>${(() => { const mx = Math.max(...r.motivos_denegacion.map(m => m.n), 1);
     return r.motivos_denegacion.map(m => `<div class="st-fn"><span class="nm" title="${esc(m.nota || 'Sin nota')}">${esc(m.nota || 'Sin nota')}</span>${stBarra(m.n / mx * 100, 'var(--red)')}<b>${m.n}</b><span class="pc"></span></div>`).join(''); })()}` : '';
   const cpe = r.creadas_por_estado || {}, enCurso = ['borrador','en_analisis','aprobada','por_verificar','desembolso_pendiente'].reduce((a, k) => a + (cpe[k] || 0), 0);
-  const destino = [['Desembolsadas', cpe.desembolsada || 0, 'var(--green)'], ['En proceso', enCurso, 'var(--brand)'], ['Desistidas (canceladas)', cpe.desistida || 0, 'var(--gray)'], ['Denegadas', cpe.denegada || 0, 'var(--red)'], ['Rechazadas en verificación', cpe.rechazada_verificacion || 0, 'var(--amber)']].filter(x => x[1]);
+  const cz = r.cierres || {}, nDen = (cz.den_analisis || 0) + (cz.den_verificacion || 0) + (cz.den_reclasificadas || 0);
+  const denNota = [cz.den_analisis ? `${cz.den_analisis} en análisis` : '', cz.den_verificacion ? `${cz.den_verificacion} rechazadas en verificación` : '', cz.den_reclasificadas ? `${cz.den_reclasificadas} canceladas por no cumplir un requisito` : ''].filter(Boolean).join(' · ');
+  const destino = [['Desembolsadas', cpe.desembolsada || 0, 'var(--green)'], ['En proceso', enCurso, 'var(--brand)'], ['Canceladas por el cliente', cz.canceladas || 0, 'var(--gray)', cz.canceladas_tras_aprobar ? `${cz.canceladas_tras_aprobar} ya estaban aprobadas` : ''], ['Denegadas', nDen, 'var(--red)', denNota]].filter(x => x[1]);
   const totC = destino.reduce((a, x) => a + x[1], 0) || 1;
   const queP = stCard('Qué pasó con las solicitudes creadas', `${r.creadas} creadas en el período (sin contar las que están en espera). Estado actual de cada una.`,
     `<div class="dt-share" style="margin-top:12px">${destino.map(x => `<i style="width:${x[1] / totC * 100}%;background:${x[2]}" title="${x[0]} · ${x[1]}"></i>`).join('')}</div>
-    <div class="st-list">${destino.map(x => `<div class="st-dt"><i style="background:${x[2]}"></i><span>${x[0]}</span><b>${x[1]}</b><span class="pc">${Math.round(x[1] / totC * 100)}%</span></div>`).join('')}</div>
-    ${(r.motivos_desistida || []).length ? `<div class="st-sub2">Motivos de las desistidas${r.desistidas_tras_aprobar ? ` · ${r.desistidas_tras_aprobar} desistieron después de aprobadas` : ''}</div>${(() => { const mx = Math.max(...r.motivos_desistida.map(m => m.n), 1);
-      return r.motivos_desistida.map(m => `<div class="st-fn"><span class="nm" title="${esc(m.nota)}">${esc(m.nota)}</span>${stBarra(m.n / mx * 100, 'var(--gray)')}<b>${m.n}</b><span class="pc"></span></div>`).join(''); })()}` : ''}`);
-  const embudo = stCard('Embudo del período', 'Creadas en el período; aprobadas y denegadas según la fecha del dictamen (las aprobadas incluyen las que después desistieron o se rechazaron en verificación); desembolsadas según el día de colocación. El porcentaje es sobre las creadas.', fun + motivos);
+    <div class="st-list">${destino.map(x => `<div class="st-dt"><i style="background:${x[2]}"></i><span>${x[0]}</span><b>${x[1]}</b><span class="pc">${Math.round(x[1] / totC * 100)}%</span>${x[3] ? `<small class="st-dts">${x[3]}</small>` : ''}</div>`).join('')}</div>`);
+  const puedeCl = es('analista');
+  const stMot = (lista, col, aCl) => !lista.length ? '<div class="muted small" style="margin-top:8px">Sin casos en el período.</div>' : (() => { const mx = Math.max(...lista.map(m => m.n), 1);
+    return lista.map(m => `<details class="st-mot"><summary><span class="t">${esc(m.g)}</span><b>${m.n}</b>${stBarra(m.n / mx * 100, col)}</summary>
+      <div class="det">${(m.det || []).map(d => `<div class="it"><span class="n">${d.n}</span><span class="tx">${esc(d.t)}</span>${puedeCl && d.e === 'desistida' && d.t !== 'Sin motivo escrito' ? `<button type="button" class="btn sm ghost" data-mclas="${esc(d.t)}" data-a="${aCl}">${aCl === 'denegada' ? 'Pasar a denegadas' : 'Volver a canceladas'}</button>` : ''}</div>`).join('')}</div></details>`).join(''); })();
+  const motC = stCard('Por qué se cancelaron', `Canceladas por decisión del cliente (${cz.canceladas || 0}), agrupadas. Toque un grupo para leer lo que escribió cada persona.${puedeCl ? ' Si una cancelada en realidad es denegada, use "Pasar a denegadas".' : ''}`, stMot(cz.motivos_canceladas || [], 'var(--gray)', 'denegada'));
+  const motD = stCard('Por qué se denegaron', `Denegadas en análisis, rechazadas en verificación y canceladas por no cumplir un requisito (${nDen}), agrupadas. Toque un grupo para leer el texto completo.`, stMot(cz.motivos_denegadas || [], 'var(--red)', 'cliente'));
+  const embudo = stCard('Embudo del período', 'Creadas en el período; aprobadas y denegadas según la fecha del dictamen (las aprobadas incluyen las que después desistieron o se rechazaron en verificación); desembolsadas según el día de colocación. El porcentaje es sobre las creadas.', fun);
   const pe = r.por_estado_actual || {};
   const procesoL = S.sols.filter(x => ['aprobada','por_verificar','desembolso_pendiente'].includes(x.estado) && !x.en_espera), capProc = procesoL.reduce((a, x) => a + capitalColocado(x), 0);
   const enProc = stCard('En proceso ahora', `No depende del período.${sinMonto ? '' : ` Capital por desembolsar (aprobadas, por verificar y desembolso): <b>${L(capProc)}</b> en ${procesoL.length} solicitud(es).`}${r.en_espera ? ` ${r.en_espera} en espera aparte.` : ''}`,
@@ -10720,7 +10748,7 @@ async function pintarStats(){
   const vistas = {
     resumen: () => heroHTML + tiempoHTML + notaCmp,
     colocacion: () => grafD + porTipo + ritmoC + tendencia + notaCmp,
-    solicitudes: () => solK + queP + embudo + enProc + (sinMonto ? '' : canalesHTML(d0, d1)) + notaCmp,
+    solicitudes: () => solK + queP + motD + motC + embudo + enProc + (sinMonto ? '' : canalesHTML(d0, d1)) + notaCmp,
     tiempos: () => metaPasos + stDondeHTML(rd, fRango),
     personas: () => stCard('Rendimiento por persona', `${fRango} · toque a una persona para ver su ritmo`, '<div id="stRend"><div class="muted small">Cargando…</div></div>'),
     visitas: () => visK + visT + visD + notaCmp };
