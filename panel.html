@@ -497,8 +497,10 @@ function pintar(D){
           return it.length ? `<div class="donut">${dona(it)}<div class="leyenda" style="flex-direction:column;margin:0">${it.map(x => `<span><i style="background:${x.c}"></i>${x.t} · <b>${L(x.v)}</b> (${x.n})</span>`).join('')}</div></div>` : '<div class="empty">Sin datos en el ciclo</div>'; })()}</div>
     </div>
     <div class="sub" style="margin-top:22px;text-align:center">Actualizado ${new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })} · las cifras de colocación cuentan el capital nuevo (en refinanciamiento se resta el saldo anterior) · ciclo contable del 9 al 8</div>`;
-  const partes = [R.actual ? (ritmo != null ? topar(ritmo) : null) : topar(pctMeta), dentro == null ? null : topar(dentro)].filter(v => v != null);
-  return { html: h, score: partes.length ? partes.reduce((a, v) => a + v, 0) / partes.length : null, actual: R.actual, ritmo, alertas: alertas.length, fuera, colocado, metaTotal, pctMeta, d0: R.d0, dFin: R.dFin };
+  // Puntaje de Crédito: ritmo de colocación 80 % + solicitudes dentro de la meta de tiempo 20 % (si falta uno, cuenta el otro solo)
+  const sRit = R.actual ? (ritmo != null ? topar(ritmo) : null) : topar(pctMeta), sTie = dentro == null ? null : topar(dentro);
+  const scoreCr = sRit != null && sTie != null ? sRit * 0.8 + sTie * 0.2 : sRit ?? sTie;
+  return { html: h, score: scoreCr, actual: R.actual, ritmo, alertas: alertas.length, fuera, colocado, metaTotal, pctMeta, d0: R.d0, dFin: R.dFin };
 }
 
 // ================== Áreas: Cobros y Administración, resumen global ==================
@@ -732,7 +734,7 @@ function pintarResumen(cr, co, ad){
           <div class="datos"><span class="estado ${semCls(glob)}">${estTxt}</span>
             <div class="cifras" style="margin-top:16px">${[['Colocado', cr.colocado == null ? '—' : Lc(cr.colocado)], ['Cobrado', co.hayReg ? Lc(co.im) : '—'], ['Utilidad del ciclo', A ? (A.util < 0 ? '−' : '') + Lc(Math.abs(A.util)) : '—'], ['Rentabilidad', A && A.rent != null ? A.rent.toFixed(2) + '%' : '—']]
               .map(([l, v]) => `<div class="cifra"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>
-            <div class="nota">Cada área vale lo mismo (${nParte} con datos). Crédito: promedio entre el ritmo de colocación contra lo esperado y el porcentaje de solicitudes dentro de la meta de tiempo. Cobros: lo cobrado contra la meta a la fecha. Administración: rentabilidad contra la esperada a esta fecha de la meta de ${A ? A.meta : 10}%. Cada puntaje se limita a 100%.</div>
+            <div class="nota">Cada área vale lo mismo (${nParte} con datos). Crédito: 80% el ritmo de colocación contra lo esperado y 20% el porcentaje de solicitudes dentro de la meta de tiempo. Cobros: lo cobrado contra la meta a la fecha. Administración: rentabilidad contra la esperada a esta fecha de la meta de ${A ? A.meta : 10}%. Cada puntaje se limita a 100%.</div>
           </div></div></div>
       <div class="card"><h3>Por área</h3><div class="sub">Toque un área para ver el detalle</div>
         <div class="areas">${partes.map(([k, nm, sc, dsc]) => `<button class="area" type="button" onclick="irTab('${k}')">${anillo(sc, { size: 64, sw: 8, fs: 15, aria: nm })}<div class="tx"><b>${nm}</b><span>${dsc}</span><em>${k === 'credito' ? (cr.colocado == null ? '' : `${Lc(cr.colocado)} de ${Lc(cr.metaTotal)}`) : k === 'cobros' ? (co.hayReg ? `${Lc(co.im)} de ${Lc(co.metaF)}` : 'Sin lo cobrado registrado') : (A && A.rent != null ? `${A.rent.toFixed(2)}% de ${A.meta}%` : 'Sin balance')}</em></div></button>`).join('')}</div></div>
