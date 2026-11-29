@@ -642,10 +642,14 @@ function parsearBalance(txt){
   const cierra = () => { if (act.filas.length || act.total) secs.push(act); act = { filas: [], total: null }; };
   for (const raw of String(txt || '').split(/\r?\n/)){
     const ln = raw.replace(/ /g, ' ').trim(); if (!ln) continue;
+    if (/^total\b/i.test(ln)){   // "TOTAL GENERAL  L. 779,297.09  L. 298,956.50  480340.59": ingreso, egreso (el tercero es la diferencia)
+      act.total = ln.replace(/\bL\.?(?=\s|\d)/gi, ' ').split(/\s+/).filter(t => numTok(t) && !t.endsWith('%')).map(aNum); cierra(); continue; }
     const tk = ln.split(/\s+/), ns = []; let ti = tk.length;
     while (ti > 0 && numTok(tk[ti - 1])){ ns.unshift(tk[ti - 1]); ti--; }
-    const nombre = tk.slice(0, ti).join(' ').trim(), vals = ns.filter(t => !t.endsWith('%')).map(aNum);
-    if (/^total/i.test(nombre) || /total\s+general/i.test(nombre)){ act.total = vals; cierra(); continue; }
+    let nombre = tk.slice(0, ti).join(' ').trim(), nums = ns.filter(t => !t.endsWith('%'));
+    // Si el nombre termina en un número (ej. "Honda CRV 2009"), ese número es parte del nombre: los montos son los dos últimos
+    if (nums.length > 2){ nombre = (nombre + ' ' + nums.slice(0, nums.length - 2).join(' ')).trim(); nums = nums.slice(-2); }
+    const vals = nums.map(aNum);
     if (!nombre || !vals.length) continue;
     if (/^(c[oó]digo|descripci[oó]n|concepto|ingreso|egreso|resumen|balance)\b/i.test(nombre) && !vals.length) continue;
     const m = nombre.match(/^([A-Z0-9]{1,6})\s*[-–]\s*(.+)$/);
@@ -682,7 +686,7 @@ function pintarPreview(){
       ${i === sel ? `<div class="scroll"><table><thead><tr><th>Código</th><th>Descripción</th><th class="num">Ingreso</th><th class="num">Egreso</th><th>Se cuenta como</th></tr></thead><tbody>
         ${s.filas.map(f => { const t = tipoDe(f); return `<tr><td><b>${esc(f.c)}</b></td><td>${esc(f.n)}</td><td class="num">${f.i ? L(f.i) : ''}</td><td class="num">${f.e ? L(f.e) : ''}</td><td><span class="tp ${t}">${TIPO_F[t]}</span></td></tr>`; }).join('')}
         <tr><td colspan="2"><b>Suma de las líneas</b></td><td class="num"><b>${L(ti)}</b></td><td class="num"><b>${L(te)}</b></td><td></td></tr></tbody></table></div>` : ''}
-      ${ok === true ? `<div class="chk ok">La suma coincide con el total general de la tabla.</div>` : ok === false ? `<div class="chk mal">La suma no coincide con el total general (${tt.map(v => L(v)).join(' / ')}). Revise que copió todas las líneas.</div>` : '<div class="chk mal">No se encontró la línea de total general; no se puede validar la suma.</div>'}</div>`; }).join('');
+      ${ok === true ? `<div class="chk ok">La suma coincide con el total general de la tabla.</div>` : ok === false ? `<div class="chk mal">La suma no coincide con el total general (${tt.slice(0, 2).map(v => L(v)).join(' / ')}). Revise que copió todas las líneas.</div>` : '<div class="chk mal">No se encontró la línea de total general; no se puede validar la suma.</div>'}</div>`; }).join('');
   $('#btnGuardarBal').disabled = false;
 }
 async function guardarBalance(){
