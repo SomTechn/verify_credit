@@ -437,7 +437,7 @@ function pintar(D){
   // Datos vivos
   const vivas = live.filter(s => !s.importado), enProc = vivas.filter(s => ['aprobada', 'por_verificar', 'desembolso_pendiente'].includes(s.estado) && !s.en_espera);
   const capProc = enProc.reduce((a, s) => a + capCol(s), 0), alertas = vivas.filter(alertaDe), nEsp = vivas.filter(s => s.en_espera).length;
-  const metaPaso = (P.params.meta_paso_min || 60) * 60, metaTot = (P.params.meta_total_min || 120) * 60;
+  const metaPaso = (P.params.meta_paso_min || 60) * 60, metaTotN = (P.params.meta_total_nuevo_min ?? 150) * 60, metaTotO = (P.params.meta_total_otros_min ?? 40) * 60;
   const fuera = vivas.filter(s => !s.en_espera && s.estado_desde && ['en_analisis', 'por_verificar', 'desembolso_pendiente'].includes(s.estado) && segHab(s.estado_desde, Date.now()) > metaPaso).length;
   // Tiempos y embudo
   const c7 = (rt7 && rt7.ciclo) || {}, d7p = c7.n ? c7.dentro_meta / c7.n * 100 : null, ci = rt.ciclo || {}, cip = (rtp && rtp.ciclo) || {}, dentro = ci.n ? ci.dentro_meta / ci.n * 100 : null, dentroP = cip.n ? cip.dentro_meta / cip.n * 100 : null;
@@ -483,7 +483,7 @@ function pintar(D){
       ${kpi('Capital colocado', Lc(colocado), `${delta(colocado, rp && +rp.monto_desembolsado)}<span>${r.desembolsadas} desembolsos</span>`, sparkCap, '#1d5fe0')}
       ${kpi('Solicitudes creadas', n0(r.creadas), `${delta(r.creadas, rp && rp.creadas)}<span>${n0(r.desembolsadas)} desembolsadas</span>`, sparkCre, '#6d4bd8')}
       ${kpi('Tasa de aprobación', tasa == null ? '—' : tasa.toFixed(0) + '<small>%</small>', `${delta(tasa, tasaP, { pts: true })}<span>${r.aprobadas} aprobadas · ${r.denegadas} denegadas</span>`)}
-      ${kpi('Ciclo promedio · últimos 7 días', c7.n ? fDur(c7.prom_habil_seg) : '—', `${c7.n ? delta(c7.prom_habil_seg, ci.prom_habil_seg, { malo: true, titulo: 'Contra el promedio del período' }) : ''}<span>meta ${fDur(metaTot)} · ${c7.n || 0} solicitudes</span><span style="width:100%">Del período: <b style="color:var(--ink2)">${fDur(ci.prom_habil_seg)}</b> ${delta(ci.prom_habil_seg, cip.prom_habil_seg, { malo: true })}</span>`)}
+      ${kpi('Ciclo promedio · últimos 7 días', c7.n ? fDur(c7.prom_habil_seg) : '—', `${c7.n ? delta(c7.prom_habil_seg, ci.prom_habil_seg, { malo: true, titulo: 'Contra el promedio del período' }) : ''}<span>meta ${fDur(metaTotN)} nuevos / ${fDur(metaTotO)} demás · ${c7.n || 0} solicitudes</span><span style="width:100%">Del período: <b style="color:var(--ink2)">${fDur(ci.prom_habil_seg)}</b> ${delta(ci.prom_habil_seg, cip.prom_habil_seg, { malo: true })}</span>`)}
       ${kpi('Dentro de la meta de tiempo · 7 días', d7p == null ? '—' : d7p.toFixed(0) + '<small>%</small>', `<span>${c7.n ? c7.dentro_meta + ' de ' + c7.n : ''}</span><span style="width:100%">Del período: <b style="color:var(--ink2)">${dentro == null ? '—' : dentro.toFixed(0) + '%'}</b> ${delta(dentro, dentroP, { pts: true })}</span>`)}
       ${kpi('Capital en proceso', Lc(capProc), `<span>${enProc.length} solicitud(es) por desembolsar</span>`)}
       ${kpi('Solicitudes con alerta', n0(alertas.length), `<span>${alertas.length ? 'Seguimiento vencido o más de ' + (P.params.alerta_horas || 48) + ' h' : 'Sin alertas'}</span>`)}
@@ -513,7 +513,7 @@ function pintar(D){
           return `<div class="vp"><span class="nm">${esc(PASO[x.estado] || x.estado)}</span>
             <div class="tr"><i class="p9" style="width:${Math.min(100, p90 / mx * 100)}%"></i><i class="md" style="width:${Math.min(100, med / mx * 100)}%;background:${col}"></i><u style="left:${metaPaso / mx * 100}%"></u></div>
             <b class="num" style="color:${col}">${fDur(med)}</b><span class="num">${fDur(p90)}</span></div>`; }).join('') + `<div class="leyenda" style="margin-top:12px"><span><i style="background:var(--green)"></i>Típico: la mitad tarda menos que esto</span><span><i style="background:#d6dbe6"></i>Casi todas: 9 de cada 10 tardan esto o menos</span><span><i style="background:var(--ink);width:3px;height:12px;border-radius:2px"></i>Meta por etapa ${fDur(metaPaso)}</span></div>`; })() : '<div class="empty">Sin datos en el ciclo</div>'}
-        <div class="sub" style="margin:12px 0 0">Ciclo completo: promedio <b>${fDur(ci.prom_habil_seg)}</b> contra meta <b>${fDur(metaTot)}</b></div></div>
+        <div class="sub" style="margin:12px 0 0">Ciclo completo: promedio <b>${fDur(ci.prom_habil_seg)}</b> contra meta <b>${fDur(metaTotN)}</b> en nuevos y <b>${fDur(metaTotO)}</b> en las demás</div></div>
       <div class="card"><h3>Embudo del ciclo</h3><div class="sub">De la solicitud al desembolso</div>
         ${(() => { const mx = Math.max(r.creadas, r.aprobadas, r.desembolsadas, 1); return hb('Creadas', r.creadas / mx * 100, '#b9cdf5', n0(r.creadas)) + hb('Aprobadas', r.aprobadas / mx * 100, '#6d4bd8', `${n0(r.aprobadas)} <span style="color:var(--muted);font-weight:500">· ${pc(r.aprobadas, r.creadas)}</span>`)
           + hb('Desembolsadas', r.desembolsadas / mx * 100, 'var(--green)', `${n0(r.desembolsadas)} <span style="color:var(--muted);font-weight:500">· ${pc(r.desembolsadas, r.creadas)}</span>`) + hb('Denegadas', r.denegadas / mx * 100, 'var(--red)', n0(r.denegadas)); })()}
@@ -532,7 +532,7 @@ function pintar(D){
     <div class="sub" style="margin-top:22px;text-align:center">Actualizado ${new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })} · las cifras de colocación cuentan el capital nuevo (en refinanciamiento se resta el saldo anterior) · ciclo contable del 9 al 8</div>`;
   // Puntaje de Crédito: ritmo de colocación 80 % + ciclo promedio de los últimos 7 días contra la meta de tiempo 20 % (si falta uno, cuenta el otro solo)
   const prom7 = c7.n ? +c7.prom_habil_seg : (ci.n ? +ci.prom_habil_seg : null);
-  const sRit = R.actual ? (ritmo != null ? topar(ritmo) : null) : topar(pctMeta), sTie = prom7 ? topar(metaTot / prom7 * 100) : null;
+  const sRit = R.actual ? (ritmo != null ? topar(ritmo) : null) : topar(pctMeta), metaProm7 = c7.n ? +(c7.meta_prom_seg || metaTotN) : (ci.n ? +(ci.meta_prom_seg || metaTotN) : null), sTie = prom7 ? topar(metaProm7 / prom7 * 100) : null;
   const scoreCr = sRit != null && sTie != null ? sRit * 0.8 + sTie * 0.2 : sRit ?? sTie;
   return { html: h, score: scoreCr, actual: R.actual, ritmo, alertas: alertas.length, fuera, colocado, metaTotal, pctMeta, d0: R.d0, dFin: R.dFin };
 }

@@ -822,6 +822,31 @@ body.nav-min .sn-vt span{display:none}
 /* Menos redondez en tarjetas y botones */
 .card,.board .kc,.al-box,.seg-box,.alert,.mt-c,.dlg,.dialog .box{border-radius:8px!important}
 .btn{border-radius:7px}
+/* Parámetros */
+.pr{max-width:860px;margin:0 auto}
+.pr-top h2{margin:0 0 4px;font:800 22px Poppins,Inter,sans-serif;color:var(--ink)}
+.pr-bus{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:14px 0 10px;color:var(--muted)}
+.pr-bus input{border:0;background:none;box-shadow:none;padding:12px 0;margin:0;flex:1;min-width:0;font-size:15px;color:var(--ink)}.pr-bus input:focus{outline:none}
+.pr-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px;scrollbar-width:none}.pr-chips::-webkit-scrollbar{display:none}
+.pr-chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:999px;padding:6px 12px;font:600 12.5px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.pr-cat{margin-top:18px;scroll-margin-top:12px}
+.pr-h{display:flex;gap:10px;align-items:center;margin:0 4px 8px}.pr-h h4{margin:0;font:700 15px Inter,sans-serif;color:var(--ink)}.pr-h small{color:var(--muted);font-size:12.5px}
+.pr-hi{flex:none;width:30px;height:30px;border-radius:9px;background:var(--brand2);color:var(--brand);display:grid;place-items:center}
+.pr-res{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13.5px;line-height:1.5;color:var(--ink2)}.pr-res b{color:var(--ink)}
+.pr-g{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pr-r{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:12px 14px;text-align:left;cursor:pointer;color:var(--ink);font:inherit}
+.pr-g>.pr-r:first-child{border-top:0}.pr-r:hover{background:var(--gray-bg)}
+.pr-r>.ic:last-child{color:var(--muted);flex:none}
+.pr-ic{flex:none;color:var(--ink2);display:flex}
+.pr-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pr-t b{font:600 14.5px Inter,sans-serif}.pr-t small{color:var(--muted);font-size:12.5px;line-height:1.35}
+.pr-v{flex:none;max-width:42%;text-align:right;font:600 14px Inter,sans-serif;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-sw{flex:none;position:relative;width:46px;height:28px}.pr-sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1}
+.pr-sw i{position:absolute;inset:0;border-radius:999px;background:var(--line);transition:background .15s}.pr-sw i:after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.pr-sw input:checked+i{background:var(--green)}.pr-sw input:checked+i:after{transform:translateX(18px)}
+.pr-sw input:focus-visible+i{outline:2px solid var(--brand);outline-offset:2px}
+.pr-in{display:flex;align-items:center;gap:8px}.pr-in input{flex:1;margin:0}.pr-in span{color:var(--muted);font-weight:600}
+.pr-back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--brand);font:600 14px Inter,sans-serif;cursor:pointer;padding:4px 0}
+@media (max-width:560px){ .pr-r{padding:12px} .pr-v{max-width:38%;font-size:13px} .pr-t small{display:none} .pr-g .pr-r[data-prl] .pr-t small{display:block} }
 /* Mi ritmo */
 .rt-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0}.rt-g div{display:flex;flex-direction:column}.rt-g b{font:800 20px Poppins,Inter,sans-serif;color:var(--ink)}.rt-g span{font-size:12px;color:var(--muted)}
 .rt-f{border-top:1px solid var(--line);padding:9px 0}.rt-t{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px;color:var(--ink)}
@@ -997,15 +1022,15 @@ body.nav-min .sn-vt span{display:none}
 .rt-lista{display:flex;flex-direction:column;gap:8px}
 .rt-p{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
 .rt-p.visitado,.rt-p.no_encontrado{opacity:.72}.rt-p.llegue{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
-.rt-n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font:800 13px Inter,sans-serif;display:flex;align-items:center;justify-content:center}
+.rt-num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font:800 13px Inter,sans-serif;display:flex;align-items:center;justify-content:center}
 .rt-pb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .rt-pt{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rt-pt b{font-size:14.5px}.rt-pt b[data-rtficha]{cursor:pointer}
 .rt-pa{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.rt-pa .mt-b{padding:7px 10px;font-size:12.5px}
 .rt-ord{display:flex;flex-direction:column;gap:4px}.rt-ord button{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:7px;width:30px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .rt-mn{color:#fff;font:800 12px Inter,sans-serif}.mk.rt-sugm{border-style:dashed}
 .rt-sup .rt-supl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
-.rt-g,.rt-secs button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 11px;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer;color:var(--ink);font:inherit}
-.rt-g.on,.rt-secs button.on{border-color:var(--brand);background:var(--brand2)}.rt-g span,.rt-secs span{font-size:12.5px;color:var(--ink2)}
+.rt-gs,.rt-secs button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 11px;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer;color:var(--ink);font:inherit}
+.rt-gs.on,.rt-secs button.on{border-color:var(--brand);background:var(--brand2)}.rt-gs span,.rt-secs span{font-size:12.5px;color:var(--ink2)}
 .rt-secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:7px}
 .rt-sgl{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-bottom:70px}
 .rt-sgi{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--card);cursor:pointer}.rt-sgi input{width:18px;height:18px;flex:none}
@@ -1157,7 +1182,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-29.1500';
+const APP_VER = '2026-11-29.1600';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1166,6 +1191,13 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-29.1600', f:'29 de noviembre de 2026', items:[
+    { i:'•', t:'Meta de tiempo según el tipo', r:['asesor','analista','admin'],
+      d:'La meta de tiempo de la creación al desembolso ahora es de 2 horas y media para préstamos nuevos y de 40 minutos para las demás gestiones (refinanciamientos, reingresos y cambios). El tablero, el detalle y las estadísticas usan la meta que le toca a cada solicitud.' },
+    { i:'•', t:'Mi ritmo en el celular', r:['asesor','analista','verificador','admin'],
+      d:'Se arregló "Mi ritmo" en Mi trabajo: en el celular el promedio de 30 días se montaba sobre el nombre de cada paso.' },
+    { i:'•', t:'Parámetros ordenados por categoría', r:['admin'],
+      d:'Parámetros tiene un diseño nuevo por categorías, con las más usadas arriba y un buscador. Ahora aparecen como reglas editables la tasa preferencial, el aumento de límite y la reducción o bloqueo de límite por pagos tardíos, cada una con un resumen de cómo funciona. Los valores son los mismos que se usaban.' } ] },
   { v:'2026-11-29.1500', f:'29 de noviembre de 2026', items:[
     { i:'•', t:'Menú más corto', r:['asesor','analista','admin'],
       d:'Se quitaron del menú Solicitudes, Revisadas, Análisis y Desembolsos, porque esas solicitudes ya se ven en Tablero y en Mi trabajo. En el celular, la barra de abajo del analista y de la gerencia muestra "Todas" en lugar de "Desembolsos". "Panel de gestión" ahora está dentro del grupo Administración.' } ] },
@@ -5218,7 +5250,7 @@ async function pintarRuta(recargar){
     const i = ps.indexOf(p), prev = ps.slice(0, i).reverse().map(x => rtPunto(x.k, x.tipo)).find(Boolean);
     const dist = pt && prev ? fKm(distKm(prev, pt)) + ' desde la parada anterior' : '', zn = pt ? rtZonaNombre(pt) : '';
     return `<div class="rt-p ${p.estado}" data-rtp="${p.id}">
-      <div class="rt-n" style="--c:${rtColor(c, p.estado)}">${nItem(p)}</div>
+      <div class="rt-num" style="--c:${rtColor(c, p.estado)}">${nItem(p)}</div>
       <div class="rt-pb"><div class="rt-pt"><b data-rtficha="${esc(p.k)}">${esc(cbTitulo(p.nombre))}</b><span class="chip c-gray">${RT_TIPO[p.tipo][0]}</span>${c && !c.residual ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : c?.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${p.estado !== 'pendiente' ? `<span class="chip ${RT_EST[p.estado][1]}">${RT_EST[p.estado][0]}${p.cerrada ? ' ' + horaC(p.cerrada) : p.llegada ? ' ' + horaC(p.llegada) : ''}</span>` : ''}</div>
         <div class="small ${lugar ? '' : 'muted'}">${lugar ? esc(lugar) : 'Sin ciudad ni sector'}${zn ? ' · zona ' + esc(zn) : ''}${pt ? (pt.ok ? '' : ' · coordenadas sugeridas') : ' · <b class="cb-err">sin coordenadas</b>'}${dist ? ' · ' + dist : ''}</div>
         ${c ? `<div class="small">Interés pendiente <b>${cbL(c.ip)}</b> · total en mora ${cbL(c.bt)}${c.pr ? ` · promesa ${cbL(c.pr.monto)} para el ${rfFd(c.pr.fecha)}` : ''}</div>` : '<div class="small muted">Ya no aparece en el último reporte de cuotas.</div>'}
@@ -5236,7 +5268,7 @@ async function pintarRuta(recargar){
         ${pend.length > 1 ? `<button class="mt-b gh" id="rtOpt">${ico('route')}Ordenar por cercanía</button>` : ''}
         ${conPt.length ? `<button class="mt-b gh" id="rtGm">${ico('nav')}Abrir en Google Maps</button>` : ''}
         ${ps.length && RT_REC ? activo ? `<button class="mt-b gh" id="rtFin">${ico('pause')}Terminar recorrido</button>` : `<button class="mt-b ok" id="rtIni">${ico('play')}Iniciar recorrido</button>` : ''}` : `<button class="mt-b gh" id="rtMia">${ico('route')}Ver mi ruta</button>`}</div></div>
-    ${sup ? `<div class="card rt-sup"><div class="mt-sec" style="margin:0 0 8px">Rutas de hoy <small>paradas visitadas de las programadas</small></div><div class="rt-supl">${(d.rutas_hoy || []).map(r => `<button class="rt-g ${r.gestor === d.quien ? 'on' : ''}" data-rtg="${r.gestor}"><b>${esc(r.nombre)}</b><span>${r.total ? `${r.visitadas} de ${r.total} visitadas${r.no_encontrados ? ` · ${r.no_encontrados} no encontrados` : ''}` : 'sin ruta hoy'}</span><span class="small muted">${!RT_REC ? '' : r.iniciada ? (r.terminada ? 'terminó ' + horaC(r.terminada) : 'en recorrido desde ' + horaC(r.iniciada)) : r.total ? 'recorrido sin iniciar' : ''}</span></button>`).join('')}</div></div>` : ''}
+    ${sup ? `<div class="card rt-sup"><div class="mt-sec" style="margin:0 0 8px">Rutas de hoy <small>paradas visitadas de las programadas</small></div><div class="rt-supl">${(d.rutas_hoy || []).map(r => `<button class="rt-gs ${r.gestor === d.quien ? 'on' : ''}" data-rtg="${r.gestor}"><b>${esc(r.nombre)}</b><span>${r.total ? `${r.visitadas} de ${r.total} visitadas${r.no_encontrados ? ` · ${r.no_encontrados} no encontrados` : ''}` : 'sin ruta hoy'}</span><span class="small muted">${!RT_REC ? '' : r.iniciada ? (r.terminada ? 'terminó ' + horaC(r.terminada) : 'en recorrido desde ' + horaC(r.iniciada)) : r.total ? 'recorrido sin iniciar' : ''}</span></button>`).join('')}</div></div>` : ''}
     ${activo && mia ? `<div class="alert info small">El recorrido se registra mientras VerifyCredit esté abierto en el teléfono. Si cierra la app o apaga la pantalla por mucho tiempo, se pausa hasta que vuelva a abrirla.${RT.rec.watch == null ? ' <a href="#" id="rtRean">Reanudar ahora</a>' : ''}</div>` : ''}
     <div class="mt-kpis">${k('Paradas', ps.length, ps.length ? `${pend.length} pendiente${pend.length === 1 ? '' : 's'}` : 'agregue clientes desde la ficha o con "Sugerir paradas"')}
       ${k('Visitadas', `${vis} <small class="muted">de ${ps.length}</small>`, noe ? `${noe} no encontrado${noe === 1 ? '' : 's'}` : 'con gestión de visita registrada', vis && vis === ps.length ? 'g' : '', ps.length ? vis / ps.length * 100 : null)}
@@ -8186,18 +8218,26 @@ function parsePagos(txt){
   });
   return out;
 }
+// Reglas de refinanciamiento editables en Parámetros (los valores por defecto son las reglas vigentes)
+function reglasCredito(){
+  const P = S.params || {}, n = (k, d) => P[k] != null && P[k] !== '' && !isNaN(+P[k]) ? +P[k] : d;
+  return { tard:n('pago_tardio_dias', 3),
+    prefMeses:n('pref_meses', 4), prefMaxT:n('pref_max_tardios', 2), prefMaxD:n('pref_max_dias', 15), prefAltT:n('pref_alt_tardios', 3), prefAltD:n('pref_alt_dias', 7),
+    redMant:n('red_tardios_mantiene', 2), redDesde:n('red_tardios_reduce', 3), redPct:n('red_pct_tardio', 10),
+    aumDias:n('aum_dias_ultimo', 90), aumAntig:n('aum_antig_dias', 90), aumR1:n('aum_ratio_1', 40) / 100, aumF1:n('aum_factor_1', 50) / 100, aumR2:n('aum_ratio_2', 70) / 100, aumF2:n('aum_factor_2', 80) / 100 };
+}
 function calcRefi(s, c){
-  const P = S.params, hoy = hoyHN();
+  const P = S.params, hoy = hoyHN(), RG = reglasCredito();
   const prom = c.promedio || 0;
   const antig = s.fecha_ingreso ? diasEntre(s.fecha_ingreso, hoy) : null;
   const diasAum = s.ultimo_aumento ? diasEntre(s.ultimo_aumento, hoy) : 99999;
   const limAct = +s.limite_actual || 0;
   const techo = s.rubro_especial ? Math.min(P.techo_rubro_especial, P.techo_refi || 30000) : (P.techo_refi || 30000);
   const ratio = prom ? limAct / prom : 0;
-  const factor = (antig == null || antig < 90) ? 0.5 : ratio < 0.4 ? 0.5 : ratio < 0.7 ? 0.8 : 1;
-  const sugerido = diasAum < 90 ? limAct : Math.min(techo, mround(prom * factor, 1000));
+  const factor = (antig == null || antig < RG.aumAntig) ? RG.aumF1 : ratio < RG.aumR1 ? RG.aumF1 : ratio < RG.aumR2 ? RG.aumF2 : 1;
+  const sugerido = diasAum < RG.aumDias ? limAct : Math.min(techo, mround(prom * factor, 1000));
   const pagos = (s.pagos_historial || []).map(p => ({ ...p, dif: p.cuota ? diasEntre(p.cuota, p.fecha) : 0 }));
-  const tard3 = pagos.filter(p => p.dif > 3).length, tard7 = pagos.filter(p => p.dif >= 7).length;
+  const tard3 = pagos.filter(p => p.dif > RG.tard).length, tard7 = pagos.filter(p => p.dif >= 7).length;
   const total = pagos.filter(p => p.valor != null && !isNaN(p.valor)).length;
   const manual = s.pct_manual != null && s.pct_manual !== '';
   // Penalización por pagos tardíos (>3 días):
@@ -8205,12 +8245,13 @@ function calcRefi(s, c){
   //  3+ → −10% del límite ACTUAL por cada tardío desde el tercero (3 = −10%, 4 = −20%, 5 = −30%…)
   //  Bloqueo: algún pago con 45+ días de atraso, o el límite reducido queda por debajo de L 5,000
   const baseMantiene = limAct > 0 ? Math.min(sugerido, limAct) : sugerido;
-  const pctAprob = manual ? +s.pct_manual : (tard3 >= 3 ? Math.max(0, 1 - (tard3 - 2) * 0.1) : 1);
-  const basePen = manual ? sugerido : tard3 >= 2 ? baseMantiene : sugerido;
+  const redN = tard3 - RG.redDesde + 1, redP = Math.round(redN * RG.redPct);   // % que se reduce
+  const pctAprob = manual ? +s.pct_manual : (tard3 >= RG.redDesde ? Math.max(0, 1 - redN * RG.redPct / 100) : 1);
+  const basePen = manual ? sugerido : tard3 >= RG.redMant ? baseMantiene : sugerido;
   const maxDif = pagos.reduce((m, p) => Math.max(m, p.dif || 0), 0);
   const bloqDias = P.bloqueo_dias_atraso ?? 45, limMin = P.limite_minimo_bloqueo ?? 5000;
   const limPen = mround(basePen * pctAprob, 1000);
-  const bloq45 = maxDif >= bloqDias, bloqMin = !manual && tard3 >= 3 && limPen < limMin, bloqueado = bloq45 || bloqMin;
+  const bloq45 = maxDif >= bloqDias, bloqMin = !manual && tard3 >= RG.redDesde && limPen < limMin, bloqueado = bloq45 || bloqMin;
   // Política tipo B: 20% nivelado, máx. L 5,000, plazo 3 meses. Entra automático si el ingreso está entre L 10,000 y el mínimo normal (13,000);
   // por pagos tardíos sin mucha mora lo decide el analista
   const B = { tasa: P.tipob_tasa ?? 0.20, limite: P.tipob_limite ?? 5000, minT: P.tipob_min_tardios ?? 3, maxD: P.tipob_max_dias ?? 15, plazo: P.tipob_plazo ?? 3, ingMin: P.tipob_ingreso_min ?? 10000 };
@@ -8220,7 +8261,7 @@ function calcRefi(s, c){
   const sugB = bOn && s.tipo !== 'nuevo' && tard3 >= B.minT && maxDif <= B.maxD && !bloq45;
   const limB = Math.min(B.limite, mround(sugerido, 1000) || B.limite);
   const limCalc = politicaB ? limB : bloqueado ? 0 : limPen;
-  const penTxt = politicaB ? `política tipo B: máximo ${L(B.limite)}` : manual ? 'manual' : bloq45 ? `bloqueado: pago con ${maxDif} días de atraso (desde ${bloqDias})` : bloqMin ? `bloqueado: −${(tard3 - 2) * 10}% deja ${L(limPen)}, menor a ${L(limMin)}` : tard3 >= 3 ? `−${(tard3 - 2) * 10}% sobre límite actual ${L(baseMantiene)}` : tard3 === 2 ? `2 tardíos: mantiene límite actual ${L(baseMantiene)}` : tard3 === 1 ? '1 tardío: se deja pasar, sin efecto' : 'sin pagos tardíos';
+  const penTxt = politicaB ? `política tipo B: máximo ${L(B.limite)}` : manual ? 'manual' : bloq45 ? `bloqueado: pago con ${maxDif} días de atraso (desde ${bloqDias})` : bloqMin ? `bloqueado: −${redP}% deja ${L(limPen)}, menor a ${L(limMin)}` : tard3 >= RG.redDesde ? `−${redP}% sobre límite actual ${L(baseMantiene)}` : tard3 >= RG.redMant ? `${tard3} tardíos: mantiene límite actual ${L(baseMantiene)}` : tard3 ? `${tard3} tardío${tard3 > 1 ? 's' : ''}: se deja pasar, sin efecto` : 'sin pagos tardíos';
   // Después del dictamen manda el monto autorizado (puede haberse ajustado manualmente)
   const autorizado = !!(s.dictamen_en && s.monto_aprobado);
   const limAprob = autorizado ? +s.monto_aprobado : limCalc;
@@ -8231,15 +8272,15 @@ function calcRefi(s, c){
   // Pago tardío = más de 3 días de atraso; cualquier atraso mayor a 15 días la quita. Ya no depende del salario.
   const ta = s.tasa_actual != null && s.tasa_actual !== '' ? +s.tasa_actual : null;
   const yaPref = ta != null && (ta <= 0.105 + 1e-9 || Math.abs(ta - 0.16) < 1e-9);
-  const tardList = pagos.filter(p => p.dif > 3), tMen7 = tardList.filter(p => p.dif < 7).length, tMas15 = tardList.filter(p => p.dif > 15).length;
-  const meses4 = (() => { if (!s.fecha_ingreso) return false; const d = new Date(s.fecha_ingreso + 'T12:00'); d.setMonth(d.getMonth() + 4); return d <= new Date(hoy + 'T12:00'); })();
-  const prefTard = tMas15 === 0 && (tardList.length <= 2 || (tardList.length === 3 && tMen7 === 3));
+  const tardList = pagos.filter(p => p.dif > RG.tard), tMen7 = tardList.filter(p => p.dif < RG.prefAltD).length, tMas15 = tardList.filter(p => p.dif > RG.prefMaxD).length;
+  const meses4 = (() => { if (!s.fecha_ingreso) return false; const d = new Date(s.fecha_ingreso + 'T12:00'); d.setMonth(d.getMonth() + RG.prefMeses); return d <= new Date(hoy + 'T12:00'); })();
+  const prefTard = tMas15 === 0 && (tardList.length <= RG.prefMaxT || (tardList.length <= RG.prefAltT && tMen7 === tardList.length));
   const prefCalc = s.tipo !== 'nuevo' && meses4 && prefTard;
   const prefMotivo = !s.fecha_ingreso ? 'Sin fecha de ingreso: no se puede calcular la preferencial'
-    : !meses4 ? 'No aplica preferencial: menos de 4 meses de antigüedad'
-    : tMas15 ? `No aplica preferencial: ${tMas15} pago${tMas15 > 1 ? 's' : ''} con más de 15 días de atraso`
-    : !prefTard ? `No aplica preferencial: ${tardList.length} pagos tardíos (máx. 2 de hasta 15 días, o 3 menores a 7 días)`
-    : `Aplica preferencial: 4+ meses y ${tardList.length ? tardList.length + ' pago' + (tardList.length > 1 ? 's' : '') + ' tardío' + (tardList.length > 1 ? 's' : '') + ' dentro del límite' : 'sin pagos tardíos'}`;
+    : !meses4 ? `No aplica preferencial: menos de ${RG.prefMeses} meses de antigüedad`
+    : tMas15 ? `No aplica preferencial: ${tMas15} pago${tMas15 > 1 ? 's' : ''} con más de ${RG.prefMaxD} días de atraso`
+    : !prefTard ? `No aplica preferencial: ${tardList.length} pagos tardíos (máx. ${RG.prefMaxT} de hasta ${RG.prefMaxD} días, o ${RG.prefAltT} menores a ${RG.prefAltD} días)`
+    : `Aplica preferencial: ${RG.prefMeses}+ meses y ${tardList.length ? tardList.length + ' pago' + (tardList.length > 1 ? 's' : '') + ' tardío' + (tardList.length > 1 ? 's' : '') + ' dentro del límite' : 'sin pagos tardíos'}`;
   // Después del dictamen manda lo que quedó autorizado (puede haberse ajustado manualmente)
   const pref = politicaB ? false : s.dictamen_en && s.tasa_preferencial != null ? !!s.tasa_preferencial : prefCalc;
   const T = tasasSol(s, pref, politicaB ? B : null), tasaNiv = T.n, tasaSI = T.si, tMan = T.man;
@@ -8261,13 +8302,13 @@ function calcRefi(s, c){
   let dictamen;
   if (motivos.length) dictamen = 'RECHAZADO';
   else if (politicaB) dictamen = 'APROBADO · POLÍTICA TIPO B';
-  else if (tard3 >= 2){ dictamen = 'REQUIERE APROBACIÓN ESPECIAL'; motivos.push(`${tard3} pagos tardíos`); }
+  else if (tard3 >= RG.redMant){ dictamen = 'REQUIERE APROBACIÓN ESPECIAL'; motivos.push(`${tard3} pagos tardíos`); }
   else dictamen = 'APROBADO AUTOMÁTICO';
   const en3 = () => { const d = new Date(hoy + 'T12:00'); d.setMonth(d.getMonth() + 3); return fDate(d); };
-  const proxAum = politicaB ? 'Según comportamiento en tipo B' : bloqueado ? 'Bloqueado por mora' : (pctAprob < 1 || tard3 >= 2) ? en3() : (prom && limAct / prom >= 0.68 ? 'Máximo alcanzado' : en3());
+  const proxAum = politicaB ? 'Según comportamiento en tipo B' : bloqueado ? 'Bloqueado por mora' : (pctAprob < 1 || tard3 >= RG.redMant) ? en3() : (prom && limAct / prom >= 0.68 ? 'Máximo alcanzado' : en3());
   const r2 = prom ? limAprob / prom : 0;
-  const proxLim = bloqueado && !politicaB ? null : Math.min(P.techo_refi || 30000, mround(prom * (r2 < 0.4 ? 0.5 : r2 < 0.7 ? 0.8 : 1), 1000));
-  const peldano = (antig == null || antig < 90) ? '50% (menos de 90 días)' : diasAum < 90 ? 'Se mantiene (último aumento hace menos de 90 días)' : `${Math.round(factor * 100)}%`;
+  const proxLim = bloqueado && !politicaB ? null : Math.min(P.techo_refi || 30000, mround(prom * (r2 < RG.aumR1 ? RG.aumF1 : r2 < RG.aumR2 ? RG.aumF2 : 1), 1000));
+  const peldano = (antig == null || antig < RG.aumAntig) ? `${Math.round(RG.aumF1 * 100)}% (menos de ${RG.aumAntig} días)` : diasAum < RG.aumDias ? `Se mantiene (último aumento hace menos de ${RG.aumDias} días)` : `${Math.round(factor * 100)}%`;
   return { elegido, limCalc, autorizado, prefCalc, yaPref, prefMotivo, prom, antig, diasAum: diasAum === 99999 ? null : diasAum, limAct, factor, peldano, sugerido, pagos, tard3, tard7, total, manual, pctAprob, penTxt, basePen,
     limAprob, disponible, pref, tasaNueva, tMan, cuotas, plazoMin, dictamen, politicaB, ingresoB, sugB, maxDif, B, limB, motivos, proxAum, proxLim, techo, sinFecha: !s.fecha_ingreso };
 }
@@ -8305,7 +8346,7 @@ function resumenWhatsApp(s, r){
   return [`*${s.nombre_cliente}*`, `${s.codigo} · ${TIPO[s.tipo]}`, `Solicitud: ${fFechaHora(s.creado_en)}`, `Asesor: ${nombre(s.asesor_id)}`, '',
     `Ingreso promedio mensual: ${L(r.prom)}`, `Antigüedad: ${r.antig == null ? '—' : aniosMeses(s.fecha_ingreso)}`, `Límite sugerido: ${L(r.sugerido)}`,
     `*Límite aprobado: ${L(r.limAprob)}*${r.autorizado && r.limCalc !== r.limAprob ? ` (calculado ${L(r.limCalc)})` : ''}`,
-    `Saldo actual: capital ${L(+s.saldo_capital || 0)} · intereses ${L(+s.saldo_intereses || 0)}`, `Disponible: ${L(r.disponible)}`, `Pagos tardíos >3/≥7: ${r.tard3}/${r.tard7} de ${r.total}`,
+    `Saldo actual: capital ${L(+s.saldo_capital || 0)} · intereses ${L(+s.saldo_intereses || 0)}`, `Disponible: ${L(r.disponible)}`, `Pagos tardíos >${reglasCredito().tard}/≥7: ${r.tard3}/${r.tard7} de ${r.total}`,
     `Tasa: ${pct(r.tasaNueva)} ${r.tMan ? 'fijada por el analista' + (r.politicaB ? ' · política tipo B (nivelado, ' + r.B.plazo + ' meses)' : '') : r.politicaB ? 'política tipo B (nivelado, ' + r.B.plazo + ' meses)' : r.pref ? 'preferencial' : 'normal'}`, `Dictamen: ${s.dictamen_en ? (s.estado === 'denegada' ? 'DENEGADA' : 'APROBADA') + ' por ' + nombre(s.analista_id) + (s.dictamen_nota ? ' · ' + s.dictamen_nota : '') + (!r.dictamen.startsWith('APROBADO') && s.estado !== 'denegada' ? ` (sugerido: ${r.dictamen})` : '') : r.dictamen}`].join('\n');
 }
 const FREC = { Semanal: 4.33, Quincenal: 2, Mensual: 1 };
@@ -8477,8 +8518,8 @@ function resumenColsHTML(s, ing, prom, r){
   if (!r) return `<div class="sum-cols" style="grid-template-columns:1fr">${izq}</div>`;
   const pg = r.pagos.filter(p => p.fecha).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
   const der = `<div class="sum-box"><div class="hd"><span>Comportamiento de pago (${pg.length})</span><span>${r.tard3 ? r.tard3 + ' tardío' + (r.tard3 > 1 ? 's' : '') : 'Sin atrasos'}</span></div>
-    ${pg.length ? `<div class="pg-grid">${pg.map(p => `<div class="pg ${p.dif >= 7 ? 'b' : p.dif > 3 ? 'w' : 'ok'}" title="Pagó ${p.fecha.split('-').reverse().join('/')}${p.cuota ? ' · cuota ' + p.cuota.split('-').reverse().join('/') : ''}"><span>${p.fecha.split('-').reverse().slice(0, 2).join('/')}${p.fecha.slice(2, 4) !== hoyHN().slice(2, 4) ? '/' + p.fecha.slice(2, 4) : ''}</span><b>${p.dif > 0 ? '+' : ''}${p.dif} d</b></div>`).join('')}</div>
-      <div class="small muted" style="margin-top:6px">Días de diferencia entre el pago y la cuota. <b style="color:var(--green)">Al día</b> ${pg.filter(p => p.dif <= 3).length} · <b style="color:var(--amber)">&gt;3 días</b> ${r.tard3 - r.tard7} · <b style="color:var(--red)">≥7 días</b> ${r.tard7}</div>`
+    ${pg.length ? `<div class="pg-grid">${pg.map(p => `<div class="pg ${p.dif >= 7 ? 'b' : p.dif > reglasCredito().tard ? 'w' : 'ok'}" title="Pagó ${p.fecha.split('-').reverse().join('/')}${p.cuota ? ' · cuota ' + p.cuota.split('-').reverse().join('/') : ''}"><span>${p.fecha.split('-').reverse().slice(0, 2).join('/')}${p.fecha.slice(2, 4) !== hoyHN().slice(2, 4) ? '/' + p.fecha.slice(2, 4) : ''}</span><b>${p.dif > 0 ? '+' : ''}${p.dif} d</b></div>`).join('')}</div>
+      <div class="small muted" style="margin-top:6px">Días de diferencia entre el pago y la cuota. <b style="color:var(--green)">Al día</b> ${pg.filter(p => p.dif <= reglasCredito().tard).length} · <b style="color:var(--amber)">&gt;${reglasCredito().tard} días</b> ${r.tard3 - r.tard7} · <b style="color:var(--red)">≥7 días</b> ${r.tard7}</div>`
       : '<div class="small muted">Sin historial de pagos.</div>'}</div>`;
   return `<div class="sum-cols">${izq}${der}</div>`;
 }
@@ -8509,7 +8550,7 @@ function refiResHTML(s, r){
       <div class="box"><div class="l">Límite aprobado</div><div class="v">${L(r.limAprob)}</div>
         ${r.autorizado ? `<div class="small" style="font-weight:600;color:var(--brand)">${autorizadoPor(s, 'ajuste_monto')}</div>${r.limCalc !== r.limAprob ? `<div class="small muted">Calculado: ${L(r.limCalc)}</div>` : ''}` : ''}</div>
       <div class="box" style="${r.disponible < (S.params.disponible_minimo ?? 2000) ? 'background:var(--red-bg)' : ''}"><div class="l">Disponible (monto libre)</div><div class="v">${L(r.disponible)}</div>${r.elegido != null && r.elegido !== r.limAprob ? `<div class="small" style="font-weight:600;color:var(--brand)">Cliente toma ${L(r.elegido)}</div>` : ''}</div>
-      <div class="box"><div class="l">Pagos tardíos &gt;3 / ≥7 días</div><div class="v">${r.tard3} / ${r.tard7}</div><div class="small muted">de ${r.total} pagos</div></div>
+      <div class="box"><div class="l">Pagos tardíos &gt;${reglasCredito().tard} / ≥7 días</div><div class="v">${r.tard3} / ${r.tard7}</div><div class="small muted">de ${r.total} pagos</div></div>
       <div class="box"${r.tMan ? ' style="border:1.5px solid var(--brand)"' : ''}><div class="l">Tasa ${r.tMan ? 'fijada por el analista' : r.politicaB ? 'política tipo B' : r.pref ? 'preferencial' : 'nueva'}</div><div class="v">${pctT(r.tasaNueva)}</div><div class="small muted">${s.tasa_actual != null ? 'actual ' + (+s.tasa_actual * 100).toFixed(1).replace('.0','') + '%' + (r.yaPref ? ' (preferencial)' : '') : ''}${r.politicaB ? ' · tipo B' : r.pref ? ' · preferencial' : ' · normal'}</div>
         ${r.prefMotivo ? `<div class="small" style="font-weight:600;color:${r.prefCalc ? 'var(--green)' : 'var(--red)'}">${r.prefMotivo}</div>` : ''}
         ${s.dictamen_en ? `<div class="small" style="font-weight:600;color:var(--brand)">${autorizadoPor(s, 'ajuste_tasa')}</div>${r.prefCalc !== r.pref ? `<div class="small muted">Calculada: ${r.prefCalc ? 'preferencial' : 'normal'}</div>` : ''}` : ''}</div>
@@ -9461,6 +9502,9 @@ function pasosHTML(s){
     return `<span class="${cur ? 'cur' : ''} ${late ? 'late' : ''}" style="${rcVars(PASO[k].c)}" title="${PASO[k].t} (${RC[PASO[k].r].t})${a?.n > 1 ? ' · ' + a.n + ' veces' : ''}" ${cur ? `data-live-acc="${a?.seg || 0}" data-desde="${desde}" data-lbl="${PASO[k].t}"` : ''}>${PASO[k].t}${a?.n > 1 ? ' ×' + a.n : ''} ${cur ? '⏱ ' : ''}${fmtDur(seg)}</span>`;
   }).join('')}</div>`;
 }
+// Meta de tiempo de creación a desembolso: préstamos nuevos (primer ingreso) y el resto de gestiones (refinanciamiento, reingreso, cambios…)
+const metaTotalMin = s => s?.tipo === 'nuevo' ? +(S.params.meta_total_nuevo_min ?? 150) : +(S.params.meta_total_otros_min ?? 40);
+const metaTotalTxt = () => `${fmtDur(metaTotalMin({ tipo:'nuevo' }) * 60)} nuevos · ${fmtDur(metaTotalMin({}) * 60)} los demás`;
 function clsMeta(segHab, metaMin){ if (!metaMin) return ''; const r = segHab / (metaMin * 60); return r >= 1 ? 'late' : r >= .75 ? 'warn' : ''; }
 function tiemposHTML(s, evs){
   const pasos = evs.filter(e => e.de_estado || ['en_espera','reanudada','verificador_asignado','analisis_reasignado'].includes(e.accion));
@@ -9472,7 +9516,7 @@ function tiemposHTML(s, evs){
   const accP = pasosDe(s);
   let h = `<div class="card"><h4 class="sec" style="margin-top:0">Tiempos por paso</h4>
     <div class="res" style="margin:0 0 10px"><div class="box"><div class="l">${cerrada ? 'Tiempo total (hábil)' : 'Lleva en total (hábil)'}</div><div class="v" ${cerrada?'':`data-live-tot="${s.creado_en}"`}>${fmtDur(totHab)}</div><div class="small muted">${fmtDur(totCal)} calendario</div></div>
-    <div class="box"><div class="l">Meta creación → desembolso</div><div class="v">${fmtDur((S.params.meta_total_min||0)*60)}</div><div class="small muted">${totHab != null && S.params.meta_total_min ? (totHab <= S.params.meta_total_min*60 ? '✓ dentro de la meta' : '⚠ fuera de la meta') : ''}</div></div></div>
+    <div class="box"><div class="l">Meta creación → desembolso${s.tipo === 'nuevo' ? ' (préstamo nuevo)' : ''}</div><div class="v">${fmtDur(metaTotalMin(s) * 60)}</div><div class="small muted">${totHab != null ? (totHab <= metaTotalMin(s) * 60 ? '✓ dentro de la meta' : '⚠ fuera de la meta') : ''}</div></div></div>
     ${pasosHTML(s)}
     <div class="steps" style="margin-top:8px">
     <div class="stp" style="${rcVars('asesor')}"><i></i><div><b>${esc(nombre(creada?.usuario_id || s.asesor_id))}</b> creó la solicitud<br><small class="muted">${fDT(s.creado_en)}</small></div><div class="d"></div></div>`;
@@ -9555,7 +9599,7 @@ function pintarTablero(){
       <div class="kpi prom"><div class="l">Promedio por préstamo nuevo</div><div class="v">${prom(desNue) == null ? '—' : L(Math.round(prom(desNue)))}</div><div class="s">${desNue.length} nuevo(s) desembolsado(s)</div></div>
       <div class="kpi prom"><div class="l">Promedio refi / reingreso</div><div class="v">${prom(desRef) == null ? '—' : L(Math.round(prom(desRef)))}</div><div class="s">${desRef.length} desembolsado(s) · capital nuevo</div></div>
       <div class="kpi"><div class="l">Nuevas del día</div><div class="v">${creadasDia.length}</div></div>
-      <div class="kpi"><div class="l">Ciclo promedio (hábil)</div><div class="v">${fmtDur(cicloProm)}</div><div class="s">meta ${fmtDur((S.params.meta_total_min||0)*60)}</div></div>
+      <div class="kpi"><div class="l">Ciclo promedio (hábil)</div><div class="v">${fmtDur(cicloProm)}</div><div class="s">meta ${metaTotalTxt()}</div></div>
       <div class="kpi"><div class="l">En proceso ahora</div><div class="v">${base.filter(s => abiertas(s) && !s.en_espera).length}</div><div class="s">${base.filter(s => abiertas(s) && !s.en_espera && diaHN(s.creado_en) < hoy).length} de días anteriores${base.some(s => abiertas(s) && s.en_espera) ? ` · ${base.filter(s => abiertas(s) && s.en_espera).length} en espera aparte` : ''}</div></div>
     </div>
     ${(() => { const ahoraB = new Date(), listas = COLS.map(c => [c, enCol(c)]);
@@ -9603,10 +9647,10 @@ function cardK(s, dia){
   let tm = '';
   if (ab){
     const pHab = segHabiles(desde, ahora), tHab = segHabiles(s.creado_en, ahora);
-    tm = (s.en_espera ? '' : `<span class="${semPaso(pHab)}" data-live-kp="${desde}" title="Tiempo hábil en este paso · meta ${fmtDur((S.params.meta_paso_min||0)*60)}">● En este paso ${fmtDur(pHab)}</span>`) + `<span class="${clsMeta(tHab, S.params.meta_total_min)}" data-live-tot="${s.creado_en}" title="Tiempo hábil total desde que se creó">⏱ ${fmtDur(tHab)}</span>`;
+    tm = (s.en_espera ? '' : `<span class="${semPaso(pHab)}" data-live-kp="${desde}" title="Tiempo hábil en este paso · meta ${fmtDur((S.params.meta_paso_min||0)*60)}">● En este paso ${fmtDur(pHab)}</span>`) + `<span class="${clsMeta(tHab, metaTotalMin(s))}" data-live-tot="${s.creado_en}" data-meta="${metaTotalMin(s)}" title="Tiempo hábil total desde que se creó · meta ${fmtDur(metaTotalMin(s) * 60)}">⏱ ${fmtDur(tHab)}</span>`;
   } else {
     const t = s.duracion_total_habil_seg;
-    tm = `<span class="${s.estado === 'desembolsada' ? (t != null && t <= (S.params.meta_total_min||0)*60 ? 'good' : 'warn') : ''}" title="Tiempo hábil total">⏱ ${fmtDur(t)}</span><span>${fDT(s.cerrado_en || s.actualizado_en).split(',').pop().trim()}</span>`;
+    tm = `<span class="${s.estado === 'desembolsada' ? (t != null && t <= metaTotalMin(s) * 60 ? 'good' : 'warn') : ''}" title="Tiempo hábil total">⏱ ${fmtDur(t)}</span><span>${fDT(s.cerrado_en || s.actualizado_en).split(',').pop().trim()}</span>`;
   }
   const previo = ab && diaHN(s.creado_en) < dia ? `<span class="chip c-gray">desde ${fDate(s.creado_en).replace(/ de \d{4}$/,'')}</span>` : '';
   return `<div class="kc${s.en_espera ? ' espera' : ''}${alertaDe(s) ? ' alerta' : ''}" data-id="${s.id}" style="${rcVars(colorDe(s.estado))}">
@@ -9856,7 +9900,7 @@ setInterval(() => {
   });
   document.querySelectorAll('[data-live-tot]').forEach(el => {
     const v = segHabiles(el.dataset.liveTot, ahora);
-    if (el.closest('.kc')){ el.textContent = '⏱ ' + fmtDur(v); el.className = clsMeta(v, S.params.meta_total_min); }
+    if (el.closest('.kc')){ el.textContent = '⏱ ' + fmtDur(v); el.className = clsMeta(v, +el.dataset.meta || metaTotalMin({})); }
     else el.textContent = fmtDur(v);
   });
 }, 30000);
@@ -10071,7 +10115,7 @@ async function pintarStats(){
       <div class="kpi"><div class="l">Colocado + en proceso</div><div class="v" style="font-size:20px">${L((r.monto_desembolsado || 0) + cP)}</div><div class="s">si se desembolsa todo lo aprobado</div></div>`; })()}
     <div class="kpi"><div class="l">Solicitudes creadas</div><div class="v">${r.creadas}</div>${cmpN(r.creadas, rp && rp.creadas)}<div class="s">Aprobación ${tasa == null ? '—' : tasa + '%'}</div></div>
     <div class="kpi"><div class="l">Ciclo promedio (hábil)</div><div class="v">${fmtDur(ci.prom_habil_seg)}</div>${ci.prom_habil_seg && cip.prom_habil_seg ? cmp(ci.prom_habil_seg, cip.prom_habil_seg, fmtDur, true) : ''}<div class="s">creación → desembolso</div></div>
-    <div class="kpi"><div class="l">Dentro de la meta</div><div class="v">${ci.n ? Math.round(ci.dentro_meta / ci.n * 100) + '%' : '—'}</div>${ci.n && cip.n ? cmp(Math.round(ci.dentro_meta / ci.n * 100), Math.round(cip.dentro_meta / cip.n * 100), v => v + '%') : ''}<div class="s">${ci.dentro_meta||0} de ${ci.n||0} · meta ${fmtDur((S.params.meta_total_min||0)*60)}</div></div>
+    <div class="kpi"><div class="l">Dentro de la meta</div><div class="v">${ci.n ? Math.round(ci.dentro_meta / ci.n * 100) + '%' : '—'}</div>${ci.n && cip.n ? cmp(Math.round(ci.dentro_meta / ci.n * 100), Math.round(cip.dentro_meta / cip.n * 100), v => v + '%') : ''}<div class="s">${ci.dentro_meta||0} de ${ci.n||0} · meta ${metaTotalTxt()}</div></div>
     <div class="kpi"><div class="l">Visitas de verificadores</div><div class="v">${r.visitas_total || 0}</div>${cmpN(r.visitas_total || 0, rp && (rp.visitas_total || 0))}<div class="s">🏠 ${visT.dom} · 🏢 ${visT.tra} · 💵 ${visT.des}</div></div>
   </div>
   <h4 class="sec" id="stRendT">Rendimiento por persona</h4>
@@ -11005,40 +11049,224 @@ function abrirAgregarVisita(sid){
       cerrarDialogo(w); toast('Visita agregada · pago recalculado'); S.pg.corrAbierto = true; pintarPagos(); });
   }
 }
+// ---------- Parámetros: vista por categorías (las prioritarias arriba) ----------
+// u = cómo se muestra y se edita: L (lempiras), pf (porcentaje guardado como fracción, 0.5 = 50%), pct (porcentaje entero), min, h (hora decimal),
+// dias, meses, n (cantidad), x (multiplicador), bool (1/0), fecha (AAAAMMDD)
+const PRM_CAT = [
+  { k:'analisis', t:'Análisis de crédito', ico:'search', d:'Ingreso mínimo, límite y techos con los que se calcula cada solicitud.', ps:[
+    ['ingreso_minimo','Ingreso mínimo','L','Promedio mensual mínimo para calificar.'],
+    ['porcentaje_limite','Límite sobre el promedio','pf','El límite de un cliente nuevo es este porcentaje de su promedio mensual.'],
+    ['redondeo','Redondeo del promedio','L','El promedio se redondea a múltiplos de este monto.'],
+    ['techo_regular','Límite máximo (nuevo)','L','Tope del límite para clientes de primer ingreso.'],
+    ['techo_refi','Límite máximo (refinanciamiento)','L','Tope del límite en refinanciamientos y reingresos.'],
+    ['techo_rubro_especial','Límite máximo (rubro especial)','L','Tope del límite para rubros especiales.'],
+    ['edad_minima','Edad mínima','anios','Edad mínima del cliente.'],
+    ['factor_quincenal','Multiplicador pago quincenal','x','Para pasar un pago quincenal a mensual.'],
+    ['factor_semanal','Multiplicador pago semanal','x','Para pasar un pago semanal a mensual.'] ] },
+  { k:'pref', t:'Reglas de tasa preferencial', ico:'star', d:'Solo para refinanciamientos y reingresos. No depende del salario.', resumen:() => { const R = reglasCredito();
+      return `Aplica con <b>${R.prefMeses} meses</b> o más de antigüedad y <b>hasta ${R.prefMaxT} pagos tardíos</b>, ninguno de más de <b>${R.prefMaxD} días</b>; o <b>hasta ${R.prefAltT} pagos tardíos</b> si todos son de menos de <b>${R.prefAltD} días</b>. Un pago es tardío si se hizo más de ${R.tard} días después de la cuota.`; }, ps:[
+    ['pref_meses','Antigüedad mínima','meses','Meses desde el ingreso del cliente.'],
+    ['pref_max_tardios','Pagos tardíos permitidos','n','Cantidad máxima de pagos tardíos.'],
+    ['pref_max_dias','Atraso máximo de un pago','dias','Si algún pago se atrasó más de estos días, no aplica.'],
+    ['pref_alt_tardios','Regla alterna: pagos tardíos','n','También aplica con hasta esta cantidad de pagos tardíos si todos son cortos.'],
+    ['pref_alt_dias','Regla alterna: atraso de cada pago','dias','En la regla alterna, cada pago tardío debe ser de menos de estos días.'] ] },
+  { k:'aum', t:'Reglas de aumento de límite', ico:'chart', d:'Cómo sube el límite en un refinanciamiento.', resumen:() => { const R = reglasCredito();
+      return `Si el límite actual es menos del <b>${Math.round(R.aumR1 * 100)}%</b> del promedio, el nuevo límite es el <b>${Math.round(R.aumF1 * 100)}%</b>; si es menos del <b>${Math.round(R.aumR2 * 100)}%</b>, el <b>${Math.round(R.aumF2 * 100)}%</b>; si no, el <b>100%</b> del promedio. Con menos de ${R.aumAntig} días de antigüedad se usa el ${Math.round(R.aumF1 * 100)}%. Si el último aumento fue hace menos de ${R.aumDias} días, se mantiene el límite.`; }, ps:[
+    ['aum_ratio_1','Primer escalón: límite actual menor a','pct','Porcentaje del promedio.'],
+    ['aum_factor_1','Primer escalón: nuevo límite','pct','Porcentaje del promedio que se da.'],
+    ['aum_ratio_2','Segundo escalón: límite actual menor a','pct','Porcentaje del promedio.'],
+    ['aum_factor_2','Segundo escalón: nuevo límite','pct','Porcentaje del promedio que se da. Arriba de este escalón se da el 100%.'],
+    ['aum_antig_dias','Antigüedad para pasar del primer escalón','dias','Con menos días de antigüedad se da el primer escalón.'],
+    ['aum_dias_ultimo','Días entre aumentos','dias','Días desde el último aumento para volver a aumentar.'],
+    ['refi_meses_aumento','Antigüedad del préstamo para aumento','meses','En Refinanciar, desde estos meses el cliente aparece como "Para aumento de límite".'] ] },
+  { k:'red', t:'Reglas de reducción y bloqueo de límite', ico:'alert', d:'Qué pasa con el límite cuando el cliente pagó tarde.', resumen:() => { const R = reglasCredito(), P = S.params;
+      return `Un pago es tardío si se hizo más de <b>${R.tard} días</b> después de la cuota. Con <b>${R.redMant}</b> pagos tardíos se mantiene el límite actual y pide aprobación especial; desde <b>${R.redDesde}</b> se reduce un <b>${R.redPct}%</b> por cada uno. Se bloquea si algún pago tuvo <b>${P.bloqueo_dias_atraso ?? 45} días</b> de atraso o más, o si la reducción deja el límite por debajo de <b>${L(P.limite_minimo_bloqueo ?? 5000)}</b>.`; }, ps:[
+    ['pago_tardio_dias','Pago tardío desde','dias','Un pago cuenta como tardío si se hizo más de estos días después de la cuota.'],
+    ['red_tardios_mantiene','Mantener límite desde','n','Pagos tardíos desde los que se mantiene el límite actual y se pide aprobación especial.'],
+    ['red_tardios_reduce','Reducir límite desde','n','Pagos tardíos desde los que se reduce el límite.'],
+    ['red_pct_tardio','Reducción por pago tardío','pct','Porcentaje del límite actual que se quita por cada pago tardío.'],
+    ['bloqueo_dias_atraso','Bloqueo por atraso','dias','Se bloquea si algún pago tuvo esta cantidad de días de atraso o más.'],
+    ['limite_minimo_bloqueo','Límite mínimo','L','Se bloquea si la reducción deja el límite por debajo de este monto.'] ] },
+  { k:'refi', t:'Refinanciamiento', ico:'refresh', d:'Disponible, saldos y pantalla Refinanciar.', ps:[
+    ['disponible_minimo','Disponible mínimo','L','Disponible mínimo para refinanciar.'],
+    ['refi_tolerancia','Saldo que se ignora','L','Saldos pendientes hasta este monto no cuentan.'],
+    ['refi_dias_reaplica','Días para volver a marcar "Aplica"','dias','Para no saturar al cliente de mensajes.'],
+    ['refi_ignorar_corte','Ignorar cuotas del día del corte','bool','No contar como pendientes las cuotas que vencen el día del corte.'],
+    ['refi_nivelado_completo','Nivelado: balance completo','bool','Sí: en nivelados cuenta el balance completo de la cuota. No: balance menos capital (como el Excel).'] ] },
+  { k:'metas', t:'Metas y tiempos', ico:'clock', d:'Meta de colocación y tiempos hábiles.', ps:[
+    ['meta_diaria_lv','Meta de colocación lunes a viernes','L','Meta de colocación por día.'],
+    ['meta_diaria_sab','Meta de colocación sábado','L','Meta de colocación del sábado.'],
+    ['meta_total_nuevo_min','Tiempo meta: préstamos nuevos','min','De la creación al desembolso, en tiempo hábil, para primer ingreso.'],
+    ['meta_total_otros_min','Tiempo meta: demás gestiones','min','De la creación al desembolso en refinanciamientos, reingresos y cambios.'],
+    ['meta_paso_min','Tiempo meta por paso','min','Alerta en el tablero si un paso pasa de este tiempo.'],
+    ['alerta_horas','Alerta de solicitud pendiente','horas','Horas desde que se creó una solicitud para avisar que sigue pendiente.'] ] },
+  { k:'horario', t:'Horario y feriados', ico:'cal', d:'Define el tiempo hábil.', ps:[
+    ['hora_inicio','Apertura','h','Hora en que empieza a contar el tiempo hábil.'],
+    ['hora_cierre_lv','Cierre lunes a viernes','h',''],
+    ['hora_cierre_sab','Cierre sábado','h','']], extra:'feriados' },
+  { k:'oper', t:'Operación', ico:'sliders', d:'Carteras, desembolsos y posteo.', ps:[
+    ['cartera_nuevas','Cartera de las solicitudes nuevas','cartera','En refinanciamientos y reingresos la cartera se elige al crear la solicitud.'],
+    ['@asesor_gestores','Asesor de las solicitudes de gestores','asesor','Recibe las solicitudes que registran los gestores de cobro.'],
+    ['asesor_desembolsa','El asesor confirma desembolsos','bool','Por transferencia.'],
+    ['posteo_desde','Posteo: mostrar desde','fecha','Desembolsos que se muestran en Posteo.'] ] },
+  { k:'cobro', t:'Cobro y rutas', ico:'hand', d:'Mora, metas de gestión, promesas y rutas.', ps:[
+    ['cobro_meta_gestiones','Gestiones por día','n','Gestiones que debe registrar cada gestor por día.'],
+    ['cobro_dias_tardio','Pago tardío en cobro','dias','Un pago cuenta como tardío si se hizo más de estos días después de la cuota.'],
+    ['cobro_promesa_dias','Días de gracia de una promesa','dias','Días después de la fecha prometida en que el pago todavía cumple la promesa.'],
+    ['cobro_prest_min','Solo interés: saldo mínimo en mora','L','La cuota cuenta como mora solo si su balance es mayor a este monto.'],
+    ['cobro_prest_pct','Solo interés: % mínimo del interés','pct','La cuota cuenta como mora solo si su balance es al menos este % del interés.'],
+    ['cobro_niv_min','Nivelado: saldo mínimo en mora','L','La cuota cuenta como mora solo si su balance es de al menos este monto.'],
+    ['cobro_ruta_dias_atraso','Rutas: sugerir desde','dias','Días de atraso desde los que se sugiere visitar.'],
+    ['cobro_ruta_dias_sin_visita','Rutas: sin visita reciente','dias','No sugerir clientes visitados en estos últimos días.'] ] },
+  { k:'nivelado', t:'Cámbiate a nivelado', ico:'nivel', d:'Qué préstamos solo interés aplican a la campaña.', ps:[
+    ['nivelado_meses_sin_abono','Sin abono a capital','meses','Meses desde el desembolso para que aplique si no ha abonado a capital.'],
+    ['nivelado_meses_antiguedad','Con abono a capital','meses','Meses desde el desembolso para que aplique aunque haya abonado.'],
+    ['nivelado_tolerancia_abono','Abono que no cuenta','L','Abono a capital que todavía cuenta como "no ha abonado".'] ] },
+  { k:'pagos', t:'Referidos y pago a verificadores', ico:'cash', d:'Bonos y pagos por visita.', ps:[
+    ['bono_referido_cliente','Bono por referido de cliente','L',''],
+    ['bono_referido_empleado','Bono por referido de empleado','L',''],
+    ['bono_empleado_dia_pago','Día de pago del bono a empleados','n','Día del mes.'],
+    ['pago_visita_1','Visita a un lugar','L','Domicilio o trabajo.'],
+    ['pago_visita_2','Visita a domicilio y trabajo','L','Del mismo cliente.'],
+    ['pago_cuenta_entrega','Entrega de efectivo cuenta como visita','bool','Si solo entregó el efectivo, sin visitar.'],
+    ['pago_visitas_desde','Contar visitas desde','fecha',''] ] },
+  { k:'panel', t:'Panel de gestión', ico:'panel', d:'Presupuestos y meta de rentabilidad.', ps:[
+    ['panel_meta_rentabilidad','Meta de rentabilidad del ciclo','pct','Utilidad neta sobre capital en cartera.'],
+    ['panel_presupuesto_gastos','Presupuesto de gastos por ciclo','L',''],
+    ['panel_presupuesto_socios','Retiro de socios por ciclo','L',''] ] },
+  { k:'tipob', t:'Política tipo B', ico:'file', d:'Desactivada desde el 24 de noviembre de 2026.', ps:[
+    ['tipob_activa','Política tipo B activa','bool','Si se activa, vuelve a sugerirse y a aplicarse por ingreso.'],
+    ['tipob_tasa','Tasa mensual nivelada','pf',''],
+    ['tipob_limite','Límite máximo','L',''],
+    ['tipob_plazo','Plazo','meses',''],
+    ['tipob_ingreso_min','Ingreso mínimo tipo B','L','Desde este promedio (y menos que el ingreso mínimo) el cliente entra como tipo B.'],
+    ['tipob_min_tardios','Sugerir desde pagos tardíos','n',''],
+    ['tipob_max_dias','Atraso máximo para sugerir','dias',''] ] },
+  { k:'listas', t:'Listas y plantillas', ico:'list', d:'Catálogos que usa el equipo.', listas:[
+    ['plantillas','Plantillas de WhatsApp (Por verificar)','msg'], ['lugares','Banco de ciudades, sectores y colonias','pin'], ['empresas','Listado de empresas','briefcase']] }
+];
+const PRM_NOUSO = { umbral_tasa_preferencial:'Ya no se usa: desde el 24 de noviembre la tasa preferencial no depende del salario.' };
+const PRM = { q:'', sub:null, asesorG:undefined };
+const PRM_UNI = { L:'L', pf:'%', pct:'%', min:'min', dias:'días', meses:'meses', horas:'horas', anios:'años', x:'×' };
+const prmHora = v => { const h = Math.floor(v), m = Math.round((v - h) * 60); const d = new Date(2000, 0, 1, h, m); return d.toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' }); };
+function prmFmt(u, v, k){
+  if (v == null || v === '' || isNaN(+v)) return '—';
+  v = +v;
+  switch (u){
+    case 'L': return L(v);
+    case 'pf': return +(v * 100).toFixed(2) + '%';
+    case 'pct': return +v.toFixed(2) + '%';
+    case 'min': return fmtDur(v * 60);
+    case 'h': return prmHora(v);
+    case 'dias': return v + (v === 1 ? ' día' : ' días');
+    case 'meses': return v + (v === 1 ? ' mes' : ' meses');
+    case 'horas': return v + (v === 1 ? ' hora' : ' horas');
+    case 'anios': return v + (v === 1 ? ' año' : ' años');
+    case 'x': return '× ' + v;
+    case 'fecha': { const t = String(Math.round(v)); return t.length === 8 ? fDate(`${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6)}T12:00`) : t; }
+    case 'cartera': return v ? (carterasLista().find(c => c.id === v)?.nombre || 'Cartera ' + v) : 'Sin cartera';
+    default: return String(v);
+  }
+}
 function pintarParams(){
-  $('#main').innerHTML = `<div class="alert info small">Estos valores controlan el cálculo del análisis de ingresos (igual que la hoja de Excel).</div>
-    <h4 class="sec" style="margin-top:4px">Carteras</h4>
-    <div class="card"><label class="f" style="margin-top:0">Cartera a la que pasan las solicitudes nuevas</label>
-      <div class="row"><select id="pCartN"><option value="0" ${!carteraNuevas() ? 'selected' : ''}>Sin cartera (se asigna después)</option>${carterasLista().map(c => `<option value="${c.id}" ${c.id === carteraNuevas() ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select><button class="btn sm pri" id="pCartNOk">Guardar</button></div>
-      <div class="small muted">En refinanciamientos y reingresos la cartera se elige al crear la solicitud.</div>
-      <label class="f">Asesor que recibe las solicitudes que registran los gestores de cobro</label>
-      <div class="row"><select id="pAsG"><option value="">Automático (el asesor con menos pendientes)</option>${Object.values(S.perfiles).filter(p => p.activo && ['asesor','admin'].includes(p.rol)).map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}</select><button class="btn sm pri" id="pAsGOk">Guardar</button></div></div>
-    <h4 class="sec">Valores del análisis</h4>
-    ${S.paramsRows.filter(p => p.clave !== 'cartera_nuevas').map(p => `<div class="card"><label class="f" style="margin-top:0">${esc(p.descripcion)}</label>
-      <div class="row"><input data-p="${esc(p.clave)}" value="${p.valor}" inputmode="decimal"><button class="btn sm pri" data-ps="${esc(p.clave)}">Guardar</button></div></div>`).join('')}`;
-  $('#pCartNOk').onclick = e => run(e.target, async () => { await rpc('actualizar_parametro', { p_clave:'cartera_nuevas', p_valor: +$('#pCartN').value }); await cargarParams(); toast('Cartera de nuevas actualizada'); });
-  sb.from('config_app').select('valor').eq('clave', 'asesor_gestores').maybeSingle().then(({ data }) => { if (data?.valor && $('#pAsG')) $('#pAsG').value = data.valor; });
-  $('#pAsGOk').onclick = e => run(e.target, async () => {
-    const { error } = await sb.from('config_app').upsert({ clave:'asesor_gestores', valor: $('#pAsG').value || null }); if (error) throw error; toast('Guardado'); });
-  $('#main').insertAdjacentHTML('beforeend', `<h4 class="sec">Feriados (no cuentan como tiempo hábil)</h4>
-    <div class="card"><table class="t"><tbody>${S.feriadosRows.map(f => `<tr><td>${fDate(f.fecha+'T12:00')}</td><td>${esc(f.descripcion)}</td><td style="width:30px"><button class="x" data-fd="${f.fecha}">×</button></td></tr>`).join('') || '<tr><td class="muted">Sin feriados</td></tr>'}</tbody></table>
-    <div class="addrow" style="grid-template-columns:1fr 1.4fr auto"><input type="date" id="fFecha"><input id="fDesc" placeholder="Descripción"><button class="btn pri" id="fAdd">Agregar</button></div></div>
-    <h4 class="sec">💬 Plantillas de WhatsApp (Por verificar)</h4><div class="card" id="plAdmin"><div class="muted small">Cargando…</div></div>
-    <h4 class="sec" id="blSec">Banco de ciudades, sectores y colonias</h4><div class="card" id="blAdmin"><div class="muted small">Cargando…</div></div>
-    <h4 class="sec" id="emSec">Listado de empresas</h4><div class="card" id="emAdmin"><div class="muted small">Cargando…</div></div>`);
-  pintarPlantillasAdmin(); pintarBancoLugares(); pintarEmpresasAdmin();
-  $('#main').querySelectorAll('[data-ps]').forEach(b => b.onclick = () => run(b, async () => {
-    const v = num(document.querySelector(`[data-p="${b.dataset.ps}"]`).value); if (v == null) throw new Error('Valor inválido');
-    await rpc('actualizar_parametro', { p_clave: b.dataset.ps, p_valor: v }); await cargarParams(); toast('Parámetro actualizado');
-  }));
-  $('#fAdd').onclick = e => run(e.target, async () => {
-    if (!$('#fFecha').value) throw new Error('Seleccione la fecha');
-    await rpc('guardar_feriado', { p_fecha: $('#fFecha').value, p_descripcion: $('#fDesc').value }); await cargarParams(); pintarParams(); toast('Feriado agregado');
+  if (PRM.sub) return pintarParamsSub();
+  const rows = Object.fromEntries((S.paramsRows || []).map(p => [p.clave, p])), q = norm(PRM.q);
+  const conocidas = new Set(PRM_CAT.flatMap(c => (c.ps || []).map(p => p[0])));
+  const otras = (S.paramsRows || []).filter(p => !conocidas.has(p.clave)).map(p => [p.clave, PRM_NOUSO[p.clave] ? p.descripcion || p.clave : (p.descripcion || p.clave), 'n', PRM_NOUSO[p.clave] || '']);
+  const cats = [...PRM_CAT, ...(otras.length ? [{ k:'otras', t:'Otros parámetros', ico:'more', d:'Valores que no están en otra categoría.', ps:otras }] : [])];
+  const valor = p => p[0] === '@asesor_gestores' ? (PRM.asesorG === undefined ? 'Cargando…' : PRM.asesorG ? nombre(PRM.asesorG) : 'Automático') : prmFmt(p[2], S.params[p[0]], p[0]);
+  const fila = p => {
+    const ex = p[0].startsWith('@') || rows[p[0]];
+    if (!ex) return '';
+    if (p[2] === 'bool') return `<label class="pr-r"><span class="pr-ic">${ico('checksq', 'sm')}</span><span class="pr-t"><b>${esc(p[1])}</b>${p[3] ? `<small>${esc(p[3])}</small>` : ''}</span>
+      <span class="pr-sw"><input type="checkbox" data-prb="${esc(p[0])}" ${+S.params[p[0]] === 1 ? 'checked' : ''}><i></i></span></label>`;
+    return `<button class="pr-r" data-pre="${esc(p[0])}"><span class="pr-ic">${ico({ L:'cash', pf:'bars', pct:'bars', anios:'user', min:'clock', h:'clock', horas:'clock', dias:'cal', meses:'cal', fecha:'cal', cartera:'briefcase', asesor:'user', x:'refresh' }[p[2]] || 'list', 'sm')}</span>
+      <span class="pr-t"><b>${esc(p[1])}</b>${p[3] ? `<small>${esc(p[3])}</small>` : ''}</span><span class="pr-v">${esc(valor(p))}</span>${ico('chevR', 'sm')}</button>`;
+  };
+  const coincide = (c, p) => !q || norm([c.t, p[1], p[3], p[0]].join(' ')).includes(q);
+  const html = cats.map(c => {
+    const ps = (c.ps || []).filter(p => coincide(c, p)), ls = (c.listas || []).filter(l => !q || norm(c.t + ' ' + l[1]).includes(q)), fer = c.extra === 'feriados' && (!q || norm('feriados ' + c.t).includes(q));
+    if (!ps.length && !ls.length && !fer) return '';
+    const cuerpo = ps.map(fila).join('') + ls.map(l => `<button class="pr-r" data-prl="${l[0]}"><span class="pr-ic">${ico(l[2], 'sm')}</span><span class="pr-t"><b>${esc(l[1])}</b></span>${ico('chevR', 'sm')}</button>`).join('')
+      + (fer ? `<button class="pr-r" data-prl="feriados"><span class="pr-ic">${ico('cal', 'sm')}</span><span class="pr-t"><b>Feriados</b><small>No cuentan como tiempo hábil</small></span><span class="pr-v">${(S.feriadosRows || []).filter(f => f.fecha >= hoyHN()).length} próximos</span>${ico('chevR', 'sm')}</button>` : '');
+    if (!cuerpo) return '';
+    return `<section class="pr-cat" id="prc-${c.k}"><div class="pr-h"><span class="pr-hi">${ico(c.ico, 'sm')}</span><div><h4>${esc(c.t)}</h4><small>${esc(c.d)}</small></div></div>
+      ${c.resumen && !q ? `<div class="pr-res">${c.resumen()}</div>` : ''}<div class="pr-g">${cuerpo}</div></section>`;
+  }).join('');
+  $('#main').innerHTML = `<div class="pr"><div class="pr-top"><div><h2>Parámetros</h2><div class="muted small">Reglas y valores con los que trabaja VerifyCredit. Los cambios aplican de inmediato a todo el equipo.</div></div></div>
+    <div class="pr-bus">${ico('search', 'sm')}<input id="prQ" placeholder="Buscar un parámetro o una regla" value="${esc(PRM.q)}" autocomplete="off"></div>
+    ${!q ? `<div class="pr-chips">${cats.filter(c => c.k !== 'otras').map(c => `<button data-prgo="${c.k}">${esc((t => t[0].toUpperCase() + t.slice(1))(c.t.replace('Reglas de ', '')))}</button>`).join('')}</div>` : ''}
+    ${html || '<div class="empty">No hay parámetros con ese texto.</div>'}</div>`;
+  const m = $('#main');
+  const qi = $('#prQ'); qi.oninput = () => { PRM.q = qi.value; const pos = qi.selectionStart; pintarParams(); const n = $('#prQ'); n.focus(); n.setSelectionRange(pos, pos); };
+  m.querySelectorAll('[data-prgo]').forEach(b => b.onclick = () => $('#prc-' + b.dataset.prgo)?.scrollIntoView({ behavior:'smooth', block:'start' }));
+  m.querySelectorAll('[data-prl]').forEach(b => b.onclick = () => { PRM.sub = b.dataset.prl; pintarParams(); window.scrollTo(0, 0); });
+  m.querySelectorAll('[data-prb]').forEach(c => c.onchange = () => run(c.closest('.pr-r'), async () => {
+    try { await rpc('actualizar_parametro', { p_clave:c.dataset.prb, p_valor:c.checked ? 1 : 0 }); await cargarParams(); toast('Guardado'); }
+    catch(e){ c.checked = !c.checked; throw e; } }));
+  m.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => prmEditar(cats.flatMap(c => (c.ps || []).map(p => ({ p, c }))).find(x => x.p[0] === b.dataset.pre)));
+  if (PRM.asesorG === undefined) sb.from('config_app').select('valor').eq('clave', 'asesor_gestores').maybeSingle().then(({ data }) => { PRM.asesorG = data?.valor || null; if (S.tab === 'params' && !PRM.sub) pintarParams(); });
+}
+function prmEditar(x){
+  if (!x) return;
+  const [k, t, u, d] = x.p, row = (S.paramsRows || []).find(r => r.clave === k), v = S.params[k];
+  let campo;
+  if (u === 'cartera') campo = `<select id="prV"><option value="0" ${!v ? 'selected' : ''}>Sin cartera (se asigna después)</option>${carterasLista().map(c => `<option value="${c.id}" ${c.id === v ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>`;
+  else if (u === 'asesor') campo = `<select id="prV"><option value="">Automático (el asesor con menos pendientes)</option>${Object.values(S.perfiles).filter(p => p.activo && ['asesor','admin'].includes(p.rol)).map(p => `<option value="${p.id}" ${p.id === PRM.asesorG ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select>`;
+  else if (u === 'fecha'){ const s8 = String(Math.round(v || 0)); campo = `<input type="date" id="prV" value="${s8.length === 8 ? `${s8.slice(0, 4)}-${s8.slice(4, 6)}-${s8.slice(6)}` : ''}">`; }
+  else if (u === 'h') campo = `<input type="time" id="prV" value="${v != null ? `${String(Math.floor(v)).padStart(2, '0')}:${String(Math.round((v % 1) * 60)).padStart(2, '0')}` : ''}">`;
+  else { const vis = v == null ? '' : u === 'pf' ? +(v * 100).toFixed(4) : v;
+    campo = `<div class="pr-in"><input id="prV" inputmode="decimal" autocomplete="off" value="${vis}">${PRM_UNI[u] ? `<span>${PRM_UNI[u]}</span>` : ''}</div>`; }
+  const w = dialogo(`<h3>${esc(t)}</h3><div class="small muted" style="margin:-4px 0 10px">${esc(x.c.t)}</div>
+    ${d ? `<p class="small" style="margin:0 0 10px">${esc(d)}</p>` : ''}${row?.descripcion && row.descripcion !== d ? `<div class="small muted" style="margin:0 0 10px">${esc(row.descripcion)}</div>` : ''}
+    <label class="f">Valor actual: <b>${esc(u === 'asesor' ? (PRM.asesorG ? nombre(PRM.asesorG) : 'Automático') : prmFmt(u, v, k))}</b></label>${campo}
+    <div class="small muted" id="prPrev" style="margin-top:6px"></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="prOk">${ico('check', 'sm')} Guardar</button></div>`);
+  const inp = w.querySelector('#prV');
+  const leer = () => {
+    const raw = inp.value;
+    if (u === 'cartera') return +raw;
+    if (u === 'fecha') return raw ? +raw.replace(/-/g, '') : null;
+    if (u === 'h'){ if (!raw) return null; const [h, m] = raw.split(':').map(Number); return h + m / 60; }
+    const n2 = u === 'L' ? cbMonto(raw) : num(raw);
+    return n2 == null || isNaN(n2) ? null : u === 'pf' ? n2 / 100 : n2;
+  };
+  const prev = () => { if (u === 'asesor') return; const n2 = leer(); w.querySelector('#prPrev').textContent = n2 == null ? 'Escriba un valor' : 'Quedará: ' + prmFmt(u, n2, k); };
+  inp.oninput = prev; inp.onchange = prev; prev();
+  if (inp.tagName === 'INPUT' && inp.type !== 'date' && inp.type !== 'time') setTimeout(() => { inp.focus(); inp.select(); }, 60);
+  w.querySelector('#prOk').onclick = e => run(e.target.closest('button'), async () => {
+    if (u === 'asesor'){ const { error } = await sb.from('config_app').upsert({ clave:'asesor_gestores', valor:inp.value || null }); if (error) throw error; PRM.asesorG = inp.value || null; }
+    else {
+      const n2 = leer(); if (n2 == null) throw new Error('Valor inválido');
+      if (n2 < 0) throw new Error('El valor no puede ser negativo');
+      if (['pf'].includes(u) && n2 > 1) throw new Error('El porcentaje no puede pasar de 100%');
+      if (u === 'h' && (n2 < 0 || n2 > 24)) throw new Error('Hora inválida');
+      await rpc('actualizar_parametro', { p_clave:k, p_valor:n2 }); await cargarParams();
+    }
+    cerrarDialogo(w); toast('Guardado'); pintarParams();
   });
-  $('#main').querySelectorAll('[data-fd]').forEach(b => b.onclick = () => run(b, async () => {
-    if (!confirm('¿Quitar este feriado?')) return;
-    await rpc('guardar_feriado', { p_fecha: b.dataset.fd, p_descripcion: null, p_borrar: true }); await cargarParams(); pintarParams();
-  }));
+}
+function pintarParamsSub(){
+  const t = { feriados:'Feriados', plantillas:'Plantillas de WhatsApp (Por verificar)', lugares:'Banco de ciudades, sectores y colonias', empresas:'Listado de empresas' }[PRM.sub];
+  const caja = { plantillas:'plAdmin', lugares:'blAdmin', empresas:'emAdmin' }[PRM.sub];
+  $('#main').innerHTML = `<div class="pr"><button class="pr-back" id="prBack">${ico('chevL', 'sm')} Parámetros</button><h2 style="margin:6px 0 12px">${esc(t)}</h2>
+    ${PRM.sub === 'feriados' ? `<div class="small muted" style="margin-bottom:8px">Los feriados no cuentan como tiempo hábil.</div><div class="card"><table class="t"><tbody>${S.feriadosRows.map(f => `<tr><td>${fDate(f.fecha + 'T12:00')}</td><td>${esc(f.descripcion || '')}</td><td style="width:30px"><button class="x" data-fd="${f.fecha}" aria-label="Quitar feriado">×</button></td></tr>`).join('') || '<tr><td class="muted">Sin feriados</td></tr>'}</tbody></table>
+      <div class="addrow" style="grid-template-columns:1fr 1.4fr auto"><input type="date" id="fFecha"><input id="fDesc" placeholder="Descripción"><button class="btn pri" id="fAdd">Agregar</button></div></div>`
+      : `<div class="card" id="${caja}"><div class="muted small">Cargando…</div></div>`}</div>`;
+  $('#prBack').onclick = () => { PRM.sub = null; pintarParams(); };
+  if (PRM.sub === 'plantillas') pintarPlantillasAdmin();
+  if (PRM.sub === 'lugares') pintarBancoLugares();
+  if (PRM.sub === 'empresas') pintarEmpresasAdmin();
+  if (PRM.sub === 'feriados'){
+    $('#fAdd').onclick = e => run(e.target, async () => {
+      if (!$('#fFecha').value) throw new Error('Seleccione la fecha');
+      await rpc('guardar_feriado', { p_fecha:$('#fFecha').value, p_descripcion:$('#fDesc').value }); await cargarParams(); pintarParams(); toast('Feriado agregado');
+    });
+    $('#main').querySelectorAll('[data-fd]').forEach(b => b.onclick = () => run(b, async () => {
+      if (!confirm('¿Quitar este feriado?')) return;
+      await rpc('guardar_feriado', { p_fecha:b.dataset.fd, p_descripcion:null, p_borrar:true }); await cargarParams(); pintarParams();
+    }));
+  }
 }
 
 // ---------- Banco de ciudades, sectores y colonias (admin, en Parámetros) ----------
