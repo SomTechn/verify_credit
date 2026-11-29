@@ -2337,7 +2337,7 @@ function pintarNav(){
     ${prin.map(k => item(tabs.find(t => t[0] === k))).join('')}
     ${resto.length ? `<div class="sn-grp"><span>Más</span></div>${resto.map(t => item(t)).join('')}` : ''}
     ${typeof vtDisponible === 'function' && vtDisponible() && !esGestor() ? `<button class="sn-vt${VT && VT.win ? ' on' : ''}" data-vttog title="${VT && VT.win ? 'Cerrar ventanita' : 'Abrir ventanita de Mi trabajo (queda encima de cualquier programa)'}">${ico('ventana')}<span>${VT && VT.win ? 'Cerrar ventanita' : 'Abrir ventanita'}</span></button>` : ''}
-    ${(rol() === 'admin' || (S.me?.roles_extra || []).includes('gerente')) ? `<button class="sn-vt" data-hb="btnPanel" title="Abrir el Panel de gestión en otra pestaña">${ico('panel')}<span>Panel de gestión</span></button>` : ''}
+    ${(rol() === 'admin' || (S.me?.roles_extra || []).includes('gerente')) ? `<button class="sn-vt" style="margin-top:0" data-hb="btnPanel" title="Abrir el Panel de gestión en otra pestaña">${ico('panel')}<span>Panel de gestión</span></button>` : ''}
     <div class="sn-me"><div class="sn-who"><div class="av" style="background:${avColor(S.me?.id || '')}">${esc(iniciales(yo))}</div><div class="t"><b>${esc(yo)}</b><small>${esc(rolTxt())}</small></div></div>
       <div class="sn-ibs"><button class="sn-ib" data-hb="btnNov" title="Novedades">${ico('star')}<span>Novedades</span></button><button class="sn-ib" data-hb="btnBell" title="Notificaciones">${ico(typeof PUSH !== 'undefined' && PUSH.on ? 'bell' : 'bellOff')}<span>Avisos</span></button><button class="sn-ib" data-hb="btnOut" title="Salir">${ico('out')}<span>Salir</span></button></div></div>`;
   $('#botNav').innerHTML = prin.map(k => item(tabs.find(t => t[0] === k), 'bn')).join('')
