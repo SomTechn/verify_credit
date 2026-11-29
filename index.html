@@ -621,6 +621,37 @@ body.marco-cel #sheet > *{max-width:430px;margin-left:auto;margin-right:auto}
 .rf-head .rf-nm{font-family:Poppins,Inter,sans-serif;font-weight:700;font-size:17px;line-height:1.2}
 .rf-head .rf-sub{font-size:12.5px;opacity:.92;margin-top:2px}
 .dict{border-radius:8px;padding:10px 12px;font-weight:700;margin-top:10px;text-align:center;font-family:Poppins,Inter,sans-serif}
+/* Estadísticas rediseñadas */
+.st-tabs{display:flex;gap:4px;overflow-x:auto;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;width:fit-content;max-width:100%;margin:6px 0 14px;scrollbar-width:none}.st-tabs::-webkit-scrollbar{display:none}
+.st-tabs button{border:0;background:none;padding:8px 16px;border-radius:999px;font:600 13.5px Inter,sans-serif;color:var(--ink2);white-space:nowrap;cursor:pointer}
+.st-tabs button.on{background:var(--brand-dk);color:#fff}
+.st-c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:12px}
+.st-c.st-prim{border-top:3px solid var(--brand-dk)}
+.st-ch h3{margin:0;font:700 16px/1.25 Inter,sans-serif}.st-sub{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.st-hero{display:grid;grid-template-columns:auto 1fr;gap:6px 26px;align-items:center;margin-top:12px}
+.st-hero-r{display:flex;flex-direction:column;align-items:center;gap:6px}.st-est{font-size:13px;font-weight:700}
+.st-bar{grid-column:1 / -1}
+.st-cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 18px}
+.st-cifra .l{font-size:12px;color:var(--muted);font-weight:600}.st-cifra .v{font-size:21px;font-weight:750;font-variant-numeric:tabular-nums;margin-top:1px}.st-cifra .s{font-size:12px;color:var(--muted);margin-top:2px}
+.st-bar-t{position:relative;height:12px;border-radius:8px;background:var(--gray-bg);overflow:hidden;margin-top:12px}.st-bar-t i{display:block;height:100%;border-radius:8px}
+.st-bar-t u{position:absolute;top:0;bottom:0;width:0;border-left:2.5px solid var(--ink);text-decoration:none}
+.st-bar-l{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);margin-top:4px}.st-bar-l span:nth-child(2){flex:1;text-align:center}.st-c .t th,.st-c .t td{padding:7px 8px}
+.st-pill{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:8px;background:var(--gray-bg);color:var(--muted);white-space:nowrap}
+.st-pill.up{background:var(--green-bg);color:var(--green)}.st-pill.down{background:var(--red-bg);color:var(--red)}
+.st-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.st-un{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;background:var(--bg,transparent);border:1px solid var(--line);border-radius:14px;padding:14px 10px}
+.st-un-t{display:flex;flex-direction:column;gap:3px;align-items:center}.st-un-t b{font-size:14.5px}.st-un-t small{font-size:11.5px;color:var(--muted)}
+.st-un-l{font-size:12.5px;color:var(--ink2);margin-top:2px}
+.st-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.st-kp{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.st-ic{flex:none;width:42px;height:42px;border-radius:13px;background:var(--gray-bg);display:grid;place-items:center;color:var(--ink2)}.st-ic .ic{width:21px;height:21px}
+.st-kl{font-size:12px;color:var(--muted);font-weight:600}.st-kv{font-size:24px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.15;margin:1px 0 3px}.st-ks{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.st .kpi{border-radius:16px}
+@media (max-width:900px){.st-g4{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){
+  .st-hero{grid-template-columns:1fr;justify-items:center}.st-cifras{grid-template-columns:repeat(2,1fr);width:100%}
+  .st-g3{grid-template-columns:1fr}.st-un{flex-direction:row;text-align:left;align-items:center;padding:12px}.st-un-t{align-items:flex-start}
+  .st-g4{grid-template-columns:1fr}.st-c{padding:14px}.st-c .t{font-size:12.5px}.st-c .t th,.st-c .t td{padding:6px 5px}.st-bar-l{font-size:10.5px}}
 .grid-ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:760px){.grid-ch{grid-template-columns:1fr}}
 .chart{overflow-x:auto}
@@ -1182,7 +1213,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-29.1700';
+const APP_VER = '2026-11-29.1800';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1191,6 +1222,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-29.1800', f:'29 de noviembre de 2026', items:[
+    { i:'•', t:'Estadísticas rediseñadas', r:['asesor','analista','admin'],
+      d:'Estadísticas ahora tiene pestañas: Resumen, Colocación, Tiempos, Personas y Visitas. El Resumen muestra el logro de la meta de colocación a la fecha con lo colocado, la meta y lo que falta para estar en meta, y el cumplimiento de la meta de tiempo global, de préstamos nuevos y de refinanciamientos: primero los últimos 7 días y luego el período.' } ] },
   { v:'2026-11-29.1700', f:'29 de noviembre de 2026', items:[
     { i:'•', t:'Reglas adicionales en Parámetros', r:['admin'],
       d:'En Parámetros hay una sección nueva, Reglas adicionales, para crear reglas propias sin pedir cambios: se elige cuándo se cumple (antigüedad, pagos tardíos, atraso, ingreso, límite, saldo) y qué pasa (pedir aprobación especial, rechazar, dar o quitar la tasa preferencial, reducir o limitar el límite, o solo avisar). Se pueden apagar y editar en cualquier momento.' } ] },
@@ -10110,6 +10144,17 @@ function rango(k){
   if (k === 'mesant'){ const a = new Date(d.getFullYear(), d.getMonth()-1, 1, 12), b = new Date(d.getFullYear(), d.getMonth(), 0, 12); return [iso(a), iso(b)]; }
   if (k.startsWith('m:')){ const [y, m] = k.slice(2).split('-').map(Number); const a = new Date(y, m-1, 9, 12), b = new Date(y, m, 8, 12); const fin = iso(b) > h ? h : iso(b); return [iso(a), fin, iso(b)]; }
 }
+// ---- Estadísticas: piezas visuales ----
+const stSem = v => v == null || isNaN(v) ? 'var(--muted)' : v >= 100 ? 'var(--green)' : v >= 85 ? 'var(--amber)' : 'var(--red)';
+const stSemT = v => v == null || isNaN(v) ? 'var(--muted)' : v >= 80 ? 'var(--green)' : v >= 50 ? 'var(--amber)' : 'var(--red)';
+function stAnillo(pct, o = {}){
+  const size = o.size || 120, sw = o.sw || 12, r = (size - sw) / 2, c = 2 * Math.PI * r, v = Math.max(0, Math.min(+pct || 0, 100)), col = o.color || 'var(--brand)', m = size / 2;
+  return `<svg class="st-ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(o.aria || 'Porcentaje')}: ${pct == null || isNaN(pct) ? 'sin datos' : Math.round(pct) + '%'}">
+    <circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="var(--line)" stroke-width="${sw}"/>
+    <circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}" transform="rotate(-90 ${m} ${m})"/>
+    <text x="50%" y="${o.sub ? '47%' : '52%'}" text-anchor="middle" dominant-baseline="middle" font-size="${size * 0.24}" font-weight="750" fill="var(--ink)">${pct == null || isNaN(pct) ? '—' : Math.round(pct) + '%'}</text>
+    ${o.sub ? `<text x="50%" y="66%" text-anchor="middle" font-size="${Math.max(10, size * 0.075)}" fill="var(--muted)">${esc(o.sub)}</text>` : ''}</svg>`;
+}
 async function pintarStats(){
   const opts = [['hoy','Hoy'],['7d','7 días'],['30d','30 días']];
   const d = new Date(hoyHN() + 'T12:00');
@@ -10124,9 +10169,9 @@ async function pintarStats(){
   // Comparación: el mismo período un mes antes (a la misma fecha)
   const mesAntes = iso => { const x = new Date(iso + 'T12:00'), dia = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() - 1); x.setDate(Math.min(dia, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return x.toLocaleDateString('en-CA'); };
   const p0 = mesAntes(d0), p1 = mesAntes(d1);
-  let r, rt, rp = null, rtp = null, rd = null;
-  try { [r, rt, rp, rtp, rd] = await Promise.all([rpc('estadisticas', { p_desde: d0, p_hasta: d1 }), rpc('estadisticas_tiempos', { p_desde: d0, p_hasta: d1 }),
-    rpc('estadisticas', { p_desde: p0, p_hasta: p1 }).catch(() => null), rpc('estadisticas_tiempos', { p_desde: p0, p_hasta: p1 }).catch(() => null), rpc('reporte_tiempos', { p_desde: d0, p_hasta: d1 }).catch(() => null)]); }
+  let r, rt, rp = null, rtp = null, rd = null, rt7 = null;
+  try { [r, rt, rp, rtp, rd, rt7] = await Promise.all([rpc('estadisticas', { p_desde: d0, p_hasta: d1 }), rpc('estadisticas_tiempos', { p_desde: d0, p_hasta: d1 }),
+    rpc('estadisticas', { p_desde: p0, p_hasta: p1 }).catch(() => null), rpc('estadisticas_tiempos', { p_desde: p0, p_hasta: p1 }).catch(() => null), rpc('reporte_tiempos', { p_desde: d0, p_hasta: d1 }).catch(() => null), rpc('estadisticas_tiempos', { p_desde: rango('7d')[0], p_hasta: hoyHN() }).catch(() => null)]); }
   catch(e){ return $('#stBody').innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; }
   // Indicador de cambio vs el mes anterior: ▲/▼ %, valor anterior; malo = true cuando subir es malo (denegadas, ciclo)
   const cmp = (act, ant, fmt = v => String(v), malo = false) => {
@@ -10150,7 +10195,76 @@ async function pintarStats(){
   const promDia = dias ? r.monto_desembolsado / dias : null, cantDia = dias ? Math.round(r.desembolsadas / dias) : null;
   const kpiT = (t, c) => `<div class="kpi" style="border-top:3px solid ${c}"><div class="l" style="color:${c}">${t === 'nuevo' ? 'Nuevos préstamos' : TIPO[t]}</div><div class="v" style="font-size:20px">${L(tk(t).capital)}</div>${cmpL(+tk(t).capital || 0, +tkp(t).capital || 0)}<div class="s">Cant.: <b>${tk(t).n}</b>${t !== 'nuevo' && tk(t).prestamos ? ` · préstamos ${L(tk(t).prestamos)}` : ''}</div></div>`;
   const visT = (r.visitas || []).reduce((a, v) => ({ dom: a.dom + v.domicilio, tra: a.tra + v.trabajo, des: a.des + v.desembolso }), { dom:0, tra:0, des:0 });
-  let h = `${metaHTML(r, d0, d1, dFin || d1)}${rp ? `<div class="small muted" style="margin:4px 2px 8px">▲▼ Comparado con el mismo período del mes anterior: <b>${fDate(p0 + 'T12:00')} – ${fDate(p1 + 'T12:00')}</b> (a la misma fecha).</div>` : ''}<div class="kpis">
+  // ---- Meta de colocación a la fecha (igual que el Panel de gestión: hoy cuenta solo la parte del horario ya transcurrida) ----
+  const hoy = hoyHN(), P = S.params, dFinR = dFin || d1;
+  const diasR = diasEntreISO(d0, dFinR), metaTot = diasR.reduce((a, x) => a + metaDia(x), 0), colocado = +r.monto_desembolsado || 0;
+  const actual = hoy >= d0 && hoy <= dFinR;
+  const tl = new Date(new Date().toLocaleString('en-US', { timeZone: TZ })), mins = tl.getHours() * 60 + tl.getMinutes(), esSab = tl.getDay() === 6;
+  const hIni = (P.hora_inicio ?? 8.5) * 60, hFin = (esSab ? (P.hora_cierre_sab ?? 12) : (P.hora_cierre_lv ?? 16.5)) * 60, frac = Math.max(0, Math.min(1, (mins - hIni) / (hFin - hIni)));
+  const esperado = hoy > dFinR ? metaTot : diasR.filter(x => x < hoy).reduce((a, x) => a + metaDia(x), 0) + (actual ? metaDia(hoy) * frac : 0);
+  const logro = esperado > 0 ? colocado / esperado * 100 : null, pctPer = metaTot ? colocado / metaTot * 100 : 0;
+  const atraso = Math.max(0, esperado - colocado), adelante = Math.max(0, colocado - esperado), faltaPer = Math.max(0, metaTot - colocado);
+  const restan = diasR.filter(x => x >= hoy && metaDia(x) > 0), porDia = restan.length ? faltaPer / restan.length : null;
+  const proy = hoy > dFinR ? colocado : esperado > 0 ? colocado / esperado * metaTot : null, pctProy = proy != null && metaTot ? proy / metaTot * 100 : null;
+  const estTxt = logro == null ? 'Sin días transcurridos' : logro >= 100 ? 'Al día con la meta' : logro >= 85 ? 'Cerca de la meta' : 'Por debajo de la meta';
+  const pillCmp = (act, ant, fmt = v => String(Math.round(v)), malo) => {
+    if (rp == null || ant == null || act == null || isNaN(+ant) || isNaN(+act)) return '';
+    const x = +act, y = +ant; if (x === y) return `<span class="st-pill">= mes anterior</span>`;
+    const dif = y ? (x - y) / Math.abs(y) * 100 : null, bueno = (x > y) !== !!malo;
+    return `<span class="st-pill ${bueno ? 'up' : 'down'}" title="Mismo período del mes anterior: ${fmt(y)}">${x > y ? '▲' : '▼'} ${dif == null ? 'nuevo' : Math.abs(dif).toFixed(Math.abs(dif) < 10 ? 1 : 0) + '%'}</span>`;
+  };
+  const heroHTML = `<div class="st-c st-hero-c"><div class="st-ch"><div><h3>Meta de colocación</h3><div class="st-sub">${fDate(d0 + 'T12:00')} – ${fDate(dFinR + 'T12:00')} · el logro compara lo colocado con lo que se debía llevar a la fecha</div></div></div>
+    <div class="st-hero"><div class="st-hero-r">${stAnillo(logro, { size: 176, sw: 16, color: stSem(logro), sub: 'logro a la fecha', aria: 'Logro de la meta a la fecha' })}<span class="st-est" style="color:${stSem(logro)}">${estTxt}</span></div>
+      <div class="st-cifras">
+        <div class="st-cifra"><div class="l">Colocado</div><div class="v">${L(colocado)}</div><div class="s">${r.desembolsadas} desembolso(s) ${pillCmp(colocado, rp && +rp.monto_desembolsado, v => L(Math.round(v)))}</div></div>
+        <div class="st-cifra"><div class="l">Meta del período</div><div class="v">${L(metaTot)}</div><div class="s">${diasR.filter(x => metaDia(x) > 0).length} días hábiles · ${pctPer.toFixed(1)}% logrado</div></div>
+        <div class="st-cifra"><div class="l">Meta a la fecha</div><div class="v">${L(Math.round(esperado))}</div><div class="s">lo que se debía llevar hoy</div></div>
+        <div class="st-cifra"><div class="l">${atraso > 0 ? 'Atraso para estar en meta' : 'Adelante de la meta'}</div><div class="v" style="color:${atraso > 0 ? 'var(--red)' : 'var(--green)'}">${L(Math.round(atraso > 0 ? atraso : adelante))}</div><div class="s">${atraso > 0 ? 'falta colocar para estar al día' : 'por encima de lo esperado'}</div></div>
+        <div class="st-cifra"><div class="l">${faltaPer > 0 ? 'Falta para la meta del período' : 'Meta del período cumplida'}</div><div class="v">${L(Math.round(faltaPer))}</div><div class="s">${faltaPer > 0 && porDia != null ? `${L(Math.ceil(porDia))} por día en ${restan.length} día(s)` : faltaPer > 0 ? 'período cerrado' : 'superada'}</div></div>
+        <div class="st-cifra"><div class="l">${hoy > dFinR ? 'Resultado del período' : 'Proyección al cierre'}</div><div class="v" style="color:${stSem(pctProy)}">${proy == null ? '—' : L(Math.round(proy))}</div><div class="s">${pctProy == null ? 'aún sin días transcurridos' : Math.round(pctProy) + '% de la meta del período'}</div></div>
+      </div>
+      <div class="st-bar"><div class="st-bar-t"><i style="width:${Math.min(100, pctPer)}%;background:${stSem(logro)}"></i>${metaTot && hoy <= dFinR ? `<u style="left:${Math.min(100, esperado / metaTot * 100)}%" title="Meta a la fecha"></u>` : ''}</div>
+        <div class="st-bar-l"><span>${L(0)}</span><span>${hoy <= dFinR ? 'Meta a la fecha: ' + L(Math.round(esperado)) : ''}</span><span>${L(metaTot)}</span></div></div>
+    </div></div>`;
+  // ---- Cumplimiento de la meta de tiempo: global, préstamos nuevos y refinanciamientos (últimos 7 días primero, luego el período) ----
+  const c7 = (rt7 && rt7.ciclo) || {};
+  const mN = (P.meta_total_nuevo_min ?? 150) * 60, mO = (P.meta_total_otros_min ?? 40) * 60;
+  const pcs = c => [c.n ? c.dentro_meta / c.n * 100 : null, c.n_nuevos ? c.dentro_meta_nuevos / c.n_nuevos * 100 : null, c.n_otros ? c.dentro_meta_otros / c.n_otros * 100 : null];
+  const pPer = pcs(ci), pPrev = pcs(cip);
+  const unidad = (nom, nota, n, dentro, prom, meta, grande, ref) => { const pct = n ? dentro / n * 100 : null, ok = n && prom != null && meta ? prom <= meta : null;
+    return `<div class="st-un"><div class="st-un-r">${stAnillo(pct, { size: grande ? 112 : 84, sw: grande ? 11 : 9, color: stSemT(pct), aria: 'Cumplimiento de la meta de tiempo: ' + nom })}</div>
+      <div class="st-un-t"><b>${nom}</b><small>${nota}</small><div class="st-un-l">${n ? `${dentro} de ${n} dentro de la meta` : 'Sin desembolsos en el período'}</div>
+      <div class="st-un-l">Promedio <b style="color:${ok == null ? 'inherit' : ok ? 'var(--green)' : 'var(--red)'}">${n ? fmtDur(prom) : '—'}</b> · meta ${fmtDur(meta)}</div>${ref || ''}</div></div>`; };
+  const bloqueT = (c, titulo, sub, grande, ref) => `<div class="st-c${grande ? ' st-prim' : ''}"><div class="st-ch"><div><h3>${titulo}</h3><div class="st-sub">${sub}</div></div></div>
+    <div class="st-g3">${unidad('Global', 'todos los tipos', c.n || 0, c.dentro_meta || 0, c.prom_habil_seg, c.meta_prom_seg, grande, ref(0))}
+      ${unidad('Préstamos nuevos', 'primer ingreso', c.n_nuevos || 0, c.dentro_meta_nuevos || 0, c.prom_habil_nuevos, mN, grande, ref(1))}
+      ${unidad('Refinanciamientos', 'incluye reingresos y cambios', c.n_otros || 0, c.dentro_meta_otros || 0, c.prom_habil_otros, mO, grande, ref(2))}</div></div>`;
+  const [d7a, d7b] = rango('7d');
+  const ref7 = i => pPer[i] == null ? '' : `<div class="st-un-l">Del período: <b>${Math.round(pPer[i])}%</b></div>`;
+  const refPer = i => pPer[i] == null || pPrev[i] == null ? '' : (dif => `<div class="st-un-l"><span class="st-pill ${dif > 0 ? 'up' : dif < 0 ? 'down' : ''}" title="Mismo período del mes anterior: ${Math.round(pPrev[i])}%">${dif > 0 ? '▲ +' : dif < 0 ? '▼ −' : '= '}${Math.abs(dif)} pts</span> vs mes ant.</div>`)(Math.round(pPer[i] - pPrev[i]));
+  const tiempoHTML = bloqueT(c7, 'Meta de tiempo · últimos 7 días', `Del ${fDate(d7a + 'T12:00')} al ${fDate(d7b + 'T12:00')} · porcentaje de solicitudes desembolsadas dentro de la meta (nuevos ${fmtDur(mN)}, demás ${fmtDur(mO)})`, true, ref7)
+    + bloqueT(ci, 'Meta de tiempo · del período', `${fDate(d0 + 'T12:00')} – ${fDate(dFinR + 'T12:00')}`, false, refPer);
+  // ---- Indicadores rápidos ----
+  const pe0 = r.por_estado_actual || {};
+  const procesoL = S.sols.filter(x => ['aprobada','por_verificar','desembolso_pendiente'].includes(x.estado) && !x.en_espera), capProc = procesoL.reduce((a, x) => a + capitalColocado(x), 0);
+  const kp = (ic, t, v, pie) => `<div class="st-kp"><span class="st-ic">${ico(ic)}</span><div><div class="st-kl">${t}</div><div class="st-kv">${v}</div><div class="st-ks">${pie}</div></div></div>`;
+  const rapidos = `<div class="st-g4">
+    ${kp('check', 'Solicitudes exitosas', r.desembolsadas, `${pillCmp(r.desembolsadas, rp && rp.desembolsadas)} <span>${r.desembolso_efectivo} efectivo · ${r.desembolso_transferencia} transferencia</span>`)}
+    ${kp('alert', 'Denegadas', r.denegadas, `${pillCmp(r.denegadas, rp && rp.denegadas, v => String(Math.round(v)), true)} <span>${pctDen == null ? '—' : pctDen + '% de lo dictaminado'}</span>`)}
+    ${kp('cash', 'Capital promedio diario', promDia == null ? '—' : L(Math.round(promDia)), `${promDia != null && promDiaP != null ? pillCmp(promDia, promDiaP, v => L(Math.round(v))) : ''} <span>${dias} día(s) con desembolsos</span>`)}
+    ${kp('loader', 'En proceso de colocación', L(capProc), `<span>${procesoL.length} aprobada(s) por desembolsar, ahora</span>`)}</div>`;
+  // ---- Tabla de meta contra colocado por día ----
+  const capD = Object.fromEntries((r.por_dia || []).map(x => [x.dia, +x.capital || 0]));
+  const filasD = diasR.filter(x => x <= d1 && (metaDia(x) > 0 || capD[x])).reverse();
+  const tablaMeta = `<div class="st-c"><div class="st-ch"><div><h3>Meta contra colocado por día</h3><div class="st-sub">Domingos y feriados no tienen meta. Colocado = capital nuevo (en refinanciamiento se resta el saldo de capital anterior). Mes contable del 9 al 8.</div></div></div>
+    <div style="overflow-x:auto;max-height:360px"><table class="t"><thead><tr><th>Día</th><th class="num">Meta</th><th class="num">Colocado</th><th class="num">Diferencia</th><th class="num">%</th></tr></thead><tbody>
+    ${filasD.map(x => { const m = metaDia(x), c = capD[x] || 0, df = c - m;
+      return `<tr style="${x === hoy ? 'background:var(--brand2)' : ''}"><td>${new Date(x + 'T12:00').toLocaleDateString('es-HN', { weekday:'short', day:'2-digit', month:'short' })}${x === hoy ? ' · hoy' : ''}</td><td class="num">${m ? L(m) : '—'}</td><td class="num">${L(c)}</td>
+        <td class="num ${df >= 0 ? 'dif-ok' : x === hoy ? 'dif-w' : 'dif-b'}">${df >= 0 ? '+' : '−'}${L(Math.abs(df))}</td><td class="num">${m ? Math.round(c / m * 100) + '%' : '—'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Sin días en el período</td></tr>'}
+    </tbody></table></div></div>`;
+  // ---- Secciones (cada una pertenece a una pestaña) ----
+  const sNota = `${rp ? `<div class="small muted" style="margin:4px 2px 8px">▲▼ Comparado con el mismo período del mes anterior: <b>${fDate(p0 + 'T12:00')} – ${fDate(p1 + 'T12:00')}</b> (a la misma fecha).</div>` : ''}`;
+  const sKpis = `<div class="kpis">
     <div class="kpi" style="border-top:3px solid var(--green)"><div class="l" style="color:var(--green)">Nuevo capital</div><div class="v" style="font-size:22px">${L(r.monto_desembolsado)}</div>${cmpL(r.monto_desembolsado, rp && rp.monto_desembolsado)}<div class="s" title="Préstamos desembolsados (incluye capital refinanciado)">Préstamos ${L(r.monto_prestamos)}</div></div>
     <div class="kpi" style="border-top:3px solid var(--brand)"><div class="l" style="color:var(--brand)">Solicitudes exitosas</div><div class="v">${r.desembolsadas}</div>${cmpN(r.desembolsadas, rp && rp.desembolsadas)}<div class="s">💵 ${r.desembolso_efectivo} · 🏦 ${r.desembolso_transferencia}</div></div>
     <div class="kpi" style="border-top:3px solid var(--red)"><div class="l" style="color:var(--red)">Denegadas</div><div class="v">${r.denegadas}</div>${cmpN(r.denegadas, rp && rp.denegadas, true)}<div class="s">${pctDen == null ? '—' : pctDen + '% de lo dictaminado'}</div></div>
@@ -10168,47 +10282,67 @@ async function pintarStats(){
     <div class="kpi"><div class="l">Dentro de la meta</div><div class="v">${ci.n ? Math.round(ci.dentro_meta / ci.n * 100) + '%' : '—'}</div>${ci.n && cip.n ? cmp(Math.round(ci.dentro_meta / ci.n * 100), Math.round(cip.dentro_meta / cip.n * 100), v => v + '%') : ''}<div class="s">${ci.dentro_meta||0} de ${ci.n||0} · meta ${metaTotalTxt()}</div></div>
     <div class="kpi"><div class="l">Visitas de verificadores</div><div class="v">${r.visitas_total || 0}</div>${cmpN(r.visitas_total || 0, rp && (rp.visitas_total || 0))}<div class="s">🏠 ${visT.dom} · 🏢 ${visT.tra} · 💵 ${visT.des}</div></div>
   </div>
-  <h4 class="sec" id="stRendT">Rendimiento por persona</h4>
+`;
+  const sRend = `  <h4 class="sec" id="stRendT">Rendimiento por persona</h4>
   <div class="card" id="stRend"><div class="muted small">Cargando…</div></div>
-  <div class="grid-ch">
+`;
+  const sGraf = `  <div class="grid-ch">
     <div class="card"><h4 class="sec" style="margin-top:0">Colocado últimas 5 semanas</h4><div class="chart" id="chSem"></div></div>
     <div class="card"><h4 class="sec" style="margin-top:0">Capital colocado por mes contable</h4><div class="chart" id="chMes"></div></div>
   </div>
   <div class="card"><h4 class="sec" style="margin-top:0">Colocado por día</h4><div class="chart" id="chCap"></div></div>
   <div class="card"><h4 class="sec" style="margin-top:0">Solicitudes exitosas por día</h4><div class="chart" id="chExi"></div></div>
-  <h4 class="sec" id="stNivT">Cámbiate a nivelado · contactos por gestor</h4>
+`;
+  const sNiv = `  <h4 class="sec" id="stNivT">Cámbiate a nivelado · contactos por gestor</h4>
   <div class="card" style="overflow-x:auto" id="stNiv"><div class="muted small">Cargando…</div></div>
-  <h4 class="sec" id="ctrlVisitas">📋 Control de visitas por verificador</h4>
+`;
+  const sVis = `  <h4 class="sec" id="ctrlVisitas">📋 Control de visitas por verificador</h4>
   <div class="card" style="overflow-x:auto">${(r.visitas || []).length ? `<table class="t"><thead><tr><th>Verificador</th><th class="num">🏠 Domicilio</th><th class="num">🏢 Trabajo</th><th class="num">💵 Desembolso</th><th class="num">Total</th><th class="num">Rechaz.</th></tr></thead><tbody>
     ${r.visitas.map(v => `<tr><td>${esc(v.nombre)}</td><td class="num">${v.domicilio}</td><td class="num">${v.trabajo}</td><td class="num">${v.desembolso}</td><td class="num"><b>${v.total}</b></td><td class="num">${v.rechazadas}</td></tr>`).join('')}</tbody></table>
     <div class="small muted" style="margin-top:6px">Cada punto que el verificador marca como realizado queda registrado como una visita (cliente, hora y GPS): domicilio, trabajo o entrega de efectivo.</div>` : '<div class="muted small">Sin visitas en el período</div>'}</div>
   ${es('analista') ? `<div class="card" style="overflow-x:auto"><b>Visitas por día</b><div id="vDias" class="small muted" style="margin-top:6px">Cargando…</div></div>
   ${verGps() ? '' : '<div id="vMapOff" hidden>'}<h4 class="sec">Mapa de verificaciones</h4><div class="card"><div id="vMapStats" style="height:420px;border-radius:10px;overflow:hidden;background:var(--bg2,#eef)"></div><div class="small muted" id="vMapInfo" style="margin-top:6px">Cargando visitas…</div></div>${verGps() ? '' : '</div>'}` : ''}
-  <h4 class="sec">Cartera en proceso ahora</h4>
+`;
+  const sPipe = `  <h4 class="sec">Cartera en proceso ahora</h4>
   <div class="pipe">${['borrador','en_analisis','aprobada','por_verificar','desembolso_pendiente'].map(k => `<div class="st"><b>${pe[k]||0}</b><span class="small">${EST[k].t}</span></div>`).join('')}</div>
-  ${dondeTiempoHTML(rd)}
-  <h4 class="sec">Tiempo promedio por paso (hábil)</h4>
+`;
+  const sPaso = `  <h4 class="sec">Tiempo promedio por paso (hábil)</h4>
   <div class="card">${rt.por_paso.length ? leyendaHTML().replace(/<span class="rol" style="--rc:var\(--r-(finalizada|cerrada)\)[^<]*<\/span>/g,'').replace(/<span class="rol" style="--rc:var\(--gray\)[^<]*<\/span>/,'') + barras(rt.por_paso.map(x => [`${PASO[x.estado]?.t || x.estado} (${RC[PASO[x.estado]?.r]?.t || ''})`, x.prom_habil_seg || 0, `${fmtDur(x.prom_habil_seg)} · ${x.n}`, `var(--r-${PASO[x.estado]?.c})`])) + `<div class="small muted" style="margin-top:6px">Tiempo que cada solicitud pasa en cada etapa antes de avanzar (promedio · cantidad de pasos).</div>` : '<div class="muted small">Sin datos</div>'}</div>
-  <h4 class="sec">Gestiones por persona</h4>
+`;
+  const sGest = `  <h4 class="sec">Gestiones por persona</h4>
   <div class="card" style="overflow-x:auto">${rt.por_gestor.length ? `<table class="t"><thead><tr><th>Gestor</th><th>Rol</th><th class="num">Gestiones</th><th class="num">Prom. hábil</th></tr></thead><tbody>
     ${rt.por_gestor.map(g => `<tr><td>${esc(g.nombre)}</td><td>${ROL[g.rol]||g.rol}</td><td class="num">${g.n}</td><td class="num">${fmtDur(g.prom_habil_seg)}</td></tr>`).join('')}</tbody></table>
     <div class="small muted" style="margin-top:6px">Prom. hábil = tiempo desde que la solicitud llegó al paso hasta que la persona la movió.</div>` : '<div class="muted small">Sin datos</div>'}</div>
-  <h4 class="sec">Por asesor</h4>
+`;
+  const sAses = `  <h4 class="sec">Por asesor</h4>
   <div class="card" style="overflow-x:auto">${r.por_asesor.length ? `<table class="t"><thead><tr><th>Asesor</th><th class="num">Creadas</th><th class="num">Desemb.</th><th class="num">Rechaz.</th><th class="num">Capital colocado</th></tr></thead><tbody>
     ${r.por_asesor.map(a => `<tr><td>${esc(a.nombre)}</td><td class="num">${a.creadas}</td><td class="num">${a.desembolsadas}</td><td class="num">${a.rechazadas}</td><td class="num">${L(a.monto)}</td></tr>`).join('')}</tbody></table>` : '<div class="muted small">Sin datos</div>'}</div>
-  ${canalesHTML(d0, d1)}
-  ${r.motivos_denegacion.length ? `<h4 class="sec">Motivos de denegación</h4><div class="card">${barras(r.motivos_denegacion.map(m => [m.nota || 'Sin nota', m.n, m.n]))}</div>` : ''}`;
-  $('#stBody').innerHTML = h;
-  $('#stBody').querySelectorAll('[data-lenta]').forEach(tr => tr.onclick = () => abrirDetalle(+tr.dataset.lenta));
-  const activos = r.por_dia.filter(x => x.desembolsadas > 0);
-  const fd = x => `${+x.dia.slice(8)}/${+x.dia.slice(5,7)}`;
-  graficoBarras($('#chSem'), r.semanas.map(w => ({ l: String(w.semana), v: +w.capital, t: L(Math.round(w.capital)), tip: `Semana ${w.semana} (desde ${fDate(w.ini + 'T12:00')})<br>${L(w.capital)} · ${w.n} desembolso(s)` })));
-  graficoBarras($('#chMes'), r.meses.map(m => ({ l: `${MESES_C[+m.mes.slice(5) - 1]}–${MESES_C[(+m.mes.slice(5)) % 12]}`, v: +m.capital, t: L(Math.round(m.capital)), tip: `Mes contable 9 ${MESES_C[+m.mes.slice(5) - 1]} – 8 ${MESES_C[(+m.mes.slice(5)) % 12]}<br>${L(m.capital)} · ${m.n} desembolso(s)` })));
-  graficoLinea($('#chCap'), activos.map(x => ({ l: fd(x), v: +x.capital, t: L(Math.round(x.capital)), tip: `${fDate(x.dia + 'T12:00')}<br>${L(x.capital)} · ${x.desembolsadas} exitosa(s)` })));
-  graficoBarras($('#chExi'), activos.map(x => ({ l: fd(x), v: x.desembolsadas, t: String(x.desembolsadas), tip: `${fDate(x.dia + 'T12:00')}<br>${x.desembolsadas} exitosa(s) · ${L(x.capital)}` })));
-  if (es('analista')) mapaVisitas(d0, d1);
-  nvStatsPintar(d0, d1);
-  rendPintar(d0, d1, p0, p1);
+`;
+  const sMot = `  ${r.motivos_denegacion.length ? `<h4 class="sec">Motivos de denegación</h4><div class="card">${barras(r.motivos_denegacion.map(m => [m.nota || 'Sin nota', m.n, m.n]))}</div>` : ''}`;
+  const TABS = [['resumen', 'Resumen'], ['colocacion', 'Colocación'], ['tiempos', 'Tiempos'], ['personas', 'Personas'], ['visitas', 'Visitas']];
+  if (!TABS.some(t => t[0] === S.statsTab)) S.statsTab = 'resumen';
+  const vistas = {
+    resumen: heroHTML + tiempoHTML + rapidos,
+    colocacion: tablaMeta + `<h4 class="sec">Indicadores de colocación</h4>` + sNota + sKpis + sGraf + sPipe + sMot,
+    tiempos: tiempoHTML + dondeTiempoHTML(rd) + sPaso + sGest,
+    personas: sRend + sAses + sNiv + canalesHTML(d0, d1),
+    visitas: sVis };
+  const pintarTab = () => {
+    $('#stBody').innerHTML = `<div class="st"><div class="st-tabs" role="tablist">${TABS.map(([k, t]) => `<button role="tab" data-sttab="${k}" class="${S.statsTab === k ? 'on' : ''}" aria-selected="${S.statsTab === k}">${t}</button>`).join('')}</div>${vistas[S.statsTab]}</div>`;
+    $('#stBody').querySelectorAll('[data-sttab]').forEach(bt => bt.onclick = () => { S.statsTab = bt.dataset.sttab; pintarTab(); window.scrollTo({ top: 0 }); });
+
+    $('#stBody').querySelectorAll('[data-lenta]').forEach(tr => tr.onclick = () => abrirDetalle(+tr.dataset.lenta));
+    const activos = r.por_dia.filter(x => x.desembolsadas > 0);
+    const fd = x => `${+x.dia.slice(8)}/${+x.dia.slice(5,7)}`;
+    $('#chSem') && graficoBarras($('#chSem'), r.semanas.map(w => ({ l: String(w.semana), v: +w.capital, t: L(Math.round(w.capital)), tip: `Semana ${w.semana} (desde ${fDate(w.ini + 'T12:00')})<br>${L(w.capital)} · ${w.n} desembolso(s)` })));
+    $('#chMes') && graficoBarras($('#chMes'), r.meses.map(m => ({ l: `${MESES_C[+m.mes.slice(5) - 1]}–${MESES_C[(+m.mes.slice(5)) % 12]}`, v: +m.capital, t: L(Math.round(m.capital)), tip: `Mes contable 9 ${MESES_C[+m.mes.slice(5) - 1]} – 8 ${MESES_C[(+m.mes.slice(5)) % 12]}<br>${L(m.capital)} · ${m.n} desembolso(s)` })));
+    $('#chCap') && graficoLinea($('#chCap'), activos.map(x => ({ l: fd(x), v: +x.capital, t: L(Math.round(x.capital)), tip: `${fDate(x.dia + 'T12:00')}<br>${L(x.capital)} · ${x.desembolsadas} exitosa(s)` })));
+    $('#chExi') && graficoBarras($('#chExi'), activos.map(x => ({ l: fd(x), v: x.desembolsadas, t: String(x.desembolsadas), tip: `${fDate(x.dia + 'T12:00')}<br>${x.desembolsadas} exitosa(s) · ${L(x.capital)}` })));
+    if (es('analista')) mapaVisitas(d0, d1);
+    nvStatsPintar(d0, d1);
+    rendPintar(d0, d1, p0, p1);
+  };
+  pintarTab();
 }
 // ================== Estadísticas · Rendimiento por persona (top) y ritmo ==================
 // Datos: RPC rendimiento_personas(desde, hasta). Solo trabajo de crédito (sin cambio de modalidad ni reestructuración)
