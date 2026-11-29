@@ -66,6 +66,7 @@ main{max-width:1480px;margin:0 auto;padding:22px 24px 60px}
 .barra .m{position:absolute;top:-4px;width:2px;height:18px;background:var(--ink);border-radius:2px}
 .barra-leyenda{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:8px}
 .minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.minis.m4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .mini{text-align:center;padding:6px 4px}
 .mini .t{font-size:12px;font-weight:700;color:var(--ink2);margin-top:6px}
 .mini .s{font-size:11.5px;color:var(--muted)}
@@ -129,6 +130,7 @@ svg text{font-family:inherit}
 @media (max-width:1100px){.g-hero,.g-2{grid-template-columns:1fr}.g-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.g-3{grid-template-columns:1fr 1fr}.etapas{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){main{padding:14px 12px 50px}.top .in{padding:10px 12px;gap:10px}.g-kpi,.g-3,.g-eq{grid-template-columns:1fr 1fr}.g-3{grid-template-columns:1fr}.g-eq{grid-template-columns:1fr}.card{padding:14px 14px}.kpi .v{font-size:23px}.cifras{grid-template-columns:1fr 1fr}.usr{display:none}.minis{gap:4px}.hero{gap:16px}}
 @media (max-width:640px){.ch{overflow-x:auto;-webkit-overflow-scrolling:touch}.ch svg{min-width:620px}.ch.s svg{min-width:0}td,th{white-space:nowrap;padding:10px 8px}.logro{min-width:96px}.kpi .spark{display:none}.nobar .logro .tr{display:none}.nobar .logro{min-width:0}.mini svg{max-width:100%;height:auto}.mini .s{font-size:11px}.titulo h1{font-size:19px}}
+@media (max-width:640px){.minis.m4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 4px}}
 @media print{.top .btn,.top .sel{display:none}body{background:#fff}}
 /* ---------- Pestañas por área ---------- */
 .tabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15}
@@ -368,13 +370,15 @@ async function cargarDatos(){
   const [rh, rs, rp, rprev, rtp, rd, lv] = await Promise.all([op(rpc('estadisticas', { p_desde: hoy, p_hasta: hoy })), op(rpc('estadisticas', { p_desde: lun, p_hasta: hoy })),
     op(rpc('estadisticas', { p_desde: p0, p_hasta: p1 })), op(rpc('estadisticas', { p_desde: p0, p_hasta: pFin })), op(rpc('estadisticas_tiempos', { p_desde: p0, p_hasta: p1 })),
     op(rpc('reporte_tiempos', { p_desde: R.d0, p_hasta: R.d1 })), op(live)]);
-  const [co, fi] = await Promise.all([op(rpc('panel_cobros')), op(rpc('panel_finanzas'))]);
-  return { R, hoy, lun, p0, pFin, r, rt, rh, rs, rp, rprev, rtp, rd, live: lv, co, fi };
+  let ay = addDias(hoy, -1); for (let i = 0; i < 8 && metaDia(ay) === 0; i++) ay = addDias(ay, -1);   // último día con meta antes de hoy
+  const d7 = addDias(hoy, -6);
+  const [co, fi, ra, rt7] = await Promise.all([op(rpc('panel_cobros')), op(rpc('panel_finanzas')), op(rpc('estadisticas', { p_desde: ay, p_hasta: ay })), op(rpc('estadisticas_tiempos', { p_desde: d7, p_hasta: hoy }))]);
+  return { R, hoy, lun, p0, pFin, r, rt, rh, rs, rp, rprev, rtp, rd, live: lv, co, fi, ay, ra, rt7, d7 };
 }
 
 // ================== Pintado ==================
 function pintar(D){
-  const { R, hoy, lun, r, rt, rh, rs, rp, rprev, rtp, rd } = D, live = D.live || [];
+  const { R, hoy, lun, r, rt, rh, rs, rp, rprev, rtp, rd, ay, ra, rt7 } = D, live = D.live || [];
   const dias = diasEntre(R.d0, R.dFin), cap = Object.fromEntries((r.por_dia || []).map(x => [x.dia, +x.capital || 0]));
   const metaTotal = dias.reduce((a, x) => a + metaDia(x), 0), colocado = +r.monto_desembolsado || 0, pctMeta = metaTotal ? colocado / metaTotal * 100 : 0;
   const mHoy = metaDia(hoy), cHoy = rh ? +rh.monto_desembolsado || 0 : (cap[hoy] || 0), pctHoy = mHoy ? cHoy / mHoy * 100 : null;
@@ -386,6 +390,9 @@ function pintar(D){
   const ritmo = esperado > 0 ? colocado / esperado * 100 : null;
   const proy = R.actual ? (esperado > 0 ? colocado / esperado * metaTotal : null) : colocado, pctProy = proy != null && metaTotal ? proy / metaTotal * 100 : null;
   const faltaF = Math.max(0, esperado - colocado), logroF = R.actual ? ritmo : pctMeta;
+  const mAy = metaDia(ay), cAy = ra ? +ra.monto_desembolsado || 0 : null, lgAy = cAy != null && mAy ? cAy / mAy * 100 : null;
+  const nomAy = ay === addDias(hoy, -1) ? 'Ayer' : new Date(ay + 'T12:00').toLocaleDateString('es-HN', { weekday: 'long' }).replace(/^./, c => c.toUpperCase());
+  const espHoy = mHoy * frac, lgCic = R.actual ? ritmo : pctMeta;
   const falta = Math.max(0, metaTotal - colocado), restantes = R.actual ? dias.filter(x => x >= hoy && metaDia(x) > 0) : [], porDia = restantes.length ? falta / restantes.length : null;
   const estTxt = !R.actual ? 'Ciclo cerrado' : ritmo == null ? 'Sin datos de ritmo' : ritmo >= 100 ? 'Por encima del ritmo' : ritmo >= 85 ? 'Cerca del ritmo esperado' : 'Por debajo del ritmo';
   const ritmoHoy = mHoy ? (frac >= 1 ? pctHoy : frac > 0.05 ? cHoy / (mHoy * frac) * 100 : (cHoy > 0 ? 100 : null)) : null;
@@ -403,7 +410,7 @@ function pintar(D){
   const metaPaso = (P.params.meta_paso_min || 60) * 60, metaTot = (P.params.meta_total_min || 120) * 60;
   const fuera = vivas.filter(s => !s.en_espera && s.estado_desde && ['en_analisis', 'por_verificar', 'desembolso_pendiente'].includes(s.estado) && segHab(s.estado_desde, Date.now()) > metaPaso).length;
   // Tiempos y embudo
-  const ci = rt.ciclo || {}, cip = (rtp && rtp.ciclo) || {}, dentro = ci.n ? ci.dentro_meta / ci.n * 100 : null, dentroP = cip.n ? cip.dentro_meta / cip.n * 100 : null;
+  const c7 = (rt7 && rt7.ciclo) || {}, ci = rt.ciclo || {}, cip = (rtp && rtp.ciclo) || {}, dentro = ci.n ? ci.dentro_meta / ci.n * 100 : null, dentroP = cip.n ? cip.dentro_meta / cip.n * 100 : null;
   const dict = r.aprobadas + r.denegadas, tasa = dict ? r.aprobadas / dict * 100 : null, dictP = rp ? rp.aprobadas + rp.denegadas : 0, tasaP = rp && dictP ? rp.aprobadas / dictP * 100 : null;
   const sparkCap = dias.filter(d => d <= R.d1).map(d => cap[d] || 0).reduce((a, v) => (a.push((a.length ? a[a.length - 1] : 0) + v), a), []);
   const sparkCre = (r.por_dia || []).map(x => +x.creadas || 0), sparkDes = (r.por_dia || []).map(x => +x.desembolsadas || 0);
@@ -420,23 +427,25 @@ function pintar(D){
               <div class="cifra"><div class="l">Colocado</div><div class="v">${L(colocado)}</div></div>
               <div class="cifra"><div class="l">Meta a la fecha</div><div class="v">${L(esperado)}<br><small>meta del ciclo ${L(metaTotal)}</small></div></div>
               <div class="cifra"><div class="l">${faltaF > 0 ? 'Falta para estar al día' : 'Al día con la meta'}</div><div class="v" style="color:${faltaF > 0 ? 'var(--ink)' : 'var(--green)'}">${faltaF > 0 ? L(faltaF) : 'Sí'}${faltaF <= 0 && colocado > esperado ? `<br><small>${L(colocado - esperado)} por encima</small>` : ''}</div></div>
-              <div class="cifra"><div class="l">Logro a la fecha</div><div class="v" style="color:${sem(logroF)}">${logroF == null ? '—' : Math.round(logroF) + '%'}<br><small>${L(colocado)} de ${L(esperado)}</small></div></div>
+              <div class="cifra"><div class="l">${R.actual ? 'Proyección al cierre' : 'Resultado final'}</div><div class="v" style="color:${sem(pctProy)}">${proy == null ? '—' : L(proy)}<br><small>${pctProy == null ? '' : Math.round(pctProy) + '% de la meta del ciclo'}</small></div></div>
               <div class="cifra"><div class="l">Promedio por día hábil</div><div class="v">${promHab == null ? '—' : L(promHab)}<br><small>meta promedio ${habT ? L(metaTotal / habT) : '—'}</small></div></div>
               <div class="cifra"><div class="l">Días hábiles</div><div class="v">${habP} de ${habT}<br><small>${R.actual ? 'faltan ' + restantes.length : 'ciclo cerrado'}</small></div></div>
             </div>
             <div class="barra"><div class="f" style="width:${Math.min(100, pctMeta)}%;background:${sem(ritmo)}"></div>${R.actual ? `<div class="m" style="left:${Math.min(100, pctEsp)}%" title="Esperado a esta hora"></div>` : ''}</div>
             <div class="barra-leyenda"><span>${L(0)}</span><span>${R.actual ? 'Esperado a hoy: ' + L(esperado) : ''}</span><span>${L(metaTotal)}</span></div>
           </div></div></div>
-      <div class="card"><h3>Logro por período</h3><div class="sub">Qué porcentaje de la meta se lleva en cada plazo</div>
-        <div class="minis">
-          <div class="mini">${anillo(pctHoy, { size: 112, sw: 11, color: sem(ritmoHoy), aria: 'Logro de hoy' })}<div class="t">Hoy</div><div class="s">${L(cHoy)} de ${mHoy ? L(mHoy) : 'sin meta'}</div></div>
-          <div class="mini">${anillo(pctSem, { size: 112, sw: 11, color: sem(ritmoSem), aria: 'Logro de la semana' })}<div class="t">Semana</div><div class="s">${cSem == null ? '—' : L(cSem)} de ${L(mSem)}</div></div>
-          <div class="mini">${anillo(pctProy, { size: 112, sw: 11, aria: 'Proyección del ciclo' })}<div class="t">${R.actual ? 'Proyección' : 'Resultado'}</div><div class="s">${proy == null ? '—' : L(proy)}</div></div>
+      <div class="card"><h3>Logro por período</h3><div class="sub">Colocado contra lo que se debía llevar a la fecha en cada plazo</div>
+        <div class="minis m4">
+          <div class="mini">${anillo(ritmoHoy, { size: 104, sw: 10, fs: 24, aria: 'Logro de hoy' })}<div class="t">Hoy</div><div class="s">${L(cHoy)} de ${mHoy ? L(espHoy) : 'sin meta'}</div></div>
+          <div class="mini">${anillo(lgAy, { size: 104, sw: 10, fs: 24, aria: 'Logro de ' + nomAy })}<div class="t">${nomAy}</div><div class="s">${cAy == null ? '—' : L(cAy)} de ${mAy ? L(mAy) : 'sin meta'}</div></div>
+          <div class="mini">${anillo(ritmoSem, { size: 104, sw: 10, fs: 24, aria: 'Logro de la semana' })}<div class="t">Semana</div><div class="s">${cSem == null ? '—' : L(cSem)} de ${L(espSem)}</div></div>
+          <div class="mini">${anillo(lgCic, { size: 104, sw: 10, fs: 24, aria: 'Logro del ciclo' })}<div class="t">Ciclo</div><div class="s">${L(colocado)} de ${L(esperado)}</div></div>
         </div>
-        <div class="scroll nobar" style="margin-top:8px"><table><thead><tr><th>Período</th><th class="num">Colocado</th><th class="num">Meta</th><th>Logro</th></tr></thead><tbody>
-          <tr><td><b>Hoy</b></td><td class="num">${L(cHoy)}</td><td class="num">${mHoy ? L(mHoy) : '—'}</td><td>${logroBar(pctHoy, sem(ritmoHoy))}</td></tr>
-          <tr><td><b>Semana</b></td><td class="num">${cSem == null ? '—' : L(cSem)}</td><td class="num">${L(mSem)}</td><td>${logroBar(pctSem, sem(ritmoSem))}</td></tr>
-          <tr><td><b>Ciclo</b></td><td class="num">${L(colocado)}</td><td class="num">${L(metaTotal)}</td><td>${logroBar(pctMeta, sem(ritmo))}</td></tr></tbody></table></div><div class="sub" style="margin:8px 0 0">El porcentaje es contra la meta completa; el color mide el ritmo contra lo esperado a esta hora (verde 100% o más, ámbar 85% a 99%, rojo menos de 85%).</div></div>
+        <div class="scroll nobar" style="margin-top:8px"><table><thead><tr><th>Período</th><th class="num">Colocado</th><th class="num">Meta a la fecha</th><th>Logro</th></tr></thead><tbody>
+          <tr><td><b>Hoy</b></td><td class="num">${L(cHoy)}</td><td class="num">${mHoy ? L(espHoy) : '—'}</td><td>${logroBar(ritmoHoy, sem(ritmoHoy))}</td></tr>
+          <tr><td><b>${nomAy}</b></td><td class="num">${cAy == null ? '—' : L(cAy)}</td><td class="num">${mAy ? L(mAy) : '—'}</td><td>${logroBar(lgAy, sem(lgAy))}</td></tr>
+          <tr><td><b>Semana</b></td><td class="num">${cSem == null ? '—' : L(cSem)}</td><td class="num">${L(espSem)}</td><td>${logroBar(ritmoSem, sem(ritmoSem))}</td></tr>
+          <tr><td><b>Ciclo</b></td><td class="num">${L(colocado)}</td><td class="num">${L(esperado)}</td><td>${logroBar(lgCic, sem(lgCic))}</td></tr></tbody></table></div><div class="sub" style="margin:8px 0 0">Cada porcentaje es lo colocado entre la meta que se debía llevar a la fecha (hoy cuenta solo la parte del horario ya transcurrida; ayer es el día completo). Verde 100% o más, ámbar 85% a 99%, rojo menos de 85%.</div></div>
     </div>
 
     <div class="sec">Indicadores del ciclo</div>
@@ -444,8 +453,8 @@ function pintar(D){
       ${kpi('Capital colocado', Lc(colocado), `${delta(colocado, rp && +rp.monto_desembolsado)}<span>${r.desembolsadas} desembolsos</span>`, sparkCap, '#1d5fe0')}
       ${kpi('Solicitudes creadas', n0(r.creadas), `${delta(r.creadas, rp && rp.creadas)}<span>${n0(r.desembolsadas)} desembolsadas</span>`, sparkCre, '#6d4bd8')}
       ${kpi('Tasa de aprobación', tasa == null ? '—' : tasa.toFixed(0) + '<small>%</small>', `${delta(tasa, tasaP, { pts: true })}<span>${r.aprobadas} aprobadas · ${r.denegadas} denegadas</span>`)}
-      ${kpi('Ciclo promedio (hábil)', fDur(ci.prom_habil_seg), `${delta(ci.prom_habil_seg, cip.prom_habil_seg, { malo: true })}<span>meta ${fDur(metaTot)}</span>`)}
-      ${kpi('Dentro de la meta de tiempo', dentro == null ? '—' : dentro.toFixed(0) + '<small>%</small>', `${delta(dentro, dentroP, { pts: true })}<span>${ci.n ? ci.dentro_meta + ' de ' + ci.n : ''}</span>`)}
+      ${kpi('Ciclo promedio (hábil)', fDur(ci.prom_habil_seg), `${delta(ci.prom_habil_seg, cip.prom_habil_seg, { malo: true })}<span>del período · meta ${fDur(metaTot)}</span><span style="width:100%">Últimos 7 días: <b style="color:var(--ink2)">${c7.n ? fDur(c7.prom_habil_seg) : '—'}</b>${c7.n ? ' ' + delta(c7.prom_habil_seg, ci.prom_habil_seg, { malo: true, titulo: 'Contra el promedio del período' }) : ''}</span>`)}
+      ${kpi('Dentro de la meta de tiempo', dentro == null ? '—' : dentro.toFixed(0) + '<small>%</small>', `${delta(dentro, dentroP, { pts: true })}<span>${ci.n ? ci.dentro_meta + ' de ' + ci.n : ''}</span><span style="width:100%">Últimos 7 días: <b style="color:var(--ink2)">${c7.n ? (c7.dentro_meta / c7.n * 100).toFixed(0) + '%' : '—'}</b></span>`)}
       ${kpi('Capital en proceso', Lc(capProc), `<span>${enProc.length} solicitud(es) por desembolsar</span>`)}
       ${kpi('Solicitudes con alerta', n0(alertas.length), `<span>${alertas.length ? 'Seguimiento vencido o más de ' + (P.params.alerta_horas || 48) + ' h' : 'Sin alertas'}</span>`)}
       ${kpi('Fuera de meta ahora', n0(fuera), `<span>más de ${fDur(metaPaso)} en su paso</span>`)}
@@ -467,10 +476,10 @@ function pintar(D){
       return `<div class="etapa ${mala ? 'warn' : ''}" style="--c:${c}"><div class="t">${nm}</div><div class="n">${act.length}</div><div class="d">Capital: <b>${L(cp)}</b></div><div class="d">Más antigua: <b>${act.length ? fDur(vieja) : '—'}</b>${it.length - act.length ? ` · ${it.length - act.length} en espera` : ''}</div></div>`; }).join('')}</div>
 
     <div class="grid g-eq" style="margin-top:16px">
-      <div class="card"><h3>Velocidad por paso</h3><div class="sub">Tiempo hábil mediano por etapa; la marca negra es la meta de ${fDur(metaPaso)}</div>
+      <div class="card"><h3>Velocidad por paso</h3><div class="sub">Tiempo hábil típico por etapa (la mitad tarda menos). Al lado, lo que tardan 9 de cada 10. La marca negra es la meta de ${fDur(metaPaso)}</div>
         ${rd && (rd.por_paso || []).length ? (() => { const mx = Math.max(metaPaso * 1.6, ...rd.por_paso.map(x => +x.p90_seg || 0)); return rd.por_paso.map(x => {
           const med = +x.mediana_seg || 0, p90 = +x.p90_seg || 0, col = med > metaPaso ? 'var(--red)' : med > metaPaso * .75 ? 'var(--amber)' : 'var(--green)';
-          return hb(PASO[x.estado] || x.estado, med / mx * 100, col, `${fDur(med)} <span style="color:var(--muted);font-weight:500">· p90 ${fDur(p90)}</span>`, metaPaso / mx * 100); }).join(''); })() : '<div class="empty">Sin datos en el ciclo</div>'}
+          return hb(PASO[x.estado] || x.estado, med / mx * 100, col, `${fDur(med)} <span style="color:var(--muted);font-weight:500">· 9 de 10 en ${fDur(p90)} o menos</span>`, metaPaso / mx * 100); }).join(''); })() : '<div class="empty">Sin datos en el ciclo</div>'}
         <div class="sub" style="margin:10px 0 0">Ciclo completo: promedio <b>${fDur(ci.prom_habil_seg)}</b> contra meta <b>${fDur(metaTot)}</b></div></div>
       <div class="card"><h3>Embudo del ciclo</h3><div class="sub">De la solicitud al desembolso</div>
         ${(() => { const mx = Math.max(r.creadas, r.aprobadas, r.desembolsadas, 1); return hb('Creadas', r.creadas / mx * 100, '#b9cdf5', n0(r.creadas)) + hb('Aprobadas', r.aprobadas / mx * 100, '#6d4bd8', `${n0(r.aprobadas)} <span style="color:var(--muted);font-weight:500">· ${pc(r.aprobadas, r.creadas)}</span>`)
