@@ -385,6 +385,7 @@ function pintar(D){
   const esperado = R.actual ? dias.filter(x => x < hoy).reduce((a, x) => a + metaDia(x), 0) + metaDia(hoy) * frac : metaTotal, pctEsp = metaTotal ? esperado / metaTotal * 100 : 0;
   const ritmo = esperado > 0 ? colocado / esperado * 100 : null;
   const proy = R.actual ? (esperado > 0 ? colocado / esperado * metaTotal : null) : colocado, pctProy = proy != null && metaTotal ? proy / metaTotal * 100 : null;
+  const faltaF = Math.max(0, esperado - colocado), logroF = R.actual ? ritmo : pctMeta;
   const falta = Math.max(0, metaTotal - colocado), restantes = R.actual ? dias.filter(x => x >= hoy && metaDia(x) > 0) : [], porDia = restantes.length ? falta / restantes.length : null;
   const estTxt = !R.actual ? 'Ciclo cerrado' : ritmo == null ? 'Sin datos de ritmo' : ritmo >= 100 ? 'Por encima del ritmo' : ritmo >= 85 ? 'Cerca del ritmo esperado' : 'Por debajo del ritmo';
   const ritmoHoy = mHoy ? (frac >= 1 ? pctHoy : frac > 0.05 ? cHoy / (mHoy * frac) * 100 : (cHoy > 0 ? 100 : null)) : null;
@@ -412,14 +413,14 @@ function pintar(D){
       <div class="muted" style="color:var(--muted);font-size:12.5px">Metas diarias: lunes a viernes ${L(P.params.meta_diaria_lv ?? 40000)} · sábado ${L(P.params.meta_diaria_sab ?? 20000)}</div></div>
 
     <div class="grid g-hero">
-      <div class="card"><h3>Logro de la meta de colocación</h3><div class="sub">Capital colocado del ciclo contra la meta · la marca negra es lo esperado a esta hora</div>
-        <div class="hero"><div class="anillo">${anillo(pctMeta, { size: 196, sw: 17, color: sem(ritmo), marca: R.actual ? pctEsp : null, sub: 'de la meta', fs: 44, aria: 'Logro de la meta del ciclo' })}</div>
+      <div class="card"><h3>Logro de la meta de colocación</h3><div class="sub">Capital colocado contra lo que se debía llevar a esta hora · la marca negra de la barra es lo esperado a hoy</div>
+        <div class="hero"><div class="anillo">${anillo(logroF, { size: 196, sw: 17, color: sem(logroF), sub: 'a la fecha', fs: 44, aria: 'Logro de la meta a la fecha' })}</div>
           <div class="datos"><span class="estado ${semCls(ritmo)}">${estTxt}${ritmo != null && R.actual ? ' · ' + Math.round(ritmo) + '% del ritmo' : ''}</span>
             <div class="cifras">
               <div class="cifra"><div class="l">Colocado</div><div class="v">${L(colocado)}</div></div>
-              <div class="cifra"><div class="l">Meta del ciclo</div><div class="v">${L(metaTotal)}</div></div>
-              <div class="cifra"><div class="l">${falta ? 'Falta para la meta' : 'Meta cumplida'}</div><div class="v" style="color:${falta ? 'var(--ink)' : 'var(--green)'}">${falta ? L(falta) : 'Sí'}${porDia && falta ? `<br><small>${L(porDia)} por día hábil · ${restantes.length} días</small>` : ''}</div></div>
-              <div class="cifra"><div class="l">${R.actual ? 'Proyección al cierre' : 'Resultado final'}</div><div class="v" style="color:${sem(pctProy)}">${proy == null ? '—' : L(proy)}<br><small>${pctProy == null ? '' : Math.round(pctProy) + '% de la meta'}</small></div></div>
+              <div class="cifra"><div class="l">Meta a la fecha</div><div class="v">${L(esperado)}<br><small>meta del ciclo ${L(metaTotal)}</small></div></div>
+              <div class="cifra"><div class="l">${faltaF > 0 ? 'Falta para estar al día' : 'Al día con la meta'}</div><div class="v" style="color:${faltaF > 0 ? 'var(--ink)' : 'var(--green)'}">${faltaF > 0 ? L(faltaF) : 'Sí'}${faltaF <= 0 && colocado > esperado ? `<br><small>${L(colocado - esperado)} por encima</small>` : ''}</div></div>
+              <div class="cifra"><div class="l">Logro a la fecha</div><div class="v" style="color:${sem(logroF)}">${logroF == null ? '—' : Math.round(logroF) + '%'}<br><small>${L(colocado)} de ${L(esperado)}</small></div></div>
               <div class="cifra"><div class="l">Promedio por día hábil</div><div class="v">${promHab == null ? '—' : L(promHab)}<br><small>meta promedio ${habT ? L(metaTotal / habT) : '—'}</small></div></div>
               <div class="cifra"><div class="l">Días hábiles</div><div class="v">${habP} de ${habT}<br><small>${R.actual ? 'faltan ' + restantes.length : 'ciclo cerrado'}</small></div></div>
             </div>
@@ -507,7 +508,7 @@ function pintarCobros(C){
   const metaF = +C.meta_fecha || sum(gs, g => g.meta), metaC = C.meta_cierre != null ? +C.meta_cierre : null;
   const hayReg = cobG.length > 0 && metaF > 0;
   const pctF = hayReg ? im / metaF * 100 : null, pctC = hayReg && metaC ? im / metaC * 100 : null;
-  const falta = metaC != null ? Math.max(0, metaC - im) : null;
+  const falta = hayReg ? Math.max(0, metaF - im) : null;
   const tr = C.tramos || [], saldoMora = sum(tr, x => x.saldo), nMora = sum(tr, x => x.n);
   const capRiesgo = sum(tr.filter(x => x.t !== '1-7' && x.t !== '8-30'), x => x.cap), nRiesgo = sum(tr.filter(x => x.t !== '1-7' && x.t !== '8-30'), x => x.n);
   const capCart = +(C.cartera && C.cartera.capital) || 0, par = capCart ? capRiesgo / capCart * 100 : null;
@@ -523,8 +524,8 @@ function pintarCobros(C){
             <div class="cifras">
               <div class="cifra"><div class="l">Cobrado del ciclo</div><div class="v">${hayReg ? L(im) : '—'}</div></div>
               <div class="cifra"><div class="l">Meta a la fecha</div><div class="v">${metaF ? L(metaF) : '—'}</div></div>
+              <div class="cifra"><div class="l">Falta cobrar a la fecha</div><div class="v" style="color:${falta ? 'var(--ink)' : 'var(--green)'}">${falta == null ? '—' : falta ? L(falta) : 'Al día'}${falta == null || falta ? '' : im > metaF ? `<br><small>${L(im - metaF)} por encima</small>` : ''}</div></div>
               <div class="cifra"><div class="l">Meta al cierre del ciclo</div><div class="v">${metaC != null ? L(metaC) : '—'}<br><small>${pctC == null ? '' : Math.round(pctC) + '% avanzado'}</small></div></div>
-              <div class="cifra"><div class="l">Falta para la meta de cierre</div><div class="v">${falta == null ? '—' : L(falta)}</div></div>
               <div class="cifra"><div class="l">De lo cobrado: mora</div><div class="v">${hayReg ? L(moraC) : '—'}</div></div>
               <div class="cifra"><div class="l">De lo cobrado: capital</div><div class="v">${hayReg ? L(capC) : '—'}</div></div>
             </div>
@@ -591,7 +592,7 @@ function pintarAdmin(F){
   const socios = (F.lineas || []).filter(l => l.t === 'socios').map(l => ({ ...l, m: (+l.e || 0) - (+l.i || 0) })).filter(l => l.m !== 0);
   const sinClas = (F.lineas || []).filter(l => !l.cat);
   const estTxt = A.score == null ? 'Sin capital en cartera cargado' : A.score >= 100 ? 'Rentabilidad en o sobre lo esperado' : A.score >= 85 ? 'Cerca de la rentabilidad esperada' : 'Por debajo de la rentabilidad esperada';
-  const falta = Math.max(0, A.necesaria - A.util), mx = Math.max(...gastos.map(x => x.m), 1), cols = ['#d92d3a', '#e6711a', '#e39a06', '#6d4bd8', '#0e8f9b', '#1d5fe0'];
+  const faltaF = Math.max(0, A.necesaria * A.frac - A.util), mx = Math.max(...gastos.map(x => x.m), 1), cols = ['#d92d3a', '#e6711a', '#e39a06', '#6d4bd8', '#0e8f9b', '#1d5fe0'];
   let h = `<div class="titulo"><div><h1>Administración</h1><p>Gastos y rentabilidad · ciclo desde el ${fDL(F.ciclo)} · balance al ${fDL(A.fecha)}</p></div>${btn}</div>
     <div class="grid g-hero">
       <div class="card"><h3>Rentabilidad del ciclo</h3><div class="sub">Utilidad neta sobre el capital en cartera; la marca negra es lo esperado a esta fecha de la meta de ${A.meta}%</div>
@@ -603,7 +604,7 @@ function pintarAdmin(F){
               <div class="cifra"><div class="l">Utilidad neta</div><div class="v" style="color:${A.util >= 0 ? 'var(--green)' : 'var(--red)'}">${A.util < 0 ? '−' : ''}${L(Math.abs(A.util))}</div></div>
               <div class="cifra"><div class="l">Rentabilidad actual</div><div class="v">${A.rent == null ? '—' : A.rent.toFixed(2) + '%'}<br><small>esperada a hoy ${A.esperada.toFixed(2)}% · meta ${A.meta}%</small></div></div>
               <div class="cifra"><div class="l">Capital en cartera</div><div class="v">${A.cap ? L(A.cap) : '—'}<br><small>${F.capital_fecha ? 'al ' + fDL(F.capital_fecha) : ''}</small></div></div>
-              <div class="cifra"><div class="l">Utilidad para llegar a ${A.meta}%</div><div class="v">${A.cap ? L(A.necesaria) : '—'}<br><small>${A.cap ? (falta ? 'faltan ' + L(falta) : 'meta alcanzada') : ''}</small></div></div>
+              <div class="cifra"><div class="l">Utilidad esperada a hoy</div><div class="v">${A.cap ? L(A.necesaria * A.frac) : '—'}<br><small>${A.cap ? (faltaF > 0 ? 'faltan ' + L(faltaF) : 'al día') + ' · meta del ciclo ' + L(A.necesaria) : ''}</small></div></div>
             </div>
             ${A.cap ? `<div class="barra"><div class="f" style="width:${Math.min(100, Math.max(0, A.util) / A.necesaria * 100)}%;background:${sem(A.score)}"></div><div class="m" style="left:${Math.min(100, A.frac * 100)}%" title="Esperado a esta fecha"></div></div>
             <div class="barra-leyenda"><span>${L(0)}</span><span>Esperado a la fecha: ${L(A.necesaria * A.frac)}</span><span>${L(A.necesaria)}</span></div>` : ''}
