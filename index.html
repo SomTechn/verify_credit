@@ -953,6 +953,33 @@ body.nav-min .sn-vt span{display:none}
 .cb-tli{position:relative;padding:0 0 11px}.cb-tli:before{content:'';position:absolute;left:-17px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--brand)}
 .cb-tli.g:before{border-color:var(--green)}.cb-tli.r:before{border-color:var(--red)}.cb-tli.v:before{border-color:var(--violet)}.cb-tli.a:before{border-color:#C98500}
 .cb-tli .h1{font-size:13.5px;font-weight:650;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.cb-tli .h2{font-size:12px;color:var(--muted)}.cb-tli p{margin:3px 0 0;font-size:12.5px;color:var(--ink2);white-space:pre-wrap}
+.rt-u{border-top:1px solid var(--line);padding:10px 0}.rt-u:first-of-type{border-top:0;padding-top:2px}
+.rt-uh{display:flex;align-items:center;gap:7px;margin-bottom:3px;font-size:14px}.rt-uh .chip{margin-left:auto}
+.rt-ub{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;align-items:center}.rt-ub .mt-b{padding:7px 11px;font-size:12.5px}
+.rt-f2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}@media (max-width:520px){.rt-f2{grid-template-columns:1fr}}
+.rt-dlg{max-width:620px}
+.rt-mapa-s{height:260px;border-radius:10px;border:1px solid var(--line);overflow:hidden;margin-bottom:6px;background:var(--gray-bg)}
+.rt-gr{display:flex;flex-direction:column;gap:14px;margin-top:4px}.rt-mapc{order:-1}
+.rt-mapa{height:320px;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:var(--gray-bg)}
+@media (min-width:900px){.rt-gr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.rt-mapc{order:0;position:sticky;top:12px}.rt-mapa{height:calc(100vh - 220px);min-height:420px}}
+.rt-ley{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}.rt-ley span{display:inline-flex;align-items:center;gap:5px}.rt-ley i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.rt-lista{display:flex;flex-direction:column;gap:8px}
+.rt-p{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.rt-p.visitado,.rt-p.no_encontrado{opacity:.72}.rt-p.llegue{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.rt-n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font:800 13px Inter,sans-serif;display:flex;align-items:center;justify-content:center}
+.rt-pb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.rt-pt{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rt-pt b{font-size:14.5px}.rt-pt b[data-rtficha]{cursor:pointer}
+.rt-pa{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.rt-pa .mt-b{padding:7px 10px;font-size:12.5px}
+.rt-ord{display:flex;flex-direction:column;gap:4px}.rt-ord button{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:7px;width:30px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rt-mn{color:#fff;font:800 12px Inter,sans-serif}.mk.rt-sugm{border-style:dashed}
+.rt-sup .rt-supl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.rt-g,.rt-secs button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 11px;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer;color:var(--ink);font:inherit}
+.rt-g.on,.rt-secs button.on{border-color:var(--brand);background:var(--brand2)}.rt-g span,.rt-secs span{font-size:12.5px;color:var(--ink2)}
+.rt-secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:7px}
+.rt-sgl{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-bottom:70px}
+.rt-sgi{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--card);cursor:pointer}.rt-sgi input{width:18px;height:18px;flex:none}
+.rt-sgf{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border-top:1px solid var(--line);padding:10px 2px;margin-top:-60px}
+.mt-kpi.cb-alerta b{color:var(--red)}
 .cb-wprev{margin-top:10px;background:#DCF8C6;color:#111;border-radius:10px 10px 2px 10px;padding:9px 12px;font-size:13.5px;max-width:92%;margin-left:auto;white-space:normal}
 @media (max-width:640px){.cb-c{flex-wrap:wrap}.cb-amt{min-width:0}.cb-hero-n{font-size:21px}}
 .gs-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 4px}.gs-f .seg{flex:1;min-width:260px}.gs-f select{width:auto}
@@ -1099,7 +1126,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-28.2501';
+const APP_VER = '2026-11-29.0100';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1108,6 +1135,13 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-29.0100', f:'29 de noviembre de 2026', items:[
+    { i:'•', t:'Mi ruta de visitas', r:['gestor','analista'],
+      d:'Nueva pestaña "Mi ruta": la lista de clientes a visitar hoy con sus puntos en el mapa, ordenada por cercanía, y un botón para abrir toda la ruta en Google Maps. "Sugerir paradas" propone los clientes con 30 días de atraso o más que no han tenido visita en la última semana, agrupados por sector. En cada parada: "Llegué", "No encontrado" y la gestión de visita, que marca la parada como visitada.' },
+    { i:'•', t:'Ubicación del cliente', r:['gestor','analista'],
+      d:'En la ficha de cobro hay una tarjeta "Ubicación" con el domicilio y el trabajo: ciudad, sector, colonia, dirección y coordenadas. Las coordenadas se pegan del otro sistema (o un enlace de Google Maps), se toman con el GPS en el lugar o se marcan en el mapa, y quedan guardadas. Si la solicitud ya las tenía, aparecen como sugerencia. Desde ahí se agrega el cliente a la ruta del día.' },
+    { i:'•', t:'Supervisión de rutas', r:['admin'],
+      d:'En "Mi ruta", el administrador y los analistas ven las rutas de hoy de cada gestor (paradas visitadas y no encontradas) y pueden abrir cada una. Con el permiso de ver GPS también se ve el recorrido del gestor en el mapa y su última ubicación; el recorrido se registra mientras el gestor tenga el recorrido iniciado y la app abierta.' } ] },
   { v:'2026-11-28.2501', f:'28 de noviembre de 2026', items:[
     { i:'•', t:'Posición del equipo más visible', r:['cobro','gestor','nivelado'],
       d:'En Cobro, la tabla "Posición del equipo" ahora tiene medallas para los primeros lugares, barra de avance de cada gestor, su porcentaje de la meta en grande y un mensaje que le dice cuántos puntos le faltan para subir de lugar.' }
@@ -2156,14 +2190,15 @@ function tabsRol(){
     nivelado:['nivelado','Cámbiate a nivelado'],
     cobro:['cobro','Cobro'],
     cobrosup:['cobrosup','Supervisión de cobro'],
+    ruta:['ruta','Mi ruta'],
     tutoriales:['tutoriales','Tutoriales'],
     stats:['stats','Estadísticas'], referidos:['referidos','Referidos'], usuarios:['usuarios','Usuarios'], params:['params','Parámetros'], pagos:['pagos','Pago verificadores'], vercomo:['vercomo','Vista verificador'], notifs:['notifs','Notificaciones']
   };
   const m = { asesor:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','proceso','verificar',...(asesorDesembolsa() ? ['desembolsos'] : []),'todas','refi','nivelado','historial','stats'],
-    analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrosup','nivelado','referidos','historial','stats'],
+    analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrosup','ruta','nivelado','referidos','historial','stats'],
     verificador:['trabajo','verificar','tablero','verificadas','historial','stats'],
-    gestor:['cobro','gestor','nivelado'],
-    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','cobro','cobrosup','nivelado','referidos','historial','stats','pagos','vercomo','usuarios','notifs','params'] };
+    gestor:['cobro','ruta','gestor','nivelado'],
+    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','cobro','cobrosup','ruta','nivelado','referidos','historial','stats','pagos','vercomo','usuarios','notifs','params'] };
   let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : m[rol()];
   if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
   if (['asesor','analista','gestor','admin'].includes(rol()) && !lista.includes('tutoriales')) lista = [...lista, 'tutoriales'];   // videos de entrenamiento
@@ -2190,7 +2225,7 @@ function pintarTabs(){
 // ================== Rediseño: íconos, navegación y "Mi trabajo" por rol ==================
 // Íconos SVG de trazo (sin emojis)
 const ICO = {
-  chevL:'<path d="M15 18l-6-6 6-6"/>', chevR:'<path d="M9 18l6-6-6-6"/>', briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+  chevL:'<path d="M15 18l-6-6 6-6"/>', chevR:'<path d="M9 18l6-6-6-6"/>', chevU:'<path d="M6 15l6-6 6 6"/>', chevD:'<path d="M6 9l6 6 6-6"/>', route:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>', briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
   home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   board:'<rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/>',
   list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
@@ -2277,13 +2312,13 @@ const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hi
 // Ícono de cada pestaña
 const TAB_ICO = { trabajo:'home', tablero:'board', todas:'list', refi:'refresh', desembolsos:'bank', posteo:'receipt', verificar:'pin', verificadas:'checksq',
   historial:'clock', stats:'bars', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
-  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrosup:'eye', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell' };
+  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrosup:'eye', ruta:'route', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell' };
 // Accesos principales por rol (el resto queda en "Más")
 const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','desembolsos','refi'],
   verificador:['trabajo','verificar','verificadas','historial'], admin:['trabajo','tablero','posteo','todas'],
-  gerente:['trabajo','tablero','desembolsos','referidos'], gestor:['cobro','gestor','nivelado'] };
+  gerente:['trabajo','tablero','desembolsos','referidos'], gestor:['cobro','ruta','gestor','nivelado'] };
 const NAV_TXT = { todas:'Todas las solicitudes', verificar:'Por verificar', verificadas:'Mis verificaciones' };
-const NAV_CORTO = { cobro:'Cobro', cobrosup:'Supervisión', gestor:'Mi cartera', nivelado:'Nivelado', todas:'Todas', verificar:'Por verificar', verificadas:'Hechas', trabajo:'Mi trabajo', desembolsos:'Desembolsos' };
+const NAV_CORTO = { cobro:'Cobro', cobrosup:'Supervisión', ruta:'Mi ruta', gestor:'Mi cartera', nivelado:'Nivelado', todas:'Todas', verificar:'Por verificar', verificadas:'Hechas', trabajo:'Mi trabajo', desembolsos:'Desembolsos' };
 
 // ---------- Comentarios no leídos ----------
 const COM_DESDE = '2026-11-21T20:00:00Z';   // lo anterior al rediseño se toma como leído
@@ -4318,7 +4353,7 @@ function cbDetalle(k){
   w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2 data-t></h2><span></span></div><div class="body" data-b></div>`;
   document.body.appendChild(w); history.pushState({ cb:1 }, ''); S.dlgs = (S.dlgs || []).concat(w);
   const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
-  const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); document.body.style.overflow = ov; if (S.tab === 'cobro') pintarCobro(); else if (S.tab === 'cobrosup') pintarCobroSup(); } }); obs.observe(document.body, { childList:true });
+  const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); document.body.style.overflow = ov; if (S.tab === 'cobro') pintarCobro(); else if (S.tab === 'cobrosup') pintarCobroSup(); else if (S.tab === 'ruta') pintarRuta(true); } }); obs.observe(document.body, { childList:true });
   w.querySelector('[data-x]').onclick = () => cerrarDialogo(w);
   cbVistaPintar(w, k);
 }
@@ -4358,6 +4393,7 @@ function cbVistaPintar(w, k){
         ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}${sig ? `<button class="mt-b gh" data-cbsig>Saltar al siguiente ${ico('chevR')}</button>` : ''}</div></div>
     <div class="cb-vg"><div class="cb-vl">
       <div class="mt-kpis" style="margin-top:12px">${k2('Interés pendiente', cbL(c.ip), 'suma a la meta')}${k2('Capital pendiente', cbL(c.cp), c.niv ? 'cuotas niveladas' : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div>
+      <div class="card" id="cbUbic"><div class="mt-sec" style="margin:0 0 8px">Ubicación</div><div class="small muted">Cargando…</div></div>
       <div class="mt-sec">Pagos</div>
       <div class="mt-kpis">${k2('Pagos registrados', pg.n || 0)}${k2('Pagos tardíos', pg.tardios || 0, `más de ${P.dias_tardio ?? 3} días después de la cuota`, pg.tardios ? '' : 'g')}${k2('Mayor atraso al pagar', pg.max != null ? pg.max + ' días' : '—')}</div>
       <div class="card"><div class="mt-sec" style="margin:0 0 8px">Historial del cliente <small>cobro, promesas, pagos y nivelado</small></div><div id="cbHist"><div class="small muted">Cargando…</div></div></div>
@@ -4429,6 +4465,7 @@ function cbVistaPintar(w, k){
   q('#cbGuardar').onclick = e => guardar(false, e.target);
   if (q('#cbGuardarSig')) q('#cbGuardarSig').onclick = e => guardar(true, e.target);
   cbHistorial(w, c);
+  rtUbicCard(w, c);
 }
 async function cbHistorial(w, c){
   let h;
@@ -4924,6 +4961,401 @@ function pintarRecorrido(){
   el.querySelectorAll('[data-rab]').forEach(b => b.onclick = () => abrirDetalle(+b.dataset.rab));
   el.querySelectorAll('[data-vp]').forEach(b => b.onclick = () => marcarPaso(b, +b.dataset.vs, b.dataset.vi, b.dataset.vp, async () => { await cargarVisitasHoy(); if (S.tab === 'trabajo') pintarRecorrido(); }));
 }
+
+// ================== Rutas de cobro: ubicación del cliente, lista de visitas, mapa y recorrido GPS ==================
+const RT = { d:null, at:0, gestor:null, ubi:new Map(), rec:{ watch:null, buf:[], ult:null, timer:null, n:0 }, sug:{ v:'con', sec:'', sel:new Set() } };
+const RT_TIPO = { dom:['Domicilio','home'], trab:['Trabajo','building'] };
+const RT_EST = { pendiente:['Pendiente','c-gray'], llegue:['En el lugar','c-blue'], visitado:['Visitado','c-green'], no_encontrado:['No encontrado','c-red'] };
+const RT_FUENTE = { manual:'escrita a mano', gps:'tomada con el GPS en el lugar', mapa:'marcada en el mapa', solicitud:'de la solicitud', verificacion:'de la verificación' };
+async function rtCargar(gestor){
+  const d = await rpc('cobro_ruta_datos', { p_gestor:gestor || null, p_fecha:null });
+  RT.d = d; RT.at = Date.now(); RT.ubi = new Map();
+  for (const u of d.ubic || []) RT.ubi.set(u.k + '|' + u.t, u);
+  rtRecReanudar();
+  return d;
+}
+const rtMia = () => !RT.d || RT.d.quien === S.me?.id;
+// Punto del cliente: la ubicación guardada; si no tiene coordenadas, la de la solicitud o verificación (sugerida)
+function rtPunto(k, t){
+  const u = RT.ubi.get(k + '|' + t); if (!u) return null;
+  if (u.u?.lat != null) return { lat:+u.u.lat, lng:+u.u.lng, ok:true };
+  if (u.s?.lat != null) return { lat:+u.s.lat, lng:+u.s.lng, ok:false, fuente:u.s.fuente };
+  return null;
+}
+function rtLugar(k, t){
+  const u = RT.ubi.get(k + '|' + t), x = u?.u || u?.s; if (!x) return '';
+  return [x.colonia, x.sector, x.ciudad].filter(Boolean).join(', ');
+}
+const rtSector = (k, t) => { const u = RT.ubi.get(k + '|' + t), x = u?.u?.sector || u?.u?.ciudad ? u.u : u?.s; return x?.sector || x?.ciudad || ''; };
+async function rtLeaflet(){
+  if (window.L) return window.L;
+  if (!document.querySelector('link[data-leaflet]')){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.leaflet = 1; l.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(l); }
+  await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js');
+  return window.L;
+}
+const rtColor = (c, est) => est === 'visitado' ? '#1F9D57' : est === 'no_encontrado' ? '#8796AD' : !c || c.residual ? '#5B6B82' : c.dias > 90 ? '#B42318' : c.dias > 30 ? '#E4630B' : '#1877F2';
+// Orden por cercanía (vecino más cercano y luego 2-opt) para un camino abierto que empieza en el origen
+function rtOptimizar(origen, pts){
+  const rest = pts.slice(), out = []; let cur = origen || (rest.length ? rest[0] : null);
+  while (rest.length){ let bi = 0, bd = Infinity; rest.forEach((p, i) => { const d = distKm(cur, p); if (d < bd){ bd = d; bi = i; } }); cur = rest.splice(bi, 1)[0]; out.push(cur); }
+  const camino = origen ? [origen, ...out] : out, d = (a, b) => distKm(camino[a], camino[b]);
+  let mejora = true, vueltas = 0;
+  while (mejora && vueltas++ < 60){ mejora = false;
+    for (let i = origen ? 1 : 0; i < camino.length - 2; i++) for (let j = i + 1; j < camino.length - 1; j++){
+      const antes = (i > 0 ? d(i - 1, i) : 0) + d(j, j + 1), despues = (i > 0 ? d(i - 1, j) : 0) + d(i, j + 1);
+      if (despues < antes - 1e-6){ camino.splice(i, j - i + 1, ...camino.slice(i, j + 1).reverse()); mejora = true; }
+    }
+  }
+  return origen ? camino.slice(1) : camino;
+}
+const rtLargo = (origen, pts) => { let t = 0, cur = origen; for (const p of pts){ if (cur) t += distKm(cur, p); cur = p; } return t; };
+
+// ----- Tarjeta "Ubicación" en la ficha del cliente -----
+async function rtUbicCard(w, c){
+  const box = () => w.querySelector('#cbUbic');
+  if (!box()) return;
+  try { if (!RT.d || Date.now() - RT.at > 300000) await rtCargar(RT.gestor); }
+  catch(e){ if (box()) box().innerHTML = `<div class="small cb-err">${esc(errMsg(e))}</div>`; return; }
+  if (!w.isConnected || w._k !== c.k || !box()) return;
+  const paradas = rtMia() ? (RT.d.ruta?.paradas || []) : [];
+  const fila = t => {
+    const u = RT.ubi.get(c.k + '|' + t) || {}, g = u.u, s = u.s, pt = rtPunto(c.k, t), en = paradas.find(p => p.k === c.k && p.tipo === t);
+    const lugar = g ? [g.colonia, g.sector, g.ciudad].filter(Boolean).join(', ') : '';
+    const sugL = s ? [s.sector, s.ciudad].filter(Boolean).join(', ') : '';
+    const estado = g?.lat != null ? '<span class="chip c-green">Con coordenadas</span>' : g ? '<span class="chip c-amber">Sin coordenadas</span>' : s?.lat != null ? '<span class="chip c-blue">Sugerida</span>' : '<span class="chip c-gray">Sin ubicación</span>';
+    return `<div class="rt-u"><div class="rt-uh">${ico(RT_TIPO[t][1], 'sm')}<b>${RT_TIPO[t][0]}</b>${estado}</div>
+      ${g ? `<div class="small">${lugar ? esc(lugar) : '<span class="muted">Sin ciudad ni sector</span>'}</div>${g.dir ? `<div class="small muted">${esc(g.dir)}</div>` : ''}
+        <div class="small muted">Guardada ${hace(g.en)}${g.fuente && RT_FUENTE[g.fuente] ? ' · ' + RT_FUENTE[g.fuente] : ''}</div>`
+      : s && (s.lat != null || sugL) ? `<div class="small">${RT_FUENTE[s.fuente] ? 'Sugerencia ' + RT_FUENTE[s.fuente] : 'Sugerencia de la solicitud'}: ${sugL ? esc(sugL) : 'solo coordenadas'}</div>${s.dir ? `<div class="small muted">${esc(s.dir)}</div>` : ''}`
+      : '<div class="small muted">No hay datos en VerifyCredit. Puede copiarlos del otro sistema.</div>'}
+      <div class="rt-ub">${!g && s && (s.lat != null || sugL) ? `<button class="mt-b gh" data-rtusar="${t}">${ico('check', 'sm')}Usar sugerencia</button>` : ''}
+        <button class="mt-b gh" data-rted="${t}">${ico('edit', 'sm')}${g ? 'Editar' : 'Agregar ubicación'}</button>
+        ${pt ? `<a class="mt-b gh" href="${linkRuta(pt.lat, pt.lng)}" target="_blank" rel="noopener">${ico('nav', 'sm')}Cómo llegar</a>` : ''}
+        ${en ? `<span class="chip c-violet">En mi ruta de hoy · parada ${paradas.indexOf(en) + 1}</span>` : `<button class="mt-b" data-rtadd="${t}">${ico('route', 'sm')}Agregar a mi ruta</button>`}</div></div>`;
+  };
+  box().innerHTML = `<div class="mt-sec" style="margin:0 0 8px">Ubicación <small>para las visitas</small></div>${fila('dom')}${fila('trab')}`;
+  const repintar = () => rtUbicCard(w, c);
+  box().querySelectorAll('[data-rted]').forEach(b => b.onclick = () => rtUbicDlg(c.k, b.dataset.rted, c.nombre, repintar));
+  box().querySelectorAll('[data-rtusar]').forEach(b => b.onclick = () => run(b, async () => {
+    const t = b.dataset.rtusar, s = RT.ubi.get(c.k + '|' + t)?.s || {};
+    await rtGuardarUbic(c.k, t, { ciudad:s.ciudad, sector:s.sector, direccion:s.dir, lat:s.lat, lng:s.lng, fuente:s.fuente || 'solicitud' });
+    toast('Ubicación guardada'); repintar();
+  }));
+  box().querySelectorAll('[data-rtadd]').forEach(b => b.onclick = () => run(b, async () => {
+    const t = b.dataset.rtadd, n = await rpc('cobro_ruta_agregar', { p_paradas:[{ k:c.k, tipo:t }] });
+    if (!rtPunto(c.k, t)) toast(n ? 'Agregado a su ruta. Falta la ubicación: agréguela para verlo en el mapa.' : 'Ya estaba en su ruta');
+    else toast(n ? 'Agregado a su ruta de hoy' : 'Ya estaba en su ruta');
+    RT.gestor = null; await rtCargar(null); repintar();
+  }));
+}
+async function rtGuardarUbic(k, t, x){
+  const datos = { ciudad:x.ciudad || '', sector:x.sector || '', colonia:x.colonia || '', direccion:x.direccion || '', lat:x.lat ?? '', lng:x.lng ?? '', fuente:x.fuente || 'manual' };
+  await rpc('cobro_ubicacion_guardar', { p_clave:k, p_tipo:t, p_datos:datos });
+  const u = RT.ubi.get(k + '|' + t) || { k, t }; RT.ubi.set(k + '|' + t, u);
+  u.u = { ciudad:datos.ciudad || null, sector:datos.sector || null, colonia:datos.colonia || null, dir:datos.direccion || null, lat:datos.lat === '' ? null : +datos.lat, lng:datos.lng === '' ? null : +datos.lng, fuente:datos.fuente, en:new Date().toISOString() };
+}
+// Formulario: ciudad, sector, colonia, dirección y coordenadas (pegadas, GPS o tocando el mapa)
+async function rtUbicDlg(k, t, nombreCli, despues){
+  const u = RT.ubi.get(k + '|' + t) || {}, g = u.u || {}, s = u.s || {};
+  const lug = RT.d?.lugares || [], uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es'));
+  const ini = { c:g.ciudad || '', s:g.sector || '', o:g.colonia || '', d:g.dir || '', lat:g.lat ?? null, lng:g.lng ?? null };
+  const st = { lat:ini.lat, lng:ini.lng, fuente:g.fuente || 'manual' };
+  const w = dialogo(`<h3>${RT_TIPO[t][0]} del cliente</h3><div class="small muted" style="margin-top:-6px">${esc(cbTitulo(nombreCli))}</div>
+    ${!g.en && (s.lat != null || s.sector) ? `<div class="alert info small" style="margin-top:10px">Sugerencia ${RT_FUENTE[s.fuente] || 'de la solicitud'}: ${esc([s.sector, s.ciudad].filter(Boolean).join(', ') || 'solo coordenadas')}. <a href="#" id="ruSug">Usarla</a></div>` : ''}
+    <div class="rt-f2"><div><label class="f">Ciudad</label><input id="ruC" list="ruCl" autocomplete="off" value="${esc(ini.c)}"><datalist id="ruCl">${uniq([...CIUDADES.filter(x => x !== 'Otra'), ...lug.map(x => x.c)]).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
+      <div><label class="f">Sector</label><input id="ruS" list="ruSl" autocomplete="off" value="${esc(ini.s)}"><datalist id="ruSl"></datalist></div></div>
+    <label class="f">Colonia o barrio</label><input id="ruO" list="ruOl" autocomplete="off" value="${esc(ini.o)}"><datalist id="ruOl"></datalist>
+    <label class="f">Dirección o punto de referencia</label><textarea id="ruD" rows="2" placeholder="Casa color, calle, frente a…">${esc(ini.d)}</textarea>
+    <label class="f">Coordenadas</label><input id="ruX" autocomplete="off" placeholder="Pegue 15.50417, -88.02500 o un enlace de Google Maps" value="${ini.lat != null ? `${(+ini.lat).toFixed(6)}, ${(+ini.lng).toFixed(6)}` : ''}">
+    <div class="small muted" id="ruXv">Puede copiarlas del otro sistema, usar su ubicación actual o tocar el mapa.</div>
+    <div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap"><button type="button" class="mt-b gh" id="ruGps">${ico('pin', 'sm')}Usar mi ubicación</button><button type="button" class="mt-b gh" id="ruLimpia">${ico('x', 'sm')}Quitar coordenadas</button></div>
+    <div id="ruMap" class="rt-mapa-s"></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="ruOk">${ico('check', 'sm')} Guardar</button></div>`);
+  w.querySelector('.dlg').classList.add('rt-dlg');
+  const q = x => w.querySelector(x);
+  const listas = () => {
+    const c = norm(q('#ruC').value), sv = norm(q('#ruS').value);
+    q('#ruSl').innerHTML = uniq(lug.filter(x => !c || norm(x.c) === c).map(x => x.s)).map(x => `<option value="${esc(x)}">`).join('');
+    q('#ruOl').innerHTML = uniq(lug.filter(x => (!c || norm(x.c) === c) && (!sv || norm(x.s) === sv)).map(x => x.o)).map(x => `<option value="${esc(x)}">`).join('');
+  };
+  listas(); q('#ruC').oninput = listas; q('#ruS').oninput = listas;
+  let mapa = null, mk = null, LF = null;
+  const ponerMarca = (centrar) => {
+    if (!mapa) return;
+    if (st.lat == null){ if (mk){ mapa.removeLayer(mk); mk = null; } return; }
+    if (!mk){ mk = LF.marker([st.lat, st.lng], { draggable:true, icon:LF.divIcon({ className:'mkw', iconSize:[30, 30], iconAnchor:[15, 30], html:`<div class="mk" style="--c:#1877F2"><span class="rt-mn">${ico(RT_TIPO[t][1], 'sm')}</span></div>` }) }).addTo(mapa); mk.on('dragend', () => { const p = mk.getLatLng(); fijar(p.lat, p.lng, 'mapa', false); }); }
+    else mk.setLatLng([st.lat, st.lng]);
+    if (centrar) mapa.setView([st.lat, st.lng], Math.max(mapa.getZoom(), 16));
+  };
+  const msg = (t, err) => { const v = q('#ruXv'); v.textContent = t; v.className = 'small ' + (err ? 'cb-err' : 'muted'); };
+  function fijar(lat, lng, fuente, centrar = true){
+    st.lat = lat == null ? null : Math.round(lat * 1e6) / 1e6; st.lng = lng == null ? null : Math.round(lng * 1e6) / 1e6; st.fuente = fuente;
+    q('#ruX').value = st.lat != null ? `${st.lat.toFixed(6)}, ${st.lng.toFixed(6)}` : '';
+    msg(st.lat != null ? (fuente === 'gps' ? 'Ubicación actual tomada con el GPS.' : fuente === 'mapa' ? 'Punto marcado en el mapa. Puede arrastrarlo para ajustarlo.' : 'Coordenadas leídas.') : 'Sin coordenadas.');
+    ponerMarca(centrar);
+  }
+  q('#ruX').oninput = e => {
+    const v = e.target.value.trim(); if (!v){ st.lat = st.lng = null; msg('Sin coordenadas.'); ponerMarca(); return; }
+    const p = parseCoords(v);
+    if (!p) return msg('No se reconocen las coordenadas. Ejemplo: 15.50417, -88.02500', true);
+    if (p.corto) return msg('Es un enlace corto: ábralo y copie el enlace completo o las coordenadas.', true);
+    if (p.fueraHN) return msg('Esas coordenadas no son de Honduras. Revise el orden: primero latitud (15.x) y luego longitud (-88.x).', true);
+    st.lat = p.lat; st.lng = p.lng; st.fuente = 'manual'; msg('Coordenadas leídas.'); ponerMarca(true);
+  };
+  q('#ruGps').onclick = e => run(e.target.closest('button'), async () => { const p = await miUbicacion(); fijar(p.lat, p.lng, 'gps'); });
+  q('#ruLimpia').onclick = () => fijar(null, null, 'manual');
+  if (q('#ruSug')) q('#ruSug').onclick = e => { e.preventDefault();
+    if (s.ciudad) q('#ruC').value = s.ciudad; if (s.sector) q('#ruS').value = s.sector; if (s.dir && !q('#ruD').value) q('#ruD').value = s.dir; listas();
+    if (s.lat != null) fijar(+s.lat, +s.lng, s.fuente || 'solicitud'); };
+  q('#ruOk').onclick = e => run(e.target.closest('button'), async () => {
+    if (q('#ruX').value.trim() && st.lat == null) throw new Error('Revise las coordenadas o bórrelas');
+    if (!q('#ruC').value.trim() && !q('#ruS').value.trim() && st.lat == null && !q('#ruD').value.trim()) throw new Error('Escriba al menos la ciudad, el sector o las coordenadas');
+    await rtGuardarUbic(k, t, { ciudad:q('#ruC').value.trim(), sector:q('#ruS').value.trim(), colonia:q('#ruO').value.trim(), direccion:q('#ruD').value.trim(), lat:st.lat, lng:st.lng, fuente:st.fuente });
+    toast('Ubicación guardada'); cerrarDialogo(w); if (despues) despues();
+  });
+  try { LF = await rtLeaflet(); } catch(e){ q('#ruMap').innerHTML = `<div class="small muted" style="padding:12px">${esc(errMsg(e))}</div>`; return; }
+  if (!w.isConnected) return;
+  const centro = st.lat != null ? [st.lat, st.lng] : s.lat != null ? [+s.lat, +s.lng] : S.miPos ? [S.miPos.lat, S.miPos.lng] : [15.505, -88.025];
+  mapa = LF.map(q('#ruMap')).setView(centro, st.lat != null || s.lat != null ? 16 : 12);
+  LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(mapa);
+  if (s.lat != null && st.lat == null) LF.circleMarker([+s.lat, +s.lng], { radius:7, color:'#1877F2', weight:2, fillOpacity:.25 }).addTo(mapa).bindTooltip('Sugerencia');
+  mapa.on('click', ev => fijar(ev.latlng.lat, ev.latlng.lng, 'mapa', false));
+  ponerMarca(false);
+  setTimeout(() => mapa.invalidateSize(), 150);
+}
+
+// ----- Pestaña "Mi ruta": paradas, mapa, orden por cercanía, Google Maps y recorrido -----
+async function pintarRuta(recargar){
+  const m = $('#main');
+  if (!CB.cargado){ m.innerHTML = '<div class="empty">Cargando la ruta…</div>'; await cbCargar(true); if (S.tab !== 'ruta') return; }
+  if (recargar || !RT.d || Date.now() - RT.at > 60000 || (RT.d.quien !== (RT.gestor || S.me?.id))){
+    if (!RT.d) m.innerHTML = '<div class="empty">Cargando la ruta…</div>';
+    try { await rtCargar(RT.gestor); } catch(e){ m.innerHTML = `<div class="alert err">No se pudo cargar la ruta: ${esc(errMsg(e))}</div>`; return; }
+    if (S.tab !== 'ruta') return;
+  }
+  const d = RT.d, mia = rtMia(), cli = k => (CB.d?.clientes || []).find(c => c.k === k);
+  const ps = d.ruta?.paradas || [], pend = ps.filter(p => p.estado === 'pendiente' || p.estado === 'llegue');
+  const vis = ps.filter(p => p.estado === 'visitado').length, noe = ps.filter(p => p.estado === 'no_encontrado').length;
+  const conPt = pend.map(p => rtPunto(p.k, p.tipo)).filter(Boolean), sinPt = ps.filter(p => !rtPunto(p.k, p.tipo)).length;
+  const origen = mia && RT.rec.ult ? RT.rec.ult : mia && S.miPos ? S.miPos : null;
+  const km = rtLargo(origen, conPt);
+  const clientes = [...new Set(ps.map(p => p.k))].map(cli).filter(Boolean);
+  const ipRuta = cbSum(clientes, c => c.ip), activo = !!(d.ruta?.iniciada && !d.ruta?.terminada);
+  const k = (t, v, s, cls = '', barra = null) => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${barra != null ? `<div class="cb-kbar"><i style="width:${Math.min(100, barra)}%"></i></div>` : ''}${s ? `<span class="small">${s}</span>` : ''}</div>`;
+  const quien = mia ? 'Mi ruta de hoy' : 'Ruta de ' + esc((d.rutas_hoy || []).find(r => r.gestor === d.quien)?.nombre || 'gestor');
+  const sup = !!d.rutas_hoy;
+  const nItem = p => ps.indexOf(p) + 1;
+  const item = p => {
+    const c = cli(p.k), pt = rtPunto(p.k, p.tipo), lugar = rtLugar(p.k, p.tipo), abierta = p.estado === 'pendiente' || p.estado === 'llegue';
+    const i = ps.indexOf(p), prev = ps.slice(0, i).reverse().map(x => rtPunto(x.k, x.tipo)).find(Boolean);
+    const dist = pt && prev ? fKm(distKm(prev, pt)) + ' desde la parada anterior' : '';
+    return `<div class="rt-p ${p.estado}" data-rtp="${p.id}">
+      <div class="rt-n" style="--c:${rtColor(c, p.estado)}">${nItem(p)}</div>
+      <div class="rt-pb"><div class="rt-pt"><b data-rtficha="${esc(p.k)}">${esc(cbTitulo(p.nombre))}</b><span class="chip c-gray">${RT_TIPO[p.tipo][0]}</span>${c && !c.residual ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : c?.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${p.estado !== 'pendiente' ? `<span class="chip ${RT_EST[p.estado][1]}">${RT_EST[p.estado][0]}${p.cerrada ? ' ' + horaC(p.cerrada) : p.llegada ? ' ' + horaC(p.llegada) : ''}</span>` : ''}</div>
+        <div class="small ${lugar ? '' : 'muted'}">${lugar ? esc(lugar) : 'Sin ciudad ni sector'}${pt ? (pt.ok ? '' : ' · coordenadas sugeridas') : ' · <b class="cb-err">sin coordenadas</b>'}${dist ? ' · ' + dist : ''}</div>
+        ${c ? `<div class="small">Interés pendiente <b>${cbL(c.ip)}</b> · total en mora ${cbL(c.bt)}${c.pr ? ` · promesa ${cbL(c.pr.monto)} para el ${rfFd(c.pr.fecha)}` : ''}</div>` : '<div class="small muted">Ya no aparece en el último reporte de cuotas.</div>'}
+        <div class="rt-pa">${mia && p.estado === 'pendiente' ? `<button class="mt-b" data-rta="llegue">${ico('pin', 'sm')}Llegué</button>` : ''}
+          ${mia && p.estado === 'llegue' ? `<button class="mt-b ok" data-rtficha="${esc(p.k)}" data-visita="1">${ico('edit', 'sm')}Registrar gestión</button>` : ''}
+          ${mia && abierta ? `<button class="mt-b gh" data-rta="no_encontrado">${ico('x', 'sm')}No encontrado</button>` : ''}
+          ${pt ? `<a class="mt-b gh" href="${linkRuta(pt.lat, pt.lng)}" target="_blank" rel="noopener">${ico('nav', 'sm')}Cómo llegar</a>` : mia ? `<button class="mt-b gh" data-rtub="1">${ico('pin', 'sm')}Agregar ubicación</button>` : ''}
+          ${c && !(mia && p.estado === 'llegue') ? `<button class="mt-b gh" data-rtficha="${esc(p.k)}" ${mia && abierta ? 'data-visita="1"' : ''}>${ico('user', 'sm')}Ficha</button>` : ''}
+          ${mia && !abierta ? `<button class="mt-b gh" data-rta="pendiente">${ico('undo', 'sm')}Reabrir</button>` : ''}
+          ${mia && p.estado === 'pendiente' ? `<button class="mt-b gh ic" data-rta="quitar" title="Quitar de la ruta" aria-label="Quitar de la ruta">${ico('x', 'sm')}</button>` : ''}</div></div>
+      ${mia && abierta ? `<div class="rt-ord"><button data-rtmv="-1" title="Subir" aria-label="Subir">${ico('chevU', 'sm')}</button><button data-rtmv="1" title="Bajar" aria-label="Bajar">${ico('chevD', 'sm')}</button></div>` : ''}</div>`;
+  };
+  m.innerHTML = `<div class="mt-hdr"><div><h2>${quien}</h2><div class="muted small">${rfFd(d.fecha)}${activo ? ` · recorrido activo desde las ${horaC(d.ruta.iniciada)}` : d.ruta?.terminada ? ` · recorrido terminado a las ${horaC(d.ruta.terminada)}` : ''}</div></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">${mia ? `<button class="mt-b" id="rtSug">${ico('plus')}Sugerir paradas</button>
+        ${pend.length > 1 ? `<button class="mt-b gh" id="rtOpt">${ico('route')}Ordenar por cercanía</button>` : ''}
+        ${conPt.length ? `<button class="mt-b gh" id="rtGm">${ico('nav')}Abrir en Google Maps</button>` : ''}
+        ${ps.length ? activo ? `<button class="mt-b gh" id="rtFin">${ico('pause')}Terminar recorrido</button>` : `<button class="mt-b ok" id="rtIni">${ico('play')}Iniciar recorrido</button>` : ''}` : `<button class="mt-b gh" id="rtMia">${ico('route')}Ver mi ruta</button>`}</div></div>
+    ${sup ? `<div class="card rt-sup"><div class="mt-sec" style="margin:0 0 8px">Rutas de hoy <small>paradas visitadas de las programadas</small></div><div class="rt-supl">${(d.rutas_hoy || []).map(r => `<button class="rt-g ${r.gestor === d.quien ? 'on' : ''}" data-rtg="${r.gestor}"><b>${esc(r.nombre)}</b><span>${r.total ? `${r.visitadas} de ${r.total} visitadas${r.no_encontrados ? ` · ${r.no_encontrados} no encontrados` : ''}` : 'sin ruta hoy'}</span><span class="small muted">${r.iniciada ? (r.terminada ? 'terminó ' + horaC(r.terminada) : 'en recorrido desde ' + horaC(r.iniciada)) : r.total ? 'recorrido sin iniciar' : ''}</span></button>`).join('')}</div></div>` : ''}
+    ${activo && mia ? `<div class="alert info small">El recorrido se registra mientras VerifyCredit esté abierto en el teléfono. Si cierra la app o apaga la pantalla por mucho tiempo, se pausa hasta que vuelva a abrirla.${RT.rec.watch == null ? ' <a href="#" id="rtRean">Reanudar ahora</a>' : ''}</div>` : ''}
+    <div class="mt-kpis">${k('Paradas', ps.length, ps.length ? `${pend.length} pendiente${pend.length === 1 ? '' : 's'}` : 'agregue clientes desde la ficha o con "Sugerir paradas"')}
+      ${k('Visitadas', `${vis} <small class="muted">de ${ps.length}</small>`, noe ? `${noe} no encontrado${noe === 1 ? '' : 's'}` : 'con gestión de visita registrada', vis && vis === ps.length ? 'g' : '', ps.length ? vis / ps.length * 100 : null)}
+      ${k('Interés pendiente en la ruta', rfL0(ipRuta), `${clientes.length} cliente${clientes.length === 1 ? '' : 's'}`)}
+      ${k('Distancia por recorrer', conPt.length ? fKm(km) : '—', conPt.length ? `línea recta entre ${conPt.length} parada${conPt.length === 1 ? '' : 's'} pendiente${conPt.length === 1 ? '' : 's'}${origen ? ', desde su ubicación' : ''}` : 'no hay paradas pendientes con coordenadas')}
+      ${sinPt ? k('Sin coordenadas', sinPt, 'paradas que no salen en el mapa', 'cb-alerta') : ''}</div>
+    <div class="rt-gr"><div class="rt-lista">${ps.length ? ps.map(item).join('') : `<div class="card empty">${mia ? 'Su ruta de hoy está vacía. Toque "Sugerir paradas" o abra la ficha de un cliente y use "Agregar a mi ruta".' : 'Este gestor no tiene ruta hoy.'}</div>`}</div>
+      <div class="rt-mapc"><div id="rtMap" class="rt-mapa"></div><div class="rt-ley small muted"><span><i style="background:#B42318"></i>más de 90 días</span><span><i style="background:#E4630B"></i>31 a 90</span><span><i style="background:#1877F2"></i>hasta 30</span><span><i style="background:#1F9D57"></i>visitado</span>${d.gps && d.recorrido?.length ? '<span><i style="background:#7C3AED"></i>recorrido GPS</span>' : ''}</div></div></div>`;
+  const q = s => m.querySelector(s);
+  if (q('#rtMia')) q('#rtMia').onclick = () => { RT.gestor = null; pintarRuta(true); };
+  m.querySelectorAll('[data-rtg]').forEach(b => b.onclick = () => { RT.gestor = b.dataset.rtg === S.me?.id ? null : b.dataset.rtg; pintarRuta(true); });
+  if (q('#rtSug')) q('#rtSug').onclick = () => rtSugerirDlg();
+  if (q('#rtIni')) q('#rtIni').onclick = e => run(e.target.closest('button'), async () => { await rtRecIniciar(); pintarRuta(true); });
+  if (q('#rtFin')) q('#rtFin').onclick = e => run(e.target.closest('button'), async () => { await rtRecTerminar(); toast('Recorrido terminado'); pintarRuta(true); });
+  if (q('#rtRean')) q('#rtRean').onclick = ev => { ev.preventDefault(); rtRecWatch(); pintarRuta(); };
+  if (q('#rtGm')) q('#rtGm').onclick = () => {
+    const pts = pend.map(p => rtPunto(p.k, p.tipo)).filter(Boolean).slice(0, 10), c = p => `${p.lat},${p.lng}`;
+    const url = `https://www.google.com/maps/dir/?api=1${origen ? '&origin=' + c(origen) : ''}&destination=${c(pts[pts.length - 1])}${pts.length > 1 ? '&waypoints=' + encodeURIComponent(pts.slice(0, -1).map(c).join('|')) : ''}&travelmode=driving`;
+    if (conPt.length > 10) toast('Google Maps permite 10 paradas: se abren las próximas 10');
+    window.open(url, '_blank', 'noopener');
+  };
+  if (q('#rtOpt')) q('#rtOpt').onclick = e => run(e.target.closest('button'), async () => {
+    let o = null; try { o = await miUbicacion(); } catch(err){ o = null; }
+    const cerr = ps.filter(p => !(p.estado === 'pendiente' || p.estado === 'llegue'));
+    const ab = pend.map(p => ({ p, ...(rtPunto(p.k, p.tipo) || {}) })), con = ab.filter(x => x.lat != null), sin = ab.filter(x => x.lat == null);
+    const orden = rtOptimizar(o, con), antes = rtLargo(o, con), desp = rtLargo(o, orden);
+    const ids = [...cerr, ...orden.map(x => x.p), ...sin.map(x => x.p)].map(p => p.id);
+    await rpc('cobro_ruta_ordenar', { p_ids:ids });
+    toast(antes - desp > 0.05 ? `Ruta ordenada: ${fKm(desp)} en lugar de ${fKm(antes)}` : `Ruta ordenada por cercanía${o ? ' desde su ubicación' : ''}`);
+    pintarRuta(true);
+  });
+  m.querySelectorAll('[data-rtficha]').forEach(b => b.onclick = () => {
+    const kk = b.dataset.rtficha; if (!cli(kk)) return toast('El cliente ya no aparece en el último reporte de cuotas', true);
+    if (b.dataset.visita) CB.det[kk] = Object.assign(CB.det[kk] || { res:null, fecha:cbMas(hoyHN(), 1), hora:'', monto:'', com:'' }, { canal:'visita' });
+    cbDetalle(kk);
+  });
+  m.querySelectorAll('[data-rtp]').forEach(el => {
+    const p = ps.find(x => x.id === +el.dataset.rtp);
+    el.querySelectorAll('[data-rta]').forEach(b => b.onclick = () => run(b, async () => {
+      const a = b.dataset.rta; let pos = null;
+      if (a === 'llegue' || a === 'no_encontrado'){ try { pos = await miUbicacion(); } catch(e){ pos = null; } }
+      await rpc('cobro_ruta_parada', { p_id:p.id, p_accion:a, p_lat:pos?.lat ?? null, p_lng:pos?.lng ?? null });
+      if (a === 'llegue'){
+        const pt = rtPunto(p.k, p.tipo);
+        if (pos && !pt?.ok) await rtOfrecerGuardar(p, pos);
+        else if (pos && pt && distKm(pos, pt) > 0.3) toast(`Está a ${fKm(distKm(pos, pt))} del punto guardado. Si el punto está mal, corríjalo en la ficha.`);
+        CB.det[p.k] = Object.assign(CB.det[p.k] || { res:null, fecha:cbMas(hoyHN(), 1), hora:'', monto:'', com:'' }, { canal:'visita' });
+        await rtCargar(null); cbDetalle(p.k); return;
+      }
+      toast(a === 'quitar' ? 'Parada quitada' : a === 'no_encontrado' ? 'Marcado como no encontrado' : 'Parada reabierta');
+      pintarRuta(true);
+    }));
+    el.querySelectorAll('[data-rtmv]').forEach(b => b.onclick = () => run(b, async () => {
+      const ids = ps.map(x => x.id), i = ids.indexOf(p.id), j = i + +b.dataset.rtmv;
+      if (j < 0 || j >= ids.length) return;
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+      await rpc('cobro_ruta_ordenar', { p_ids:ids }); pintarRuta(true);
+    }));
+    const ub = el.querySelector('[data-rtub]'); if (ub) ub.onclick = () => rtUbicDlg(p.k, p.tipo, p.nombre, () => pintarRuta());
+  });
+  rtMapa(ps, origen);
+}
+// Al llegar a un cliente sin coordenadas confirmadas: guardar el GPS como su ubicación
+function rtOfrecerGuardar(p, pos){
+  return new Promise(res => {
+    const w = dialogo(`<h3>¿Guardar esta ubicación?</h3><p class="small">El ${RT_TIPO[p.tipo][0].toLowerCase()} de ${esc(cbTitulo(p.nombre))} no tiene coordenadas confirmadas. Si está frente al lugar, guarde su ubicación actual para las próximas visitas.</p>
+      <div class="btns"><button class="btn ghost" data-close>Ahora no</button><button class="btn pri" id="rtOg">${ico('check', 'sm')} Guardar ubicación</button></div>`);
+    const fin = () => { if (w.isConnected) cerrarDialogo(w).then(res); else res(); };
+    new MutationObserver((_, o) => { if (!w.isConnected){ o.disconnect(); res(); } }).observe(document.body, { childList:true });
+    w.querySelector('#rtOg').onclick = e => run(e.target, async () => {
+      const g = RT.ubi.get(p.k + '|' + p.tipo)?.u || {}, s = RT.ubi.get(p.k + '|' + p.tipo)?.s || {};
+      await rtGuardarUbic(p.k, p.tipo, { ciudad:g.ciudad || s.ciudad, sector:g.sector || s.sector, colonia:g.colonia, direccion:g.dir || s.dir, lat:pos.lat, lng:pos.lng, fuente:'gps' });
+      toast('Ubicación guardada'); fin();
+    });
+  });
+}
+async function rtMapa(ps, origen){
+  const el = $('#rtMap'); if (!el) return;
+  let LF; try { LF = await rtLeaflet(); } catch(e){ el.innerHTML = `<div class="empty">${esc(errMsg(e))}</div>`; return; }
+  if (!$('#rtMap') || el !== $('#rtMap')) return;
+  const map = LF.map(el).setView([15.505, -88.025], 12);
+  LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+  const b = [], linea = origen ? [[origen.lat, origen.lng]] : [], cli = k => (CB.d?.clientes || []).find(c => c.k === k);
+  ps.forEach((p, i) => {
+    const pt = rtPunto(p.k, p.tipo); if (!pt) return;
+    const c = cli(p.k), col = rtColor(c, p.estado);
+    b.push([pt.lat, pt.lng]); if (p.estado === 'pendiente' || p.estado === 'llegue') linea.push([pt.lat, pt.lng]);
+    const icon = LF.divIcon({ className:'mkw', iconSize:[30, 30], iconAnchor:[15, 30], popupAnchor:[0, -28],
+      html:`<div class="mk${pt.ok ? '' : ' rt-sugm'}" style="--c:${col}"><span class="rt-mn">${i + 1}</span></div><div class="mk-lb">${esc(nombreCorto(cbTitulo(p.nombre)))}</div>` });
+    LF.marker([pt.lat, pt.lng], { icon, riseOnHover:true }).addTo(map).bindPopup(`<div style="min-width:200px"><b>${i + 1}. ${esc(cbTitulo(p.nombre))}</b><br>${RT_TIPO[p.tipo][0]}${c && !c.residual ? ` · ${c.dias} días de atraso` : ''}<br>
+      <span class="small">${esc(rtLugar(p.k, p.tipo) || 'Sin dirección')}${pt.ok ? '' : ' (coordenadas sugeridas)'}</span>${c ? `<br>Interés pendiente <b>${cbL(c.ip)}</b>` : ''}
+      <div style="margin-top:6px"><a href="${linkRuta(pt.lat, pt.lng)}" target="_blank" rel="noopener">Cómo llegar</a>${c ? ` · <a href="#" data-rtmf="${esc(p.k)}">Abrir ficha</a>` : ''}</div></div>`);
+  });
+  if (linea.length > 1) LF.polyline(linea, { color:'#1877F2', weight:3, opacity:.6, dashArray:'6 6' }).addTo(map);
+  const rec = RT.d?.gps ? (RT.d.recorrido || []) : [];
+  if (rec.length){ const pl = rec.map(r => [r[0], r[1]]); LF.polyline(pl, { color:'#7C3AED', weight:4, opacity:.75 }).addTo(map); b.push(...pl);
+    const u = rec[rec.length - 1]; if (!rtMia()) LF.circleMarker([u[0], u[1]], { radius:8, color:'#7C3AED', weight:3, fillColor:'#fff', fillOpacity:1 }).addTo(map).bindPopup('Última ubicación: ' + horaC(u[2])); }
+  if (origen){ b.push([origen.lat, origen.lng]); LF.circleMarker([origen.lat, origen.lng], { radius:8, color:'#0A2A66', weight:3, fillColor:'#FFD400', fillOpacity:1 }).addTo(map).bindPopup('Usted está aquí'); }
+  if (b.length) map.fitBounds(b, { padding:[30, 30], maxZoom:15 });
+  setTimeout(() => map.invalidateSize(), 120);
+  el.addEventListener('click', e => { const a = e.target.closest('[data-rtmf]'); if (a){ e.preventDefault(); cbDetalle(a.dataset.rtmf); } });
+}
+// ----- Sugerir paradas: clientes con mucho atraso, sin visita reciente, agrupados por sector -----
+async function rtSugerirDlg(){
+  const d = RT.d, P = d.params || {}, minD = +(P.dias_atraso ?? 30), sinV = +(P.dias_sin_visita ?? 7), hoy = cbHoy();
+  const en = new Set((d.ruta?.paradas || []).map(p => p.k));
+  let o = RT.rec.ult || S.miPos || null;
+  const base = (CB.d?.clientes || []).filter(c => !c.residual && c.dias >= minD && !en.has(c.k)).map(c => {
+    const t = rtPunto(c.k, 'dom') ? 'dom' : rtPunto(c.k, 'trab') ? 'trab' : 'dom', pt = rtPunto(c.k, t), uv = RT.ubi.get(c.k + '|dom')?.uv;
+    return { c, t, pt, uv, sec:rtSector(c.k, t) || 'Sin sector', reciente:!!(uv && cbDias(String(uv).slice(0, 10), hoy) < sinV) };
+  }).filter(x => !x.reciente);
+  const S2 = RT.sug; S2.sel = new Set();
+  const w = dialogo('<div id="rtSg"></div>', { pantalla:'Sugerir paradas' });
+  const pinta = () => {
+    const con = base.filter(x => x.pt), sin = base.filter(x => !x.pt);
+    const lista = (S2.v === 'con' ? con : sin).filter(x => !S2.sec || x.sec === S2.sec)
+      .map(x => ({ ...x, dist:o && x.pt ? distKm(o, x.pt) : null }))
+      .sort((a, b) => a.dist != null && b.dist != null ? a.dist - b.dist : b.c.dias - a.c.dias);
+    const secs = Object.values(con.reduce((a, x) => { (a[x.sec] = a[x.sec] || { s:x.sec, n:0, ip:0 }); a[x.sec].n++; a[x.sec].ip += x.c.ip; return a; }, {})).sort((a, b) => b.n - a.n);
+    const selIp = cbSum(con.filter(x => S2.sel.has(x.c.k)), x => x.c.ip);
+    w.querySelector('#rtSg').innerHTML = `<div class="small muted">Clientes con ${minD} días de atraso o más que no han tenido visita en los últimos ${sinV} días${o ? '. Ordenados por distancia desde su ubicación.' : '. Ordenados por días de atraso; toque "Usar mi ubicación" para ordenarlos por distancia.'}</div>
+      <div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap"><div class="seg" style="flex:1;min-width:260px"><button data-sgv="con" class="${S2.v === 'con' ? 'on' : ''}">Con ubicación <b>${con.length}</b></button><button data-sgv="sin" class="${S2.v === 'sin' ? 'on' : ''}">Sin coordenadas <b>${sin.length}</b></button></div>
+        ${o ? '' : `<button class="mt-b gh" id="sgGps">${ico('pin', 'sm')}Usar mi ubicación</button>`}</div>
+      ${S2.v === 'con' && secs.length ? `<div class="mt-sec" style="margin:4px 0 6px">Por sector <small>clientes con ubicación · interés pendiente</small></div>
+        <div class="rt-secs"><button data-sgs="" class="${!S2.sec ? 'on' : ''}"><b>Todos</b><span>${con.length} clientes</span></button>${secs.map(s => `<button data-sgs="${esc(s.s)}" class="${S2.sec === s.s ? 'on' : ''}"><b>${esc(s.s)}</b><span>${s.n} cliente${s.n === 1 ? '' : 's'} · ${rfL0(s.ip)}</span></button>`).join('')}</div>` : ''}
+      ${S2.v === 'sin' ? '<div class="alert info small">Estos clientes no tienen coordenadas guardadas ni en la solicitud. Cópielas del otro sistema o tómelas en la visita, y quedan guardadas para siempre.</div>' : ''}
+      ${S2.v === 'con' && lista.length ? `<div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap"><button class="mt-b gh" id="sg10">Marcar los 10 primeros</button><button class="mt-b gh" id="sg0">Desmarcar todos</button></div>` : ''}
+      <div class="rt-sgl">${lista.length ? lista.slice(0, 150).map(x => `<label class="rt-sgi">${S2.v === 'con' ? `<input type="checkbox" data-sgk="${esc(x.c.k)}" ${S2.sel.has(x.c.k) ? 'checked' : ''}>` : ''}
+          <div class="rt-pb"><div class="rt-pt"><b>${esc(cbTitulo(x.c.nombre))}</b><span class="chip ${x.c.dias > 60 ? 'c-red' : 'c-amber'}">${x.c.dias} días</span>${x.pt ? `<span class="chip c-gray">${RT_TIPO[x.t][0]}</span>` : ''}${x.dist != null ? `<span class="chip c-blue">${fKm(x.dist)}</span>` : ''}</div>
+            <div class="small muted">${esc(rtLugar(x.c.k, x.t) || 'Sin ciudad ni sector')} · interés pendiente ${cbL(x.c.ip)}${x.uv ? ` · última visita ${rfFd(String(x.uv).slice(0, 10))}` : ' · nunca visitado'}</div></div>
+          ${S2.v === 'sin' ? `<button type="button" class="mt-b gh" data-sgub="${esc(x.c.k)}">${ico('pin', 'sm')}Agregar ubicación</button>` : ''}</label>`).join('') : `<div class="empty">${S2.v === 'con' ? 'No hay clientes para sugerir con ubicación.' : 'Todos los clientes sugeridos tienen ubicación.'}</div>`}</div>
+      ${S2.v === 'con' ? `<div class="rt-sgf"><div><b>${S2.sel.size}</b> seleccionado${S2.sel.size === 1 ? '' : 's'} · interés pendiente ${rfL0(selIp)}</div><button class="btn pri" id="sgOk" ${S2.sel.size ? '' : 'disabled'}>${ico('route', 'sm')} Agregar a mi ruta</button></div>` : ''}`;
+    const q = s => w.querySelector(s);
+    w.querySelectorAll('[data-sgv]').forEach(b => b.onclick = () => { S2.v = b.dataset.sgv; pinta(); });
+    w.querySelectorAll('[data-sgs]').forEach(b => b.onclick = () => { S2.sec = b.dataset.sgs; pinta(); });
+    w.querySelectorAll('[data-sgk]').forEach(b => b.onchange = () => { b.checked ? S2.sel.add(b.dataset.sgk) : S2.sel.delete(b.dataset.sgk); pinta(); });
+    if (q('#sg10')) q('#sg10').onclick = () => { lista.slice(0, 10).forEach(x => S2.sel.add(x.c.k)); pinta(); };
+    if (q('#sg0')) q('#sg0').onclick = () => { S2.sel.clear(); pinta(); };
+    if (q('#sgGps')) q('#sgGps').onclick = e => run(e.target.closest('button'), async () => { o = await miUbicacion(); pinta(); });
+    w.querySelectorAll('[data-sgub]').forEach(b => b.onclick = e => { e.preventDefault(); const x = base.find(y => y.c.k === b.dataset.sgub);
+      rtUbicDlg(x.c.k, 'dom', x.c.nombre, () => { x.t = 'dom'; x.pt = rtPunto(x.c.k, 'dom'); x.sec = rtSector(x.c.k, 'dom') || 'Sin sector'; pinta(); }); });
+    if (q('#sgOk')) q('#sgOk').onclick = e => run(e.target.closest('button'), async () => {
+      const pars = con.filter(x => S2.sel.has(x.c.k)).map(x => ({ k:x.c.k, tipo:x.t }));
+      const n = await rpc('cobro_ruta_agregar', { p_paradas:pars });
+      toast(`${n} parada${n === 1 ? '' : 's'} agregada${n === 1 ? '' : 's'} a su ruta`);
+      cerrarDialogo(w); RT.gestor = null; pintarRuta(true);
+    });
+  };
+  pinta();
+}
+// ----- Recorrido GPS (solo mientras la app está abierta) -----
+const rtBufGuardar = () => { try { localStorage.setItem('rtBuf', JSON.stringify(RT.rec.buf.slice(-500))); } catch(e){} };
+function rtRecWatch(){
+  const R = RT.rec; if (R.watch != null || !navigator.geolocation) return;
+  try { const b = JSON.parse(localStorage.getItem('rtBuf') || '[]'); if (Array.isArray(b) && b.length && !R.buf.length) R.buf = b; } catch(e){}
+  R.watch = navigator.geolocation.watchPosition(p => {
+    const pt = { lat:p.coords.latitude, lng:p.coords.longitude, t:Date.now() };
+    if (p.coords.accuracy > 150) return;
+    if (R.ult && distKm(R.ult, pt) < 0.03 && pt.t - R.ult.t < 120000) return;
+    R.ult = pt; S.miPos = pt;
+    R.buf.push({ t:new Date(pt.t).toISOString(), lat:+pt.lat.toFixed(6), lng:+pt.lng.toFixed(6), acc:Math.round(p.coords.accuracy) }); rtBufGuardar();
+    if (R.buf.length >= 10) rtRecEnviar();
+  }, () => {}, { enableHighAccuracy:true, maximumAge:15000, timeout:30000 });
+  if (!R.timer) R.timer = setInterval(rtRecEnviar, 60000);
+}
+async function rtRecEnviar(){
+  const R = RT.rec; if (!R.buf.length || R.enviando || !navigator.onLine) return;
+  const b = R.buf.splice(0, 200); R.enviando = true;
+  try { await rpc('cobro_recorrido_guardar', { p_puntos:b }); R.n += b.length; }
+  catch(e){ R.buf.unshift(...b); }
+  finally { R.enviando = false; rtBufGuardar(); }
+}
+function rtRecParar(){ const R = RT.rec; if (R.watch != null) navigator.geolocation.clearWatch(R.watch); R.watch = null; if (R.timer) clearInterval(R.timer); R.timer = null; }
+async function rtRecIniciar(){
+  const p = await miUbicacion(); RT.rec.ult = null;
+  await rpc('cobro_ruta_iniciar', { p_iniciar:true });
+  rtRecWatch(); RT.rec.buf.push({ t:new Date().toISOString(), lat:+p.lat.toFixed(6), lng:+p.lng.toFixed(6), acc:null }); rtRecEnviar();
+  toast('Recorrido iniciado. Mantenga VerifyCredit abierto durante las visitas.');
+}
+async function rtRecTerminar(){ await rtRecEnviar(); rtRecParar(); await rpc('cobro_ruta_iniciar', { p_iniciar:false }); }
+// Si el recorrido de hoy quedó iniciado, se reanuda al abrir la app (cuando ya hay permiso de ubicación)
+async function rtRecReanudar(){
+  const d = RT.d; if (!d || !rtMia() || !d.ruta?.iniciada || d.ruta?.terminada || d.fecha !== cbHoy() || RT.rec.watch != null) return;
+  try { const pr = await navigator.permissions?.query({ name:'geolocation' }); if (pr && pr.state !== 'granted') return; } catch(e){}
+  rtRecWatch();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && RT.rec.buf.length) rtRecEnviar(); });
 
 // ================== Posteo en sistema general (desembolsadas) ==================
 // Después de desembolsar: registrar el préstamo en el sistema general, en refi/reingreso pagar intereses y capital
@@ -5624,6 +6056,7 @@ function pintar(){
   if (S.tab === 'nivelado') return pintarNivelado();
   if (S.tab === 'cobro') return pintarCobro();
   if (S.tab === 'cobrosup') return pintarCobroSup();
+  if (S.tab === 'ruta') return pintarRuta();
   if (S.tab === 'tutoriales') return pintarTutoriales();
   if (S.tab === 'trabajo') return pintarTrabajo();
   if (S.tab === 'tablero') return pintarTablero();
