@@ -953,6 +953,27 @@ body.nav-min .sn-vt span{display:none}
 .cb-tli{position:relative;padding:0 0 11px}.cb-tli:before{content:'';position:absolute;left:-17px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--brand)}
 .cb-tli.g:before{border-color:var(--green)}.cb-tli.r:before{border-color:var(--red)}.cb-tli.v:before{border-color:var(--violet)}.cb-tli.a:before{border-color:#C98500}
 .cb-tli .h1{font-size:13.5px;font-weight:650;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.cb-tli .h2{font-size:12px;color:var(--muted)}.cb-tli p{margin:3px 0 0;font-size:12.5px;color:var(--ink2);white-space:pre-wrap}
+.dlg-in.rt-zin{max-width:1500px}
+.rt-mapa,.rt-mapa-s,.zn-mapa{isolation:isolate}
+.zn-k{margin-bottom:12px}
+.zn-g{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}.zn-mc{order:-1}
+.zn-mapa{height:56vh;min-height:320px;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:var(--gray-bg)}
+@media (min-width:900px){.zn-g{display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);align-items:start}.zn-mc{order:0;position:sticky;top:64px}.zn-mapa{height:calc(100vh - 250px)}}
+.zn-tog{display:flex;align-items:center;gap:7px;margin-top:6px;color:var(--ink2)}.zn-tog input{width:16px;height:16px}
+.zn-lista{display:flex;flex-direction:column;gap:6px}
+.zn-f{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 10px;cursor:pointer}
+.zn-f.sub{margin-left:22px}.zn-f.on{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}.zn-f.fuera{cursor:default;background:transparent;border-style:dashed}
+.zn-f>i{flex:none;width:12px;height:12px;border-radius:3px}.zn-f.fuera>i{background:transparent}
+.zn-fb{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.zn-fb b{font-size:14px}.zn-fb span{font-size:12.5px;color:var(--ink2)}
+.zn-fa{display:flex;gap:5px}.zn-fa .mt-b{padding:6px 8px}
+.zn-det{margin-top:12px}.zn-cl{display:flex;flex-direction:column;gap:5px;max-height:340px;overflow:auto}
+.zn-c{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 10px;text-align:left;cursor:pointer;color:var(--ink);font:inherit}.zn-c b{flex:1;font-size:13.5px;min-width:0}
+.zn-ed .btns{margin-top:12px}
+.zn-cols{display:flex;gap:8px;flex-wrap:wrap}.zn-cols button{width:30px;height:30px;border-radius:8px;border:3px solid transparent;cursor:pointer}.zn-cols button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--card) inset}
+.zn-ec{display:flex;gap:16px;margin:10px 0 2px;font-size:13.5px}
+.zn-v{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--c);box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,.35)}.zn-v.on{background:var(--c);transform:scale(1.25)}
+.zn-vm{width:14px;height:14px;border-radius:50%;background:var(--c);opacity:.45;border:2px solid #fff;box-sizing:border-box}
+.leaflet-tooltip.zn-lb{background:rgba(255,255,255,.88);border:0;box-shadow:none;color:#0A2A66;font:700 12px Inter,sans-serif;padding:2px 6px}.leaflet-tooltip.zn-lb.c{font-size:14px;background:rgba(255,255,255,.7)}.leaflet-tooltip.zn-lb:before{display:none}
 .rt-u{border-top:1px solid var(--line);padding:10px 0}.rt-u:first-of-type{border-top:0;padding-top:2px}
 .rt-uh{display:flex;align-items:center;gap:7px;margin-bottom:3px;font-size:14px}.rt-uh .chip{margin-left:auto}
 .rt-ub{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;align-items:center}.rt-ub .mt-b{padding:7px 11px;font-size:12.5px}
@@ -1126,7 +1147,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-29.0100';
+const APP_VER = '2026-11-29.1100';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1135,13 +1156,18 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-29.1100', f:'29 de noviembre de 2026', items:[
+    { i:'•', t:'Zonas de cobro', r:['gestor','analista'],
+      d:'En "Mi ruta" hay un botón "Zonas": un mapa con las zonas por ciudad (Choloma, San Pedro Sula, La Lima, El Progreso, Villanueva) y, dentro de cada ciudad, por sector. Cada zona muestra cuántos clientes en mora tiene, cuántos con 30 días o más y el interés pendiente, con la lista de clientes y un botón para agregar a la ruta los de más atraso. "Sugerir paradas" agrupa ahora por zona.' },
+    { i:'•', t:'Dibujar zonas', r:['admin'],
+      d:'El administrador y los analistas dibujan las zonas tocando el mapa para marcar el borde; los puntos se arrastran para ajustarlos y se agregan puntos en medio. Avisa si un sector se monta sobre otro. El recorrido GPS queda desactivado por ahora.' } ] },
   { v:'2026-11-29.0100', f:'29 de noviembre de 2026', items:[
     { i:'•', t:'Mi ruta de visitas', r:['gestor','analista'],
       d:'Nueva pestaña "Mi ruta": la lista de clientes a visitar hoy con sus puntos en el mapa, ordenada por cercanía, y un botón para abrir toda la ruta en Google Maps. "Sugerir paradas" propone los clientes con 30 días de atraso o más que no han tenido visita en la última semana, agrupados por sector. En cada parada: "Llegué", "No encontrado" y la gestión de visita, que marca la parada como visitada.' },
     { i:'•', t:'Ubicación del cliente', r:['gestor','analista'],
       d:'En la ficha de cobro hay una tarjeta "Ubicación" con el domicilio y el trabajo: ciudad, sector, colonia, dirección y coordenadas. Las coordenadas se pegan del otro sistema (o un enlace de Google Maps), se toman con el GPS en el lugar o se marcan en el mapa, y quedan guardadas. Si la solicitud ya las tenía, aparecen como sugerencia. Desde ahí se agrega el cliente a la ruta del día.' },
     { i:'•', t:'Supervisión de rutas', r:['admin'],
-      d:'En "Mi ruta", el administrador y los analistas ven las rutas de hoy de cada gestor (paradas visitadas y no encontradas) y pueden abrir cada una. Con el permiso de ver GPS también se ve el recorrido del gestor en el mapa y su última ubicación; el recorrido se registra mientras el gestor tenga el recorrido iniciado y la app abierta.' } ] },
+      d:'En "Mi ruta", el administrador y los analistas ven las rutas de hoy de cada gestor (paradas visitadas y no encontradas) y pueden abrir cada una.' } ] },
   { v:'2026-11-28.2501', f:'28 de noviembre de 2026', items:[
     { i:'•', t:'Posición del equipo más visible', r:['cobro','gestor','nivelado'],
       d:'En Cobro, la tabla "Posición del equipo" ahora tiene medallas para los primeros lugares, barra de avance de cada gestor, su porcentaje de la meta en grande y un mensaje que le dice cuántos puntos le faltan para subir de lugar.' }
@@ -2225,7 +2251,7 @@ function pintarTabs(){
 // ================== Rediseño: íconos, navegación y "Mi trabajo" por rol ==================
 // Íconos SVG de trazo (sin emojis)
 const ICO = {
-  chevL:'<path d="M15 18l-6-6 6-6"/>', chevR:'<path d="M9 18l6-6-6-6"/>', chevU:'<path d="M6 15l6-6 6 6"/>', chevD:'<path d="M6 9l6 6 6-6"/>', route:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>', briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+  chevL:'<path d="M15 18l-6-6 6-6"/>', chevR:'<path d="M9 18l6-6-6-6"/>', chevU:'<path d="M6 15l6-6 6 6"/>', chevD:'<path d="M6 9l6 6 6-6"/>', layers:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>', route:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>', briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
   home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   board:'<rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/>',
   list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
@@ -4963,15 +4989,17 @@ function pintarRecorrido(){
 }
 
 // ================== Rutas de cobro: ubicación del cliente, lista de visitas, mapa y recorrido GPS ==================
+const RT_REC = false; // recorrido GPS desactivado por ahora (29-nov); la base queda lista
 const RT = { d:null, at:0, gestor:null, ubi:new Map(), rec:{ watch:null, buf:[], ult:null, timer:null, n:0 }, sug:{ v:'con', sec:'', sel:new Set() } };
 const RT_TIPO = { dom:['Domicilio','home'], trab:['Trabajo','building'] };
 const RT_EST = { pendiente:['Pendiente','c-gray'], llegue:['En el lugar','c-blue'], visitado:['Visitado','c-green'], no_encontrado:['No encontrado','c-red'] };
 const RT_FUENTE = { manual:'escrita a mano', gps:'tomada con el GPS en el lugar', mapa:'marcada en el mapa', solicitud:'de la solicitud', verificacion:'de la verificación' };
 async function rtCargar(gestor){
-  const d = await rpc('cobro_ruta_datos', { p_gestor:gestor || null, p_fecha:null });
+  const [d] = await Promise.all([rpc('cobro_ruta_datos', { p_gestor:gestor || null, p_fecha:null }),
+    RT.zn && Date.now() - (RT.znAt || 0) < 300000 ? null : rtZonasCargar().catch(() => null)]);
   RT.d = d; RT.at = Date.now(); RT.ubi = new Map();
   for (const u of d.ubic || []) RT.ubi.set(u.k + '|' + u.t, u);
-  rtRecReanudar();
+  if (RT_REC) rtRecReanudar();
   return d;
 }
 const rtMia = () => !RT.d || RT.d.quien === S.me?.id;
@@ -5023,7 +5051,7 @@ async function rtUbicCard(w, c){
     const lugar = g ? [g.colonia, g.sector, g.ciudad].filter(Boolean).join(', ') : '';
     const sugL = s ? [s.sector, s.ciudad].filter(Boolean).join(', ') : '';
     const estado = g?.lat != null ? '<span class="chip c-green">Con coordenadas</span>' : g ? '<span class="chip c-amber">Sin coordenadas</span>' : s?.lat != null ? '<span class="chip c-blue">Sugerida</span>' : '<span class="chip c-gray">Sin ubicación</span>';
-    return `<div class="rt-u"><div class="rt-uh">${ico(RT_TIPO[t][1], 'sm')}<b>${RT_TIPO[t][0]}</b>${estado}</div>
+    return `<div class="rt-u"><div class="rt-uh">${ico(RT_TIPO[t][1], 'sm')}<b>${RT_TIPO[t][0]}</b>${pt && rtZonaNombre(pt) ? `<span class="small muted">zona ${esc(rtZonaNombre(pt))}</span>` : ''}${estado}</div>
       ${g ? `<div class="small">${lugar ? esc(lugar) : '<span class="muted">Sin ciudad ni sector</span>'}</div>${g.dir ? `<div class="small muted">${esc(g.dir)}</div>` : ''}
         <div class="small muted">Guardada ${hace(g.en)}${g.fuente && RT_FUENTE[g.fuente] ? ' · ' + RT_FUENTE[g.fuente] : ''}</div>`
       : s && (s.lat != null || sugL) ? `<div class="small">${RT_FUENTE[s.fuente] ? 'Sugerencia ' + RT_FUENTE[s.fuente] : 'Sugerencia de la solicitud'}: ${sugL ? esc(sugL) : 'solo coordenadas'}</div>${s.dir ? `<div class="small muted">${esc(s.dir)}</div>` : ''}`
@@ -5140,7 +5168,7 @@ async function pintarRuta(recargar){
   const origen = mia && RT.rec.ult ? RT.rec.ult : mia && S.miPos ? S.miPos : null;
   const km = rtLargo(origen, conPt);
   const clientes = [...new Set(ps.map(p => p.k))].map(cli).filter(Boolean);
-  const ipRuta = cbSum(clientes, c => c.ip), activo = !!(d.ruta?.iniciada && !d.ruta?.terminada);
+  const ipRuta = cbSum(clientes, c => c.ip), activo = RT_REC && !!(d.ruta?.iniciada && !d.ruta?.terminada);
   const k = (t, v, s, cls = '', barra = null) => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${barra != null ? `<div class="cb-kbar"><i style="width:${Math.min(100, barra)}%"></i></div>` : ''}${s ? `<span class="small">${s}</span>` : ''}</div>`;
   const quien = mia ? 'Mi ruta de hoy' : 'Ruta de ' + esc((d.rutas_hoy || []).find(r => r.gestor === d.quien)?.nombre || 'gestor');
   const sup = !!d.rutas_hoy;
@@ -5148,11 +5176,11 @@ async function pintarRuta(recargar){
   const item = p => {
     const c = cli(p.k), pt = rtPunto(p.k, p.tipo), lugar = rtLugar(p.k, p.tipo), abierta = p.estado === 'pendiente' || p.estado === 'llegue';
     const i = ps.indexOf(p), prev = ps.slice(0, i).reverse().map(x => rtPunto(x.k, x.tipo)).find(Boolean);
-    const dist = pt && prev ? fKm(distKm(prev, pt)) + ' desde la parada anterior' : '';
+    const dist = pt && prev ? fKm(distKm(prev, pt)) + ' desde la parada anterior' : '', zn = pt ? rtZonaNombre(pt) : '';
     return `<div class="rt-p ${p.estado}" data-rtp="${p.id}">
       <div class="rt-n" style="--c:${rtColor(c, p.estado)}">${nItem(p)}</div>
       <div class="rt-pb"><div class="rt-pt"><b data-rtficha="${esc(p.k)}">${esc(cbTitulo(p.nombre))}</b><span class="chip c-gray">${RT_TIPO[p.tipo][0]}</span>${c && !c.residual ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : c?.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${p.estado !== 'pendiente' ? `<span class="chip ${RT_EST[p.estado][1]}">${RT_EST[p.estado][0]}${p.cerrada ? ' ' + horaC(p.cerrada) : p.llegada ? ' ' + horaC(p.llegada) : ''}</span>` : ''}</div>
-        <div class="small ${lugar ? '' : 'muted'}">${lugar ? esc(lugar) : 'Sin ciudad ni sector'}${pt ? (pt.ok ? '' : ' · coordenadas sugeridas') : ' · <b class="cb-err">sin coordenadas</b>'}${dist ? ' · ' + dist : ''}</div>
+        <div class="small ${lugar ? '' : 'muted'}">${lugar ? esc(lugar) : 'Sin ciudad ni sector'}${zn ? ' · zona ' + esc(zn) : ''}${pt ? (pt.ok ? '' : ' · coordenadas sugeridas') : ' · <b class="cb-err">sin coordenadas</b>'}${dist ? ' · ' + dist : ''}</div>
         ${c ? `<div class="small">Interés pendiente <b>${cbL(c.ip)}</b> · total en mora ${cbL(c.bt)}${c.pr ? ` · promesa ${cbL(c.pr.monto)} para el ${rfFd(c.pr.fecha)}` : ''}</div>` : '<div class="small muted">Ya no aparece en el último reporte de cuotas.</div>'}
         <div class="rt-pa">${mia && p.estado === 'pendiente' ? `<button class="mt-b" data-rta="llegue">${ico('pin', 'sm')}Llegué</button>` : ''}
           ${mia && p.estado === 'llegue' ? `<button class="mt-b ok" data-rtficha="${esc(p.k)}" data-visita="1">${ico('edit', 'sm')}Registrar gestión</button>` : ''}
@@ -5163,12 +5191,12 @@ async function pintarRuta(recargar){
           ${mia && p.estado === 'pendiente' ? `<button class="mt-b gh ic" data-rta="quitar" title="Quitar de la ruta" aria-label="Quitar de la ruta">${ico('x', 'sm')}</button>` : ''}</div></div>
       ${mia && abierta ? `<div class="rt-ord"><button data-rtmv="-1" title="Subir" aria-label="Subir">${ico('chevU', 'sm')}</button><button data-rtmv="1" title="Bajar" aria-label="Bajar">${ico('chevD', 'sm')}</button></div>` : ''}</div>`;
   };
-  m.innerHTML = `<div class="mt-hdr"><div><h2>${quien}</h2><div class="muted small">${rfFd(d.fecha)}${activo ? ` · recorrido activo desde las ${horaC(d.ruta.iniciada)}` : d.ruta?.terminada ? ` · recorrido terminado a las ${horaC(d.ruta.terminada)}` : ''}</div></div>
-      <div class="row" style="gap:8px;flex-wrap:wrap">${mia ? `<button class="mt-b" id="rtSug">${ico('plus')}Sugerir paradas</button>
+  m.innerHTML = `<div class="mt-hdr"><div><h2>${quien}</h2><div class="muted small">${rfFd(d.fecha)}${activo ? ` · recorrido activo desde las ${horaC(d.ruta.iniciada)}` : RT_REC && d.ruta?.terminada ? ` · recorrido terminado a las ${horaC(d.ruta.terminada)}` : ''}</div></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="mt-b gh" id="rtZon">${ico('layers')}Zonas</button>${mia ? `<button class="mt-b" id="rtSug">${ico('plus')}Sugerir paradas</button>
         ${pend.length > 1 ? `<button class="mt-b gh" id="rtOpt">${ico('route')}Ordenar por cercanía</button>` : ''}
         ${conPt.length ? `<button class="mt-b gh" id="rtGm">${ico('nav')}Abrir en Google Maps</button>` : ''}
-        ${ps.length ? activo ? `<button class="mt-b gh" id="rtFin">${ico('pause')}Terminar recorrido</button>` : `<button class="mt-b ok" id="rtIni">${ico('play')}Iniciar recorrido</button>` : ''}` : `<button class="mt-b gh" id="rtMia">${ico('route')}Ver mi ruta</button>`}</div></div>
-    ${sup ? `<div class="card rt-sup"><div class="mt-sec" style="margin:0 0 8px">Rutas de hoy <small>paradas visitadas de las programadas</small></div><div class="rt-supl">${(d.rutas_hoy || []).map(r => `<button class="rt-g ${r.gestor === d.quien ? 'on' : ''}" data-rtg="${r.gestor}"><b>${esc(r.nombre)}</b><span>${r.total ? `${r.visitadas} de ${r.total} visitadas${r.no_encontrados ? ` · ${r.no_encontrados} no encontrados` : ''}` : 'sin ruta hoy'}</span><span class="small muted">${r.iniciada ? (r.terminada ? 'terminó ' + horaC(r.terminada) : 'en recorrido desde ' + horaC(r.iniciada)) : r.total ? 'recorrido sin iniciar' : ''}</span></button>`).join('')}</div></div>` : ''}
+        ${ps.length && RT_REC ? activo ? `<button class="mt-b gh" id="rtFin">${ico('pause')}Terminar recorrido</button>` : `<button class="mt-b ok" id="rtIni">${ico('play')}Iniciar recorrido</button>` : ''}` : `<button class="mt-b gh" id="rtMia">${ico('route')}Ver mi ruta</button>`}</div></div>
+    ${sup ? `<div class="card rt-sup"><div class="mt-sec" style="margin:0 0 8px">Rutas de hoy <small>paradas visitadas de las programadas</small></div><div class="rt-supl">${(d.rutas_hoy || []).map(r => `<button class="rt-g ${r.gestor === d.quien ? 'on' : ''}" data-rtg="${r.gestor}"><b>${esc(r.nombre)}</b><span>${r.total ? `${r.visitadas} de ${r.total} visitadas${r.no_encontrados ? ` · ${r.no_encontrados} no encontrados` : ''}` : 'sin ruta hoy'}</span><span class="small muted">${!RT_REC ? '' : r.iniciada ? (r.terminada ? 'terminó ' + horaC(r.terminada) : 'en recorrido desde ' + horaC(r.iniciada)) : r.total ? 'recorrido sin iniciar' : ''}</span></button>`).join('')}</div></div>` : ''}
     ${activo && mia ? `<div class="alert info small">El recorrido se registra mientras VerifyCredit esté abierto en el teléfono. Si cierra la app o apaga la pantalla por mucho tiempo, se pausa hasta que vuelva a abrirla.${RT.rec.watch == null ? ' <a href="#" id="rtRean">Reanudar ahora</a>' : ''}</div>` : ''}
     <div class="mt-kpis">${k('Paradas', ps.length, ps.length ? `${pend.length} pendiente${pend.length === 1 ? '' : 's'}` : 'agregue clientes desde la ficha o con "Sugerir paradas"')}
       ${k('Visitadas', `${vis} <small class="muted">de ${ps.length}</small>`, noe ? `${noe} no encontrado${noe === 1 ? '' : 's'}` : 'con gestión de visita registrada', vis && vis === ps.length ? 'g' : '', ps.length ? vis / ps.length * 100 : null)}
@@ -5176,11 +5204,12 @@ async function pintarRuta(recargar){
       ${k('Distancia por recorrer', conPt.length ? fKm(km) : '—', conPt.length ? `línea recta entre ${conPt.length} parada${conPt.length === 1 ? '' : 's'} pendiente${conPt.length === 1 ? '' : 's'}${origen ? ', desde su ubicación' : ''}` : 'no hay paradas pendientes con coordenadas')}
       ${sinPt ? k('Sin coordenadas', sinPt, 'paradas que no salen en el mapa', 'cb-alerta') : ''}</div>
     <div class="rt-gr"><div class="rt-lista">${ps.length ? ps.map(item).join('') : `<div class="card empty">${mia ? 'Su ruta de hoy está vacía. Toque "Sugerir paradas" o abra la ficha de un cliente y use "Agregar a mi ruta".' : 'Este gestor no tiene ruta hoy.'}</div>`}</div>
-      <div class="rt-mapc"><div id="rtMap" class="rt-mapa"></div><div class="rt-ley small muted"><span><i style="background:#B42318"></i>más de 90 días</span><span><i style="background:#E4630B"></i>31 a 90</span><span><i style="background:#1877F2"></i>hasta 30</span><span><i style="background:#1F9D57"></i>visitado</span>${d.gps && d.recorrido?.length ? '<span><i style="background:#7C3AED"></i>recorrido GPS</span>' : ''}</div></div></div>`;
+      <div class="rt-mapc"><div id="rtMap" class="rt-mapa"></div><div class="rt-ley small muted"><span><i style="background:#B42318"></i>más de 90 días</span><span><i style="background:#E4630B"></i>31 a 90</span><span><i style="background:#1877F2"></i>hasta 30</span><span><i style="background:#1F9D57"></i>visitado</span>${RT_REC && d.gps && d.recorrido?.length ? '<span><i style="background:#7C3AED"></i>recorrido GPS</span>' : ''}</div></div></div>`;
   const q = s => m.querySelector(s);
   if (q('#rtMia')) q('#rtMia').onclick = () => { RT.gestor = null; pintarRuta(true); };
   m.querySelectorAll('[data-rtg]').forEach(b => b.onclick = () => { RT.gestor = b.dataset.rtg === S.me?.id ? null : b.dataset.rtg; pintarRuta(true); });
   if (q('#rtSug')) q('#rtSug').onclick = () => rtSugerirDlg();
+  q('#rtZon').onclick = e => run(e.target.closest('button'), () => rtZonasDlg());
   if (q('#rtIni')) q('#rtIni').onclick = e => run(e.target.closest('button'), async () => { await rtRecIniciar(); pintarRuta(true); });
   if (q('#rtFin')) q('#rtFin').onclick = e => run(e.target.closest('button'), async () => { await rtRecTerminar(); toast('Recorrido terminado'); pintarRuta(true); });
   if (q('#rtRean')) q('#rtRean').onclick = ev => { ev.preventDefault(); rtRecWatch(); pintarRuta(); };
@@ -5251,6 +5280,7 @@ async function rtMapa(ps, origen){
   if (!$('#rtMap') || el !== $('#rtMap')) return;
   const map = LF.map(el).setView([15.505, -88.025], 12);
   LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+  for (const z of rtZonas().filter(z => z.tipo === 'sector')) LF.polygon(z.pol, { color:rtZonaColor(z), weight:1.5, opacity:.6, fillOpacity:.06, interactive:false }).addTo(map);
   const b = [], linea = origen ? [[origen.lat, origen.lng]] : [], cli = k => (CB.d?.clientes || []).find(c => c.k === k);
   ps.forEach((p, i) => {
     const pt = rtPunto(p.k, p.tipo); if (!pt) return;
@@ -5263,7 +5293,7 @@ async function rtMapa(ps, origen){
       <div style="margin-top:6px"><a href="${linkRuta(pt.lat, pt.lng)}" target="_blank" rel="noopener">Cómo llegar</a>${c ? ` · <a href="#" data-rtmf="${esc(p.k)}">Abrir ficha</a>` : ''}</div></div>`);
   });
   if (linea.length > 1) LF.polyline(linea, { color:'#1877F2', weight:3, opacity:.6, dashArray:'6 6' }).addTo(map);
-  const rec = RT.d?.gps ? (RT.d.recorrido || []) : [];
+  const rec = RT_REC && RT.d?.gps ? (RT.d.recorrido || []) : [];
   if (rec.length){ const pl = rec.map(r => [r[0], r[1]]); LF.polyline(pl, { color:'#7C3AED', weight:4, opacity:.75 }).addTo(map); b.push(...pl);
     const u = rec[rec.length - 1]; if (!rtMia()) LF.circleMarker([u[0], u[1]], { radius:8, color:'#7C3AED', weight:3, fillColor:'#fff', fillOpacity:1 }).addTo(map).bindPopup('Última ubicación: ' + horaC(u[2])); }
   if (origen){ b.push([origen.lat, origen.lng]); LF.circleMarker([origen.lat, origen.lng], { radius:8, color:'#0A2A66', weight:3, fillColor:'#FFD400', fillOpacity:1 }).addTo(map).bindPopup('Usted está aquí'); }
@@ -5278,7 +5308,7 @@ async function rtSugerirDlg(){
   let o = RT.rec.ult || S.miPos || null;
   const base = (CB.d?.clientes || []).filter(c => !c.residual && c.dias >= minD && !en.has(c.k)).map(c => {
     const t = rtPunto(c.k, 'dom') ? 'dom' : rtPunto(c.k, 'trab') ? 'trab' : 'dom', pt = rtPunto(c.k, t), uv = RT.ubi.get(c.k + '|dom')?.uv;
-    return { c, t, pt, uv, sec:rtSector(c.k, t) || 'Sin sector', reciente:!!(uv && cbDias(String(uv).slice(0, 10), hoy) < sinV) };
+    return { c, t, pt, uv, sec:rtZonaNombre(pt) || rtSector(c.k, t) || 'Sin sector', reciente:!!(uv && cbDias(String(uv).slice(0, 10), hoy) < sinV) };
   }).filter(x => !x.reciente);
   const S2 = RT.sug; S2.sel = new Set();
   const w = dialogo('<div id="rtSg"></div>', { pantalla:'Sugerir paradas' });
@@ -5292,13 +5322,13 @@ async function rtSugerirDlg(){
     w.querySelector('#rtSg').innerHTML = `<div class="small muted">Clientes con ${minD} días de atraso o más que no han tenido visita en los últimos ${sinV} días${o ? '. Ordenados por distancia desde su ubicación.' : '. Ordenados por días de atraso; toque "Usar mi ubicación" para ordenarlos por distancia.'}</div>
       <div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap"><div class="seg" style="flex:1;min-width:260px"><button data-sgv="con" class="${S2.v === 'con' ? 'on' : ''}">Con ubicación <b>${con.length}</b></button><button data-sgv="sin" class="${S2.v === 'sin' ? 'on' : ''}">Sin coordenadas <b>${sin.length}</b></button></div>
         ${o ? '' : `<button class="mt-b gh" id="sgGps">${ico('pin', 'sm')}Usar mi ubicación</button>`}</div>
-      ${S2.v === 'con' && secs.length ? `<div class="mt-sec" style="margin:4px 0 6px">Por sector <small>clientes con ubicación · interés pendiente</small></div>
+      ${S2.v === 'con' && secs.length ? `<div class="mt-sec" style="margin:4px 0 6px">Por zona <small>según las zonas dibujadas; si no hay, el sector escrito · clientes · interés pendiente</small></div>
         <div class="rt-secs"><button data-sgs="" class="${!S2.sec ? 'on' : ''}"><b>Todos</b><span>${con.length} clientes</span></button>${secs.map(s => `<button data-sgs="${esc(s.s)}" class="${S2.sec === s.s ? 'on' : ''}"><b>${esc(s.s)}</b><span>${s.n} cliente${s.n === 1 ? '' : 's'} · ${rfL0(s.ip)}</span></button>`).join('')}</div>` : ''}
       ${S2.v === 'sin' ? '<div class="alert info small">Estos clientes no tienen coordenadas guardadas ni en la solicitud. Cópielas del otro sistema o tómelas en la visita, y quedan guardadas para siempre.</div>' : ''}
       ${S2.v === 'con' && lista.length ? `<div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap"><button class="mt-b gh" id="sg10">Marcar los 10 primeros</button><button class="mt-b gh" id="sg0">Desmarcar todos</button></div>` : ''}
       <div class="rt-sgl">${lista.length ? lista.slice(0, 150).map(x => `<label class="rt-sgi">${S2.v === 'con' ? `<input type="checkbox" data-sgk="${esc(x.c.k)}" ${S2.sel.has(x.c.k) ? 'checked' : ''}>` : ''}
           <div class="rt-pb"><div class="rt-pt"><b>${esc(cbTitulo(x.c.nombre))}</b><span class="chip ${x.c.dias > 60 ? 'c-red' : 'c-amber'}">${x.c.dias} días</span>${x.pt ? `<span class="chip c-gray">${RT_TIPO[x.t][0]}</span>` : ''}${x.dist != null ? `<span class="chip c-blue">${fKm(x.dist)}</span>` : ''}</div>
-            <div class="small muted">${esc(rtLugar(x.c.k, x.t) || 'Sin ciudad ni sector')} · interés pendiente ${cbL(x.c.ip)}${x.uv ? ` · última visita ${rfFd(String(x.uv).slice(0, 10))}` : ' · nunca visitado'}</div></div>
+            <div class="small muted">${esc(rtLugar(x.c.k, x.t) || 'Sin ciudad ni sector')}${x.pt && rtZonaNombre(x.pt) ? ' · zona ' + esc(rtZonaNombre(x.pt)) : ''} · interés pendiente ${cbL(x.c.ip)}${x.uv ? ` · última visita ${rfFd(String(x.uv).slice(0, 10))}` : ' · nunca visitado'}</div></div>
           ${S2.v === 'sin' ? `<button type="button" class="mt-b gh" data-sgub="${esc(x.c.k)}">${ico('pin', 'sm')}Agregar ubicación</button>` : ''}</label>`).join('') : `<div class="empty">${S2.v === 'con' ? 'No hay clientes para sugerir con ubicación.' : 'Todos los clientes sugeridos tienen ubicación.'}</div>`}</div>
       ${S2.v === 'con' ? `<div class="rt-sgf"><div><b>${S2.sel.size}</b> seleccionado${S2.sel.size === 1 ? '' : 's'} · interés pendiente ${rfL0(selIp)}</div><button class="btn pri" id="sgOk" ${S2.sel.size ? '' : 'disabled'}>${ico('route', 'sm')} Agregar a mi ruta</button></div>` : ''}`;
     const q = s => w.querySelector(s);
@@ -5309,7 +5339,7 @@ async function rtSugerirDlg(){
     if (q('#sg0')) q('#sg0').onclick = () => { S2.sel.clear(); pinta(); };
     if (q('#sgGps')) q('#sgGps').onclick = e => run(e.target.closest('button'), async () => { o = await miUbicacion(); pinta(); });
     w.querySelectorAll('[data-sgub]').forEach(b => b.onclick = e => { e.preventDefault(); const x = base.find(y => y.c.k === b.dataset.sgub);
-      rtUbicDlg(x.c.k, 'dom', x.c.nombre, () => { x.t = 'dom'; x.pt = rtPunto(x.c.k, 'dom'); x.sec = rtSector(x.c.k, 'dom') || 'Sin sector'; pinta(); }); });
+      rtUbicDlg(x.c.k, 'dom', x.c.nombre, () => { x.t = 'dom'; x.pt = rtPunto(x.c.k, 'dom'); x.sec = rtZonaNombre(x.pt) || rtSector(x.c.k, 'dom') || 'Sin sector'; pinta(); }); });
     if (q('#sgOk')) q('#sgOk').onclick = e => run(e.target.closest('button'), async () => {
       const pars = con.filter(x => S2.sel.has(x.c.k)).map(x => ({ k:x.c.k, tipo:x.t }));
       const n = await rpc('cobro_ruta_agregar', { p_paradas:pars });
@@ -5318,6 +5348,190 @@ async function rtSugerirDlg(){
     });
   };
   pinta();
+}
+// ----- Geocercas: zonas por ciudad y, dentro de cada ciudad, por sector -----
+const RT_ZCOL = ['#1877F2', '#E4630B', '#1F9D57', '#7C3AED', '#D61F69', '#0E9384', '#B54708', '#475467'];
+const RT_ZCIU = ['Choloma', 'San Pedro Sula', 'La Lima', 'El Progreso', 'Villanueva'];
+const ZN = { sel:null, cli:true, ed:null };
+async function rtZonasCargar(){ RT.zn = await rpc('cobro_zonas_datos', {}); RT.znAt = Date.now(); return RT.zn; }
+const rtZonas = () => RT.zn?.zonas || [];
+const rtZonaColor = z => z.color || RT_ZCOL[z.id % RT_ZCOL.length];
+// Punto dentro de polígono (rayo); pol = [[lat, lng], ...]
+function rtDentro(pt, pol){
+  let d = false;
+  for (let i = 0, j = pol.length - 1; i < pol.length; j = i++){
+    const [yi, xi] = pol[i], [yj, xj] = pol[j];
+    if ((yi > pt.lat) !== (yj > pt.lat) && pt.lng < (xj - xi) * (pt.lat - yi) / (yj - yi) + xi) d = !d;
+  }
+  return d;
+}
+function rtZonaDe(pt){
+  if (!pt) return { c:null, s:null };
+  const zs = rtZonas(), s = zs.filter(z => z.tipo === 'sector').sort((a, b) => a.id - b.id).find(z => rtDentro(pt, z.pol)) || null;
+  const c = (s && zs.find(z => z.id === s.padre)) || zs.find(z => z.tipo === 'ciudad' && rtDentro(pt, z.pol)) || null;
+  return { c, s };
+}
+// Punto de un cliente para las zonas: domicilio; si no tiene, trabajo
+const rtPuntoCli = k => rtPunto(k, 'dom') || rtPunto(k, 'trab');
+const rtZonaNombre = pt => { const z = rtZonaDe(pt); return z.s ? z.s.nombre + (z.c ? ', ' + z.c.nombre : '') : z.c ? z.c.nombre + ' (fuera de los sectores)' : ''; };
+// Resumen de clientes (de la cartera visible) por zona
+function rtZonaStats(){
+  const cl = (CB.d?.clientes || []).filter(c => !c.residual), st = new Map(), P = RT.d?.params || {}, minD = +(P.dias_atraso ?? 30);
+  const nuevo = () => ({ n:0, d30:0, ip:0, cl:[] });
+  const tot = { con:0, sin:0, fuera:0 };
+  for (const c of cl){
+    const pt = rtPuntoCli(c.k); if (!pt){ tot.sin++; continue; } tot.con++;
+    const z = rtZonaDe(pt); if (!z.c && !z.s){ tot.fuera++; continue; }
+    for (const x of [z.c, z.s].filter(Boolean)){ const s = st.get(x.id) || nuevo(); s.n++; s.ip += c.ip; if (c.dias >= minD) s.d30++; s.cl.push(c); st.set(x.id, s); }
+    if (z.c && !z.s){ const key = 'f' + z.c.id, s = st.get(key) || nuevo(); s.n++; s.ip += c.ip; if (c.dias >= minD) s.d30++; s.cl.push(c); st.set(key, s); }
+  }
+  return { st, tot, minD, total:cl.length };
+}
+async function rtZonasDlg(){
+  if (!CB.cargado) await cbCargar(true);
+  if (!RT.d) await rtCargar(null);
+  await rtZonasCargar();
+  const w = dialogo('<div id="znR"></div>', { pantalla:'Zonas de cobro' });
+  w.querySelector('.dlg-in').classList.add('rt-zin');
+  ZN.ed = null; ZN.w = w;
+  rtZonasPintar();
+}
+function rtZonasPintar(){
+  const w = ZN.w; if (!w?.isConnected) return;
+  const box = w.querySelector('#znR'), zs = rtZonas(), editar = !!RT.zn?.editar, E = ZN.ed;
+  const ciud = zs.filter(z => z.tipo === 'ciudad'), sect = id => zs.filter(z => z.tipo === 'sector' && z.padre === id);
+  const S3 = rtZonaStats(), st = id => S3.st.get(id) || { n:0, d30:0, ip:0, cl:[] };
+  const linea = s => `${s.n} cliente${s.n === 1 ? '' : 's'} en mora · ${s.d30} con ${S3.minD}+ días · ${rfL0(s.ip)}`;
+  const fila = (z, sub) => `<div class="zn-f ${sub ? 'sub' : ''} ${ZN.sel === z.id ? 'on' : ''}" data-znsel="${z.id}"><i style="background:${rtZonaColor(z)}"></i>
+      <div class="zn-fb"><b>${esc(z.nombre)}</b><span>${linea(st(z.id))}</span></div>
+      ${editar && !E ? `<div class="zn-fa">${!sub ? `<button class="mt-b gh ic" data-znnew="${z.id}" title="Nuevo sector en ${esc(z.nombre)}" aria-label="Nuevo sector en ${esc(z.nombre)}">${ico('plus', 'sm')}</button>` : ''}<button class="mt-b gh ic" data-zned="${z.id}" title="Editar" aria-label="Editar ${esc(z.nombre)}">${ico('edit', 'sm')}</button></div>` : ''}</div>`;
+  const sel = zs.find(z => z.id === ZN.sel), sS = sel ? st(sel.id) : null;
+  let panel;
+  if (E){
+    const padres = ciud.filter(c => c.id !== E.id);
+    const nombres = E.tipo === 'ciudad' ? RT_ZCIU : [...new Set((RT.d?.lugares || []).filter(x => { const c = padres.find(p => p.id === E.padre); return !c || norm(x.c) === norm(c.nombre); }).map(x => x.s).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+    const dentro = E.pts.length >= 3 ? (CB.d?.clientes || []).filter(c => !c.residual).filter(c => { const p = rtPuntoCli(c.k); return p && rtDentro(p, E.pts); }) : [];
+    // Sectores hermanos que se cruzan con el dibujo: los clientes del cruce quedarían en dos sectores
+    const cruces = E.tipo !== 'sector' ? [] : zs.filter(z => z.tipo === 'sector' && z.padre === E.padre && z.id !== E.id).map(z => ({ z, n:dentro.filter(c => rtDentro(rtPuntoCli(c.k), z.pol)).length })).filter(x => x.n);
+    panel = `<div class="card zn-ed"><div class="mt-sec" style="margin:0 0 8px">${E.id ? 'Editar zona' : E.tipo === 'ciudad' ? 'Nueva ciudad' : 'Nuevo sector'}</div>
+      ${!E.id ? `<div class="seg" style="margin-bottom:8px"><button data-zntipo="ciudad" class="${E.tipo === 'ciudad' ? 'on' : ''}">Ciudad</button><button data-zntipo="sector" class="${E.tipo === 'sector' ? 'on' : ''}" ${ciud.length ? '' : 'disabled title="Primero dibuje una ciudad"'}>Sector</button></div>` : ''}
+      ${E.tipo === 'sector' ? `<label class="f">Ciudad</label><select id="znP">${padres.map(c => `<option value="${c.id}" ${c.id === E.padre ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>` : ''}
+      <label class="f">Nombre</label><input id="znN" list="znNl" autocomplete="off" value="${esc(E.nombre)}" placeholder="${E.tipo === 'ciudad' ? 'Ej.: Choloma' : 'Ej.: López Arellano'}"><datalist id="znNl">${nombres.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+      <label class="f">Color</label><div class="zn-cols">${RT_ZCOL.map(c => `<button type="button" data-zncol="${c}" class="${E.color === c ? 'on' : ''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
+      <div class="alert info small" style="margin-top:10px">Toque el mapa para poner los puntos del borde, uno tras otro alrededor de la zona. Arrastre un punto para moverlo. Toque el punto pequeño entre dos puntos para agregar uno en medio. Toque un punto para elegirlo y quitarlo.</div>
+      <div class="zn-ec"><span><b>${E.pts.length}</b> punto${E.pts.length === 1 ? '' : 's'}</span><span><b>${dentro.length}</b> cliente${dentro.length === 1 ? '' : 's'} en mora dentro</span></div>
+      ${cruces.length ? `<div class="alert warn small" style="margin-top:8px">Se cruza con ${cruces.map(x => `${esc(x.z.nombre)} (${x.n} cliente${x.n === 1 ? '' : 's'})`).join(', ')}. Esos clientes se cuentan en el sector que se dibujó primero; ajuste el borde para que no se monten.</div>` : ''}
+      <div class="rt-ub"><button class="mt-b gh" id="znUndo" ${E.pts.length ? '' : 'disabled'}>${ico('undo', 'sm')}Deshacer último</button>
+        <button class="mt-b gh" id="znQuita" ${E.vsel != null ? '' : 'disabled'}>${ico('x', 'sm')}Quitar punto elegido</button>
+        <button class="mt-b gh" id="znLimpia" ${E.pts.length ? '' : 'disabled'}>Borrar todos los puntos</button></div>
+      <div class="btns">${E.id ? `<button class="btn ghost" id="znBorrar" style="color:var(--red)">Borrar zona</button>` : ''}<button class="btn ghost" id="znCan">Cancelar</button><button class="btn pri" id="znOk">${ico('check', 'sm')} Guardar</button></div></div>`;
+  } else {
+    panel = `${zs.length ? '' : `<div class="card empty">Aún no hay zonas dibujadas.${editar ? ' Empiece por las ciudades (Choloma, San Pedro Sula, La Lima, El Progreso, Villanueva) y después dibuje los sectores dentro de cada una.' : ' El administrador o un analista las dibuja.'}</div>`}
+      ${editar ? `<button class="mt-b" id="znNueva" style="margin-bottom:10px">${ico('plus')}Nueva zona</button>` : ''}
+      <div class="zn-lista">${ciud.map(c => fila(c) + sect(c.id).map(s => fila(s, true)).join('') + (st('f' + c.id).n && sect(c.id).length ? `<div class="zn-f sub fuera"><i></i><div class="zn-fb"><b>Fuera de los sectores</b><span>${linea(st('f' + c.id))}</span></div></div>` : '')).join('')}</div>
+      ${sel ? `<div class="card zn-det"><div class="mt-sec" style="margin:0 0 8px">${esc(sel.nombre)} <small>clientes en mora con ubicación dentro de la zona</small></div>
+        ${sS.n ? `<div class="rt-ub" style="margin:0 0 8px">${sS.d30 ? `<button class="mt-b" id="znRuta">${ico('route', 'sm')}Agregar a mi ruta los de ${S3.minD}+ días (${sS.d30})</button>` : ''}</div>
+          <div class="zn-cl">${sS.cl.slice().sort((a, b) => b.dias - a.dias).map(c => `<button class="zn-c" data-znf="${esc(c.k)}"><b>${esc(cbTitulo(c.nombre))}</b><span class="chip ${c.dias > 90 ? 'c-red' : c.dias > 30 ? 'c-amber' : 'c-blue'}">${c.dias} días</span><span class="small muted">${cbL(c.ip)}</span></button>`).join('')}</div>` : '<div class="small muted">No hay clientes en mora con ubicación dentro de esta zona.</div>'}
+        ${sel.por ? `<div class="small muted" style="margin-top:8px">Dibujada por ${esc(sel.por)} · ${hace(sel.en)}</div>` : ''}</div>` : ''}`;
+  }
+  box.innerHTML = `<div class="mt-kpis zn-k">
+      <div class="mt-kpi"><span>Zonas dibujadas</span><b>${ciud.length} <small class="muted">${ciud.length === 1 ? 'ciudad' : 'ciudades'}</small></b><span class="small">${zs.length - ciud.length} sector${zs.length - ciud.length === 1 ? '' : 'es'}</span></div>
+      <div class="mt-kpi"><span>Clientes en mora con ubicación</span><b>${S3.tot.con} <small class="muted">de ${S3.total}</small></b><span class="small">${S3.tot.con - S3.tot.fuera} dentro de alguna zona</span></div>
+      <div class="mt-kpi ${S3.tot.fuera ? 'cb-alerta' : ''}"><span>Fuera de las zonas</span><b>${S3.tot.fuera}</b><span class="small">con coordenadas que no caen en ninguna</span></div>
+      <div class="mt-kpi ${S3.tot.sin ? 'cb-alerta' : ''}"><span>Sin coordenadas</span><b>${S3.tot.sin}</b><span class="small">no se pueden ubicar en una zona</span></div></div>
+    <div class="zn-g"><div class="zn-p">${panel}</div><div class="zn-mc"><div id="znMap" class="zn-mapa"></div>
+      <label class="zn-tog small"><input type="checkbox" id="znCli" ${ZN.cli ? 'checked' : ''}> Mostrar clientes en el mapa</label></div></div>`;
+  const q = s => box.querySelector(s);
+  q('#znCli').onchange = e => { ZN.cli = e.target.checked; rtZonasMapa(); };
+  if (!E){
+    if (q('#znNueva')) q('#znNueva').onclick = () => { ZN.ed = { tipo:ciud.length ? 'sector' : 'ciudad', nombre:'', padre:sel?.tipo === 'ciudad' ? sel.id : sel?.padre || ciud[0]?.id || null, color:RT_ZCOL[zs.length % RT_ZCOL.length], pts:[], vsel:null }; rtZonasPintar(); };
+    box.querySelectorAll('[data-znsel]').forEach(el => el.onclick = e => { if (e.target.closest('button')) return; ZN.sel = +el.dataset.znsel; rtZonasPintar(); });
+    box.querySelectorAll('[data-znnew]').forEach(b => b.onclick = () => { ZN.ed = { tipo:'sector', nombre:'', padre:+b.dataset.znnew, color:RT_ZCOL[zs.length % RT_ZCOL.length], pts:[], vsel:null }; rtZonasPintar(); });
+    box.querySelectorAll('[data-zned]').forEach(b => b.onclick = () => { const z = zs.find(x => x.id === +b.dataset.zned);
+      ZN.ed = { id:z.id, tipo:z.tipo, nombre:z.nombre, padre:z.padre, color:rtZonaColor(z), pts:z.pol.map(p => [+p[0], +p[1]]), vsel:null }; ZN.sel = z.id; rtZonasPintar(); });
+    box.querySelectorAll('[data-znf]').forEach(b => b.onclick = () => cbDetalle(b.dataset.znf));
+    if (q('#znRuta')) q('#znRuta').onclick = e => run(e.target.closest('button'), async () => {
+      const pars = sS.cl.filter(c => c.dias >= S3.minD).map(c => ({ k:c.k, tipo:rtPunto(c.k, 'dom') ? 'dom' : 'trab' }));
+      const n = await rpc('cobro_ruta_agregar', { p_paradas:pars });
+      toast(n ? `${n} parada${n === 1 ? '' : 's'} agregada${n === 1 ? '' : 's'} a su ruta de hoy` : 'Ya estaban en su ruta');
+      RT.gestor = null; await rtCargar(null);
+    });
+  } else {
+    box.querySelectorAll('[data-zntipo]').forEach(b => b.onclick = () => { E.tipo = b.dataset.zntipo; if (E.tipo === 'sector' && !E.padre) E.padre = ciud[0]?.id || null; rtZonasPintar(); });
+    if (q('#znP')) q('#znP').onchange = e => { E.padre = +e.target.value; E.nombre = q('#znN').value; rtZonasPintar(); };
+    q('#znN').oninput = e => { E.nombre = e.target.value; };
+    box.querySelectorAll('[data-zncol]').forEach(b => b.onclick = () => { E.color = b.dataset.zncol; E.nombre = q('#znN').value; rtZonasPintar(); });
+    q('#znUndo').onclick = () => { E.pts.pop(); E.vsel = null; rtZonasPintar(); };
+    q('#znQuita').onclick = () => { if (E.vsel != null){ E.pts.splice(E.vsel, 1); E.vsel = null; rtZonasPintar(); } };
+    q('#znLimpia').onclick = () => { E.pts = []; E.vsel = null; rtZonasPintar(); };
+    q('#znCan').onclick = () => { ZN.ed = null; rtZonasPintar(); };
+    if (q('#znBorrar')) q('#znBorrar').onclick = () => {
+      const hijos = zs.filter(z => z.padre === E.id).length;
+      const d = dialogo(`<h3>¿Borrar la zona ${esc(E.nombre)}?</h3><p class="small">${hijos ? `También se borrarán sus ${hijos} sector${hijos === 1 ? '' : 'es'}. ` : ''}Las ubicaciones de los clientes no se borran.</p>
+        <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn bad" id="znBok">Borrar zona</button></div>`);
+      d.querySelector('#znBok').onclick = e => run(e.target, async () => { await rpc('cobro_zona_borrar', { p_id:E.id }); await rtZonasCargar(); cerrarDialogo(d); ZN.ed = null; ZN.sel = null; toast('Zona borrada'); rtZonasPintar(); });
+    };
+    q('#znOk').onclick = e => run(e.target.closest('button'), async () => {
+      E.nombre = q('#znN').value.trim();
+      if (!E.nombre) throw new Error('Escriba el nombre de la zona');
+      if (E.pts.length < 3) throw new Error('Ponga al menos 3 puntos en el mapa');
+      if (E.tipo === 'sector' && !E.padre) throw new Error('Elija la ciudad del sector');
+      const id = await rpc('cobro_zona_guardar', { p_id:E.id || null, p_tipo:E.tipo, p_nombre:E.nombre, p_padre:E.tipo === 'sector' ? E.padre : null,
+        p_poligono:E.pts.map(p => [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]), p_color:E.color });
+      await rtZonasCargar(); ZN.ed = null; ZN.sel = id; toast('Zona guardada'); rtZonasPintar();
+    });
+  }
+  rtZonasMapa();
+}
+async function rtZonasMapa(){
+  const w = ZN.w, el = w?.querySelector('#znMap'); if (!el) return;
+  let LF; try { LF = await rtLeaflet(); } catch(e){ el.innerHTML = `<div class="empty">${esc(errMsg(e))}</div>`; return; }
+  if (!el.isConnected) return;
+  const prev = ZN.map; let vista = null;
+  if (prev && prev._loaded){ vista = { c:prev.getCenter(), z:prev.getZoom() }; prev.remove(); }
+  const E = ZN.ed, map = LF.map(el, { doubleClickZoom:!E }); ZN.map = map;
+  LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+  const zs = rtZonas(), bounds = [];
+  for (const z of zs.slice().sort((a, b) => (a.tipo === 'ciudad' ? 0 : 1) - (b.tipo === 'ciudad' ? 0 : 1))){
+    if (E && E.id === z.id) continue;
+    const col = rtZonaColor(z), on = ZN.sel === z.id, ciudad = z.tipo === 'ciudad';
+    const pg = LF.polygon(z.pol, { color:col, weight:on ? 4 : ciudad ? 3 : 2, opacity:E ? .5 : .9, fillOpacity:ciudad ? .04 : on ? .28 : .14, dashArray:ciudad ? '8 6' : null, interactive:!E }).addTo(map);
+    pg.bindTooltip(esc(z.nombre), { permanent:!ciudad || !zs.some(x => x.padre === z.id), direction:'center', className:'zn-lb' + (ciudad ? ' c' : '') });
+    if (!E) pg.on('click', () => { ZN.sel = z.id; rtZonasPintar(); });
+    if (!E || (z.tipo === 'ciudad' && z.id === E.padre)) bounds.push(...z.pol);
+  }
+  if (ZN.cli){
+    for (const c of (CB.d?.clientes || []).filter(c => !c.residual)){
+      const pt = rtPuntoCli(c.k); if (!pt) continue;
+      LF.circleMarker([pt.lat, pt.lng], { radius:4, weight:1, color:'#fff', fillColor:rtColor(c), fillOpacity:.95, interactive:!E }).addTo(map)
+        .bindTooltip(`${esc(cbTitulo(c.nombre))} · ${c.dias} días`);
+    }
+  }
+  if (E){
+    const col = E.color || '#1877F2';
+    if (E.pts.length >= 2) LF.polygon(E.pts, { color:col, weight:3, fillOpacity:.2, interactive:false }).addTo(map);
+    const vIco = i => LF.divIcon({ className:'', iconSize:[18, 18], iconAnchor:[9, 9], html:`<div class="zn-v ${E.vsel === i ? 'on' : ''}" style="--c:${col}"></div>` });
+    E.pts.forEach((p, i) => {
+      const m = LF.marker(p, { icon:vIco(i), draggable:true, zIndexOffset:1000 }).addTo(map);
+      m.on('dragend', () => { const ll = m.getLatLng(); E.pts[i] = [ll.lat, ll.lng]; E.vsel = i; rtZonasPintar(); });
+      m.on('click', ev => { LF.DomEvent.stopPropagation(ev); E.vsel = E.vsel === i ? null : i; rtZonasPintar(); });
+    });
+    if (E.pts.length >= 2) E.pts.forEach((p, i) => {
+      if (i === E.pts.length - 1 && E.pts.length < 3) return;
+      const q = E.pts[(i + 1) % E.pts.length], mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      LF.marker(mid, { icon:LF.divIcon({ className:'', iconSize:[14, 14], iconAnchor:[7, 7], html:`<div class="zn-vm" style="--c:${col}"></div>` }), zIndexOffset:900 }).addTo(map)
+        .on('click', ev => { LF.DomEvent.stopPropagation(ev); E.pts.splice(i + 1, 0, mid); E.vsel = i + 1; rtZonasPintar(); });
+    });
+    map.on('click', ev => { E.pts.push([ev.latlng.lat, ev.latlng.lng]); E.vsel = null; rtZonasPintar(); });
+    bounds.push(...E.pts);
+  } else {
+    const sel = zs.find(z => z.id === ZN.sel);
+    if (sel){ bounds.length = 0; bounds.push(...sel.pol); vista = null; }
+  }
+  if (vista) map.setView(vista.c, vista.z);
+  else if (bounds.length) map.fitBounds(bounds, { padding:[30, 30], maxZoom:16 });
+  else map.setView([15.53, -88.0], 11);
+  setTimeout(() => map.invalidateSize(), 120);
 }
 // ----- Recorrido GPS (solo mientras la app está abierta) -----
 const rtBufGuardar = () => { try { localStorage.setItem('rtBuf', JSON.stringify(RT.rec.buf.slice(-500))); } catch(e){} };
