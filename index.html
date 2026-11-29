@@ -1078,7 +1078,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-28.2359';
+const APP_VER = '2026-11-28.2401';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'admin';
@@ -1087,9 +1087,9 @@ const APP_AVISO = 'admin';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
-  { v:'2026-11-28.2359', f:'28 de noviembre de 2026', items:[
+  { v:'2026-11-28.2401', f:'28 de noviembre de 2026', items:[
     { i:'•', t:'Acceso rápido al Panel de gestión', r:['admin'],
-      d:'En la barra superior aparece un botón con el ícono de panel (para el administrador y la gerencia) que abre el Panel de gestión en otra pestaña: indicador global, crédito, cobros y administración (gastos y rentabilidad).' }
+      d:'En el menú lateral (abajo, junto a "Abrir ventanita") y en "Más opciones" del celular aparece el botón "Panel de gestión" (para el administrador y la gerencia) que abre el Panel en otra pestaña: indicador global, crédito, cobros y administración (gastos y rentabilidad).' }
   ]},
   { v:'2026-11-28.2330', f:'28 de noviembre de 2026', items:[
     { i:'•', t:'Cobro: meta al cierre, ranking por logro y pagos en la gestión', r:['gestor','asesor','analista'],
@@ -2337,6 +2337,7 @@ function pintarNav(){
     ${prin.map(k => item(tabs.find(t => t[0] === k))).join('')}
     ${resto.length ? `<div class="sn-grp"><span>Más</span></div>${resto.map(t => item(t)).join('')}` : ''}
     ${typeof vtDisponible === 'function' && vtDisponible() && !esGestor() ? `<button class="sn-vt${VT && VT.win ? ' on' : ''}" data-vttog title="${VT && VT.win ? 'Cerrar ventanita' : 'Abrir ventanita de Mi trabajo (queda encima de cualquier programa)'}">${ico('ventana')}<span>${VT && VT.win ? 'Cerrar ventanita' : 'Abrir ventanita'}</span></button>` : ''}
+    ${(rol() === 'admin' || (S.me?.roles_extra || []).includes('gerente')) ? `<button class="sn-vt" data-hb="btnPanel" title="Abrir el Panel de gestión en otra pestaña">${ico('panel')}<span>Panel de gestión</span></button>` : ''}
     <div class="sn-me"><div class="sn-who"><div class="av" style="background:${avColor(S.me?.id || '')}">${esc(iniciales(yo))}</div><div class="t"><b>${esc(yo)}</b><small>${esc(rolTxt())}</small></div></div>
       <div class="sn-ibs"><button class="sn-ib" data-hb="btnNov" title="Novedades">${ico('star')}<span>Novedades</span></button><button class="sn-ib" data-hb="btnBell" title="Notificaciones">${ico(typeof PUSH !== 'undefined' && PUSH.on ? 'bell' : 'bellOff')}<span>Avisos</span></button><button class="sn-ib" data-hb="btnOut" title="Salir">${ico('out')}<span>Salir</span></button></div></div>`;
   $('#botNav').innerHTML = prin.map(k => item(tabs.find(t => t[0] === k), 'bn')).join('')
