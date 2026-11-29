@@ -974,7 +974,12 @@ body.nav-min .sn-vt span{display:none}
 .zn-v{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--c);box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,.35)}.zn-v.on{background:var(--c);transform:scale(1.25)}
 .zn-vm{width:14px;height:14px;border-radius:50%;background:var(--c);opacity:.45;border:2px solid #fff;box-sizing:border-box}
 .leaflet-tooltip.zn-lb{background:rgba(255,255,255,.8);border:0;box-shadow:none;color:#0A2A66;font:600 10.5px/1.2 Inter,sans-serif;padding:1px 4px;border-radius:4px;white-space:nowrap}.leaflet-tooltip.zn-lb.c{font-weight:700;font-size:12px;background:rgba(255,255,255,.65)}.zn-mapa.lejos .leaflet-tooltip.zn-lb:not(.c){display:none}
-.zn-togs{display:flex;gap:16px;flex-wrap:wrap}.leaflet-tooltip.zn-lb:before{display:none}
+.zn-togs{display:flex;gap:16px;flex-wrap:wrap}
+.ct-pz{display:flex;flex-direction:column;gap:7px}.ct-p{display:flex;gap:9px;align-items:flex-start}
+.ct-n,.ct-mk{flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font:800 12px Inter,sans-serif;display:flex;align-items:center;justify-content:center}.ct-n{margin-top:9px}
+.ct-mk{border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);box-sizing:border-box}
+.ct-pb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ct-pb input{margin:0}
+.ct-v{width:14px;height:14px;border-radius:50%;background:#111827;border:2px solid #fff;box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,.4)}.leaflet-tooltip.zn-lb:before{display:none}
 .rt-u{border-top:1px solid var(--line);padding:10px 0}.rt-u:first-of-type{border-top:0;padding-top:2px}
 .rt-uh{display:flex;align-items:center;gap:7px;margin-bottom:3px;font-size:14px}.rt-uh .chip{margin-left:auto}
 .rt-ub{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;align-items:center}.rt-ub .mt-b{padding:7px 11px;font-size:12.5px}
@@ -1148,7 +1153,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-29.1200';
+const APP_VER = '2026-11-29.1300';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1157,6 +1162,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-29.1300', f:'29 de noviembre de 2026', items:[
+    { i:'•', t:'Dividir zonas con líneas', r:['admin'],
+      d:'En "Zonas", el botón de tijeras de cada ciudad o sector permite partirla trazando líneas por los bulevares y calles principales. Cada pedazo muestra sus clientes y su mora; los que tengan nombre se guardan como sectores (los que queden en blanco no se crean). Si la línea no llega del todo al borde o a otra línea, se alarga sola. Al dividir un sector, se reemplaza por sus pedazos.' } ] },
   { v:'2026-11-29.1200', f:'29 de noviembre de 2026', items:[
     { i:'•', t:'Zonas más claras', r:['gestor','analista'],
       d:'En "Zonas", las ciudades y sus sectores se ordenan por monto en mora, de mayor a menor. Los nombres en el mapa son más pequeños, se pueden ocultar con "Mostrar nombres de las zonas" y los de los sectores se esconden solos al alejar el mapa.' } ] },
@@ -2255,7 +2263,7 @@ function pintarTabs(){
 // ================== Rediseño: íconos, navegación y "Mi trabajo" por rol ==================
 // Íconos SVG de trazo (sin emojis)
 const ICO = {
-  chevL:'<path d="M15 18l-6-6 6-6"/>', chevR:'<path d="M9 18l6-6-6-6"/>', chevU:'<path d="M6 15l6-6 6 6"/>', chevD:'<path d="M6 9l6 6 6-6"/>', layers:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>', route:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>', briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+  chevL:'<path d="M15 18l-6-6 6-6"/>', chevR:'<path d="M9 18l6-6-6-6"/>', chevU:'<path d="M6 15l6-6 6 6"/>', chevD:'<path d="M6 9l6 6 6-6"/>', layers:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>', cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>', route:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>', briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
   home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   board:'<rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/>',
   list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
@@ -5402,6 +5410,7 @@ async function rtZonasDlg(){
 }
 function rtZonasPintar(){
   const w = ZN.w; if (!w?.isConnected) return;
+  if (ZN.ed?.modo === 'corte') return rtCortePintar();
   const box = w.querySelector('#znR'), zs = rtZonas(), editar = !!RT.zn?.editar, E = ZN.ed;
   const S3 = rtZonaStats(), st = id => S3.st.get(id) || { n:0, d30:0, ip:0, bt:0, cl:[] };
   // Ciudades y sectores ordenados por monto en mora (mayor primero); las que no tienen, por nombre
@@ -5410,7 +5419,7 @@ function rtZonasPintar(){
   const linea = s => `${rfL0(s.bt)} en mora · ${s.n} cliente${s.n === 1 ? '' : 's'} · ${s.d30} con ${S3.minD}+ días · interés ${rfL0(s.ip)}`;
   const fila = (z, sub) => `<div class="zn-f ${sub ? 'sub' : ''} ${ZN.sel === z.id ? 'on' : ''}" data-znsel="${z.id}"><i style="background:${rtZonaColor(z)}"></i>
       <div class="zn-fb"><b>${esc(z.nombre)}</b><span>${linea(st(z.id))}</span></div>
-      ${editar && !E ? `<div class="zn-fa">${!sub ? `<button class="mt-b gh ic" data-znnew="${z.id}" title="Nuevo sector en ${esc(z.nombre)}" aria-label="Nuevo sector en ${esc(z.nombre)}">${ico('plus', 'sm')}</button>` : ''}<button class="mt-b gh ic" data-zned="${z.id}" title="Editar" aria-label="Editar ${esc(z.nombre)}">${ico('edit', 'sm')}</button></div>` : ''}</div>`;
+      ${editar && !E ? `<div class="zn-fa">${!sub ? `<button class="mt-b gh ic" data-znnew="${z.id}" title="Nuevo sector en ${esc(z.nombre)}" aria-label="Nuevo sector en ${esc(z.nombre)}">${ico('plus', 'sm')}</button>` : ''}<button class="mt-b gh ic" data-zncut="${z.id}" title="Dividir con líneas" aria-label="Dividir ${esc(z.nombre)} con líneas">${ico('cut', 'sm')}</button><button class="mt-b gh ic" data-zned="${z.id}" title="Editar" aria-label="Editar ${esc(z.nombre)}">${ico('edit', 'sm')}</button></div>` : ''}</div>`;
   const sel = zs.find(z => z.id === ZN.sel), sS = sel ? st(sel.id) : null;
   let panel;
   if (E){
@@ -5430,6 +5439,7 @@ function rtZonasPintar(){
       <div class="rt-ub"><button class="mt-b gh" id="znUndo" ${E.pts.length ? '' : 'disabled'}>${ico('undo', 'sm')}Deshacer último</button>
         <button class="mt-b gh" id="znQuita" ${E.vsel != null ? '' : 'disabled'}>${ico('x', 'sm')}Quitar punto elegido</button>
         <button class="mt-b gh" id="znLimpia" ${E.pts.length ? '' : 'disabled'}>Borrar todos los puntos</button></div>
+      ${E.id ? `<button class="mt-b gh" id="znCut" style="margin-top:8px">${ico('cut', 'sm')}Dividir con líneas</button>` : ''}
       <div class="btns">${E.id ? `<button class="btn ghost" id="znBorrar" style="color:var(--red)">Borrar zona</button>` : ''}<button class="btn ghost" id="znCan">Cancelar</button><button class="btn pri" id="znOk">${ico('check', 'sm')} Guardar</button></div></div>`;
   } else {
     panel = `${zs.length ? '' : `<div class="card empty">Aún no hay zonas dibujadas.${editar ? ' Empiece por las ciudades (Choloma, San Pedro Sula, La Lima, El Progreso, Villanueva) y después dibuje los sectores dentro de cada una.' : ' El administrador o un analista las dibuja.'}</div>`}
@@ -5454,6 +5464,7 @@ function rtZonasPintar(){
     if (q('#znNueva')) q('#znNueva').onclick = () => { ZN.ed = { tipo:ciud.length ? 'sector' : 'ciudad', nombre:'', padre:sel?.tipo === 'ciudad' ? sel.id : sel?.padre || ciud[0]?.id || null, color:RT_ZCOL[zs.length % RT_ZCOL.length], pts:[], vsel:null }; rtZonasPintar(); };
     box.querySelectorAll('[data-znsel]').forEach(el => el.onclick = e => { if (e.target.closest('button')) return; ZN.sel = +el.dataset.znsel; rtZonasPintar(); });
     box.querySelectorAll('[data-znnew]').forEach(b => b.onclick = () => { ZN.ed = { tipo:'sector', nombre:'', padre:+b.dataset.znnew, color:RT_ZCOL[zs.length % RT_ZCOL.length], pts:[], vsel:null }; rtZonasPintar(); });
+    box.querySelectorAll('[data-zncut]').forEach(b => b.onclick = () => rtCorteIniciar(zs.find(x => x.id === +b.dataset.zncut)));
     box.querySelectorAll('[data-zned]').forEach(b => b.onclick = () => { const z = zs.find(x => x.id === +b.dataset.zned);
       ZN.ed = { id:z.id, tipo:z.tipo, nombre:z.nombre, padre:z.padre, color:rtZonaColor(z), pts:z.pol.map(p => [+p[0], +p[1]]), vsel:null }; ZN.sel = z.id; rtZonasPintar(); });
     box.querySelectorAll('[data-znf]').forEach(b => b.onclick = () => cbDetalle(b.dataset.znf));
@@ -5472,6 +5483,7 @@ function rtZonasPintar(){
     q('#znQuita').onclick = () => { if (E.vsel != null){ E.pts.splice(E.vsel, 1); E.vsel = null; rtZonasPintar(); } };
     q('#znLimpia').onclick = () => { E.pts = []; E.vsel = null; rtZonasPintar(); };
     q('#znCan').onclick = () => { ZN.ed = null; rtZonasPintar(); };
+    if (q('#znCut')) q('#znCut').onclick = () => rtCorteIniciar(zs.find(x => x.id === E.id));
     if (q('#znBorrar')) q('#znBorrar').onclick = () => {
       const hijos = zs.filter(z => z.padre === E.id).length;
       const d = dialogo(`<h3>¿Borrar la zona ${esc(E.nombre)}?</h3><p class="small">${hijos ? `También se borrarán sus ${hijos} sector${hijos === 1 ? '' : 'es'}. ` : ''}Las ubicaciones de los clientes no se borran.</p>
@@ -5491,12 +5503,13 @@ function rtZonasPintar(){
   rtZonasMapa();
 }
 async function rtZonasMapa(){
+  if (ZN.ed?.modo === 'corte') return rtCorteMapa();
   const w = ZN.w, el = w?.querySelector('#znMap'); if (!el) return;
   let LF; try { LF = await rtLeaflet(); } catch(e){ el.innerHTML = `<div class="empty">${esc(errMsg(e))}</div>`; return; }
   if (!el.isConnected) return;
   const prev = ZN.map; let vista = null;
   if (prev && prev._loaded){ vista = { c:prev.getCenter(), z:prev.getZoom() }; prev.remove(); }
-  const E = ZN.ed, map = LF.map(el, { doubleClickZoom:!E }); ZN.map = map;
+  const E = ZN.ed, map = LF.map(el, { doubleClickZoom:!E, zoomSnap:.25 }); ZN.map = map;
   LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
   const zs = rtZonas(), bounds = [];
   for (const z of zs.slice().sort((a, b) => (a.tipo === 'ciudad' ? 0 : 1) - (b.tipo === 'ciudad' ? 0 : 1))){
@@ -5541,6 +5554,181 @@ async function rtZonasMapa(){
   else if (bounds.length) map.fitBounds(bounds, { padding:[30, 30], maxZoom:16 });
   else map.setView([15.53, -88.0], 11);
   lejos(); setTimeout(() => map.invalidateSize(), 120);
+}
+// ----- Dividir una zona con líneas (siguiendo bulevares o calles principales) -----
+// Geometría plana sobre [lat, lng]: suficiente a escala de ciudad.
+function rtSegInter(p1, p2, q1, q2){
+  const r0 = p2[0] - p1[0], r1 = p2[1] - p1[1], s0 = q2[0] - q1[0], s1 = q2[1] - q1[1], den = r0 * s1 - r1 * s0;
+  if (Math.abs(den) < 1e-18) return null;
+  const a = q1[0] - p1[0], b = q1[1] - p1[1], t = (a * s1 - b * s0) / den, u = (a * r1 - b * r0) / den;
+  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+  return { t, pt:[p1[0] + t * r0, p1[1] + t * r1] };
+}
+const rtArea = r => { let a = 0; for (let i = 0; i < r.length; i++){ const p = r[i], q = r[(i + 1) % r.length]; a += p[1] * q[0] - q[1] * p[0]; } return a / 2; };
+const rtLimpiar = r => r.filter((p, i) => { const q = r[(i + r.length - 1) % r.length]; return Math.abs(p[0] - q[0]) > 1e-12 || Math.abs(p[1] - q[1]) > 1e-12; });
+const rtIn = (p, r) => rtDentro({ lat:p[0], lng:p[1] }, r);
+// Si una punta de la línea quedó dentro del polígono (no llegó al borde), se alarga en la misma dirección hasta el borde más cercano
+function rtAlargar(ring, line){
+  if (line.length < 2) return line;
+  const lat = ring.map(p => p[0]), lng = ring.map(p => p[1]), big = 2 * Math.hypot(Math.max(...lat) - Math.min(...lat), Math.max(...lng) - Math.min(...lng)) + 1e-6;
+  const punta = (p, q) => { // p = punta, q = punto anterior
+    if (!rtIn(p, ring)) return null;
+    const dx = p[0] - q[0], dy = p[1] - q[1], L = Math.hypot(dx, dy) || 1, far = [p[0] + dx / L * big, p[1] + dy / L * big];
+    let best = null;
+    for (let e = 0; e < ring.length; e++){ const h = rtSegInter(p, far, ring[e], ring[(e + 1) % ring.length]); if (h && h.t > 1e-12 && (!best || h.t < best.t)) best = h; }
+    // un poco más allá del borde para que el cruce se detecte sin dudas de redondeo
+    return best ? [best.pt[0] + dx / L * 1e-6, best.pt[1] + dy / L * 1e-6] : null;
+  };
+  const ini = punta(line[0], line[1]), fin = punta(line[line.length - 1], line[line.length - 2]);
+  return [...(ini ? [ini] : []), ...line, ...(fin ? [fin] : [])];
+}
+// Tramos de la línea que quedan dentro del polígono, de borde a borde
+function rtCuerdas(ring, line){
+  line = rtAlargar(ring, line);
+  const xs = [];
+  for (let k = 0; k < line.length - 1; k++) for (let e = 0; e < ring.length; e++){
+    const h = rtSegInter(line[k], line[k + 1], ring[e], ring[(e + 1) % ring.length]);
+    if (h) xs.push({ s:k + h.t, k, pt:h.pt });
+  }
+  xs.sort((a, b) => a.s - b.s);
+  const c = []; for (const x of xs) if (!c.length || x.s - c[c.length - 1].s > 1e-9) c.push(x);
+  const out = [];
+  for (let i = 0; i < c.length - 1; i++){
+    const a = c[i], b = c[i + 1], nx = a.k === b.k ? b.pt : line[a.k + 1];
+    if (!rtIn([(a.pt[0] + nx[0]) / 2, (a.pt[1] + nx[1]) / 2], ring)) continue;
+    const path = [a.pt]; for (let k = a.k + 1; k <= b.k; k++) path.push(line[k]); path.push(b.pt);
+    out.push(path);
+  }
+  return out;
+}
+function rtEnBorde(ring, p){
+  let best = null;
+  for (let e = 0; e < ring.length; e++){
+    const a = ring[e], b = ring[(e + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-30;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)), d = Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
+    if (!best || d < best.d) best = { e, t, d };
+  }
+  return best;
+}
+// Parte un polígono en dos con un tramo que va de un punto del borde a otro
+function rtPartir(ring, path){
+  const A = path[0], B = path[path.length - 1], mid = path.slice(1, -1), ea = rtEnBorde(ring, A), eb = rtEnBorde(ring, B);
+  if (ea.d > 1e-7 || eb.d > 1e-7) return null;
+  const ins = [{ ...ea, id:'A' }, { ...eb, id:'B' }].sort((x, y) => x.e - y.e || x.t - y.t), R = [];
+  ring.forEach((v, i) => { R.push(v); ins.filter(x => x.e === i).forEach(x => R.push(x.id)); });
+  const ia = R.indexOf('A'), ib = R.indexOf('B'); R[ia] = A; R[ib] = B;
+  const n = R.length, walk = (i, j) => { const o = []; for (let x = i; ; x = (x + 1) % n){ o.push(R[x]); if (x === j) break; } return o; };
+  const res = [walk(ia, ib).concat(mid.slice().reverse()), walk(ib, ia).concat(mid)].map(rtLimpiar).filter(r => r.length >= 3 && Math.abs(rtArea(r)) > 1e-10);
+  return res.length === 2 ? res : null;
+}
+function rtDividir(ring, lineas){
+  let piezas = [ring];
+  for (const line of lineas){
+    if (line.length < 2) continue;
+    const next = [];
+    for (const pz of piezas){
+      const parts = [pz];
+      for (const ch of rtCuerdas(pz, line)){
+        const mp = [(ch[0][0] + ch[1][0]) / 2, (ch[0][1] + ch[1][1]) / 2], i = parts.findIndex(r => rtIn(mp, r));
+        if (i < 0) continue;
+        const sp = rtPartir(parts[i], ch); if (sp) parts.splice(i, 1, ...sp);
+      }
+      next.push(...parts);
+    }
+    piezas = next;
+  }
+  // Orden estable: de norte a sur y de oeste a este, por el centro de cada pedazo
+  const cen = r => [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
+  return piezas.map(r => ({ r, c:cen(r) })).sort((a, b) => (b.c[0] - a.c[0]) || (a.c[1] - b.c[1])).map(x => x.r);
+}
+// Un punto que sí cae dentro del pedazo (para la etiqueta y para detectar cruces)
+function rtPuntoDentro(r){
+  const c = [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
+  if (rtIn(c, r)) return c;
+  for (let i = 0; i < r.length; i++) for (let j = i + 2; j < r.length; j++){ const m = [(r[i][0] + r[j][0]) / 2, (r[i][1] + r[j][1]) / 2]; if (rtIn(m, r)) return m; }
+  return c;
+}
+function rtCorteIniciar(z){
+  ZN.ed = { modo:'corte', zona:z, lineas:[[]], nombres:{}, ajustar:true }; ZN.sel = z.id; rtZonasPintar();
+}
+function rtCortePintar(){
+  const w = ZN.w, E = ZN.ed, z = E.zona, box = w.querySelector('#znR'), zs = rtZonas();
+  const ciudad = z.tipo === 'ciudad', padre = ciudad ? z : zs.find(x => x.id === z.padre);
+  const lineas = E.lineas.filter(l => l.length >= 2), piezas = rtDividir(z.pol.map(p => [+p[0], +p[1]]), lineas);
+  E.piezas = piezas;
+  const existentes = ciudad ? zs.filter(x => x.tipo === 'sector' && x.padre === z.id) : [];
+  const cl = (CB.d?.clientes || []).filter(c => !c.residual).map(c => ({ c, p:rtPuntoCli(c.k) })).filter(x => x.p);
+  const info = piezas.map((r, i) => {
+    const dentro = cl.filter(x => rtDentro(x.p, r)), pd = rtPuntoDentro(r), monta = existentes.find(s => rtIn(pd, s.pol));
+    return { i, n:dentro.length, bt:cbSum(dentro, x => x.c.bt), monta };
+  });
+  const nombres = [...new Set((RT.d?.lugares || []).filter(x => norm(x.c) === norm(padre?.nombre || '')).map(x => x.s).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  const cur = E.lineas[E.lineas.length - 1], nLin = lineas.length, aGuardar = info.filter(x => (E.nombres[x.i] || '').trim()).length;
+  box.innerHTML = `<div class="zn-g"><div class="zn-p"><div class="card zn-ed"><div class="mt-sec" style="margin:0 0 8px">Dividir ${esc(z.nombre)} con líneas</div>
+      <div class="alert info small">Toque el mapa para trazar una línea por un bulevar o una calle principal, de un borde a otro de la zona. Si la línea no llega del todo al borde o a otra línea, se alarga sola hasta tocarlos. Para la siguiente línea toque "Nueva línea". Cada pedazo se vuelve un sector: póngale nombre al final.${ciudad ? '' : ` Al guardar, ${esc(z.nombre)} se reemplaza por los pedazos que tengan nombre.`}</div>
+      ${existentes.length ? `<div class="alert warn small" style="margin-top:8px">${esc(z.nombre)} ya tiene ${existentes.length} sector${existentes.length === 1 ? '' : 'es'} dibujado${existentes.length === 1 ? '' : 's'}. Deje en blanco los pedazos que se montan sobre ellos.</div>` : ''}
+      <div class="zn-ec"><span><b>${nLin}</b> línea${nLin === 1 ? '' : 's'}</span><span><b>${piezas.length}</b> pedazo${piezas.length === 1 ? '' : 's'}</span></div>
+      ${nLin && piezas.length === 1 ? '<div class="small cb-err" style="margin-top:4px">La línea todavía no parte la zona: debe cruzar el borde por los dos lados.</div>' : ''}
+      <div class="rt-ub"><button class="mt-b" id="ctNueva" ${cur.length >= 2 ? '' : 'disabled'}>${ico('plus', 'sm')}Nueva línea</button>
+        <button class="mt-b gh" id="ctUndo" ${cur.length || nLin ? '' : 'disabled'}>${ico('undo', 'sm')}Deshacer punto</button>
+        <button class="mt-b gh" id="ctLimpia" ${nLin || cur.length ? '' : 'disabled'}>Borrar líneas</button></div>
+      ${piezas.length > 1 ? `<div class="mt-sec" style="margin:14px 0 6px">Pedazos <small>nombre del sector · en blanco no se crea</small></div>
+        <datalist id="ctNl">${nombres.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+        <div class="ct-pz">${info.map(x => `<div class="ct-p"><span class="ct-n" style="background:${RT_ZCOL[x.i % RT_ZCOL.length]}">${x.i + 1}</span>
+          <div class="ct-pb"><input data-ctn="${x.i}" list="ctNl" autocomplete="off" placeholder="Nombre del sector" value="${esc(E.nombres[x.i] || '')}">
+          <span class="small muted">${x.n} cliente${x.n === 1 ? '' : 's'} en mora · ${rfL0(x.bt)}${x.monta ? ` · <b class="cb-err">se monta con ${esc(x.monta.nombre)}</b>` : ''}</span></div></div>`).join('')}</div>` : ''}
+      <div class="btns"><button class="btn ghost" id="ctCan">Cancelar</button><button class="btn pri" id="ctOk" ${aGuardar ? '' : 'disabled'}>${ico('check', 'sm')} Guardar ${aGuardar || ''} sector${aGuardar === 1 ? '' : 'es'}</button></div></div></div>
+    <div class="zn-mc"><div id="znMap" class="zn-mapa"></div><div class="zn-togs"><label class="zn-tog small"><input type="checkbox" id="znCli" ${ZN.cli ? 'checked' : ''}> Mostrar clientes</label></div></div></div>`;
+  const q = s => box.querySelector(s);
+  q('#znCli').onchange = e => { ZN.cli = e.target.checked; rtCorteMapa(); };
+  q('#ctNueva').onclick = () => { E.lineas.push([]); rtCortePintar(); };
+  q('#ctUndo').onclick = () => { const l = E.lineas[E.lineas.length - 1]; if (l.length) l.pop(); else if (E.lineas.length > 1){ E.lineas.pop(); E.lineas[E.lineas.length - 1].pop(); } rtCortePintar(); };
+  q('#ctLimpia').onclick = () => { E.lineas = [[]]; E.nombres = {}; rtCortePintar(); };
+  q('#ctCan').onclick = () => { ZN.ed = null; rtZonasPintar(); };
+  box.querySelectorAll('[data-ctn]').forEach(inp => inp.oninput = () => { E.nombres[inp.dataset.ctn] = inp.value;
+    const n = info.filter(x => (E.nombres[x.i] || '').trim()).length, b = q('#ctOk'); b.disabled = !n; b.innerHTML = `${ico('check', 'sm')} Guardar ${n || ''} sector${n === 1 ? '' : 'es'}`; });
+  q('#ctOk').onclick = e => run(e.target.closest('button'), async () => {
+    const pz = info.filter(x => (E.nombres[x.i] || '').trim()).map(x => ({ nombre:E.nombres[x.i].trim(), pol:piezas[x.i].map(p => [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]), color:RT_ZCOL[x.i % RT_ZCOL.length] }));
+    const rep = new Set(); for (const p of pz){ const k = norm(p.nombre); if (rep.has(k)) throw new Error(`El nombre ${p.nombre} está repetido`); rep.add(k); }
+    const n = await rpc('cobro_zona_dividir', { p_zona:z.id, p_piezas:pz });
+    await rtZonasCargar(); ZN.ed = null; ZN.sel = padre?.id || null;
+    toast(`${n} sector${n === 1 ? '' : 'es'} guardado${n === 1 ? '' : 's'}`); rtZonasPintar();
+  });
+  rtCorteMapa();
+}
+async function rtCorteMapa(){
+  const w = ZN.w, el = w?.querySelector('#znMap'), E = ZN.ed; if (!el || E?.modo !== 'corte') return;
+  let LF; try { LF = await rtLeaflet(); } catch(e){ el.innerHTML = `<div class="empty">${esc(errMsg(e))}</div>`; return; }
+  if (!el.isConnected) return;
+  const prev = ZN.map; let vista = null;
+  if (prev && prev._loaded){ vista = { c:prev.getCenter(), z:prev.getZoom() }; prev.remove(); }
+  const map = LF.map(el, { doubleClickZoom:false, zoomSnap:.25 }); ZN.map = map;
+  LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+  const z = E.zona, zs = rtZonas();
+  for (const s of zs.filter(x => x.tipo === 'sector' && x.id !== z.id && (x.padre === z.id || x.padre === z.padre)))
+    LF.polygon(s.pol, { color:rtZonaColor(s), weight:1, opacity:.6, fillOpacity:.05, dashArray:'4 4', interactive:false }).addTo(map);
+  LF.polygon(z.pol, { color:'#0A2A66', weight:3, fillOpacity:0, interactive:false }).addTo(map);
+  (E.piezas || []).forEach((r, i) => {
+    if ((E.piezas || []).length < 2) return;
+    const col = RT_ZCOL[i % RT_ZCOL.length];
+    LF.polygon(r, { color:col, weight:1.5, fillColor:col, fillOpacity:.22, interactive:false }).addTo(map);
+    LF.marker(rtPuntoDentro(r), { interactive:false, icon:LF.divIcon({ className:'', iconSize:[24, 24], iconAnchor:[12, 12], html:`<div class="ct-mk" style="background:${col}">${i + 1}</div>` }) }).addTo(map);
+  });
+  if (ZN.cli) for (const c of (CB.d?.clientes || []).filter(c => !c.residual)){
+    const pt = rtPuntoCli(c.k); if (pt) LF.circleMarker([pt.lat, pt.lng], { radius:3.5, weight:1, color:'#fff', fillColor:rtColor(c), fillOpacity:.95, interactive:false }).addTo(map);
+  }
+  E.lineas.forEach((l, li) => {
+    if (l.length >= 2) LF.polyline(l, { color:'#111827', weight:3, opacity:.9, interactive:false }).addTo(map);
+    l.forEach((p, pi) => {
+      const m = LF.marker(p, { draggable:true, zIndexOffset:1000, icon:LF.divIcon({ className:'', iconSize:[14, 14], iconAnchor:[7, 7], html:'<div class="ct-v"></div>' }) }).addTo(map);
+      m.on('dragend', () => { const ll = m.getLatLng(); E.lineas[li][pi] = [ll.lat, ll.lng]; rtCortePintar(); });
+      m.on('click', ev => LF.DomEvent.stopPropagation(ev));
+    });
+  });
+  map.on('click', ev => { E.lineas[E.lineas.length - 1].push([ev.latlng.lat, ev.latlng.lng]); rtCortePintar(); });
+  const ajustar = !vista || E.ajustar; E.ajustar = false;
+  if (ajustar) map.fitBounds(z.pol, { padding:[20, 20] }); else map.setView(vista.c, vista.z);
+  setTimeout(() => { map.invalidateSize(); if (ajustar) map.fitBounds(z.pol, { padding:[20, 20] }); }, 120);
 }
 // ----- Recorrido GPS (solo mientras la app está abierta) -----
 const rtBufGuardar = () => { try { localStorage.setItem('rtBuf', JSON.stringify(RT.rec.buf.slice(-500))); } catch(e){} };
