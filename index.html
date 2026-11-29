@@ -1249,7 +1249,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-29.1900';
+const APP_VER = '2026-11-29.2000';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1258,6 +1258,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-11-29.2000', f:'29 de noviembre de 2026', items:[
+    { i:'•', t:'Meta de verificación por ciudad', r:['asesor','analista','verificador','admin'],
+      d:'La meta de verificación (domicilio y trabajo) depende de la ciudad del cliente: San Pedro Sula 1 h 20 min, Choloma 1 h 30 min y Villanueva 2 h 20 min. Si el domicilio y el trabajo están en ciudades distintas se usa la meta más alta.' } ] },
   { v:'2026-11-29.1900', f:'29 de noviembre de 2026', items:[
     { i:'•', t:'Estadísticas con diseño nuevo', r:['asesor','analista','admin'],
       d:'Estadísticas tiene seis pestañas (Resumen, Colocación, Solicitudes, Tiempos, Personas y Visitas) y cada indicador aparece en un solo lugar. Tiempos muestra la meta de cada paso de la solicitud en los últimos 7 días y en el período.' },
@@ -2693,7 +2696,7 @@ function trabajoKpis(d){
 // Tiempo hábil en el paso (o en espera / sin tomar) con semáforo según la meta por paso
 function mtDesde(s){ return s.en_espera ? s.espera_desde : (s.estado === 'en_analisis' && !s.analisis_tomado_en ? (s.enviado_analisis_en || s.estado_desde) : s.estado_desde) || s.creado_en; }
 function mtTiempo(s){
-  const desde = mtDesde(s), seg = segHabiles(desde, new Date()), cls = s.en_espera || s.estado === 'desembolso_pendiente' ? '' : semPaso(seg, pasoActual(s));   // confirmar desembolso: del gerente, sin meta
+  const desde = mtDesde(s), seg = segHabiles(desde, new Date()), cls = s.en_espera || s.estado === 'desembolso_pendiente' ? '' : semPaso(seg, pasoActual(s), s);   // confirmar desembolso: del gerente, sin meta
   const et = s.en_espera ? 'En espera' : s.estado === 'en_analisis' && !s.analisis_tomado_en ? 'Esperando analista' : 'En este paso';
   return `<span class="mt-t ${cls}" data-mtt="${s.id}">${ico('clock', 'sm')}${et} ${fmtDur(seg)}</span>`;
 }
@@ -3029,7 +3032,7 @@ function vtPintar(ya){
   const doc = VT.win.document, root = doc.getElementById('vt'); if (!root || !S.me) return;
   const d = trabajoDatos(), coms = trabajoComentarios(), r = rol(), ahora = new Date(), ini = hoyIni();
   const its = d.toca.map(x => { const s = x.s, seg = segHabiles(mtDesde(s), ahora);
-    return { x, s, seg, cls: s.en_espera ? 'esp' : s.estado === 'desembolso_pendiente' ? 'ger' : semPaso(seg, pasoActual(s)), tomar: x.acc.some(a => a[0] === 'tomar') }; });
+    return { x, s, seg, cls: s.en_espera ? 'esp' : s.estado === 'desembolso_pendiente' ? 'ger' : semPaso(seg, pasoActual(s), s), tomar: x.acc.some(a => a[0] === 'tomar') }; });
   const late = its.filter(i => i.cls === 'late').sort((a, b) => b.seg - a.seg);
   const paso = s => PASO[pasoActual(s)]?.t || estT(s);
   const pl = i => `<span class="pl ${i.cls === 'ger' ? 'esp' : i.cls}">${i.cls === 'esp' ? 'En espera' : i.cls === 'ger' ? 'Por confirmar' : fmtDur(i.seg)}</span>`;
@@ -9623,15 +9626,22 @@ function pasosHTML(s){
     const a = acc[k], cur = ab && pasoActual(s) === k;
     if (!a && !cur) return '';
     const seg = (a?.seg || 0) + (cur ? segHabiles(desde, ahora) : 0);
-    const late = cur && clsMeta(segHabiles(desde, ahora), metaPasoMin(k)) === 'late';
-    return `<span class="${cur ? 'cur' : ''} ${late ? 'late' : ''}" style="${rcVars(PASO[k].c)}" title="${PASO[k].t} (${RC[PASO[k].r].t})${a?.n > 1 ? ' · ' + a.n + ' veces' : ''}" ${cur ? `data-live-acc="${a?.seg || 0}" data-paso="${k}" data-desde="${desde}" data-lbl="${PASO[k].t}"` : ''}>${PASO[k].t}${a?.n > 1 ? ' ×' + a.n : ''} ${cur ? '⏱ ' : ''}${fmtDur(seg)}</span>`;
+    const late = cur && clsMeta(segHabiles(desde, ahora), metaPasoMin(k, s)) === 'late';
+    return `<span class="${cur ? 'cur' : ''} ${late ? 'late' : ''}" style="${rcVars(PASO[k].c)}" title="${PASO[k].t} (${RC[PASO[k].r].t})${a?.n > 1 ? ' · ' + a.n + ' veces' : ''}" ${cur ? `data-live-acc="${a?.seg || 0}" data-meta="${metaPasoMin(k, s)}" data-desde="${desde}" data-lbl="${PASO[k].t}"` : ''}>${PASO[k].t}${a?.n > 1 ? ' ×' + a.n : ''} ${cur ? '⏱ ' : ''}${fmtDur(seg)}</span>`;
   }).join('')}</div>`;
 }
 // Meta de tiempo de creación a desembolso: préstamos nuevos (primer ingreso) y el resto de gestiones (refinanciamiento, reingreso, cambios…)
 const metaTotalMin = s => s?.tipo === 'nuevo' ? +(S.params.meta_total_nuevo_min ?? 150) : +(S.params.meta_total_otros_min ?? 40);
 const metaTotalTxt = () => `${fmtDur(metaTotalMin({ tipo:'nuevo' }) * 60)} nuevos · ${fmtDur(metaTotalMin({}) * 60)} los demás`;
 // Meta de tiempo de cada paso (Parámetros: meta_paso_<paso>_min); sin parámetro, 60 minutos
-const metaPasoMin = k => { const P = S.params || {}, v = P['meta_paso_' + k + '_min'] ?? P.meta_paso_min; return v != null && !isNaN(+v) ? +v : 60; };
+const slugCiudad = t => String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+// Verificación: meta según la ciudad del domicilio y del trabajo (Parámetros meta_verif_<ciudad>_min); si son distintas, la más alta
+function metaVerifCiudad(s){
+  if (!s) return null; const h = s.datos_cliente?.hoja || {};
+  const ms = [h.dom?.ciudad || s.dom_ciudad, h.trab?.ciudad || s.trab_ciudad].map(slugCiudad).filter(Boolean).map(c => S.params?.['meta_verif_' + c + '_min']).filter(v => v != null && !isNaN(+v)).map(Number);
+  return ms.length ? Math.max(...ms) : null;
+}
+const metaPasoMin = (k, s) => { if (k === 'por_verificar'){ const m = metaVerifCiudad(s); if (m != null) return m; } const P = S.params || {}, v = P['meta_paso_' + k + '_min'] ?? P.meta_paso_min; return v != null && !isNaN(+v) ? +v : 60; };
 function clsMeta(segHab, metaMin){ if (!metaMin) return ''; const r = segHab / (metaMin * 60); return r >= 1 ? 'late' : r >= .75 ? 'warn' : ''; }
 function tiemposHTML(s, evs){
   const pasos = evs.filter(e => e.de_estado || ['en_espera','reanudada','verificador_asignado','analisis_reasignado'].includes(e.accion));
@@ -9656,7 +9666,7 @@ function tiemposHTML(s, evs){
   if (!cerrada){
     const desde = s.estado_desde || s.actualizado_en, pa = pasoActual(s);
     h += `<div class="stp now" style="${rcVars(colorDe(s.estado))}"><i></i><div><span class="pn">${PASO[pa].t} · ${RC[rolDe(s.estado)].t}</span> <b>${pa === 'cola_analisis' ? 'sin tomar' : 'en curso'}</b><br><small class="muted">desde ${fDT(desde)}</small></div>
-      <div class="d" data-live-paso="${desde}" data-paso="${pa}">${fmtDur(segHabiles(desde, ahora))}<small>en curso</small></div></div>`;
+      <div class="d" data-live-paso="${desde}" data-meta="${metaPasoMin(pa, s)}">${fmtDur(segHabiles(desde, ahora))}<small>en curso</small></div></div>`;
   }
   return h + `</div><div class="small muted" style="margin-top:8px">Tiempos hábiles: L–V ${hh(S.params.hora_inicio)}–${hh(S.params.hora_cierre_lv)}, sáb ${hh(S.params.hora_inicio)}–${hh(S.params.hora_cierre_sab)}, sin domingos ni feriados.</div></div>`;
 }
@@ -9673,7 +9683,7 @@ const COLS = [
   { k:'esp', t:'⏸ En espera', sub:'Pausadas · no suman en estadísticas', est:['borrador','en_analisis','aprobada','por_verificar','desembolso_pendiente'], c:'var(--gray)', espera:true }
 ];
 // Semáforo del tiempo en el paso actual (verde / amarillo / rojo según la meta por paso)
-const semPaso = (seg, k) => clsMeta(seg, metaPasoMin(k)) || 'good';
+const semPaso = (seg, k, s) => clsMeta(seg, metaPasoMin(k, s)) || 'good';
 // Día en que un desembolso cuenta para la meta y las estadísticas (se puede elegir al desembolsar)
 const diaColoc = s => s.fecha_colocacion || diaHN(s.desembolsado_en || s.cerrado_en);
 const diaHN = d => d ? new Date(d).toLocaleDateString('en-CA', { timeZone: TZ }) : null;
@@ -9730,7 +9740,7 @@ function pintarTablero(){
       <div class="kpi"><div class="l">En proceso ahora</div><div class="v">${base.filter(s => abiertas(s) && !s.en_espera).length}</div><div class="s">${base.filter(s => abiertas(s) && !s.en_espera && diaHN(s.creado_en) < hoy).length} de días anteriores${base.some(s => abiertas(s) && s.en_espera) ? ` · ${base.filter(s => abiertas(s) && s.en_espera).length} en espera aparte` : ''}</div></div>
     </div>
     ${(() => { const ahoraB = new Date(), listas = COLS.map(c => [c, enCol(c)]);
-      const tarde = l => l.filter(s => abiertas(s) && !s.en_espera && semPaso(segHabiles(s.estado_desde || s.actualizado_en, ahoraB), pasoActual(s)) === 'late').length;
+      const tarde = l => l.filter(s => abiertas(s) && !s.en_espera && semPaso(segHabiles(s.estado_desde || s.actualizado_en, ahoraB), pasoActual(s), s) === 'late').length;
       const nAl = esHoy ? base.filter(s => alertaDe(s)).length : 0;
       return `${nAl ? `<button type="button" class="al-band" id="irAlertas">⚠️ <b>${nAl}</b> solicitud${nAl > 1 ? 'es requieren' : ' requiere'} confirmación o seguimiento <span>Ver alertas ›</span></button>` : ''}<div class="bd-nav">${listas.map(([c, l]) => { const t = c.espera || c.k === 'fin' ? 0 : tarde(l); return `<button type="button" data-ir="${c.k}" style="--cc:${c.c}"><i></i>${c.t.replace('⏸ ', '')} <b>${l.length}</b>${t ? `<span class="tarde" title="Pasaron el tiempo meta del paso">${t} ⏰</span>` : ''}</button>`; }).join('')}</div>
     <div class="board-wrap"><div class="board">${listas.map(([c, l]) => { const t = c.espera || c.k === 'fin' ? 0 : tarde(l);
@@ -9774,7 +9784,7 @@ function cardK(s, dia){
   let tm = '';
   if (ab){
     const pHab = segHabiles(desde, ahora), tHab = segHabiles(s.creado_en, ahora);
-    tm = (s.en_espera ? '' : `<span class="${semPaso(pHab, pasoActual(s))}" data-live-kp="${desde}" data-paso="${pasoActual(s)}" title="Tiempo hábil en este paso · meta ${fmtDur(metaPasoMin(pasoActual(s)) * 60)}">● En este paso ${fmtDur(pHab)}</span>`) + `<span class="${clsMeta(tHab, metaTotalMin(s))}" data-live-tot="${s.creado_en}" data-meta="${metaTotalMin(s)}" title="Tiempo hábil total desde que se creó · meta ${fmtDur(metaTotalMin(s) * 60)}">⏱ ${fmtDur(tHab)}</span>`;
+    tm = (s.en_espera ? '' : `<span class="${semPaso(pHab, pasoActual(s), s)}" data-live-kp="${desde}" data-meta="${metaPasoMin(pasoActual(s), s)}" title="Tiempo hábil en este paso · meta ${fmtDur(metaPasoMin(pasoActual(s), s) * 60)}">● En este paso ${fmtDur(pHab)}</span>`) + `<span class="${clsMeta(tHab, metaTotalMin(s))}" data-live-tot="${s.creado_en}" data-meta="${metaTotalMin(s)}" title="Tiempo hábil total desde que se creó · meta ${fmtDur(metaTotalMin(s) * 60)}">⏱ ${fmtDur(tHab)}</span>`;
   } else {
     const t = s.duracion_total_habil_seg;
     tm = `<span class="${s.estado === 'desembolsada' ? (t != null && t <= metaTotalMin(s) * 60 ? 'good' : 'warn') : ''}" title="Tiempo hábil total">⏱ ${fmtDur(t)}</span><span>${fDT(s.cerrado_en || s.actualizado_en).split(',').pop().trim()}</span>`;
@@ -10017,13 +10027,13 @@ setInterval(() => {
     const v = segHabiles(el.dataset.livePaso, ahora);
     const small = el.querySelector('small');
     if (small) el.firstChild.textContent = fmtDur(v);
-    else { el.textContent = '⏱ ' + fmtDur(v); if (el.closest('.kc')) el.className = clsMeta(v, metaPasoMin(el.dataset.paso)); }
+    else { el.textContent = '⏱ ' + fmtDur(v); if (el.closest('.kc')) el.className = clsMeta(v, +el.dataset.meta || 60); }
   });
-  document.querySelectorAll('[data-live-kp]').forEach(el => { const v = segHabiles(el.dataset.liveKp, ahora); el.textContent = '● En este paso ' + fmtDur(v); el.className = semPaso(v, el.dataset.paso); });
+  document.querySelectorAll('[data-live-kp]').forEach(el => { const v = segHabiles(el.dataset.liveKp, ahora); el.textContent = '● En este paso ' + fmtDur(v); el.className = clsMeta(v, +el.dataset.meta || 60) || 'good'; });
   document.querySelectorAll('[data-live-acc]').forEach(el => {
     const v = +el.dataset.liveAcc + segHabiles(el.dataset.desde, ahora);
     el.textContent = el.dataset.lbl + ' ⏱ ' + fmtDur(v);
-    el.classList.toggle('late', clsMeta(segHabiles(el.dataset.desde, ahora), metaPasoMin(el.dataset.paso)) === 'late');
+    el.classList.toggle('late', clsMeta(segHabiles(el.dataset.desde, ahora), +el.dataset.meta || 60) === 'late');
   });
   document.querySelectorAll('[data-live-tot]').forEach(el => {
     const v = segHabiles(el.dataset.liveTot, ahora);
@@ -10348,7 +10358,7 @@ async function pintarStats(){
     const a = pp7[k], b = ppP[k], mt = +(a?.meta_seg || b?.meta_seg) || metaPasoMin(k) * 60;
     const dentro = x => x && x.n ? (x.n - (+x.fuera_meta || 0)) / x.n * 100 : null, da = dentro(a), db = dentro(b);
     const prom = a ? +a.prom_seg : null, mx = Math.max(mt * 1.5, prom || 0, +(a?.mediana_seg) || 0, 1), col = prom == null ? 'var(--muted)' : prom <= mt ? 'var(--green)' : prom <= mt * 1.25 ? 'var(--amber)' : 'var(--red)';
-    return `<div class="st-paso" style="${rcVars(PASO[k].c)}"><div class="st-paso-h"><span class="rol">${PASO[k].t}</span><span class="st-paso-m">meta ${fmtDur(mt)}</span></div>
+    return `<div class="st-paso" style="${rcVars(PASO[k].c)}"><div class="st-paso-h"><span class="rol">${PASO[k].t}</span><span class="st-paso-m">${k === 'por_verificar' ? 'meta por ciudad · prom. ' : 'meta '}${fmtDur(mt)}</span></div>
       <div class="st-paso-g"><div><div class="st-paso-v" style="color:${col}">${prom == null ? '—' : fmtDur(prom)}</div><div class="st-paso-s">promedio · ${a ? a.n : 0} en 7 días</div></div>
         <div style="flex:1;min-width:0">${stBarra(prom == null ? 0 : prom / mx * 100, col, mt / mx * 100)}
           <div class="st-paso-s" style="margin-top:4px">${da == null ? 'Sin movimientos en 7 días' : `<b style="color:${stSemT(da)}">${Math.round(da)}%</b> dentro de la meta · la mitad tarda ${fmtDur(a.mediana_seg)} o menos`}</div></div></div>
@@ -11287,7 +11297,7 @@ const PRM_CAT = [
     ['meta_paso_cola_analisis_min','Meta por paso: Espera de análisis','min','De que llega a análisis a que el analista la toma.'],
     ['meta_paso_en_analisis_min','Meta por paso: Análisis','min','Analista: de que la toma al dictamen.'],
     ['meta_paso_aprobada_min','Meta por paso: Completar datos','min','Asesor: de la aprobación a que la envía a verificar.'],
-    ['meta_paso_por_verificar_min','Meta por paso: Verificación','min','Verificador: de que llega a verificar a que la termina.'],
+    ['meta_paso_por_verificar_min','Meta por paso: Verificación (otras ciudades)','min','Verificación de domicilio y trabajo cuando la ciudad no tiene meta propia o no se sabe.'],
     ['meta_paso_desembolso_pendiente_min','Meta por paso: Desembolso','min','De que queda pendiente a que se marca desembolsada.'],
     ['meta_paso_min','Tiempo meta por paso (anterior)','min','Se usa solo si un paso no tiene su propia meta.'],
     ['alerta_horas','Alerta de solicitud pendiente','horas','Horas desde que se creó una solicitud para avisar que sigue pendiente.'] ] },
@@ -11362,9 +11372,12 @@ function prmFmt(u, v, k){
 function pintarParams(){
   if (PRM.sub) return pintarParamsSub();
   const rows = Object.fromEntries((S.paramsRows || []).map(p => [p.clave, p])), q = norm(PRM.q);
-  const conocidas = new Set(PRM_CAT.flatMap(c => (c.ps || []).map(p => p[0])));
+  const verifC = (S.paramsRows || []).filter(p => /^meta_verif_.+_min$/.test(p.clave)).map(p => [p.clave, 'Verificación en ' + ((p.descripcion || '').split(' en ').pop() || p.clave), 'min', 'Domicilio y trabajo. Si están en ciudades distintas se usa la meta más alta.'])
+    .sort((a, b) => a[1].localeCompare(b[1], 'es'));
+  const conocidas = new Set(PRM_CAT.flatMap(c => (c.ps || []).map(p => p[0])).concat(verifC.map(p => p[0])));
   const otras = (S.paramsRows || []).filter(p => !conocidas.has(p.clave)).map(p => [p.clave, PRM_NOUSO[p.clave] ? p.descripcion || p.clave : (p.descripcion || p.clave), 'n', PRM_NOUSO[p.clave] || '']);
-  const cats = [...PRM_CAT, ...(otras.length ? [{ k:'otras', t:'Otros parámetros', ico:'more', d:'Valores que no están en otra categoría.', ps:otras }] : [])];
+  const PRM_CAT2 = PRM_CAT.map(c => c.k !== 'metas' ? c : { ...c, ps: c.ps.flatMap(p => p[0] === 'meta_paso_por_verificar_min' ? [...verifC, p] : [p]), verifAdd: true });
+  const cats = [...PRM_CAT2, ...(otras.length ? [{ k:'otras', t:'Otros parámetros', ico:'more', d:'Valores que no están en otra categoría.', ps:otras }] : [])];
   const valor = p => p[0] === '@asesor_gestores' ? (PRM.asesorG === undefined ? 'Cargando…' : PRM.asesorG ? nombre(PRM.asesorG) : 'Automático') : prmFmt(p[2], S.params[p[0]], p[0]);
   const fila = p => {
     const ex = p[0].startsWith('@') || rows[p[0]];
@@ -11386,7 +11399,7 @@ function pintarParams(){
     }
     const ps = (c.ps || []).filter(p => coincide(c, p)), ls = (c.listas || []).filter(l => !q || norm(c.t + ' ' + l[1]).includes(q)), fer = c.extra === 'feriados' && (!q || norm('feriados ' + c.t).includes(q));
     if (!ps.length && !ls.length && !fer) return '';
-    const cuerpo = ps.map(fila).join('') + ls.map(l => `<button class="pr-r" data-prl="${l[0]}"><span class="pr-ic">${ico(l[2], 'sm')}</span><span class="pr-t"><b>${esc(l[1])}</b></span>${ico('chevR', 'sm')}</button>`).join('')
+    const cuerpo = ps.map(fila).join('') + (c.verifAdd && !q ? `<button class="pr-r" data-prvc style="color:var(--brand-dk);font-weight:700"><span class="pr-ic">${ico('plus', 'sm')}</span><span class="pr-t"><b>Agregar meta de verificación para otra ciudad</b></span>${ico('chevR', 'sm')}</button>` : '') + ls.map(l => `<button class="pr-r" data-prl="${l[0]}"><span class="pr-ic">${ico(l[2], 'sm')}</span><span class="pr-t"><b>${esc(l[1])}</b></span>${ico('chevR', 'sm')}</button>`).join('')
       + (fer ? `<button class="pr-r" data-prl="feriados"><span class="pr-ic">${ico('cal', 'sm')}</span><span class="pr-t"><b>Feriados</b><small>No cuentan como tiempo hábil</small></span><span class="pr-v">${(S.feriadosRows || []).filter(f => f.fecha >= hoyHN()).length} próximos</span>${ico('chevR', 'sm')}</button>` : '');
     if (!cuerpo) return '';
     return `<section class="pr-cat" id="prc-${c.k}"><div class="pr-h"><span class="pr-hi">${ico(c.ico, 'sm')}</span><div><h4>${esc(c.t)}</h4><small>${esc(c.d)}</small></div></div>
@@ -11399,6 +11412,18 @@ function pintarParams(){
   const m = $('#main');
   const qi = $('#prQ'); qi.oninput = () => { PRM.q = qi.value; const pos = qi.selectionStart; pintarParams(); const n = $('#prQ'); n.focus(); n.setSelectionRange(pos, pos); };
   m.querySelectorAll('[data-prgo]').forEach(b => b.onclick = () => $('#prc-' + b.dataset.prgo)?.scrollIntoView({ behavior:'smooth', block:'start' }));
+  m.querySelectorAll('[data-prvc]').forEach(b => b.onclick = () => {
+    const ya = new Set(verifC.map(p => p[0])), sug = [...new Set(['San Pedro Sula','Choloma','Villanueva','La Lima','El Progreso', ...(S.sols || []).map(x => x.dom_ciudad).filter(Boolean)])].filter(c => !ya.has('meta_verif_' + slugCiudad(c) + '_min'));
+    const w = dialogo(`<h3>Meta de verificación por ciudad</h3><p class="small" style="margin:0 0 10px">Tiempo total para verificar domicilio y trabajo cuando el cliente es de esa ciudad.</p>
+      <label class="f">Ciudad</label><input id="vcC" list="vcCl" autocomplete="off" placeholder="Ej.: La Lima"><datalist id="vcCl">${sug.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+      <label class="f">Meta</label><div class="pr-in"><input id="vcM" inputmode="decimal" autocomplete="off" placeholder="90"><span>min</span></div><div class="small muted" id="vcP" style="margin-top:6px"></div>
+      <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="vcOk">${ico('check', 'sm')} Guardar</button></div>`);
+    const mi = w.querySelector('#vcM'); mi.oninput = () => { const n = num(mi.value); w.querySelector('#vcP').textContent = n ? 'Quedará: ' + fmtDur(n * 60) : ''; };
+    w.querySelector('#vcOk').onclick = e => run(e.target.closest('button'), async () => {
+      const c = w.querySelector('#vcC').value.trim(), n = num(mi.value);
+      if (!c) throw new Error('Escriba la ciudad'); if (!n || n <= 0) throw new Error('Escriba los minutos de la meta');
+      await rpc('meta_verif_ciudad_guardar', { p_ciudad:c, p_min:n }); await cargarParams(); cerrarDialogo(w); toast('Meta guardada'); pintarParams(); });
+  });
   m.querySelectorAll('[data-rxe]').forEach(b => b.onclick = () => rxEditar(b.dataset.rxe === 'nueva' ? null : +b.dataset.rxe));
   m.querySelectorAll('[data-prl]').forEach(b => b.onclick = () => { PRM.sub = b.dataset.prl; pintarParams(); window.scrollTo(0, 0); });
   m.querySelectorAll('[data-prb]').forEach(c => c.onchange = () => run(c.closest('.pr-r'), async () => {
@@ -11421,8 +11446,11 @@ function prmEditar(x){
     ${d ? `<p class="small" style="margin:0 0 10px">${esc(d)}</p>` : ''}${row?.descripcion && row.descripcion !== d ? `<div class="small muted" style="margin:0 0 10px">${esc(row.descripcion)}</div>` : ''}
     <label class="f">Valor actual: <b>${esc(u === 'asesor' ? (PRM.asesorG ? nombre(PRM.asesorG) : 'Automático') : prmFmt(u, v, k))}</b></label>${campo}
     <div class="small muted" id="prPrev" style="margin-top:6px"></div>
-    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="prOk">${ico('check', 'sm')} Guardar</button></div>`);
+    <div class="btns">${/^meta_verif_.+_min$/.test(k) ? '<button class="btn ghost" id="prDel" style="color:var(--red)">Quitar ciudad</button>' : ''}<button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="prOk">${ico('check', 'sm')} Guardar</button></div>`);
   const inp = w.querySelector('#prV');
+  if (w.querySelector('#prDel')) w.querySelector('#prDel').onclick = e => run(e.target, async () => {
+    if (!confirm(`¿Quitar la meta de ${t.replace('Verificación en ', '')}? Sus verificaciones usarán la meta general del paso.`)) return;
+    await rpc('meta_verif_ciudad_guardar', { p_ciudad:(row?.descripcion || '').split(' en ').pop() || k.slice(11, -4), p_min:null, p_borrar:true }); await cargarParams(); cerrarDialogo(w); toast('Meta quitada'); pintarParams(); });
   const leer = () => {
     const raw = inp.value;
     if (u === 'cartera') return +raw;

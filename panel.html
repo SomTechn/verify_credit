@@ -394,7 +394,7 @@ async function cargarDatos(){
   P.params = Object.fromEntries((pa.data || []).map(p => [p.clave, +p.valor])); P.feriados = new Set((fe.data || []).map(f => f.fecha));
   const hoy = hoyHN(), R = rango(P.ciclo), p0 = mesAntes(R.d0), p1 = mesAntes(R.d1), pFin = mesAntes(R.dFin), lun = lunesDe(hoy);
   const op = p => p.catch(() => null);
-  const live = sb.from('solicitudes').select('id,estado,tipo,monto_solicitado,monto_aprobado,saldo_capital,capital_colocado_hist,en_espera,creado_en,estado_desde,importado,seguimiento_en,vigente_en')
+  const live = sb.from('solicitudes').select('id,estado,tipo,monto_solicitado,monto_aprobado,saldo_capital,capital_colocado_hist,en_espera,dom_ciudad,trab_ciudad,creado_en,estado_desde,importado,seguimiento_en,vigente_en')
     .not('estado', 'in', '(' + CERRADAS.join(',') + ')').limit(3000).then(r => r.error ? null : r.data);
   const [r, rt] = await Promise.all([rpc('estadisticas', { p_desde: R.d0, p_hasta: R.d1 }), rpc('estadisticas_tiempos', { p_desde: R.d0, p_hasta: R.d1 })]);
   const [rh, rs, rp, rprev, rtp, rd, lv] = await Promise.all([op(rpc('estadisticas', { p_desde: hoy, p_hasta: hoy })), op(rpc('estadisticas', { p_desde: lun, p_hasta: hoy })),
@@ -437,8 +437,10 @@ function pintar(D){
   // Datos vivos
   const vivas = live.filter(s => !s.importado), enProc = vivas.filter(s => ['aprobada', 'por_verificar', 'desembolso_pendiente'].includes(s.estado) && !s.en_espera);
   const capProc = enProc.reduce((a, s) => a + capCol(s), 0), alertas = vivas.filter(alertaDe), nEsp = vivas.filter(s => s.en_espera).length;
-  const metaPaso = k => (P.params['meta_paso_' + k + '_min'] ?? P.params.meta_paso_min ?? 60) * 60, metaTotN = (P.params.meta_total_nuevo_min ?? 150) * 60, metaTotO = (P.params.meta_total_otros_min ?? 40) * 60;
-  const fuera = vivas.filter(s => !s.en_espera && s.estado_desde && ['en_analisis', 'por_verificar', 'desembolso_pendiente'].includes(s.estado) && segHab(s.estado_desde, Date.now()) > metaPaso(s.estado)).length;
+  const slugC = t => String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const metaPaso = (k, s) => { if (k === 'por_verificar' && s){ const ms = [s.dom_ciudad, s.trab_ciudad].map(slugC).filter(Boolean).map(c => P.params['meta_verif_' + c + '_min']).filter(v => v != null); if (ms.length) return Math.max(...ms) * 60; }
+    return (P.params['meta_paso_' + k + '_min'] ?? P.params.meta_paso_min ?? 60) * 60; }, metaTotN = (P.params.meta_total_nuevo_min ?? 150) * 60, metaTotO = (P.params.meta_total_otros_min ?? 40) * 60;
+  const fuera = vivas.filter(s => !s.en_espera && s.estado_desde && ['en_analisis', 'por_verificar', 'desembolso_pendiente'].includes(s.estado) && segHab(s.estado_desde, Date.now()) > metaPaso(s.estado, s)).length;
   // Tiempos y embudo
   const c7 = (rt7 && rt7.ciclo) || {}, d7p = c7.n ? c7.dentro_meta / c7.n * 100 : null, ci = rt.ciclo || {}, cip = (rtp && rtp.ciclo) || {}, dentro = ci.n ? ci.dentro_meta / ci.n * 100 : null, dentroP = cip.n ? cip.dentro_meta / cip.n * 100 : null;
   const dict = r.aprobadas + r.denegadas, tasa = dict ? r.aprobadas / dict * 100 : null, dictP = rp ? rp.aprobadas + rp.denegadas : 0, tasaP = rp && dictP ? rp.aprobadas / dictP * 100 : null;
@@ -502,14 +504,14 @@ function pintar(D){
 
     <div class="sec">Operación en este momento</div>
     <div class="etapas">${[['en_analisis', 'Análisis', '#6d4bd8'], ['aprobada', 'Completar datos', '#1d5fe0'], ['por_verificar', 'Verificación', '#e39a06'], ['desembolso_pendiente', 'Desembolso', '#0e8f9b']].map(([k, nm, c]) => {
-      const it = vivas.filter(s => s.estado === k), act = it.filter(s => !s.en_espera), cp = act.reduce((a, s) => a + capCol(s), 0), vieja = act.reduce((a, s) => Math.max(a, s.estado_desde ? segHab(s.estado_desde, Date.now()) : 0), 0), mala = vieja > metaPaso(k) && k !== 'aprobada';
+      const it = vivas.filter(s => s.estado === k), act = it.filter(s => !s.en_espera), cp = act.reduce((a, s) => a + capCol(s), 0), vieja = act.reduce((a, s) => Math.max(a, s.estado_desde ? segHab(s.estado_desde, Date.now()) : 0), 0), mala = k !== 'aprobada' && act.some(s => s.estado_desde && segHab(s.estado_desde, Date.now()) > metaPaso(k, s));
       return `<div class="etapa ${mala ? 'warn' : ''}" style="--c:${c}"><div class="t">${nm}</div><div class="n">${act.length}</div><div class="d">Capital: <b>${L(cp)}</b></div><div class="d">Más antigua: <b>${act.length ? fDur(vieja) : '—'}</b>${it.length - act.length ? ` · ${it.length - act.length} en espera` : ''}</div></div>`; }).join('')}</div>
 
     <div class="grid g-eq" style="margin-top:16px">
       <div class="card"><h3>Velocidad por paso</h3><div class="sub">Cuánto tarda cada etapa, en horas hábiles</div>
-        ${rd && (rd.por_paso || []).length ? (() => { const mx = Math.max(...rd.por_paso.map(x => metaPaso(x.estado) * 1.3), ...rd.por_paso.map(x => +x.p90_seg || 0));
+        ${rd && (rd.por_paso || []).length ? (() => { const mx = Math.max(...rd.por_paso.map(x => (+x.meta_seg || metaPaso(x.estado)) * 1.3), ...rd.por_paso.map(x => +x.p90_seg || 0));
           return `<div class="vp vp-h"><span>Etapa</span><span></span><span class="num">Típico</span><span class="num">Casi todas</span></div>` + rd.por_paso.map(x => {
-          const med = +x.mediana_seg || 0, p90 = +x.p90_seg || 0, mt = metaPaso(x.estado), col = med > mt ? 'var(--red)' : med > mt * .75 ? 'var(--amber)' : 'var(--green)';
+          const med = +x.mediana_seg || 0, p90 = +x.p90_seg || 0, mt = +x.meta_seg || metaPaso(x.estado), col = med > mt ? 'var(--red)' : med > mt * .75 ? 'var(--amber)' : 'var(--green)';
           return `<div class="vp"><span class="nm">${esc(PASO[x.estado] || x.estado)}</span>
             <div class="tr"><i class="p9" style="width:${Math.min(100, p90 / mx * 100)}%"></i><i class="md" style="width:${Math.min(100, med / mx * 100)}%;background:${col}"></i><u style="left:${mt / mx * 100}%" title="Meta ${fDur(mt)}"></u></div>
             <b class="num" style="color:${col}">${fDur(med)}</b><span class="num">${fDur(p90)}</span></div>`; }).join('') + `<div class="leyenda" style="margin-top:12px"><span><i style="background:var(--green)"></i>Típico: la mitad tarda menos que esto</span><span><i style="background:#d6dbe6"></i>Casi todas: 9 de cada 10 tardan esto o menos</span><span><i style="background:var(--ink);width:3px;height:12px;border-radius:2px"></i>Meta de cada etapa</span></div>`; })() : '<div class="empty">Sin datos en el ciclo</div>'}
