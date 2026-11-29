@@ -231,6 +231,8 @@ select.mini-sel{border:1px solid var(--line);border-radius:8px;padding:6px 8px;f
 // ================== Configuración ==================
 const SB_URL = 'https://edmvfqelxsxevpmxgbav.supabase.co';
 const SB_KEY = 'sb_publishable_lgTmmLtUESDDyX2sff6ArQ_z65Ti9d6';
+// Versión de este panel: súbala en cada cambio; las ventanas abiertas se actualizan solas al detectar una versión distinta
+const PANEL_VER = '2026-11-28.1845';
 const TZ = 'America/Tegucigalpa';
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = s => document.querySelector(s);
@@ -816,6 +818,16 @@ $('#btnAct').onclick = () => refrescar();
 $('#selCiclo').onchange = e => { P.ciclo = e.target.value; refrescar(); };
 // Actualización automática cada minuto y al volver a la pestaña
 setInterval(() => { if (P.me && !document.hidden) refrescar(true); }, 60000);
+// Versión nueva del panel: cada minuto se compara con la publicada y, si cambió, la página se recarga sola (no se recarga con la ventana de pegar abierta)
+async function revisarVersion(){
+  try {
+    const r = await fetch('panel.html?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const m = (await r.text()).match(/const PANEL_VER = '([^']+)'/);
+    if (m && m[1] !== PANEL_VER && $('#modal').classList.contains('hidden')) location.reload();
+  } catch (e) {}
+}
+setInterval(() => { if (!document.hidden) revisarVersion(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarVersion(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && P.me) refrescar(true); });
 // Tooltip de las gráficas
 const tipEl = $('#tip');
