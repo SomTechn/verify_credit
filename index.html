@@ -1335,7 +1335,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.1615';
+const APP_VER = '2026-12-04.1700';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1344,6 +1344,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-12-04.1700', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciar: filtros nuevos', r:['analista','asesor'],
+      d:'Al entrar sale filtrado en "Al día". Los clientes en atraso y los bloqueados solo salen en sus propios filtros. "Para aumento de límite" son todos los clientes al día con préstamo de más de 90 días que no están en su límite máximo. Se quitaron los filtros Límite máximo, Clientes nuevos y Nuevos para aumento (la etiqueta "Nuevo" sigue en la tarjeta). La oportunidad de colocación es solo de clientes al día: una cuota vencida con más de L 150 pendientes en total (capital incluido) es atraso, y la cuota que vence hoy todavía no.' } ] },
   { v:'2026-12-04.1615', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciar: bloqueo por cobro presencial', r:['analista','asesor'],
       d:'Los clientes de las carteras Presencial, Mora Temprana y Tipo B salen bloqueados para refinanciamiento, y se desbloquean solos 60 días después de regresar a Telefónica. La ficha del cliente dice hasta cuándo.' } ] },
@@ -6880,7 +6883,7 @@ function pintarPosteo(){
 // ================== Refinanciar (clientes con disponible) ==================
 // Se carga la lista de préstamos y el reporte de cuotas del sistema; si el cliente está al día se calcula
 // disponible = límite asignado (o sugerido = capital del último préstamo) − balance total de sus préstamos.
-const RF = { corte:null, gest:{}, cargado:false, cargando:false, etapa:'pendiente', gf:'todas', orden:'disp', q:'' };
+const RF = { corte:null, gest:{}, cargado:false, cargando:false, etapa:'pendiente', gf:'aldia', orden:'disp', q:'' };
 // Pestañas por etapa de gestión (cada cliente cae en una sola). Pendiente y Aplica solo muestran clientes al día con disponible.
 const RF_ETAPAS = [['pendiente','Pendiente'],['aplica','Aplica'],['pausa','En pausa'],['noaplica','No aplica'],['contactado','Contactado'],['desembolsado','Desembolsado'],['bloqueado','🔒 Bloqueados'],['todos','Todos']];
 const rfKey = n => String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 180) || 'sin-nombre';
@@ -6942,18 +6945,22 @@ function rfPresencial(k, ls){
   const h = hasta.toLocaleDateString('en-CA');
   return h > hoyHN() ? { en:false, ultima:x.ultima, hasta:h, dias } : null;
 }
+const rfDiasAum = () => (S.params?.refi_meses_aumento ?? 3) * 30;
 function rfCalcular(op = {}){
   const c = RF.corte; if (!c) return { rows:[], st:null };
   const P = S.params, minimo = P.disponible_minimo ?? 2000, tol = P.refi_tolerancia ?? 150;   // atrasado solo si lo vencido pendiente pasa de este monto
   // op.sinHoy: la cuota que vence el día del corte no cuenta como atraso (cruce de teléfonos)
-  const nivCompleto = P.refi_nivelado_completo === 1, ignorarCorte = P.refi_ignorar_corte === 1 || !!op.sinHoy;
+  // Cortes de la carga diaria de Cobro: la cuota que vence ese mismo día todavía no es atraso
+  const deCobro = c.archivos?.origen === 'cobro';
+  const nivCompleto = P.refi_nivelado_completo === 1, ignorarCorte = P.refi_ignorar_corte === 1 || !!op.sinHoy || deCobro;
   const loans = {}, pend = {};
   for (const p of c.prestamos || []){ const k = rfKey(p.c); (loans[k] = loans[k] || []).push(p); }
   for (const q of c.cuotas || []){
     if (c.fecha_corte && q.f && q.f > c.fecha_corte) continue;   // aún no vence
     if (ignorarCorte && c.fecha_corte && q.f >= c.fecha_corte) continue;
     const niv = String(q.m || '').toUpperCase().startsWith('NIVELADO');
-    const v = q.t ? (q.bal || 0) : niv && !nivCompleto ? Math.max(0, (q.bal || 0) - (q.cap || 0)) : (q.bal || 0);
+    // Pendiente de la cuota: completo si viene como MONTO PENDIENTE TOTAL (t) o del corte de Cobro (Balance total = pendiente total, regla del 25-nov)
+    const v = q.t || deCobro ? (q.bal || 0) : niv && !nivCompleto ? Math.max(0, (q.bal || 0) - (q.cap || 0)) : (q.bal || 0);
     const k = rfKey(q.c), o = pend[k] = pend[k] || { monto:0, n:0, max:0, list:[], total:0, maxTot:0, menor:0, nm:0 };
     o.list.push({ ...q, pend:v });
     // Solo cuentan como atraso las cuotas vencidas con pendiente mayor a la tolerancia (L 150); las menores se muestran aparte
@@ -6973,10 +6980,10 @@ function rfCalcular(op = {}){
     if (s.tipo === 'nuevo'){ if (!nuevos[k] || f > nuevos[k].fecha) nuevos[k] = { id:s.id, codigo:s.codigo, monto:s.monto_aprobado, fecha:f }; }
     else (otrosDes[k] = otrosDes[k] || []).push(f);
   }
-  const hoyD = new Date(hoyHN() + 'T12:00'), mesesAum = P.refi_meses_aumento ?? 3;
+  // Para aumento de límite: préstamos con más de 90 días (refi_meses_aumento × 30)
+  const hoyD = new Date(hoyHN() + 'T12:00'), diasAum = rfDiasAum();
   const antig = f => { if (!f) return null; const d0 = new Date(String(f).slice(0, 10) + 'T12:00'); if (isNaN(d0)) return null;
-    const lim = new Date(d0); lim.setMonth(lim.getMonth() + mesesAum);
-    const dias = Math.max(0, Math.round((hoyD - d0) / 864e5)); return { dias, meses:Math.floor(dias / 30.44), txt:aniosMeses(String(f).slice(0, 10)), cumple:lim <= hoyD }; };
+    const dias = Math.max(0, Math.round((hoyD - d0) / 864e5)); return { dias, meses:Math.floor(dias / 30.44), txt:aniosMeses(String(f).slice(0, 10)), cumple:dias > diasAum }; };
   const rows = [];
   for (const k in loans){
     const ls = loans[k].slice().sort((a, b) => String(b.f || '').localeCompare(String(a.f || '')) || (b.cap - a.cap));
@@ -6990,7 +6997,8 @@ function rfCalcular(op = {}){
     const pres = rfPresencial(k, ls);
     const bloq = !!g.bloqueado || !!pres, noAplica = g.aplica === 'no', elegible = !atraso && disp > 0 && !noAplica && !bloq;
     const sol = sols[k] && (!CERRADAS.includes(sols[k].estado) || new Date(sols[k].creado_en) >= new Date(Date.now() - 45 * 864e5)) ? sols[k] : null;
-    const an = antig(u.f), aumento = !!an && an.cumple && !atraso && !debeCuota && !noAplica && !bloq && g.nivel !== 100;
+    // Aumento de límite: todos los clientes al día y sin bloqueo con préstamo de más de 90 días que no están en su límite máximo
+    const an = antig(u.f), aumento = !!an && an.cumple && !atraso && !bloq && g.nivel !== 100;
     const nv = nuevos[k] ? { ...nuevos[k], refis:(otrosDes[k] || []).filter(f => f > nuevos[k].fecha).length } : null;
     const nvAum = !!nv && aumento;   // cliente nuevo que ya cumple el tiempo para aumento: el más propenso
     const pausa = rfPausa(g);
@@ -7001,7 +7009,7 @@ function rfCalcular(op = {}){
   for (const r of rows){
     if (r.bloq){ st.bloqN++; continue; }
     r.atraso ? st.atraso++ : st.alDia++;
-    if (r.aumento) st.aumN++; if (r.an && !r.an.cumple) st.menosN++; if (r.nv) st.nvN++; if (r.nvAum) st.nvAumN++;
+    if (r.aumento) st.aumN++; if (!r.atraso && r.an && !r.an.cumple) st.menosN++; if (r.nv) st.nvN++; if (r.nvAum) st.nvAumN++;
     if (r.elegible){
       st.opN++; st.opM += r.disp; if (r.limG == null) st.sugN++; if (!r.g.aplica && !r.pausa) st.revN++;
       const m = st.modal[r.tipo || 'Otro'] = st.modal[r.tipo || 'Otro'] || { n:0, m:0 }; m.n++; m.m += r.disp;
@@ -7056,7 +7064,7 @@ function rfPintar(){
   const bar = (t, v, col, txt) => `<div class="hbar"><span>${t}</span><div class="tr"><div style="height:100%;width:${Math.min(100, v / mx * 100)}%;background:${col};border-radius:4px"></div></div><b style="white-space:nowrap">${txt}</b></div>`;
   const mods = Object.entries(st.modal).sort((a, b) => b[1].m - a[1].m);
   $('#rfTop').innerHTML = `<div class="kpis">
-      <div class="kpi" style="border-top:3px solid var(--brand)"><div class="l" style="color:var(--brand)">Oportunidad de colocación</div><div class="v" style="font-size:21px">${rfL0(st.opM)}</div><div class="s">${st.opN} clientes al día con disponible</div></div>
+      <div class="kpi" style="border-top:3px solid var(--brand)"><div class="l" style="color:var(--brand)">Oportunidad de colocación</div><div class="v" style="font-size:21px">${rfL0(st.opM)}</div><div class="s">${st.opN} clientes al día con disponible (sin atrasados ni bloqueados)</div></div>
       <div class="kpi" style="border-top:3px solid var(--violet)"><div class="l" style="color:var(--violet)">Contactados</div><div class="v">${st.conN}</div><div class="s">${rfL0(st.conM)} · ${pct(st.conN, st.opN)}% de los clientes</div></div>
       <div class="kpi" style="border-top:3px solid var(--green)"><div class="l" style="color:var(--green)">Colocado</div><div class="v" style="font-size:21px">${rfL0(st.colM)}</div><div class="s">${st.colN} clientes · ${pct(st.colM, st.opM)}% del disponible</div></div>
       <div class="kpi" style="border-top:3px solid var(--amber)"><div class="l" style="color:var(--amber)">Por colocar</div><div class="v" style="font-size:21px">${rfL0(st.porM)}</div><div class="s">${st.porN} clientes · ${st.sugN} sin límite asignado</div></div>
@@ -7066,33 +7074,40 @@ function rfPintar(){
       ${bar('Contactados', st.conM, 'var(--violet)', `${rfL0(st.conM)} · ${st.conN}`)}
       ${bar('Colocado', st.colM, 'var(--green)', `${rfL0(st.colM)} · ${st.colN}`)}
       <div class="small muted" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px">
-        <span>Clientes <b>${st.clientes}</b></span><span>Préstamos <b>${st.prestamos}</b></span><span>Al día <b>${st.alDia}</b></span><span>En atraso <b>${st.atraso}</b></span><span>Aplica sin definir <b>${st.revN}</b></span><span>Préstamo con menos de ${S.params.refi_meses_aumento ?? 3} meses <b>${st.menosN}</b></span><span style="color:var(--teal)">Para aumento de límite <b>${st.aumN}</b></span><span>Clientes nuevos <b>${st.nvN}</b></span><span style="color:var(--teal)">Nuevos para aumento <b>${st.nvAumN}</b></span>${st.bloqN ? `<span>Bloqueados <b>${st.bloqN}</b></span>` : ''}</div>
+        <span>Clientes <b>${st.clientes}</b></span><span>Préstamos <b>${st.prestamos}</b></span><span>Al día <b>${st.alDia}</b></span><span>En atraso <b>${st.atraso}</b></span><span>Bloqueados <b>${st.bloqN}</b></span><span>Aplica sin definir <b>${st.revN}</b></span><span style="color:var(--teal)">Para aumento de límite <b>${st.aumN}</b></span><span>Préstamo con menos de ${rfDiasAum()} días <b>${st.menosN}</b></span></div>
       ${mods.length ? `<details style="margin-top:8px"><summary class="small" style="cursor:pointer;font-weight:600">Oportunidad por modalidad</summary>
         ${mods.map(([t, v]) => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0"><span>${esc(t)}</span><span><b>${rfL0(v.m)}</b> · ${v.n}</span></div>`).join('')}</details>` : ''}
     </div>`;
-  const nEt = k => k === 'todos' ? rows.length : rows.filter(r => r.etapa === k).length;
-  $('#rfEst').innerHTML = RF_ETAPAS.map(([k, t]) => `<button data-e="${k}" class="${RF.etapa === k ? 'on' : ''}">${t}<span class="n">${nEt(k)}</span></button>`).join('');
-  const gfs = [['todas','Todos'],['aldia','Al día'],['atraso','En atraso'],['sugerido','Sin límite'],['aumento','⬆ Para aumento de límite'],['nuevo','🆕 Clientes nuevos'],['nuevoaum','🆕⬆ Nuevos para aumento'],['maximo','🔝 Límite máximo'],['menos',`Préstamo < ${S.params.refi_meses_aumento ?? 3} meses`]];
-  $('#rfGf').innerHTML = gfs.map(([k, t]) => `<button data-g="${k}" class="${RF.gf === k ? 'on' : ''}">${t}</button>`).join('');
+  // Filtros (4-dic-2026): los atrasados y los bloqueados solo salen en su propio filtro; se entra en "Al día".
+  // En atraso y Bloqueados no tienen etapa de gestión: se ven con todas las etapas.
+  if (!RF_GF[RF.gf]) RF.gf = 'aldia';
+  if (RF.etapa === 'bloqueado') RF.etapa = 'todos';
+  const sinEtapa = ['atraso','bloq','todas'].includes(RF.gf);
+  const enGf = rows.filter(r => RF_GF[RF.gf](r));
+  const nEt = k => k === 'todos' ? enGf.length : enGf.filter(r => r.etapa === k).length;
+  $('#rfEst').innerHTML = sinEtapa ? '' : RF_ETAPAS.filter(e => e[0] !== 'bloqueado').map(([k, t]) => `<button data-e="${k}" class="${RF.etapa === k ? 'on' : ''}">${t}<span class="n">${nEt(k)}</span></button>`).join('');
+  const nGf = k => rows.filter(r => RF_GF[k](r) && (['atraso','bloq','todas'].includes(k) || RF.etapa === 'todos' || r.etapa === RF.etapa)).length;
+  $('#rfGf').innerHTML = RF_GFS().map(([k, t]) => `<button data-g="${k}" class="${RF.gf === k ? 'on' : ''}">${t} <b>${nGf(k)}</b></button>`).join('');
   $('#rfEst').querySelectorAll('[data-e]').forEach(b => b.onclick = () => { RF.etapa = b.dataset.e; rfPintar(); });
-  // Pendiente y Aplica solo tienen clientes al día: "En atraso" se ve en Todos
-  $('#rfGf').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { RF.gf = b.dataset.g; if (RF.gf === 'atraso' && ['pendiente','aplica'].includes(RF.etapa)) RF.etapa = 'todos'; rfPintar(); });
+  $('#rfGf').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { RF.gf = b.dataset.g; rfPintar(); });
   rfPintarLista(rows);
 }
+// Filtros: los de al día excluyen atrasados y bloqueados; "En atraso" no incluye bloqueados; "Todos" es todo (para buscar)
+const RF_GF = {
+  aldia: r => !r.atraso && !r.bloq,
+  aumento: r => r.aumento,
+  menos: r => !r.atraso && !r.bloq && !!r.an && !r.an.cumple,
+  sugerido: r => !r.atraso && !r.bloq && r.limG == null,
+  atraso: r => r.atraso && !r.bloq,
+  bloq: r => r.bloq,
+  todas: () => true };
+const RF_GFS = () => [['aldia','Al día'], ['aumento','Para aumento de límite'], ['menos',`Préstamo con menos de ${rfDiasAum()} días`], ['sugerido','Sin límite asignado'], ['atraso','En atraso'], ['bloq','Bloqueados'], ['todas','Todos']];
 function rfFiltrar(rows){
   const q = RF.q.trim() ? rfKey(RF.q).replace(/-/g, ' ') : '';
+  const f = RF_GF[RF.gf] || RF_GF.aldia, sinEtapa = ['atraso','bloq','todas'].includes(RF.gf);
   const out = rows.filter(r => {
-    if (RF.etapa !== 'todos' && r.etapa !== RF.etapa) return false;
-    switch (RF.gf){
-      case 'aldia': if (r.atraso) return false; break;
-      case 'atraso': if (!r.atraso) return false; break;
-      case 'sugerido': if (r.limG != null) return false; break;
-      case 'aumento': if (!r.aumento) return false; break;
-      case 'nuevo': if (!r.nv) return false; break;
-      case 'nuevoaum': if (!r.nvAum) return false; break;
-      case 'maximo': if (r.g.nivel !== 100) return false; break;
-      case 'menos': if (!r.an || r.an.cumple) return false; break;
-    }
+    if (!sinEtapa && RF.etapa !== 'todos' && r.etapa !== RF.etapa) return false;
+    if (!f(r)) return false;
     return !q || rfKey(r.nombre).replace(/-/g, ' ').includes(q);
   });
   const by = { disp:(a, b) => b.disp - a.disp || b.bruto - a.bruto, nombre:(a, b) => a.nombre.localeCompare(b.nombre, 'es'), balance:(a, b) => b.balance - a.balance,
@@ -7107,9 +7122,9 @@ function rfPintarLista(rows){
   $('#rfCount').innerHTML = `${lista.length} cliente(s) · disponible <b>${rfL0(tot)}</b>`;
   if (!lista.length){
     let enTodos = 0;
-    if (RF.etapa !== 'todos'){ const e = RF.etapa; RF.etapa = 'todos'; enTodos = rfFiltrar(rows).length; RF.etapa = e; }
-    $('#rfLista').innerHTML = `<div class="empty">Ningún cliente con estos filtros.${enTodos ? `<div style="margin-top:10px"><button class="btn sm pri" id="rfVerTodos">Ver ${enTodos} en Todos</button></div>` : ''}</div>`;
-    if ($('#rfVerTodos')) $('#rfVerTodos').onclick = () => { RF.etapa = 'todos'; rfPintar(); };
+    const e = RF.etapa, g = RF.gf; RF.etapa = 'todos'; RF.gf = 'todas'; enTodos = rfFiltrar(rows).length; RF.etapa = e; RF.gf = g;
+    $('#rfLista').innerHTML = `<div class="empty">Ningún cliente con estos filtros.${enTodos && (e !== 'todos' || g !== 'todas') ? `<div style="margin-top:10px"><button class="btn sm pri" id="rfVerTodos">Ver ${enTodos} en Todos</button></div>` : ''}</div>`;
+    if ($('#rfVerTodos')) $('#rfVerTodos').onclick = () => { RF.etapa = 'todos'; RF.gf = 'todas'; rfPintar(); };
     return;
   }
   $('#rfLista').innerHTML = lista.map(r => {
@@ -7121,7 +7136,7 @@ function rfPintarLista(rows){
     if (r.debeCuota) ch.push(`<span class="chip c-amber" title="Préstamo nivelado: debe parte de capital de cuotas vencidas. No se toma en cuenta para aumento de límite.">Debe cuota ${L(r.pd.total)} · ${r.pd.maxTot} d</span>`);
     ch.push(r.limG == null ? `<span class="chip c-amber" title="No tiene límite asignado: se usa el capital de su último préstamo">Sugerido ${rfL0(r.sugerido)}</span>` : `<span class="chip c-blue">Límite ${rfL0(r.limG)}</span>`);
     if (r.an){ const tx = rfAntTxt(r.an);
-      ch.push(r.aumento ? `<span class="chip c-teal" title="Préstamo con ${r.an.dias} días: puede subir el límite si aún no está al 100%">⬆ ${tx} · puede subir límite</span>`
+      ch.push(r.aumento ? `<span class="chip c-teal" title="Préstamo con ${r.an.dias} días (más de ${rfDiasAum()}): puede subir el límite si aún no está al máximo">⬆ ${tx} · puede subir límite</span>`
         : `<span class="chip c-gray" title="Antigüedad del último préstamo: ${r.an.dias} días">⏱ ${tx}</span>`); }
     if (r.nv) ch.push(`<span class="chip ${r.nvAum ? 'c-teal' : 'c-blue'}" title="Cliente nuevo: ${esc(r.nv.codigo || '')} desembolsado el ${rfFd(r.nv.fecha)}${r.nv.monto ? ' por ' + rfL0(r.nv.monto) : ''}${r.nv.refis ? ` · ${r.nv.refis} refinanciamiento(s) después` : ' · aún no ha refinanciado'}">🆕 Nuevo ${rfFd(r.nv.fecha)}${r.nv.refis ? ` · ${r.nv.refis} refi` : ''}${r.nvAum ? ' · propenso a aumento' : ''}</span>`);
     if (g.nivel === 100) ch.push('<span class="chip c-blue" title="Marcado por el analista: ya no se sugiere aumento de límite">🔝 Límite máximo</span>');
@@ -7219,7 +7234,7 @@ function rfAbrir(k){
     ${r.pausa ? `<div class="alert info small">Se marcó <b>Aplica</b> el ${rfFdT(r.pausa.ini)}. Para no saturar al cliente de mensajes no se puede volver a marcar <b>Aplica</b> hasta el <b>${rfFdT(r.pausa.hasta)}</b> (${r.pausa.dias} días).</div>` : ''}
     <dl class="kv" style="margin-top:10px">
       <dt>Último préstamo</dt><dd>${rfL0(r.capital)} · ${rfFd(r.fecha)}</dd>
-      <dt>Antigüedad</dt><dd>${r.an ? `${r.an.txt} (${r.an.dias} días)${r.aumento ? ' · <span style="color:var(--teal)">puede subir límite</span>' : g.nivel === 100 ? ' · en su límite máximo' : r.an.cumple ? '' : ` · aún no cumple ${S.params.refi_meses_aumento ?? 3} meses`}` : '—'}</dd>
+      <dt>Antigüedad</dt><dd>${r.an ? `${r.an.txt} (${r.an.dias} días)${r.aumento ? ' · <span style="color:var(--teal)">puede subir límite</span>' : g.nivel === 100 ? ' · en su límite máximo' : r.an.cumple ? '' : ` · aún no pasa de ${rfDiasAum()} días`}` : '—'}</dd>
       ${r.nv ? `<dt>Cliente nuevo</dt><dd><a href="#" id="rfVerNuevo">${esc(r.nv.codigo || 'Solicitud')}</a> · desembolsado ${rfFd(r.nv.fecha)}${r.nv.monto ? ` por ${rfL0(r.nv.monto)}` : ''} · ${r.nv.refis ? `${r.nv.refis} refinanciamiento(s) después` : 'aún no ha refinanciado'}${r.nvAum ? ' · <span style="color:var(--teal)">propenso a aumento de límite</span>' : ''}</dd>` : ''}
       <dt>Balance total</dt><dd>${L(r.balance)}${r.nPrest > 1 ? ` (${r.nPrest} préstamos)` : ''}</dd>
       <dt>Base del cálculo</dt><dd>${r.limG == null ? `Sugerido ${rfL0(r.sugerido)} (último préstamo)` : `Límite ${rfL0(r.limG)}`}</dd>
