@@ -221,7 +221,8 @@ label.f{display:block;font-size:12px;color:var(--ink2);margin:10px 0 4px;font-we
 .rv-us{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px}
 .rv-u{background:var(--card,#fff);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:9px 12px}
 .rv-uh{display:flex;gap:6px;align-items:center;justify-content:space-between}.rv-ut{font:700 20px Inter,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;margin:2px 0}
-.rv-u.lento .rv-ut{color:var(--red)}.rv-u.alm .rv-ut{color:#0f766e}.rv-alm{background:rgba(15,118,110,.05)}
+.rv-u.lento .rv-ut{color:var(--red)}.rv-u.alm .rv-ut{color:#ea580c}
+.rv-alm{background:#fff7ed;border-left:3px solid #ea580c}.rv-alm .chip.rv-cho{background:#ffedd5;color:#c2410c}
 .rv-k.ok b{color:var(--green)}.rv-k.on b{color:var(--blue)}.rv-k.warn b{color:var(--amber)}
 .rv-mh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.rv-map{height:620px;border-radius:12px;overflow:hidden;margin-top:8px;background:var(--gray-bg);border:1px solid var(--line)}
 @media(max-width:600px){.rv-map{height:480px}}.rv-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.rv-leg span{display:inline-flex;align-items:center;gap:5px}
@@ -1339,7 +1340,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.1745';
+const APP_VER = '2026-12-04.1800';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -12185,7 +12186,7 @@ function rvPintar(suave){
     ev.sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
     return `<div class="card rv-c" style="border-left:4px solid ${avColor(id)}">
       <div class="rv-ch"><b>${esc(nomV(id))}</b><span class="small muted">${its.filter(i => i.item !== 'entrega_efectivo' && i.completado && delDia(i.completado_en)).length} visita(s) realizada(s) · ${ev.length} paso(s) marcado(s)</span></div>
-      ${ev.length ? `<div class="rv-tl">${ev.map(e => e.alm ? `<div class="rv-e"><span class="rv-t">${horaC(e.ts)}</span><span class="rv-d" style="background:#0f766e">${ico('clock', 'sm')}</span><div><b>${esc(e.tx)}</b> <span class="muted small">Mi Planilla</span></div></div>` : `<div class="rv-e"><span class="rv-t">${horaC(e.ts)}</span><span class="rv-d" style="background:${VG_COL[e.k]}">${ico(evIco[e.k], 'sm')}</span>
+      ${ev.length ? `<div class="rv-tl">${ev.map(e => e.alm ? `<div class="rv-e"><span class="rv-t">${horaC(e.ts)}</span><span class="rv-d" style="background:#ea580c">${ico('clock', 'sm')}</span><div><b style="color:#c2410c">${esc(e.tx)}</b> <span class="muted small">Mi Planilla</span></div></div>` : `<div class="rv-e"><span class="rv-t">${horaC(e.ts)}</span><span class="rv-d" style="background:${VG_COL[e.k]}">${ico(evIco[e.k], 'sm')}</span>
           <div><b>${esc(e.tx)}</b> · <a href="#" data-rvs="${e.i.sid}">${esc(e.i.cliente)}</a> <span class="muted small">${esc(e.i.codigo)}</span>
           <div class="small muted">${[...[e.extra, e.dist != null ? distTx(e.dist) + ' de la dirección registrada' : '', e.lat == null ? 'sin GPS' : ''].filter(Boolean).map(esc), e.lat != null ? mapaLink(e.lat, e.lng) : ''].filter(Boolean).join(' · ')}</div></div></div>`).join('')}</div>`
         : '<div class="small muted" style="margin-top:6px">No marcó pasos este día.</div>'}
@@ -12194,7 +12195,7 @@ function rvPintar(suave){
   // Listado de clientes atendidos (mismo número que el mapa) y lo que falta por visitar
   const fila = (v, n) => { const i = v.i, lug = RV_LUG[i.item], dist = v.lat != null && i.ref_lat != null ? distM(+i.ref_lat, +i.ref_lng, v.lat, v.lng) : null;
     return `<div class="rv-a" data-rvn="${n}"><span class="rv-an" style="background:${v.hecha ? VG_COL.completada : VG_COL.llegada};box-shadow:0 0 0 2px ${avColor(i.ver)}">${n + 1}</span>
-      <div class="rv-ab"><div class="rv-at"><b>${esc(i.cliente)}</b><span class="chip ${v.hecha ? 'c-green' : 'c-amber'}">${ico(lug[1], 'sm')}${lug[0]}${v.hecha ? '' : ' · en el lugar'}</span></div>
+      <div class="rv-ab"><div class="rv-at"><b>${esc(i.cliente)}</b><span class="chip ${!v.hecha ? 'c-amber' : i.item === 'trabajo' ? 'c-blue' : 'c-green'}">${ico(lug[1], 'sm')}${lug[0]}${v.hecha ? '' : ' · en el lugar'}</span></div>
         <div class="small">${horaC(i.llegada_en) || '—'}${v.fin ? ' – ' + horaC(v.fin) : ''}${i.llegada_en && v.fin ? ` · ${durC(i.llegada_en, v.fin)}` : ''}${dist != null ? ` · ${distTx(dist)} de lo registrado` : v.lat == null ? ' · sin GPS' : ''}</div>
         <div class="small muted">${RV.ver ? '' : esc(nomV(i.ver).split(' ').slice(0, 2).join(' ')) + ' · '}${esc(i.codigo)}${i.lugar ? ' · ' + esc(i.lugar) : ''}</div></div>
       <button class="rv-ao" data-rvs="${i.sid}" title="Abrir la solicitud">${ico('arrow', 'sm')}</button></div>`; };
@@ -12202,8 +12203,8 @@ function rvPintar(suave){
   const faltan = D.hoy ? lugares.filter(i => i.estado === 'por_verificar' && !i.completado && !yaVis.has(i.id)).sort((a, b) => String(a.cliente).localeCompare(b.cliente)) : [];
   // Almuerzos del día (marcajes de Mi Planilla) de los verificadores mostrados
   const alms = (RV.alm || []).filter(a => (RV.ver ? a.u === RV.ver : vers.some(v => v.id === a.u) || ids.includes(a.u))).sort((a, b) => String(a.i).localeCompare(String(b.i)));
-  const filaAlm = a => `<div class="rv-a rv-alm"><span class="rv-an" style="background:#0f766e;box-shadow:0 0 0 2px ${avColor(a.u)}">${ico('clock', 'sm')}</span>
-      <div class="rv-ab"><div class="rv-at"><b>Almuerzo</b><span class="chip ${a.a ? 'c-amber' : 'c-teal'}">${a.a ? 'en almuerzo ahora' : 'terminado'}</span></div>
+  const filaAlm = a => `<div class="rv-a rv-alm"><span class="rv-an" style="background:#ea580c;box-shadow:0 0 0 2px ${avColor(a.u)}">${ico('clock', 'sm')}</span>
+      <div class="rv-ab"><div class="rv-at"><b style="color:#c2410c">Almuerzo</b><span class="chip rv-cho">${a.a ? 'en almuerzo ahora' : 'terminado'}</span></div>
         <div class="small">${horaC(a.i)}${a.a ? ` · lleva <span data-rvhace="${esc(a.i)}">${rvHace(a.i)}</span>` : ` – ${horaC(a.f)} · ${durC(a.i, a.f)}`}</div>
         <div class="small muted">${esc(nomV(a.u).split(' ').slice(0, 2).join(' '))} · marcado en Mi Planilla</div></div></div>`;
   const linea = [...visitas.map((v, n) => ({ ts:v.ts || v.fin, html:fila(v, n) })), ...alms.map(a => ({ ts:a.i, html:filaAlm(a) }))]
