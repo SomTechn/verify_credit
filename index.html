@@ -1350,7 +1350,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.2140';
+const APP_VER = '2026-12-04.2200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1361,6 +1361,11 @@ const APP_AVISO = 'admin,asesor,analista';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-04.2200', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Nueva solicitud: fecha de ingreso desde el primer préstamo', r:['asesor','analista'],
+      d:'La fecha de ingreso (antigüedad) se llena sola con el primer préstamo del cliente en YIT o en Jarsoft y dice de dónde salió. Si ya estaba anotada en una solicitud anterior, se usa la más antigua de las dos.' },
+    { i:'•', t:'Históricos: préstamos de YIT', r:['admin'], pop:false,
+      d:'El "Sistema actual" ahora se llama YIT. Su listado de préstamos (Cliente, Tipo, Fecha, Capital, Balances, Día de pago, Cartera) se carga con Cargar Excel y se reconoce solo; los préstamos tipo ARREGLO marcan al cliente con arreglo de pago.' } ] },
   { v:'2026-12-04.2140', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Nueva solicitud: clientes existentes no pueden ser préstamo nuevo', r:['asesor','analista'],
       d:'Si la identidad ya es de un cliente (está en el sistema actual o ya tuvo un préstamo desembolsado en VerifyCredit), desaparece la opción Nuevo y solo quedan refinanciamiento, reingreso y los demás tipos.' } ] },
@@ -3972,13 +3977,15 @@ async function buscarClienteDNI(dni){
       cartera_sugerida:ls.find(s => s.tipo !== 'nuevo' && s.cartera_id)?.cartera_id || null, local:true };
   }
 }
-// Cliente en el sistema actual (reportes cargados en Históricos): cartera, identidad y teléfonos (principal = el más reciente)
+// Cliente en YIT (reportes cargados en Históricos): cartera, identidad y teléfonos (principal = el más reciente)
 function nsActualHTML(a){
   if (!a) return '';
   const tels = a.tels || [];
-  return `<div class="alert ${a.rechazo ? 'err' : 'info'} small" style="margin-top:8px">${a.rechazo ? `<b>En cartera ${esc(a.cartera || '')}</b> (cartera de rechazo) en el sistema actual. ` : `Cliente del sistema actual${a.cartera ? ' · cartera ' + esc(a.cartera) : ''}. `}
+  return `<div class="alert ${a.rechazo ? 'err' : 'info'} small" style="margin-top:8px">${a.rechazo ? `<b>En cartera ${esc(a.cartera || '')}</b> (cartera de rechazo) en YIT. ` : `Cliente de YIT${a.cartera ? ' · cartera ' + esc(a.cartera) : ''}. `}
     ${tels.length ? `Teléfono principal ${telFmt(tels[0].t)}${tels.length > 1 ? ` · otros: ${tels.slice(1, 4).map(x => telFmt(x.t)).join(', ')}${tels.length > 4 ? '…' : ''}` : ''}.` : ''}</div>`;
 }
+// "antigüedad (primer préstamo en Jarsoft, 18/8/2020)"
+const nsIngTxt = enc => { const d = enc.fecha_ingreso_de; return d?.fecha && d.fecha === enc.fecha_ingreso ? `antigüedad (primer préstamo en ${d.fuente}, ${fDate(d.fecha)})` : 'antigüedad'; };
 function nuevaSolicitudDlg(pre = {}){
   const gestor = esGestor();
   const tipos = gestor ? [['refinanciamiento', TIPO.refinanciamiento], ['reingreso', TIPO.reingreso]] : Object.entries(TIPO);
@@ -4009,7 +4016,7 @@ function nuevaSolicitudDlg(pre = {}){
     </div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="nOk" disabled>Crear</button></div>`);
   const q = s => w.querySelector(s);
-  let tipo = tipos[0][0], cart = null, enc = null, buscado = '', existe = false;   // existe: ya es cliente (sistema actual o préstamo desembolsado): no puede ser préstamo nuevo
+  let tipo = tipos[0][0], cart = null, enc = null, buscado = '', existe = false;   // existe: ya es cliente (YIT o préstamo desembolsado): no puede ser préstamo nuevo
   const pintarTipo = () => {
     if (existe && tipo === 'nuevo'){ const alt = tipos.find(t => t[0] !== 'nuevo'); if (alt) tipo = alt[0]; }
     const nuevo = tipo === 'nuevo';
@@ -4049,9 +4056,10 @@ function nuevaSolicitudDlg(pre = {}){
         const llenos = [];
         if (ac.nombre && !q('#nNombre').value.trim()){ q('#nNombre').value = ac.nombre; llenos.push('nombre'); }
         if (ac.tels?.length && !q('#nTel').value.trim()){ q('#nTel').value = telFmt(ac.tels[0].t); llenos.push('teléfono principal'); }
+        if (enc.fecha_ingreso && !q('#nIng').value){ q('#nIng').value = enc.fecha_ingreso; llenos.push(nsIngTxt(enc)); }
         if (!pre.tipo && tipos.some(t => t[0] === 'refinanciamiento')) tipo = 'refinanciamiento';
         pintarTipo();
-        q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('user', 'sm')}<div><b>Sin solicitudes en VerifyCredit, pero ya es cliente en el sistema actual</b><div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}No puede ser préstamo nuevo: elija refinanciamiento, reingreso u otro tipo.</div></div></div>${nsActualHTML(ac)}`;
+        q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('user', 'sm')}<div><b>Sin solicitudes en VerifyCredit, pero ya es cliente en YIT</b><div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}No puede ser préstamo nuevo: elija refinanciamiento, reingreso u otro tipo.</div></div></div>${nsActualHTML(ac)}`;
         q('#nNombre').focus(); coin(); return;
       }
       q('#nEnc').innerHTML = `<div class="ns-enc no">${ico('user', 'sm')}<div><b>Cliente sin solicitudes anteriores</b><div class="small muted">Ingrese los datos del cliente.</div></div></div>`;
@@ -4062,7 +4070,7 @@ function nuevaSolicitudDlg(pre = {}){
     const llenos = [];
     if (enc.nombre && !q('#nNombre').value.trim()){ q('#nNombre').value = enc.nombre; llenos.push('nombre'); }
     if (enc.telefono && !q('#nTel').value.trim()){ q('#nTel').value = enc.telefono; llenos.push('teléfono'); }
-    if (enc.fecha_ingreso && !q('#nIng').value){ q('#nIng').value = enc.fecha_ingreso; llenos.push('antigüedad'); }
+    if (enc.fecha_ingreso && !q('#nIng').value){ q('#nIng').value = enc.fecha_ingreso; llenos.push(nsIngTxt(enc)); }
     const copia = [enc.tiene_domicilio ? 'domicilio' : '', enc.tiene_trabajo ? 'trabajo' : ''].filter(Boolean);
     // Tipo sugerido: con préstamo en la última lista, refinanciamiento; si ya se le desembolsó antes, reingreso
     if (!pre.tipo){ const sug = enc.cartera_sugerida && u.desembolsada ? 'refinanciamiento' : u.desembolsada ? 'reingreso' : (gestor ? 'refinanciamiento' : null);
@@ -4093,11 +4101,12 @@ function nuevaSolicitudDlg(pre = {}){
   if (pre.dni){ q('#nDni').value = RD.fmtId(pre.dni); buscar(); }
   else if (pre.nombre || pre.lead){
     abrirResto(); coin();
-    // Desde Cobro, Refinanciar o Nivelado llega solo el nombre: la identidad y el teléfono se toman del sistema actual
+    // Desde Cobro, Refinanciar o Nivelado llega solo el nombre: la identidad y el teléfono se toman de YIT
     if (pre.nombre && navigator.onLine) rpc('cli_contacto', { p_dni: '', p_nombre: pre.nombre }).then(a => {
       if (!a || !w.isConnected) return;
       if (a.tels?.length && !q('#nTel').value.trim()) q('#nTel').value = telFmt(a.tels[0].t);
-      if (a.dni && !q('#nDni').value.trim()){ q('#nDni').value = RD.fmtId(a.dni); q('#nDniHelp').textContent = 'Identidad tomada del sistema actual.'; buscar(); }
+      if (a.primer_prestamo?.fecha && !q('#nIng').value) q('#nIng').value = a.primer_prestamo.fecha;
+      if (a.dni && !q('#nDni').value.trim()){ q('#nDni').value = RD.fmtId(a.dni); q('#nDniHelp').textContent = 'Identidad tomada de YIT.'; buscar(); }
       else coin();
     }).catch(() => {});
   }
@@ -4901,7 +4910,7 @@ const cbSum = (a, f) => a.reduce((s, x) => s + (+f(x) || 0), 0);
 const cbL = n => n == null || n === '' || isNaN(n) ? '—' : 'L ' + Number(n).toLocaleString('es-HN', { minimumFractionDigits:2, maximumFractionDigits:2 });
 const cbMod = t => String(t || '').replace(/^NIVELADO\.?\s*/i, 'Nivelado ').replace(/^PREST\.?\s*/i, 'Solo interés ').replace(/\s+(\S+)$/, (x, f) => ' ' + f.toLowerCase());
 const cbHoy = () => CB.d?.hoy || hoyHN();
-// Teléfonos del sistema actual que no son el principal (el principal es el de fecha más reciente)
+// Teléfonos de YIT que no son el principal (el principal es el de fecha más reciente)
 const cbTelsSec = c => (c.tl || []).filter(x => x[0] && x[0] !== tel8(c.tel));
 const cbMas = (f, n) => { const d = new Date(f + 'T12:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
 // Monto que acepta operaciones: "1500+300" → 1800. Nunca type="number" para dinero.
@@ -5230,7 +5239,7 @@ function cbVistaPintar(w, k){
   const montoN = cbMonto(st.monto);
   w.querySelector('[data-b]').innerHTML = `<div class="cb-vh">
       <div class="row cb-chips">${mods.map(x => `<span class="chip c-blue">${esc(x)}</span>`).join('')}${c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias === 0 ? 'Vence hoy' : c.dias + ' días de atraso'}</span>`}${c.aldia ? '' : `<span class="chip c-gray">${c.nq} cuota${c.nq === 1 ? '' : 's'}</span>`}${c.hq ? c.hq.pag ? '<span class="chip c-green">Cuota de hoy pagada</span>' : `<span class="chip c-amber">Cuota hoy${c.hq.est ? ' (según día de pago)' : ''}</span>` : ''}${c.prHoy && c.prHoy.estado !== 'cumplida' ? '<span class="chip c-amber">Promesa para hoy</span>' : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : ''}</div>
-      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${tel ? `<a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>` : '<span class="small muted">Sin teléfono en VerifyCredit ni en el sistema actual.</span>'}
+      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${tel ? `<a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>` : '<span class="small muted">Sin teléfono en VerifyCredit ni en YIT.</span>'}
         ${cbTelsSec(c).map(x => `<a class="mt-b gh" href="tel:${telLimpio(x[0])}" title="Secundario${x[1] ? ' · ' + esc(rfFd(x[1])) : ''}${x[2] ? ' · ' + esc(x[2]) : ''}">${ico('phone')}${esc(telFmt(x[0]))}<span class="small muted" style="margin-left:4px">sec.</span></a>`).join('')}
         ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Solicitud de refinanciamiento</button>${sig ? `<button class="mt-b gh" data-cbsig>Saltar al siguiente ${ico('chevR')}</button>` : ''}</div></div>
     <div class="cb-vg"><div class="cb-vl">
@@ -8640,7 +8649,7 @@ function hsBloquesVista(f, X, wb, archivo){
   return true;
 }
 
-// ---------- Sistema actual: reportes de teléfonos (contactos), identidades y referencias ----------
+// ---------- YIT: reportes de teléfonos (contactos), identidades y referencias ----------
 // Cada cliente se liga a Cobro por la clave del nombre. El teléfono principal es el de fecha más reciente.
 // Las carteras de rechazo (Incobrables, Recuperación, Investigación…) se eligen al cargar.
 const HS_CART_RECH = /incobrable|recuperaci|investigaci/i;
@@ -8663,18 +8672,33 @@ function hsActualDeFilas(a, n){
     if (hi < 0) return null;
     const H = a[hi].map(v => hsBqLabel(v)), col = re => H.findIndex(h => re.test(h));
     const c = { cliente:col(/^(cliente|nombre)$/), tipo:col(/^tipo$/), contacto:col(/^contacto$/), nota:col(/^nota$/), estado:col(/^estado$/), cartera:col(/^cartera$/), fecha:col(/^fecha/),
-      dni:col(/^dni$|identidad|c[eé]dula/), ref:col(/^referencia$/), tel:col(/^tel[eé]fono$/), par:col(/^parentesco/) };
-    const tipo = c.contacto >= 0 ? 'telefonos' : c.ref >= 0 && c.tel >= 0 ? 'referencias' : c.dni >= 0 ? 'identidades' : null;
+      dni:col(/^dni$|identidad|c[eé]dula/), ref:col(/^referencia$/), tel:col(/^tel[eé]fono$/), par:col(/^parentesco/),
+      capital:col(/^capital$/), bcap:col(/^balance capital/), bcuo:col(/^balance cuotas/), bmora:col(/^balance mora/), btot:col(/^balance total/), dia:col(/^d[ií]a/) };
+    const tipo = c.contacto >= 0 ? 'telefonos' : c.ref >= 0 && c.tel >= 0 ? 'referencias' : c.capital >= 0 ? 'prestamos' : c.dni >= 0 ? 'identidades' : null;
     if (!tipo) return null;
     const g = (r, k) => c[k] >= 0 ? r[c[k]] : '';
     const filas = a.slice(hi + 1).filter(r => hsTxt(g(r, 'cliente'))).map(r => ({ cliente:hsTxt(g(r, 'cliente')), tipo:hsTxt(g(r, 'tipo')), contacto:g(r, 'contacto'),
       nota:hsTxt(g(r, 'nota')), estado:hsTxt(g(r, 'estado')), cartera:hsTxt(g(r, 'cartera')), fecha:hsFecha(g(r, 'fecha')), dni:hsTxt(g(r, 'dni')),
-      ref:hsTxt(g(r, 'ref')), tel:g(r, 'tel'), par:hsTxt(g(r, 'par')) }));
+      ref:hsTxt(g(r, 'ref')), tel:g(r, 'tel'), par:hsTxt(g(r, 'par')),
+      capital:hsNum(g(r, 'capital')), bcap:hsNum(g(r, 'bcap')), bcuo:hsNum(g(r, 'bcuo')), bmora:hsNum(g(r, 'bmora')), btot:hsNum(g(r, 'btot')), dia:hsTxt(g(r, 'dia')) }));
     return { tipo, filas, hoja:n };
   }
 }
+// Listado de préstamos de YIT: un préstamo por fila (no trae número: el código se arma con cliente, tipo, fecha y capital)
+function hsActualPrestamos(filas){
+  const vistos = {}, conArr = new Set(filas.filter(r => /arreglo/i.test(r.tipo)).map(r => rfKey(r.cliente)));
+  return filas.map(r => {
+    const k = rfKey(r.cliente), base = [k, rfKey(r.tipo), r.fecha || '', r.capital ?? ''].join('|');
+    vistos[base] = (vistos[base] || 0) + 1;
+    const extra = Object.fromEntries(Object.entries({ balance_cuotas:r.bcuo, balance_mora:r.bmora, balance_total:r.btot, dia_pago:r.dia }).filter(([, v]) => v !== '' && v != null));
+    return { cod: base + (vistos[base] > 1 ? '#' + vistos[base] : ''), cliente_cod:k, nombre:r.cliente, fecha:r.fecha, monto:r.capital, saldo:r.bcap, modalidad:r.tipo, zona:r.cartera,
+      arreglo:/arreglo/i.test(r.tipo), refi:false, cancelado:(r.btot ?? 0) <= 0.5 && (r.bcap ?? 0) <= 0.5, extra, tels:[],
+      cliente:{ cod:k, nombre:r.cliente, zona:r.cartera, arreglo:conArr.has(k) } };
+  });
+}
 // Une las filas por cliente: la cartera y la identidad son las de la fila más reciente
 function hsActualClientes(tipo, filas){
+  if (tipo === 'prestamos') return hsActualPrestamos(filas);
   const m = new Map();
   for (const r of filas){
     const k = rfKey(r.cliente);
@@ -8697,23 +8721,25 @@ function hsActualClientes(tipo, filas){
     return o;
   });
 }
-const HS_ACT_TXT = { telefonos:'teléfonos (contactos)', identidades:'números de identidad', referencias:'referencias' };
+const HS_ACT_TXT = { telefonos:'teléfonos (contactos)', identidades:'números de identidad', referencias:'referencias', prestamos:'préstamos' };
 function hsActualVista(f, X, wb, archivo, tabla){
   const t = tabla || hsActualTabla(X, wb);
-  if (!t) throw new Error('No se reconoció el reporte. Se esperan las columnas Cliente y Contacto (teléfonos), Cliente y Dni (identidades), o Cliente, Referencia y Teléfono (referencias).');
+  if (!t) throw new Error('No se reconoció el reporte. Se esperan las columnas Cliente y Contacto (teléfonos), Cliente y Dni (identidades), Cliente, Referencia y Teléfono (referencias), o Cliente, Tipo, Fecha y Capital (préstamos).');
   const filas = hsActualClientes(t.tipo, t.filas);
   const guardadas = (f.mapeo?.carteras_rechazo || []).map(x => String(x).toUpperCase().trim());
-  const carts = {}; filas.forEach(c => { if (c.zona) carts[c.zona] = (carts[c.zona] || 0) + 1; }); (f.carteras || []).forEach(x => { if (!(x.c in carts)) carts[x.c] = 0; });
+  const carts = {}; filas.forEach(c => { if (c.zona) carts[c.zona] = (carts[c.zona] || 0) + 1; });
+  const esPr = t.tipo === 'prestamos', nCli = esPr ? new Set(filas.map(x => x.cliente_cod)).size : filas.length, nArr = esPr ? filas.filter(x => x.arreglo).length : 0; (f.carteras || []).forEach(x => { if (!(x.c in carts)) carts[x.c] = 0; });
   const marcada = c => guardadas.length ? guardadas.includes(c.toUpperCase().trim()) : HS_CART_RECH.test(c);
   const ntel = new Set(filas.flatMap(c => c.tels.map(x => x.t))).size, ndni = filas.filter(c => c.dni).length;
-  const ej = filas.slice(0, 3).map(c => `<div class="hs-k"><b>${esc(c.nombre)}</b> · ${esc(c.zona || 'sin cartera')}${c.dni ? ' · ' + esc(c.dni) : ''}${c.tels.length ? ' · ' + c.tels.map(x => telFmt(x.t) + (x.quien ? ` (${esc(x.quien)})` : '')).join(', ') : ''}</div>`).join('');
-  const w = dialogo(`<h3>Cargar ${esc(HS_ACT_TXT[t.tipo])} del sistema actual</h3>
+  const ej = filas.slice(0, 3).map(c => esPr ? `<div class="hs-k"><b>${esc(c.nombre)}</b> · ${esc(c.modalidad || '')} · ${c.fecha ? esc(fDate(c.fecha)) : 'sin fecha'} · ${c.monto != null ? L(c.monto) : '—'}${c.arreglo ? ' <span class="crz-b">Arreglo</span>' : ''}</div>` : `<div class="hs-k"><b>${esc(c.nombre)}</b> · ${esc(c.zona || 'sin cartera')}${c.dni ? ' · ' + esc(c.dni) : ''}${c.tels.length ? ' · ' + c.tels.map(x => telFmt(x.t) + (x.quien ? ` (${esc(x.quien)})` : '')).join(', ') : ''}</div>`).join('');
+  const w = dialogo(`<h3>Cargar ${esc(HS_ACT_TXT[t.tipo])} de YIT</h3>
     <div class="small muted">${esc(archivo)}${t.hoja !== 'pegado' ? ' · hoja ' + esc(t.hoja) : ''}</div>
-    <div class="hs-st" style="margin-top:10px"><div><b>${t.filas.length.toLocaleString('es-HN')}</b><span>filas</span></div><div><b>${filas.length.toLocaleString('es-HN')}</b><span>clientes</span></div>
-      ${t.tipo === 'identidades' ? `<div><b>${ndni.toLocaleString('es-HN')}</b><span>con identidad</span></div>` : `<div><b>${ntel.toLocaleString('es-HN')}</b><span>teléfonos</span></div>`}</div>
+    <div class="hs-st" style="margin-top:10px"><div><b>${t.filas.length.toLocaleString('es-HN')}</b><span>${esPr ? 'préstamos' : 'filas'}</span></div><div><b>${nCli.toLocaleString('es-HN')}</b><span>clientes</span></div>
+      ${esPr ? `<div class="r"><b>${nArr.toLocaleString('es-HN')}</b><span>arreglos</span></div>` : t.tipo === 'identidades' ? `<div><b>${ndni.toLocaleString('es-HN')}</b><span>con identidad</span></div>` : `<div><b>${ntel.toLocaleString('es-HN')}</b><span>teléfonos</span></div>`}</div>
     <div style="margin-top:6px">${ej}</div>
     ${t.tipo === 'telefonos' ? '<div class="small muted" style="margin-top:6px">El teléfono principal de cada cliente será el de fecha más reciente; los demás quedan como secundarios. Se usan en Cobro, en Nueva solicitud y en el cruce de teléfonos.</div>' : ''}
     ${t.tipo === 'identidades' ? '<div class="small muted" style="margin-top:6px">Si un cliente tiene varias identidades, se toma la de fecha más reciente. Al escribir la identidad en Nueva solicitud se llenan el nombre y el teléfono.</div>' : ''}
+    ${esPr ? '<div class="small muted" style="margin-top:6px">La fecha de ingreso del cliente (antigüedad) se toma de su primer préstamo en YIT o Jarsoft. Los préstamos con tipo ARREGLO marcan al cliente con arreglo de pago.</div>' : ''}
     ${t.tipo === 'referencias' ? '<div class="small muted" style="margin-top:6px">Si un teléfono de una solicitud nueva (cliente, referencia o referente) es de un cliente o referencia en una cartera de rechazo, la tarjeta Sistema anterior lo marca en rojo.</div>' : ''}
     <label class="f">Carteras que cuentan como rechazo</label>
     <div class="hs-mc" id="haC">${Object.entries(carts).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<label class="small"><input type="checkbox" value="${esc(c)}" ${marcada(c) ? 'checked' : ''}> ${esc(c)}${n ? ` <span class="muted">(${n})</span>` : ''}</label>`).join('') || '<span class="small muted">El archivo no trae carteras.</span>'}</div>
@@ -8723,11 +8749,11 @@ function hsActualVista(f, X, wb, archivo, tabla){
     const sel = [...w.querySelectorAll('#haC input:checked')].map(x => x.value);
     const otras = guardadas.filter(g => !Object.keys(carts).some(c => c.toUpperCase().trim() === g));   // las guardadas que no vienen en este archivo se conservan
     await rpc('hist_carteras_rechazo', { p_fuente: f.clave, p_carteras: [...sel, ...otras] });
-    await hsSubirLotes(w, f, 'clientes', filas, archivo, t.tipo);
+    await hsSubirLotes(w, f, esPr ? 'prestamos' : 'clientes', filas, archivo, t.tipo);
   });
 }
 function hsPegarDlg(f){
-  const w = dialogo(`<h3>Pegar tabla del sistema actual</h3>
+  const w = dialogo(`<h3>Pegar tabla de YIT</h3>
     <div class="small muted">En la página del reporte (teléfonos, identidades o referencias) ponga que muestre todos los registros, seleccione la tabla desde el encabezado hasta la última fila, cópiela (Ctrl+C) y péguela aquí (Ctrl+V). Si la página no deja mostrar todos, se puede pegar página por página: lo que ya estaba se actualiza y los teléfonos se suman.</div>
     <textarea id="hpT" rows="10" style="width:100%;margin-top:8px;font:12px monospace" placeholder="#	Cliente	Tipo	Contacto	Nota	Estado	Cartera	Fecha"></textarea>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="hpOk">Continuar</button></div>`);
@@ -8742,7 +8768,7 @@ function hsCarterasDlg(f){
   const guardadas = (f.mapeo?.carteras_rechazo || []).map(x => String(x).toUpperCase().trim());
   const carts = (f.carteras || []).map(x => x.c);
   guardadas.forEach(g => { if (!carts.some(c => c.toUpperCase().trim() === g)) carts.push(g); });
-  const w = dialogo(`<h3>Carteras de rechazo</h3><div class="small muted">Si el cliente, una referencia o el referente de una solicitud está en estas carteras del sistema actual, se marca en rojo.</div>
+  const w = dialogo(`<h3>Carteras de rechazo</h3><div class="small muted">Si el cliente, una referencia o el referente de una solicitud está en estas carteras de YIT, se marca en rojo.</div>
     <div class="hs-mc" id="hcC" style="margin-top:8px">${carts.map(c => `<label class="small"><input type="checkbox" value="${esc(c)}" ${guardadas.includes(c.toUpperCase().trim()) ? 'checked' : ''}> ${esc(c)}</label>`).join('') || '<span class="small muted">Aún no hay carteras: cargue un reporte.</span>'}</div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="hcOk">Guardar</button></div>`);
   w.querySelector('#hcOk').onclick = e => run(e.target, async () => {
