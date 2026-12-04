@@ -1341,7 +1341,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.1830';
+const APP_VER = '2026-12-04.1840';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -12245,7 +12245,7 @@ function rvPintar(suave){
     <div class="rv-g"><div class="rv-gm">
       <div class="card"><div class="rv-mh" id="rvMapT">${mapTit}</div>
         <div id="rvMap" class="rv-map"></div>
-        <div class="rv-leg small muted"><span><i class="rv-lg ok"></i>Domicilio verificado</span><span><i class="rv-lg tr"></i>Trabajo verificado</span><span><i class="rv-lg en"></i>En el lugar (sin terminar)</span><span><i class="rv-lg sal"></i>Donde marcó "Voy en camino"</span><span><i class="rv-lg al"></i>Almuerzo</span><span><i class="rv-lg ma"></i>Entrada / salida (Mi Planilla)</span><span><i class="rv-lg reg"></i>Dirección registrada</span><span><i class="rv-lg ru"></i>Recorrido por carretera</span></div></div>
+        <div class="rv-leg small muted"><span><i class="rv-lg ok"></i>Domicilio verificado</span><span><i class="rv-lg tr"></i>Trabajo verificado</span><span><i class="rv-lg en"></i>En el lugar (sin terminar)</span><span><i class="rv-lg sal"></i>Donde marcó "Voy en camino"</span><span><i class="rv-lg al"></i>Almuerzo</span><span><i class="rv-lg ma"></i>Entrada / salida (Mi Planilla)</span><span><i class="rv-lg reg"></i>Dirección registrada</span></div></div>
       <div class="rv-gl rv-cel rv-lista">${listaHTML}</div>
       <div id="rvBl">${bloquesHTML}</div>
     </div><div class="rv-gl rv-pc rv-lista">${listaHTML}</div></div>`;
@@ -12288,21 +12288,16 @@ async function rvRutas(evs, nomV){
     const k = rvRutaClave(pts); RV.rutaK[id] = k;
     if (!RV.ruta[k]){
       try {
-        const url = 'https://router.project-osrm.org/route/v1/driving/' + pts.map(p => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join(';') + '?overview=full&geometries=geojson';
+        const url = 'https://router.project-osrm.org/route/v1/driving/' + pts.map(p => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join(';') + '?overview=false';
         const j = await (await fetch(url)).json();
         if (j.code !== 'Ok' || !j.routes?.[0]) throw new Error(j.message || j.code || 'sin ruta');
         const rt = j.routes[0];
-        RV.ruta[k] = { km:rt.distance / 1000, geo:rt.geometry.coordinates.map(c => [c[1], c[0]]), legs:rt.legs.map((l, i) => ({ de:pts[i], a:pts[i + 1], km:l.distance / 1000 })) };
+        RV.ruta[k] = { km:rt.distance / 1000, legs:rt.legs.map((l, i) => ({ de:pts[i], a:pts[i + 1], km:l.distance / 1000 })) };
       } catch(e){ RV.ruta[k] = { err:navigator.onLine ? 'servicio de rutas no disponible' : 'sin conexión' }; }
     }
     // Pinta en pantalla y en el mapa sin repintar todo
     document.querySelectorAll(`[data-rvrt="${id}"]`).forEach(el => { const ab = el.querySelector('details')?.open; el.innerHTML = rvRutaHTML(id); if (ab) el.querySelector('details')?.setAttribute('open', ''); });
     document.querySelectorAll(`[data-rvkm="${id}"]`).forEach(el => el.innerHTML = rvKmTx(id));
-    const r = RV.ruta[k];
-    if (r.geo && RV.mapa && RV.capa){
-      if (RV.lineas?.[id]){ RV.capa.removeLayer(RV.lineas[id]); delete RV.lineas[id]; }
-      window.L.polyline(r.geo, { color:avColor(id), weight:4, opacity:.75 }).addTo(RV.capa).bindPopup(`<b>${esc(nomV(id))}</b><br>${r.km.toFixed(1)} km por carretera (aprox.)`);
-    }
   }
 }
 async function rvMapa(visitas, items, evs, nomV, mantener){
@@ -12339,10 +12334,9 @@ async function rvMapa(visitas, items, evs, nomV, mantener){
       .bindPopup(`<b>${horaC(x.en)} · ${tipoTx[x.tipo]}</b><br>${esc(nomV(x.u))} · marcado en Mi Planilla${x.prec ? `<br>Precisión del GPS: ${Math.round(x.prec)} m` : ''}`);
     todos.push([+x.lat, +x.lng]);
   });
-  // Recorrido de cada verificador: por carretera (se calcula aparte); mientras tanto, línea punteada recta
-  RV.lineas = {};
+  // Recorrido de cada verificador en orden de hora (línea recta); los kilómetros por carretera se calculan aparte, sin dibujar la ruta
   [...new Set(conGps.map(v => v.i.ver))].forEach(id => { const pts = conGps.filter(v => v.i.ver === id);
-    if (pts.length > 1 && !RV.ruta?.[rvRutaClave(rvPuntos(id, evs, nomV))]) RV.lineas[id] = LF.polyline(pts.map(v => [v.lat, v.lng]), { color:avColor(id), weight:3, opacity:.7, dashArray:'6 6' }).addTo(capa); });
+    if (pts.length > 1) LF.polyline(pts.map(v => [v.lat, v.lng]), { color:avColor(id), weight:3, opacity:.7, dashArray:'6 6' }).addTo(capa); });
   rvRutas(evs, nomV);
   // Visitas: número en orden, cliente, lugar y hora
   const muchas = conGps.length > 12;
