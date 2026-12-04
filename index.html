@@ -219,14 +219,21 @@ label.f{display:block;font-size:12px;color:var(--ink2);margin:10px 0 4px;font-we
 .rv-v i{width:9px;height:9px;border-radius:50%}.rv-v b{background:var(--gray-bg);border-radius:9px;padding:0 6px;font-size:11px}.rv-v.on{background:var(--brand);border-color:var(--brand);color:#fff}.rv-v.on b{background:rgba(255,255,255,.25)}
 .rv-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}.rv-k{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.rv-k b{display:block;font-size:22px;color:var(--ink)}.rv-k span{font-size:12px;color:var(--ink2)}
 .rv-k.ok b{color:var(--green)}.rv-k.on b{color:var(--blue)}.rv-k.warn b{color:var(--amber)}
-.rv-mh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.rv-map{height:440px;border-radius:12px;overflow:hidden;margin-top:8px;background:var(--gray-bg);border:1px solid var(--line)}
-@media(max-width:600px){.rv-map{height:340px}}.rv-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.rv-leg span{display:inline-flex;align-items:center;gap:5px}
+.rv-mh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.rv-map{height:620px;border-radius:12px;overflow:hidden;margin-top:8px;background:var(--gray-bg);border:1px solid var(--line)}
+@media(max-width:600px){.rv-map{height:480px}}.rv-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.rv-leg span{display:inline-flex;align-items:center;gap:5px}
 .rv-lg{width:11px;height:11px;border-radius:50%;display:inline-block}.rv-lg.ok{background:#15803d}.rv-lg.en{background:#d97706}.rv-lg.sal{background:#1d6fe8;width:8px;height:8px}.rv-lg.reg{background:#64748b;border-radius:2px}
 .rv-tt{font:600 11px Inter,sans-serif;padding:2px 6px;border-radius:6px}
 .rv-ch{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.rv-ch b{font-size:16px}
 .rv-tl{margin-top:8px;border-left:2px solid var(--line);margin-left:70px}.rv-e{display:flex;gap:10px;align-items:flex-start;position:relative;padding:6px 0 6px 18px}
 .rv-t{position:absolute;left:-76px;width:64px;white-space:nowrap;text-align:right;font:600 12px Inter,sans-serif;color:var(--ink2);top:8px}.rv-d{position:absolute;left:-11px;top:6px;width:20px;height:20px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid var(--card,#fff)}
-.rv-d svg{width:11px;height:11px}.rv-sl{margin-top:10px}.rv-sl summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--ink2)}
+.rv-d svg{width:11px;height:11px}.rv-g{display:block}.rv-pc{display:none}
+@media(min-width:1100px){.rv-g{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start}.rv-pc{display:block;position:sticky;top:12px}.rv-cel{display:none}
+  .rv-pc .rv-lc{max-height:calc(100vh - 40px);overflow:auto;margin:0}}
+.rv-al{display:flex;flex-direction:column;margin-top:6px}.rv-a{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px}
+.rv-a:first-child{border-top:0}.rv-a:hover{background:var(--gray-bg)}.rv-an{flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font:700 12px Inter,sans-serif;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.rv-an.rv-ap{background:var(--gray-bg);color:var(--ink2);box-shadow:none}.rv-an svg{width:12px;height:12px}.rv-ab{flex:1;min-width:0}.rv-at{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rv-ao{flex:none;border:1px solid var(--line);background:var(--card,#fff);border-radius:8px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink2)}
+.rv-sl{margin-top:10px}.rv-sl summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--ink2)}
 .rv-s{padding:8px 0;border-top:1px solid var(--line);cursor:pointer}.rv-s:first-of-type{border-top:0}.rv-sn{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rv-sp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
 .vg-map{height:300px;border-radius:12px;overflow:hidden;margin-top:6px;background:var(--gray-bg);border:1px solid var(--line)}
 .vg-l{margin-top:8px;font-size:12.5px}.vg-f{display:flex;gap:8px;align-items:flex-start;padding:3px 0}
@@ -1116,6 +1123,8 @@ body.nav-min .sn-vt span{display:none}
 .cb-tli .h1{font-size:13.5px;font-weight:650;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.cb-tli .h2{font-size:12px;color:var(--muted)}.cb-tli p{margin:3px 0 0;font-size:12.5px;color:var(--ink2);white-space:pre-wrap}
 .dlg-in.rt-zin{max-width:1500px}
 .rt-mapa,.rt-mapa-s,.zn-mapa{isolation:isolate}
+/* Todos los mapas (Leaflet usa capas con z-index 400 a 1000): quedan en su propio plano para no pasar encima del encabezado, la barra inferior, las ventanas ni los menús */
+.leaflet-container{isolation:isolate;z-index:0}
 .zn-k{margin-bottom:12px}
 .zn-g{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}.zn-mc{order:-1}
 .zn-mapa{height:56vh;min-height:320px;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:var(--gray-bg)}
@@ -1314,7 +1323,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.1200';
+const APP_VER = '2026-12-04.1300';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -7080,7 +7089,7 @@ function pintar(){
   if (!tabsRol().some(t => t[0] === S.tab) && !['tutoriales'].includes(S.tab)){ S.tab = tabsRol()[0][0]; pintarTabs(); }
   const tab = tabsRol().find(t => t[0] === S.tab);
   $('#main').classList.toggle('wide', ['tablero','historial','referidos','whatsapp'].includes(S.tab));
-  $('#main').classList.toggle('board-wide', S.tab === 'tablero');
+  $('#main').classList.toggle('board-wide', S.tab === 'tablero' || S.tab === 'recver');
   if (S.tab === 'gestor') return pintarGestor();
   if (S.tab === 'nivelado') return pintarNivelado();
   if (S.tab === 'cobro') return pintarCobro();
@@ -11755,38 +11764,52 @@ function rvPintar(suave){
   const evIco = { tomada:'hand', en_camino:'nav', llegada:'pin', completada:'check', entregado:'cash' };
   const bloque = id => {
     const its = items.filter(i => i.ver === id), ev = evs.filter(e => e.i.ver === id);
-    const sols = [...new Map(its.map(i => [i.sid, i])).values()].sort((a, b) => String(a.estado !== 'por_verificar').localeCompare(String(b.estado !== 'por_verificar')) || a.cliente.localeCompare(b.cliente));
-    const ab = RV.abiertos.has(id) || ids.length === 1;
     return `<div class="card rv-c" style="border-left:4px solid ${avColor(id)}">
       <div class="rv-ch"><b>${esc(nomV(id))}</b><span class="small muted">${its.filter(i => i.item !== 'entrega_efectivo' && i.completado && delDia(i.completado_en)).length} visita(s) realizada(s) · ${ev.length} paso(s) marcado(s)</span></div>
       ${ev.length ? `<div class="rv-tl">${ev.map(e => `<div class="rv-e"><span class="rv-t">${horaC(e.ts)}</span><span class="rv-d" style="background:${VG_COL[e.k]}">${ico(evIco[e.k], 'sm')}</span>
           <div><b>${esc(e.tx)}</b> · <a href="#" data-rvs="${e.i.sid}">${esc(e.i.cliente)}</a> <span class="muted small">${esc(e.i.codigo)}</span>
           <div class="small muted">${[...[e.extra, e.dist != null ? distTx(e.dist) + ' de la dirección registrada' : '', e.lat == null ? 'sin GPS' : ''].filter(Boolean).map(esc), e.lat != null ? mapaLink(e.lat, e.lng) : ''].filter(Boolean).join(' · ')}</div></div></div>`).join('')}</div>`
         : '<div class="small muted" style="margin-top:6px">No marcó pasos este día.</div>'}
-      <details class="rv-sl"${ab ? ' open' : ''} data-rvab="${id}"><summary>Solicitudes (${sols.length})</summary>
-        ${sols.map(x => { const ls = its.filter(i => i.sid === x.sid).sort((a, b) => ['domicilio','trabajo','entrega_efectivo'].indexOf(a.item) - ['domicilio','trabajo','entrega_efectivo'].indexOf(b.item));
-          return `<div class="rv-s" data-rvs="${x.sid}"><div class="rv-sn"><b>${esc(x.cliente)}</b><span class="small muted">${esc(x.codigo)}</span>${x.estado === 'por_verificar' ? '' : chip(x.estado)}${x.en_espera ? '<span class="chip c-gray">En espera</span>' : ''}</div>
-            <div class="rv-sp">${ls.map(i => { const [t, c] = rvEstLugar(i); return `<span class="chip ${c}">${ico(RV_LUG[i.item]?.[1] || 'pin', 'sm')}${RV_LUG[i.item]?.[0] || i.item} · ${t}</span>`; }).join('')}
-              ${x.estado === 'por_verificar' && x.estado_desde ? `<span class="small muted">por verificar desde ${esc(fDT(x.estado_desde))}</span>` : ''}</div></div>`; }).join('')}
-      </details></div>`;
+      </div>`;
   };
+  // Listado de clientes atendidos (mismo número que el mapa) y lo que falta por visitar
+  const fila = (v, n) => { const i = v.i, lug = RV_LUG[i.item], dist = v.lat != null && i.ref_lat != null ? distM(+i.ref_lat, +i.ref_lng, v.lat, v.lng) : null;
+    return `<div class="rv-a" data-rvn="${n}"><span class="rv-an" style="background:${v.hecha ? VG_COL.completada : VG_COL.llegada};box-shadow:0 0 0 2px ${avColor(i.ver)}">${n + 1}</span>
+      <div class="rv-ab"><div class="rv-at"><b>${esc(i.cliente)}</b><span class="chip ${v.hecha ? 'c-green' : 'c-amber'}">${ico(lug[1], 'sm')}${lug[0]}${v.hecha ? '' : ' · en el lugar'}</span></div>
+        <div class="small">${horaC(i.llegada_en) || '—'}${v.fin ? ' – ' + horaC(v.fin) : ''}${i.llegada_en && v.fin ? ` · ${durC(i.llegada_en, v.fin)}` : ''}${dist != null ? ` · ${distTx(dist)} de lo registrado` : v.lat == null ? ' · sin GPS' : ''}</div>
+        <div class="small muted">${RV.ver ? '' : esc(nomV(i.ver).split(' ').slice(0, 2).join(' ')) + ' · '}${esc(i.codigo)}${i.lugar ? ' · ' + esc(i.lugar) : ''}</div></div>
+      <button class="rv-ao" data-rvs="${i.sid}" title="Abrir la solicitud">${ico('arrow', 'sm')}</button></div>`; };
+  const yaVis = new Set(visitas.map(v => v.i.id));
+  const faltan = D.hoy ? lugares.filter(i => i.estado === 'por_verificar' && !i.completado && !yaVis.has(i.id)).sort((a, b) => String(a.cliente).localeCompare(b.cliente)) : [];
+  const listaHTML = `<div class="card rv-lc"><div class="rv-mh"><b>Clientes atendidos</b><span class="small muted">${visitas.length} visita(s)</span></div>
+      ${visitas.length ? `<div class="rv-al">${visitas.map(fila).join('')}</div>` : '<div class="small muted" style="margin-top:6px">Sin visitas este día.</div>'}
+      ${faltan.length ? `<div class="rv-mh" style="margin-top:14px"><b>Por visitar</b><span class="small muted">${faltan.length}</span></div>
+        <div class="rv-al">${faltan.map(i => { const [t, c] = rvEstLugar(i), lug = RV_LUG[i.item]; return `<div class="rv-a" data-rvs="${i.sid}"><span class="rv-an rv-ap">${ico(lug[1], 'sm')}</span>
+          <div class="rv-ab"><div class="rv-at"><b>${esc(i.cliente)}</b><span class="chip ${c}">${lug[0]} · ${t}</span></div>
+          <div class="small muted">${RV.ver ? '' : esc(nomV(i.ver).split(' ').slice(0, 2).join(' ')) + ' · '}${esc(i.codigo)}${i.lugar ? ' · ' + esc(i.lugar) : ''}${i.estado_desde ? ' · desde ' + esc(fDT(i.estado_desde)) : ''}</div></div></div>`; }).join('')}</div>` : ''}
+    </div>`;
   body.innerHTML = `<div class="rv-ks">${kpi(hechas, 'Visitas realizadas', 'ok')}${kpi(entregas, 'Efectivo entregado')}${kpi(tomadas, 'Verificaciones tomadas')}
       ${D.hoy ? kpi(enCamino + enLugar, 'En camino o en el lugar ahora', enCamino + enLugar ? 'on' : '') + kpi(sinTomar, 'Asignadas sin tomar', sinTomar ? 'warn' : '') : ''}</div>
-    <div class="card"><div class="rv-mh"><b>Mapa de visitas · ${esc(fDate(f + 'T12:00'))}</b><span class="small muted">${visitas.length ? `${visitas.length} visita(s)${visitas.some(v => v.lat == null) ? ` · ${visitas.filter(v => v.lat == null).length} sin GPS` : ''}` : 'Sin visitas este día'}</span></div>
-      <div id="rvMap" class="rv-map"></div>
-      <div class="rv-leg small muted"><span><i class="rv-lg ok"></i>Visita realizada</span><span><i class="rv-lg en"></i>En el lugar (sin terminar)</span><span><i class="rv-lg sal"></i>Donde marcó "Voy en camino"</span><span><i class="rv-lg reg"></i>Dirección registrada</span></div></div>
-    ${ids.length ? ids.map(bloque).join('') : `<div class="empty">${RV.ver ? 'Este verificador no tiene actividad ni solicitudes pendientes este día.' : 'No hubo actividad de verificación este día.'}</div>`}`;
-  body.querySelectorAll('[data-rvs]').forEach(a => a.onclick = e => { e.preventDefault(); const sid = +a.dataset.rvs; if (S.sols.some(x => x.id === sid)) abrirDetalle(sid); else toast('La solicitud no está cargada en esta lista'); });
-  body.querySelectorAll('[data-rvab]').forEach(d => d.ontoggle = () => { d.open ? RV.abiertos.add(d.dataset.rvab) : RV.abiertos.delete(d.dataset.rvab); });
+    <div class="rv-g"><div class="rv-gm">
+      <div class="card"><div class="rv-mh"><b>Mapa de visitas · ${esc(fDate(f + 'T12:00'))}</b><span class="small muted">${visitas.length ? `${visitas.length} visita(s)${visitas.some(v => v.lat == null) ? ` · ${visitas.filter(v => v.lat == null).length} sin GPS` : ''}` : 'Sin visitas este día'}</span></div>
+        <div id="rvMap" class="rv-map"></div>
+        <div class="rv-leg small muted"><span><i class="rv-lg ok"></i>Visita realizada</span><span><i class="rv-lg en"></i>En el lugar (sin terminar)</span><span><i class="rv-lg sal"></i>Donde marcó "Voy en camino"</span><span><i class="rv-lg reg"></i>Dirección registrada</span></div></div>
+      <div class="rv-gl rv-cel">${listaHTML}</div>
+      ${ids.length ? ids.map(bloque).join('') : `<div class="empty">${RV.ver ? 'Este verificador no tiene actividad ni solicitudes pendientes este día.' : 'No hubo actividad de verificación este día.'}</div>`}
+    </div><div class="rv-gl rv-pc">${listaHTML}</div></div>`;
+  body.querySelectorAll('[data-rvs]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); const sid = +a.dataset.rvs; if (S.sols.some(x => x.id === sid)) abrirDetalle(sid); else toast('La solicitud no está cargada en esta lista'); });
+  // Tocar una visita la ubica en el mapa
+  body.querySelectorAll('[data-rvn]').forEach(a => a.onclick = () => { const mk = RV.mks?.[+a.dataset.rvn]; if (!mk || !RV.mapa) return toast('Esta visita no tiene GPS');
+    RV.mapa.setView(mk.getLatLng(), Math.max(RV.mapa.getZoom(), 16)); mk.openPopup(); if (innerWidth < 1100) $('#rvMap')?.scrollIntoView({ behavior:'smooth', block:'center' }); });
   rvMapa(visitas, items, evs, nomV);
 }
 async function rvMapa(visitas, items, evs, nomV){
   const box = $('#rvMap'); if (!box) return;
   try { await asegurarLeaflet(); } catch(e){ box.innerHTML = '<div class="small muted" style="padding:12px">El mapa necesita conexión a internet.</div>'; return; }
   if (!document.body.contains(box)) return;
-  const LF = window.L, m = LF.map(box, { scrollWheelZoom:false });
+  const LF = window.L, m = LF.map(box, { scrollWheelZoom:false }); RV.mapa = m; RV.mks = [];
   LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(m);
-  const todos = [], conGps = visitas.filter(v => v.lat != null);
+  const todos = [], conGps = visitas.filter(v => v.lat != null), num = v => visitas.indexOf(v);
   // Dirección registrada de cada lugar visitado (cuadro gris)
   conGps.forEach(v => { if (v.i.ref_lat == null) return;
     LF.marker([+v.i.ref_lat, +v.i.ref_lng], { zIndexOffset:-1000, icon:LF.divIcon({ className:'', html:'<div class="vg-mk vg-r"></div>', iconSize:[14, 14], iconAnchor:[7, 7] }) }).addTo(m)
@@ -11801,11 +11824,11 @@ async function rvMapa(visitas, items, evs, nomV){
     if (pts.length > 1) LF.polyline(pts.map(v => [v.lat, v.lng]), { color:avColor(id), weight:3, opacity:.7, dashArray:'6 6' }).addTo(m); });
   // Visitas: número en orden, cliente, lugar y hora
   const muchas = conGps.length > 12;
-  conGps.forEach((v, n) => {
+  conGps.forEach(v => { const n = num(v);
     const lug = RV_LUG[v.i.item][0], hora = horaC(v.ts) + (v.fin && v.fin !== v.ts ? '–' + horaC(v.fin) : '');
     const col = v.hecha ? VG_COL.completada : VG_COL.llegada;
     const mk = LF.marker([v.lat, v.lng], { icon:LF.divIcon({ className:'', html:`<div class="vg-mk" style="background:${col};outline:3px solid ${avColor(v.i.ver)}">${n + 1}</div>`, iconSize:[26, 26], iconAnchor:[13, 13] }) }).addTo(m);
-    const dist = v.i.ref_lat != null ? distM(+v.i.ref_lat, +v.i.ref_lng, v.lat, v.lng) : null;
+    RV.mks[n] = mk; const dist = v.i.ref_lat != null ? distM(+v.i.ref_lat, +v.i.ref_lng, v.lat, v.lng) : null;
     mk.bindPopup(`<b>${n + 1}. ${esc(v.i.cliente)}</b><br>${lug} · ${v.hecha ? 'verificado' : 'en el lugar'}<br>Llegó ${horaC(v.i.llegada_en) || '—'}${v.fin ? ' · terminó ' + horaC(v.fin) : ''}${dist != null ? `<br>${distTx(dist)} de la dirección registrada` : ''}<br><span style="color:#64748b">${esc(nomV(v.i.ver))} · ${esc(v.i.codigo)}</span>`);
     if (!muchas) mk.bindTooltip(`${esc(v.i.cliente.split(' ').slice(0, 2).join(' '))} · ${lug} · ${hora}`, { permanent:true, direction:'right', offset:[14, 0], className:'rv-tt' });
     todos.push([v.lat, v.lng]);
