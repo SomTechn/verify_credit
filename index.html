@@ -1350,17 +1350,20 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.2120';
+const APP_VER = '2026-12-04.2140';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
-const APP_AVISO = 'admin';
+const APP_AVISO = 'admin,asesor,analista';
 // Novedades que ve cada usuario al abrir una versión nueva (la más reciente primero).
 // Al publicar cambios: subir APP_VER y agregar aquí una entrada con la misma versión.
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-04.2140', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Nueva solicitud: clientes existentes no pueden ser préstamo nuevo', r:['asesor','analista'],
+      d:'Si la identidad ya es de un cliente (está en el sistema actual o ya tuvo un préstamo desembolsado en VerifyCredit), desaparece la opción Nuevo y solo quedan refinanciamiento, reingreso y los demás tipos.' } ] },
   { v:'2026-12-04.2110', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Históricos: pegar tabla del sistema actual', r:['admin'], pop:false,
       d:'En Sistema actual hay un botón "Pegar tabla": se copia la tabla del reporte en la página del sistema (por ejemplo la de teléfonos, que no se puede exportar) y se pega ahí. El reporte de identidades exportado (columna Nombre) también se reconoce.' } ] },
@@ -4006,10 +4009,11 @@ function nuevaSolicitudDlg(pre = {}){
     </div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="nOk" disabled>Crear</button></div>`);
   const q = s => w.querySelector(s);
-  let tipo = tipos[0][0], cart = null, enc = null, buscado = '';
+  let tipo = tipos[0][0], cart = null, enc = null, buscado = '', existe = false;   // existe: ya es cliente (sistema actual o préstamo desembolsado): no puede ser préstamo nuevo
   const pintarTipo = () => {
+    if (existe && tipo === 'nuevo'){ const alt = tipos.find(t => t[0] !== 'nuevo'); if (alt) tipo = alt[0]; }
     const nuevo = tipo === 'nuevo';
-    w.querySelectorAll('#nTipo button').forEach(x => x.classList.toggle('on', x.dataset.v === tipo));
+    w.querySelectorAll('#nTipo button').forEach(x => { x.classList.toggle('on', x.dataset.v === tipo); x.classList.toggle('hidden', existe && x.dataset.v === 'nuevo'); });
     const cm = tipo === 'cambio_modalidad' && !gestor;
     q('#nIngF').classList.toggle('hidden', nuevo || cm);
     q('#nOk').textContent = cm ? 'Continuar a la negociación' : 'Crear';
@@ -4036,6 +4040,7 @@ function nuevaSolicitudDlg(pre = {}){
     if (d === buscado) return; buscado = d;
     q('#nEnc').innerHTML = `<div class="ns-enc muted small">${ico('loader', 'sm')} Buscando…</div>`;
     enc = await buscarClienteDNI(d);
+    existe = !!(enc && (enc.actual || enc.ultima?.desembolsada));
     if (!enc){ q('#nEnc').innerHTML = '<div class="alert warn small">No se pudo buscar (sin señal). Llene los datos del cliente.</div>'; abrirResto(); return; }
     abrirResto();
     if (!enc.encontrado){
@@ -4044,7 +4049,9 @@ function nuevaSolicitudDlg(pre = {}){
         const llenos = [];
         if (ac.nombre && !q('#nNombre').value.trim()){ q('#nNombre').value = ac.nombre; llenos.push('nombre'); }
         if (ac.tels?.length && !q('#nTel').value.trim()){ q('#nTel').value = telFmt(ac.tels[0].t); llenos.push('teléfono principal'); }
-        q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('user', 'sm')}<div><b>Sin solicitudes en VerifyCredit, pero está en el sistema actual</b><div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}Elija si es refinanciamiento o reingreso.</div></div></div>${nsActualHTML(ac)}`;
+        if (!pre.tipo && tipos.some(t => t[0] === 'refinanciamiento')) tipo = 'refinanciamiento';
+        pintarTipo();
+        q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('user', 'sm')}<div><b>Sin solicitudes en VerifyCredit, pero ya es cliente en el sistema actual</b><div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}No puede ser préstamo nuevo: elija refinanciamiento, reingreso u otro tipo.</div></div></div>${nsActualHTML(ac)}`;
         q('#nNombre').focus(); coin(); return;
       }
       q('#nEnc').innerHTML = `<div class="ns-enc no">${ico('user', 'sm')}<div><b>Cliente sin solicitudes anteriores</b><div class="small muted">Ingrese los datos del cliente.</div></div></div>`;
@@ -4060,6 +4067,7 @@ function nuevaSolicitudDlg(pre = {}){
     // Tipo sugerido: con préstamo en la última lista, refinanciamiento; si ya se le desembolsó antes, reingreso
     if (!pre.tipo){ const sug = enc.cartera_sugerida && u.desembolsada ? 'refinanciamiento' : u.desembolsada ? 'reingreso' : (gestor ? 'refinanciamiento' : null);
       if (sug && tipos.some(t => t[0] === sug)){ tipo = sug; pintarTipo(); } }
+    pintarTipo();   // si ya es cliente, quita la opción Nuevo
     if (enc.cartera_sugerida && (!gestor || (G.mias || []).includes(+enc.cartera_sugerida))){ elegirCart(enc.cartera_sugerida); q('#nCartHelp').textContent = 'Sugerida según la última lista de préstamos. Cámbiela si corresponde.'; }
     q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('checksq', 'sm')}<div><b>Cliente encontrado</b> · ${enc.n} solicitud${enc.n > 1 ? 'es' : ''} anterior${enc.n > 1 ? 'es' : ''}
         <div class="small">Última: ${esc(u.codigo || '')} · ${esc(TIPO[u.tipo] || u.tipo || '')} · ${esc(EST[u.estado]?.t || u.estado || '')} · ${fDate(u.fecha)}${u.desembolsada ? ` · último desembolso ${fDate(u.desembolsada)}` : ''}</div>
@@ -4070,7 +4078,7 @@ function nuevaSolicitudDlg(pre = {}){
     const va = q('[data-verab]'); if (va) va.onclick = async ev => { ev.preventDefault(); await cerrarDialogo(w); abrirDetalle(+va.dataset.verab); };
     coin();
   }
-  q('#nDni').oninput = () => { q('#nDni').value = RD.fmtId(q('#nDni').value); if (q('#nDni').value.replace(/\D/g, '').length === 13) buscar(); else { buscado = ''; coin(); } };
+  q('#nDni').oninput = () => { q('#nDni').value = RD.fmtId(q('#nDni').value); if (q('#nDni').value.replace(/\D/g, '').length === 13) buscar(); else { buscado = ''; if (existe){ existe = false; if (!q('#nResto').classList.contains('hidden')) pintarTipo(); } coin(); } };
   q('#nDni').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); buscar(); } };
   q('#nBuscar').onclick = () => { buscado = ''; buscar(); };
   q('#nDni').focus();
@@ -4096,6 +4104,7 @@ function nuevaSolicitudDlg(pre = {}){
   q('#nOk').onclick = e => run(e.target, async () => {
     if (q('#nDni').value.replace(/\D/g,'').length !== 13) throw new Error('Ingrese el número de identidad (13 dígitos)');
     if (q('#nNombre').value.trim().length < 3) throw new Error('Escriba el nombre completo del cliente');
+    if (tipo === 'nuevo' && existe) throw new Error('Este cliente ya existe: elija refinanciamiento, reingreso u otro tipo');
     if (tipo !== 'nuevo' && !cart) throw new Error('Seleccione la cartera');
     if (tipo === 'cambio_modalidad' && !gestor){
       const ab = enc?.abierta; if (ab) throw new Error(`Este cliente ya tiene la solicitud ${ab.codigo} en proceso`);
