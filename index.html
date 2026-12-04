@@ -1350,17 +1350,24 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.2000';
+const APP_VER = '2026-12-04.2045';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
-const APP_AVISO = 'admin';
+const APP_AVISO = 'admin,analista,asesor,gestor';
 // Novedades que ve cada usuario al abrir una versión nueva (la más reciente primero).
 // Al publicar cambios: subir APP_VER y agregar aquí una entrada con la misma versión.
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-04.2045', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Teléfonos e identidades del sistema actual', r:['analista','asesor','gestor'],
+      d:'En Cobro, el teléfono del cliente es el de fecha más reciente entre el sistema actual y VerifyCredit; los demás salen como secundarios en la gestión y también sirven para buscar. En Nueva solicitud, al escribir la identidad se llenan el nombre y el teléfono aunque el cliente no tenga solicitudes en VerifyCredit; desde Cobro o Refinanciar la identidad se llena sola.' },
+    { i:'•', t:'Carteras de rechazo', r:['analista','asesor'],
+      d:'Si el cliente, una de sus referencias o el referente aparece en una cartera de rechazo del sistema actual (por ejemplo Incobrables, Recuperación o Investigación), la tarjeta Sistema anterior lo marca en rojo.' },
+    { i:'•', t:'Históricos: reportes del sistema actual', r:['admin'],
+      d:'En Históricos > Sistema actual se cargan los reportes de teléfonos (contactos), identidades y referencias; se reconocen solos. Al cargar se eligen las carteras que cuentan como rechazo, y se pueden cambiar después con el botón Carteras de rechazo.' } ] },
   { v:'2026-12-04.2000', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Históricos: hojas de solicitudes con rechazos en rojo', r:['admin'],
       d:'Al cargar un Excel (.xlsx) de otro sistema que tenga las solicitudes en bloques (Nombre, Cédula de identidad, Cantidad solicitada…), se reconoce solo. Las que están pintadas de rojo quedan como solicitud rechazada; si alguna celda dice el motivo (denegó, alteró, mora…), se guarda. Se eligen las hojas a cargar y la misma persona repetida en varias hojas se guarda una vez. En la tarjeta Sistema anterior sale "Solicitud rechazada" con lo que pidió, la empresa y la hoja.' } ] },
@@ -3959,6 +3966,13 @@ async function buscarClienteDNI(dni){
       cartera_sugerida:ls.find(s => s.tipo !== 'nuevo' && s.cartera_id)?.cartera_id || null, local:true };
   }
 }
+// Cliente en el sistema actual (reportes cargados en Históricos): cartera, identidad y teléfonos (principal = el más reciente)
+function nsActualHTML(a){
+  if (!a) return '';
+  const tels = a.tels || [];
+  return `<div class="alert ${a.rechazo ? 'err' : 'info'} small" style="margin-top:8px">${a.rechazo ? `<b>En cartera ${esc(a.cartera || '')}</b> (cartera de rechazo) en el sistema actual. ` : `Cliente del sistema actual${a.cartera ? ' · cartera ' + esc(a.cartera) : ''}. `}
+    ${tels.length ? `Teléfono principal ${telFmt(tels[0].t)}${tels.length > 1 ? ` · otros: ${tels.slice(1, 4).map(x => telFmt(x.t)).join(', ')}${tels.length > 4 ? '…' : ''}` : ''}.` : ''}</div>`;
+}
 function nuevaSolicitudDlg(pre = {}){
   const gestor = esGestor();
   const tipos = gestor ? [['refinanciamiento', TIPO.refinanciamiento], ['reingreso', TIPO.reingreso]] : Object.entries(TIPO);
@@ -4022,6 +4036,14 @@ function nuevaSolicitudDlg(pre = {}){
     if (!enc){ q('#nEnc').innerHTML = '<div class="alert warn small">No se pudo buscar (sin señal). Llene los datos del cliente.</div>'; abrirResto(); return; }
     abrirResto();
     if (!enc.encontrado){
+      const ac = enc.actual;
+      if (ac){
+        const llenos = [];
+        if (ac.nombre && !q('#nNombre').value.trim()){ q('#nNombre').value = ac.nombre; llenos.push('nombre'); }
+        if (ac.tels?.length && !q('#nTel').value.trim()){ q('#nTel').value = telFmt(ac.tels[0].t); llenos.push('teléfono principal'); }
+        q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('user', 'sm')}<div><b>Sin solicitudes en VerifyCredit, pero está en el sistema actual</b><div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}Elija si es refinanciamiento o reingreso.</div></div></div>${nsActualHTML(ac)}`;
+        q('#nNombre').focus(); coin(); return;
+      }
       q('#nEnc').innerHTML = `<div class="ns-enc no">${ico('user', 'sm')}<div><b>Cliente sin solicitudes anteriores</b><div class="small muted">Ingrese los datos del cliente.</div></div></div>`;
       if (!gestor && !pre.tipo){ tipo = 'nuevo'; pintarTipo(); }
       q('#nNombre').focus(); coin(); return;
@@ -4040,7 +4062,7 @@ function nuevaSolicitudDlg(pre = {}){
         <div class="small">Última: ${esc(u.codigo || '')} · ${esc(TIPO[u.tipo] || u.tipo || '')} · ${esc(EST[u.estado]?.t || u.estado || '')} · ${fDate(u.fecha)}${u.desembolsada ? ` · último desembolso ${fDate(u.desembolsada)}` : ''}</div>
         <div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}${copia.length ? 'Al crear se copian ' + copia.join(' y ') + ' de la solicitud anterior.' : ''}</div></div></div>
       ${ab ? `<div class="alert ${gestor ? 'err' : 'warn'} small" style="margin-top:8px">Este cliente ya tiene la solicitud <b>${esc(ab.codigo)}</b> en proceso (${esc(EST[ab.estado]?.t || ab.estado)}).
-        ${gestor ? 'No se puede registrar otra mientras esa siga abierta.' : ab.id ? `<a href="#" data-verab="${ab.id}">Ver esa solicitud</a>` : ''}</div>` : ''}`;
+        ${gestor ? 'No se puede registrar otra mientras esa siga abierta.' : ab.id ? `<a href="#" data-verab="${ab.id}">Ver esa solicitud</a>` : ''}</div>` : ''}${gestor ? '' : nsActualHTML(enc.actual)}`;
     q('#nOk').disabled = !!(ab && gestor);
     const va = q('[data-verab]'); if (va) va.onclick = async ev => { ev.preventDefault(); await cerrarDialogo(w); abrirDetalle(+va.dataset.verab); };
     coin();
@@ -4058,7 +4080,16 @@ function nuevaSolicitudDlg(pre = {}){
   if (pre.cart && misCart.some(c => c.id === +pre.cart)) elegirCart(pre.cart);
   if (pre.lead && w.querySelector('#oCanal')){ const oc = w.querySelector('#oCanal'), c = String(pre.lead.canal || 'whatsapp').toLowerCase(); oc.value = [...oc.options].some(o => o.value === c) ? c : 'whatsapp'; oc.onchange?.(); }
   if (pre.dni){ q('#nDni').value = RD.fmtId(pre.dni); buscar(); }
-  else if (pre.nombre || pre.lead){ abrirResto(); coin(); }
+  else if (pre.nombre || pre.lead){
+    abrirResto(); coin();
+    // Desde Cobro, Refinanciar o Nivelado llega solo el nombre: la identidad y el teléfono se toman del sistema actual
+    if (pre.nombre && navigator.onLine) rpc('cli_contacto', { p_dni: '', p_nombre: pre.nombre }).then(a => {
+      if (!a || !w.isConnected) return;
+      if (a.tels?.length && !q('#nTel').value.trim()) q('#nTel').value = telFmt(a.tels[0].t);
+      if (a.dni && !q('#nDni').value.trim()){ q('#nDni').value = RD.fmtId(a.dni); q('#nDniHelp').textContent = 'Identidad tomada del sistema actual.'; buscar(); }
+      else coin();
+    }).catch(() => {});
+  }
   q('#nOk').onclick = e => run(e.target, async () => {
     if (q('#nDni').value.replace(/\D/g,'').length !== 13) throw new Error('Ingrese el número de identidad (13 dígitos)');
     if (q('#nNombre').value.trim().length < 3) throw new Error('Escriba el nombre completo del cliente');
@@ -4858,6 +4889,8 @@ const cbSum = (a, f) => a.reduce((s, x) => s + (+f(x) || 0), 0);
 const cbL = n => n == null || n === '' || isNaN(n) ? '—' : 'L ' + Number(n).toLocaleString('es-HN', { minimumFractionDigits:2, maximumFractionDigits:2 });
 const cbMod = t => String(t || '').replace(/^NIVELADO\.?\s*/i, 'Nivelado ').replace(/^PREST\.?\s*/i, 'Solo interés ').replace(/\s+(\S+)$/, (x, f) => ' ' + f.toLowerCase());
 const cbHoy = () => CB.d?.hoy || hoyHN();
+// Teléfonos del sistema actual que no son el principal (el principal es el de fecha más reciente)
+const cbTelsSec = c => (c.tl || []).filter(x => x[0] && x[0] !== tel8(c.tel));
 const cbMas = (f, n) => { const d = new Date(f + 'T12:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
 // Monto que acepta operaciones: "1500+300" → 1800. Nunca type="number" para dinero.
 function cbMonto(v){
@@ -4979,7 +5012,7 @@ function cbFiltrar(){
     prhoy:c => c.prVence, promesas:c => !!c.pr, todos:c => !c.residual,
     olv:c => !c.residual && c.dias >= 60 && (!c.g || cbDias(String(c.g.en).slice(0, 10), cbHoy()) >= 5) };
   ls = ls.filter(F[f.v] || (c => c.tramo === f.v));
-  if (q) ls = ls.filter(c => rfHn(c.nombre).includes(q) || (c.tel && telLimpio(c.tel).includes(q)));
+  if (q) ls = ls.filter(c => rfHn(c.nombre).includes(q) || (c.tel && telLimpio(c.tel).includes(q)) || (c.tl || []).some(x => x[0].includes(q.replace(/\D/g, '') || '~')));
   const o = { prioridad:(a, b) => a.prio - b.prio || (b.dias ?? -1) - (a.dias ?? -1) || b.ip - a.ip,
     atraso:(a, b) => (b.dias ?? -1) - (a.dias ?? -1) || b.ip - a.ip, interes:(a, b) => b.ip - a.ip, nombre:(a, b) => a.nombre.localeCompare(b.nombre) }[f.ord] || (() => 0);
   return ls.slice().sort(o);
@@ -5185,7 +5218,8 @@ function cbVistaPintar(w, k){
   const montoN = cbMonto(st.monto);
   w.querySelector('[data-b]').innerHTML = `<div class="cb-vh">
       <div class="row cb-chips">${mods.map(x => `<span class="chip c-blue">${esc(x)}</span>`).join('')}${c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias === 0 ? 'Vence hoy' : c.dias + ' días de atraso'}</span>`}${c.aldia ? '' : `<span class="chip c-gray">${c.nq} cuota${c.nq === 1 ? '' : 's'}</span>`}${c.hq ? c.hq.pag ? '<span class="chip c-green">Cuota de hoy pagada</span>' : `<span class="chip c-amber">Cuota hoy${c.hq.est ? ' (según día de pago)' : ''}</span>` : ''}${c.prHoy && c.prHoy.estado !== 'cumplida' ? '<span class="chip c-amber">Promesa para hoy</span>' : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : ''}</div>
-      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${tel ? `<a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>` : '<span class="small muted">Sin teléfono en las solicitudes de VerifyCredit.</span>'}
+      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${tel ? `<a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>` : '<span class="small muted">Sin teléfono en VerifyCredit ni en el sistema actual.</span>'}
+        ${cbTelsSec(c).map(x => `<a class="mt-b gh" href="tel:${telLimpio(x[0])}" title="Secundario${x[1] ? ' · ' + esc(rfFd(x[1])) : ''}${x[2] ? ' · ' + esc(x[2]) : ''}">${ico('phone')}${esc(telFmt(x[0]))}<span class="small muted" style="margin-left:4px">sec.</span></a>`).join('')}
         ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Solicitud de refinanciamiento</button>${sig ? `<button class="mt-b gh" data-cbsig>Saltar al siguiente ${ico('chevR')}</button>` : ''}</div></div>
     <div class="cb-vg"><div class="cb-vl">
       <div class="mt-kpis" style="margin-top:12px">${k2('Interés pendiente', cbL(c.ip), 'suma a la meta')}${k2('Capital pendiente', cbL(c.cp), c.niv ? 'cuotas niveladas' : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div>
@@ -8271,11 +8305,11 @@ const hsYo = h => h.mi_rol === 'cliente' ? 'El teléfono del cliente' : h.mi_rol
 function hsItem(c){
   const tono = c.malo ? 'rojo' : (c.por_dni || c.por_nombre || c.tels) && c.n_prestamos ? 'verde' : 'amar';
   const marcas = [c.arreglo && `<span class="crz-b">Arreglo de pago${c.n_arreglos > 1 ? ` (${c.n_arreglos})` : ''}</span>`, c.bloqueado && '<span class="crz-b">Crédito bloqueado</span>',
-    c.incobrable && '<span class="crz-b">Incobrable</span>', c.rechazado && '<span class="crz-b">Solicitud rechazada</span>', !c.malo && c.n_prestamos ? '<span class="crz-ok">Sin arreglos</span>' : ''].filter(Boolean).join('');
+    c.incobrable && '<span class="crz-b">Incobrable</span>', c.rechazado && '<span class="crz-b">Solicitud rechazada</span>', c.cartera_rechazo && `<span class="crz-b">Cartera ${esc(c.zona || '')}</span>`, !c.malo && c.n_prestamos ? '<span class="crz-ok">Sin arreglos</span>' : ''].filter(Boolean).join('');
   const por = [c.por_dni && 'Misma identidad', c.por_nombre && 'Mismo nombre', c.por_apellidos && 'Mismos apellidos (posible familiar)'].filter(Boolean);
   const tels = (c.tels || []).map(h => `<div class="coin-nm">${esc(hsYo(h))} <span class="crz-t">${telFmt(h.t)}</span> es ${esc(HS_ROL_TXT[h.su_rol] || h.su_rol)}${h.su_quien && h.su_rol !== 'cliente' ? ` <b>${esc(h.su_quien)}</b>` : ''}</div>`).join('');
   const x = c.extra || {}, sol = [x.solicitado ? 'Solicitó ' + L(x.solicitado) : '', x.empresa, x.puesto, x.sueldo ? 'gana ' + L(x.sueldo) : '', x.hojas ? 'hoja ' + x.hojas.join(', ') : ''].filter(Boolean).map(esc).join(' · ');
-  const dat = [c.dni && 'Identidad ' + c.dni, c.telefono && 'Tel. ' + c.telefono, c.zona && (/^zona/i.test(c.zona) ? c.zona : 'Zona ' + c.zona), c.modalidad && c.modalidad, c.estado && c.estado,
+  const dat = [c.dni && 'Identidad ' + c.dni, c.telefono && 'Tel. ' + c.telefono, c.zona && (c.fuente === 'actual' ? 'Cartera ' + c.zona : /^zona/i.test(c.zona) ? c.zona : 'Zona ' + c.zona), c.modalidad && c.modalidad, c.estado && c.estado,
     c.tipo_cliente && c.tipo_cliente, c.limite ? 'Límite ' + L(c.limite) : ''].filter((v, i) => v && !(x.hojas && (i === 2 || i === 4))).map(esc).join(' · ');
   const pr = (c.prestamos || []).map(p => `<div class="hs-p${p.arreglo ? ' arr' : ''}"><div><b>#${esc(p.cod)}</b> · ${p.fecha ? esc(fDate(p.fecha)) : 'sin fecha'} · ${p.monto != null ? L(p.monto) : '—'}${p.modalidad ? ' · ' + esc(p.modalidad) : ''}${p.arreglo ? ' <span class="crz-b">Arreglo</span>' : p.refi ? ' <span class="chip c-blue">Refinanciamiento</span>' : ''}</div>
       <div class="small muted">${[p.saldo != null ? 'Saldo ' + L(p.saldo) : '', p.ultimo_pago ? 'Último pago ' + fDate(p.ultimo_pago) : '', p.dias_atraso ? p.dias_atraso + ' días de atraso' : '', p.viene_de ? 'viene del #' + p.viene_de : '', p.zona || ''].filter(Boolean).map(esc).join(' · ')}</div>
@@ -8296,7 +8330,7 @@ function hsHTML(r, revisados){
   if (!cs.length) return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior</div><div class="small muted">${ico('check', 'sm')} No aparece en los históricos (${esc(revisados)}).</div></div>`;
   const malos = fuertes.filter(c => c.malo).length;
   return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior (${fuertes.length}${flojos.length ? ' + ' + flojos.length + ' por apellidos' : ''})</div>
-    ${malos ? `<div class="alert err small" style="margin:0 0 8px">${fuertes.some(c => c.malo && (c.por_dni || c.por_nombre)) ? 'Este cliente' : 'Una persona relacionada por teléfono'} tuvo arreglo de pago, bloqueo de crédito, cuenta incobrable o una solicitud rechazada en el sistema anterior. Revise antes de aprobar.</div>` : ''}
+    ${malos ? `<div class="alert err small" style="margin:0 0 8px">${fuertes.some(c => c.malo && (c.por_dni || c.por_nombre)) ? 'Este cliente' : 'Una persona relacionada por teléfono'} tuvo arreglo de pago, bloqueo de crédito, cuenta incobrable, una solicitud rechazada o está en una cartera de rechazo en los históricos. Revise antes de aprobar.</div>` : ''}
     ${fuertes.map(hsItem).join('')}
     ${flojos.length ? `<details class="hs-det hs-ape"${fuertes.length ? '' : ' open'}><summary>Mismos apellidos: ${flojos.length} posible${flojos.length === 1 ? '' : 's'} familiar${flojos.length === 1 ? '' : 'es'}${flojos.some(c => c.malo) ? ` (${flojos.filter(c => c.malo).length} con arreglo o bloqueo)` : ''}</summary>${flojos.map(hsItem).join('')}</details>` : ''}
   </div>`;
@@ -8339,13 +8373,17 @@ function pintarHistoricos(){
   m.innerHTML = `<div class="card"><h3 style="margin:0;display:flex;gap:8px;align-items:center">${ico('layers')}Históricos de otros sistemas</h3>
       <div class="small muted" style="margin-top:4px">Clientes y préstamos de los sistemas anteriores. Al registrar o analizar un cliente, VerifyCredit lo busca aquí por identidad, nombre, apellidos y todos los teléfonos (del cliente, referencias, familiares, contactos, trabajo y los escritos en notas), y avisa si tuvo arreglo de pago, bloqueo o cuenta incobrable.</div></div>
     ${fuentes.map(f => `<div class="card hs-f">
-      <div class="hs-fh"><div><h4 style="margin:0">${esc(f.nombre)}</h4><div class="small muted">${f.formato === 'jarsoft' ? 'Formato Jarsoft: las columnas se reconocen solas (clientes o préstamos)' : 'Tabla con columnas elegidas a mano, u hoja de solicitudes por bloques (rechazos en rojo)'}${f.ultima ? ' · última carga ' + esc(fDT(f.ultima)) : ' · sin cargas'}</div></div></div>
+      <div class="hs-fh"><div><h4 style="margin:0">${esc(f.nombre)}</h4><div class="small muted">${f.formato === 'jarsoft' ? 'Formato Jarsoft: las columnas se reconocen solas (clientes o préstamos)' : f.formato === 'actual' ? 'Reportes de teléfonos, identidades y referencias (se reconocen solos). El teléfono principal es el de fecha más reciente.' : 'Tabla con columnas elegidas a mano, u hoja de solicitudes por bloques (rechazos en rojo)'}${f.ultima ? ' · última carga ' + esc(fDT(f.ultima)) : ' · sin cargas'}</div></div></div>
+      ${f.formato === 'actual' ? `<div class="hs-st"><div><b>${n(f.clientes)}</b><span>clientes</span></div><div><b>${n(f.con_dni)}</b><span>con identidad</span></div><div><b>${n(f.telefonos)}</b><span>teléfonos</span></div>
+        <div class="r"><b>${n(f.rechazados)}</b><span>en carteras de rechazo</span></div></div>
+        <div class="small" style="margin-bottom:6px"><b>Carteras de rechazo:</b> ${(f.mapeo?.carteras_rechazo || []).length ? f.mapeo.carteras_rechazo.map(c => `<span class="chip c-red">${esc(c)}</span>`).join(' ') : '<span class="muted">ninguna elegida</span>'}</div>` : `
       <div class="hs-st"><div><b>${n(f.clientes)}</b><span>clientes</span></div><div><b>${n(f.prestamos)}</b><span>préstamos</span></div><div><b>${n(f.telefonos)}</b><span>teléfonos</span></div>
-        <div class="r"><b>${n(f.arreglos)}</b><span>con arreglo</span></div><div class="r"><b>${n(f.bloqueados)}</b><span>bloqueados o incobrables</span></div>${+f.rechazados ? `<div class="r"><b>${n(f.rechazados)}</b><span>solicitudes rechazadas</span></div>` : ''}</div>
+        <div class="r"><b>${n(f.arreglos)}</b><span>con arreglo</span></div><div class="r"><b>${n(f.bloqueados)}</b><span>bloqueados o incobrables</span></div>${+f.rechazados ? `<div class="r"><b>${n(f.rechazados)}</b><span>solicitudes rechazadas</span></div>` : ''}</div>`}
       <div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
         <button class="btn pri" data-hsc="${esc(f.clave)}">${ico('file', 'sm')}Cargar Excel</button>
         ${+f.clientes ? `<button class="btn ghost" data-hsv="${esc(f.clave)}" style="color:var(--red)">Vaciar datos</button>` : ''}
-        ${f.formato !== 'jarsoft' && !+f.clientes ? `<button class="btn ghost" data-hsq="${esc(f.clave)}" style="color:var(--red)">Quitar sistema</button>` : ''}
+        ${f.formato === 'actual' ? `<button class="btn ghost" data-hsr="${esc(f.clave)}">${ico('sliders', 'sm')}Carteras de rechazo</button>` : ''}
+        ${f.formato === 'generico' && !+f.clientes ? `<button class="btn ghost" data-hsq="${esc(f.clave)}" style="color:var(--red)">Quitar sistema</button>` : ''}
       </div></div>`).join('')}
     <div class="card"><button class="btn ghost" id="hsNueva">${ico('plus', 'sm')}Agregar otro sistema</button>
       <div class="small muted" style="margin-top:6px">Para los otros históricos: se le pone nombre y se carga su Excel (.xlsx). Si es una hoja de solicitudes por bloques (Nombre, Cédula de identidad, Cantidad solicitada…), se reconoce sola y las pintadas de rojo quedan como rechazadas. Si es una tabla, se elige qué columna es cada dato.</div></div>
@@ -8355,6 +8393,7 @@ function pintarHistoricos(){
       <div id="hsQr">${HS.prueba || ''}</div></div>
     ${cargas.length ? `<div class="card"><h4 style="margin:0 0 6px">Últimas cargas</h4>${cargas.map(k => `<div class="hs-k"><b>${esc(fNom(k.fuente))}</b> · ${k.tipo === 'vaciado' ? 'datos vaciados' : `${esc(k.tipo)} · ${n(k.filas)} filas (${n(k.nuevos)} nuevas)`}${k.archivo ? ' · ' + esc(k.archivo) : ''}<span class="small muted"> · ${esc(fDT(k.en))}${k.por ? ' · ' + esc(k.por) : ''}</span></div>`).join('')}</div>` : ''}`;
   m.querySelectorAll('[data-hsc]').forEach(b => b.onclick = () => hsElegirArchivo(fuentes.find(f => f.clave === b.dataset.hsc)));
+  m.querySelectorAll('[data-hsr]').forEach(b => b.onclick = () => hsCarterasDlg(fuentes.find(f => f.clave === b.dataset.hsr)));
   m.querySelectorAll('[data-hsv]').forEach(b => b.onclick = () => run(b, async () => {
     const f = fuentes.find(x => x.clave === b.dataset.hsv);
     if (!confirm(`¿Borrar todos los clientes, préstamos y teléfonos cargados de ${f.nombre}? Se pueden volver a cargar con el Excel.`)) return;
@@ -8385,6 +8424,7 @@ function hsElegirArchivo(f){
 async function hsLeerArchivo(f, file){
   toast('Leyendo ' + file.name + '…');
   const X = await rfXlsx(), wb = X.read(await file.arrayBuffer(), { type:'array', cellDates:true, cellStyles:true });
+  if (f.formato === 'actual') return hsActualVista(f, X, wb, file.name);
   // La hoja con más filas
   let ws = null, max = -1; wb.SheetNames.forEach(n => { const s = wb.Sheets[n], r = s['!ref'] ? X.utils.decode_range(s['!ref']) : null; const k = r ? r.e.r : 0; if (k > max){ max = k; ws = s; } });
   const crudas = X.utils.sheet_to_json(ws, { defval:'', raw:true }).map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(k).trim(), v])));
@@ -8446,7 +8486,7 @@ function hsVistaPrevia(f, tipo, filas, archivo){
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="hsOk">Cargar</button></div>`);
   w.querySelector('#hsOk').onclick = e => run(e.target, () => hsSubirLotes(w, f, tipo, filas, archivo));
 }
-async function hsSubirLotes(w, f, tipo, filas, archivo){
+async function hsSubirLotes(w, f, tipo, filas, archivo, tipoTxt){
   const btnC = w.querySelector('[data-close]'); btnC.disabled = true; w.querySelector('#hsProg').classList.remove('hidden');
   const LOTE = 400; let nuevos = 0;
   try {
@@ -8458,7 +8498,7 @@ async function hsSubirLotes(w, f, tipo, filas, archivo){
       w.querySelector('.hs-bar i').style.width = (hechos / filas.length * 100).toFixed(1) + '%';
       w.querySelector('#hsProgT').textContent = `${hechos.toLocaleString('es-HN')} de ${filas.length.toLocaleString('es-HN')}`;
     }
-    await rpc('hist_carga_fin', { p_fuente: f.clave, p_tipo: tipo, p_archivo: archivo, p_filas: filas.length, p_nuevos: nuevos });
+    await rpc('hist_carga_fin', { p_fuente: f.clave, p_tipo: tipoTxt || tipo, p_archivo: archivo, p_filas: filas.length, p_nuevos: nuevos });
   } finally { btnC.disabled = false; }
   HS.cache = {}; await cerrarDialogo(w); await hsCargarRes(); if (S.tab === 'historicos') pintarHistoricos();
   toast(`Listo: ${filas.length.toLocaleString('es-HN')} ${tipo === 'prestamos' ? 'préstamos' : 'registros'} cargados (${nuevos.toLocaleString('es-HN')} nuevos)`);
@@ -8583,6 +8623,93 @@ function hsBloquesVista(f, X, wb, archivo){
   pintar();
   w.querySelector('#hsOk').onclick = e => run(e.target, () => hsSubirLotes(w, f, 'clientes', filas, archivo));
   return true;
+}
+
+// ---------- Sistema actual: reportes de teléfonos (contactos), identidades y referencias ----------
+// Cada cliente se liga a Cobro por la clave del nombre. El teléfono principal es el de fecha más reciente.
+// Las carteras de rechazo (Incobrables, Recuperación, Investigación…) se eligen al cargar.
+const HS_CART_RECH = /incobrable|recuperaci|investigaci/i;
+function hsActualTabla(X, wb){
+  for (const n of wb.SheetNames){
+    const a = X.utils.sheet_to_json(wb.Sheets[n], { header:1, defval:'', raw:true });
+    const hi = a.findIndex(r => r.some(v => hsBqLabel(v) === 'cliente'));
+    if (hi < 0) continue;
+    const H = a[hi].map(v => hsBqLabel(v)), col = re => H.findIndex(h => re.test(h));
+    const c = { cliente:col(/^cliente$/), tipo:col(/^tipo$/), contacto:col(/^contacto$/), nota:col(/^nota$/), estado:col(/^estado$/), cartera:col(/^cartera$/), fecha:col(/^fecha/),
+      dni:col(/^dni$|identidad|c[eé]dula/), ref:col(/^referencia$/), tel:col(/^tel[eé]fono$/), par:col(/^parentesco/) };
+    const tipo = c.contacto >= 0 ? 'telefonos' : c.ref >= 0 && c.tel >= 0 ? 'referencias' : c.dni >= 0 ? 'identidades' : null;
+    if (!tipo) continue;
+    const g = (r, k) => c[k] >= 0 ? r[c[k]] : '';
+    const filas = a.slice(hi + 1).filter(r => hsTxt(g(r, 'cliente'))).map(r => ({ cliente:hsTxt(g(r, 'cliente')), tipo:hsTxt(g(r, 'tipo')), contacto:g(r, 'contacto'),
+      nota:hsTxt(g(r, 'nota')), estado:hsTxt(g(r, 'estado')), cartera:hsTxt(g(r, 'cartera')), fecha:hsFecha(g(r, 'fecha')), dni:hsTxt(g(r, 'dni')),
+      ref:hsTxt(g(r, 'ref')), tel:g(r, 'tel'), par:hsTxt(g(r, 'par')) }));
+    return { tipo, filas, hoja:n };
+  }
+  return null;
+}
+// Une las filas por cliente: la cartera y la identidad son las de la fila más reciente
+function hsActualClientes(tipo, filas){
+  const m = new Map();
+  for (const r of filas){
+    const k = rfKey(r.cliente);
+    const c = m.get(k) || { cod:k, nombre:r.cliente, tels:[], _f:'', _dniF:'' };
+    if ((r.fecha || '') >= c._f){ c._f = r.fecha || ''; if (r.cartera) c.zona = r.cartera; }
+    if (tipo === 'identidades'){ const d = r.dni.replace(/\D/g, ''); if (d.length === 13 && (r.fecha || '') >= c._dniF){ c._dniF = r.fecha || ''; c.dni = RD.fmtId(d); } }
+    if (tipo === 'telefonos') hsTelsCampo(r.contacto).forEach(t => { const x = c.tels.find(y => y.t === t);
+      const nota = [r.nota, r.estado].filter(Boolean).join(' · ');
+      if (!x) c.tels.push({ t, rol:'cliente', quien:'', fecha:r.fecha, nota }); else if ((r.fecha || '') > (x.fecha || '')){ x.fecha = r.fecha; x.nota = nota; } });
+    if (tipo === 'referencias') hsTelsCampo(r.tel).forEach(t => { const quien = r.ref + (r.par ? ` (${r.par})` : ''), x = c.tels.find(y => y.t === t);
+      if (!x) c.tels.push({ t, rol:'referencia', quien, fecha:r.fecha }); else if ((r.fecha || '') > (x.fecha || '')){ x.fecha = r.fecha; x.quien = quien; } });
+    m.set(k, c);
+  }
+  return [...m.values()].map(c => {
+    const pr = c.tels.filter(t => t.rol === 'cliente').sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))[0];
+    const o = { cod:c.cod, nombre:c.nombre, zona:c.zona || '', tels:c.tels, extra:{} };
+    if (c.dni) o.dni = c.dni;
+    if (pr) o.telefono = telFmt(pr.t);
+    return o;
+  });
+}
+const HS_ACT_TXT = { telefonos:'teléfonos (contactos)', identidades:'números de identidad', referencias:'referencias' };
+function hsActualVista(f, X, wb, archivo){
+  const t = hsActualTabla(X, wb);
+  if (!t) throw new Error('No se reconoció el reporte. Se esperan las columnas Cliente y Contacto (teléfonos), Cliente y Dni (identidades), o Cliente, Referencia y Teléfono (referencias).');
+  const filas = hsActualClientes(t.tipo, t.filas);
+  const guardadas = (f.mapeo?.carteras_rechazo || []).map(x => String(x).toUpperCase().trim());
+  const carts = {}; filas.forEach(c => { if (c.zona) carts[c.zona] = (carts[c.zona] || 0) + 1; }); (f.carteras || []).forEach(x => { if (!(x.c in carts)) carts[x.c] = 0; });
+  const marcada = c => guardadas.length ? guardadas.includes(c.toUpperCase().trim()) : HS_CART_RECH.test(c);
+  const ntel = new Set(filas.flatMap(c => c.tels.map(x => x.t))).size, ndni = filas.filter(c => c.dni).length;
+  const ej = filas.slice(0, 3).map(c => `<div class="hs-k"><b>${esc(c.nombre)}</b> · ${esc(c.zona || 'sin cartera')}${c.dni ? ' · ' + esc(c.dni) : ''}${c.tels.length ? ' · ' + c.tels.map(x => telFmt(x.t) + (x.quien ? ` (${esc(x.quien)})` : '')).join(', ') : ''}</div>`).join('');
+  const w = dialogo(`<h3>Cargar ${esc(HS_ACT_TXT[t.tipo])} del sistema actual</h3>
+    <div class="small muted">${esc(archivo)} · hoja ${esc(t.hoja)}</div>
+    <div class="hs-st" style="margin-top:10px"><div><b>${t.filas.length.toLocaleString('es-HN')}</b><span>filas</span></div><div><b>${filas.length.toLocaleString('es-HN')}</b><span>clientes</span></div>
+      ${t.tipo === 'identidades' ? `<div><b>${ndni.toLocaleString('es-HN')}</b><span>con identidad</span></div>` : `<div><b>${ntel.toLocaleString('es-HN')}</b><span>teléfonos</span></div>`}</div>
+    <div style="margin-top:6px">${ej}</div>
+    ${t.tipo === 'telefonos' ? '<div class="small muted" style="margin-top:6px">El teléfono principal de cada cliente será el de fecha más reciente; los demás quedan como secundarios. Se usan en Cobro, en Nueva solicitud y en el cruce de teléfonos.</div>' : ''}
+    ${t.tipo === 'identidades' ? '<div class="small muted" style="margin-top:6px">Si un cliente tiene varias identidades, se toma la de fecha más reciente. Al escribir la identidad en Nueva solicitud se llenan el nombre y el teléfono.</div>' : ''}
+    ${t.tipo === 'referencias' ? '<div class="small muted" style="margin-top:6px">Si un teléfono de una solicitud nueva (cliente, referencia o referente) es de un cliente o referencia en una cartera de rechazo, la tarjeta Sistema anterior lo marca en rojo.</div>' : ''}
+    <label class="f">Carteras que cuentan como rechazo</label>
+    <div class="hs-mc" id="haC">${Object.entries(carts).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<label class="small"><input type="checkbox" value="${esc(c)}" ${marcada(c) ? 'checked' : ''}> ${esc(c)}${n ? ` <span class="muted">(${n})</span>` : ''}</label>`).join('') || '<span class="small muted">El archivo no trae carteras.</span>'}</div>
+    <div id="hsProg" class="hidden" style="margin-top:10px"><div class="hs-bar"><i style="width:0"></i></div><div class="small muted" id="hsProgT"></div></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="hsOk">Cargar</button></div>`);
+  w.querySelector('#hsOk').onclick = e => run(e.target, async () => {
+    const sel = [...w.querySelectorAll('#haC input:checked')].map(x => x.value);
+    const otras = guardadas.filter(g => !Object.keys(carts).some(c => c.toUpperCase().trim() === g));   // las guardadas que no vienen en este archivo se conservan
+    await rpc('hist_carteras_rechazo', { p_fuente: f.clave, p_carteras: [...sel, ...otras] });
+    await hsSubirLotes(w, f, 'clientes', filas, archivo, t.tipo);
+  });
+}
+function hsCarterasDlg(f){
+  const guardadas = (f.mapeo?.carteras_rechazo || []).map(x => String(x).toUpperCase().trim());
+  const carts = (f.carteras || []).map(x => x.c);
+  guardadas.forEach(g => { if (!carts.some(c => c.toUpperCase().trim() === g)) carts.push(g); });
+  const w = dialogo(`<h3>Carteras de rechazo</h3><div class="small muted">Si el cliente, una referencia o el referente de una solicitud está en estas carteras del sistema actual, se marca en rojo.</div>
+    <div class="hs-mc" id="hcC" style="margin-top:8px">${carts.map(c => `<label class="small"><input type="checkbox" value="${esc(c)}" ${guardadas.includes(c.toUpperCase().trim()) ? 'checked' : ''}> ${esc(c)}</label>`).join('') || '<span class="small muted">Aún no hay carteras: cargue un reporte.</span>'}</div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="hcOk">Guardar</button></div>`);
+  w.querySelector('#hcOk').onclick = e => run(e.target, async () => {
+    await rpc('hist_carteras_rechazo', { p_fuente: f.clave, p_carteras: [...w.querySelectorAll('#hcC input:checked')].map(x => x.value) });
+    HS.cache = {}; await cerrarDialogo(w); await hsCargarRes(); pintarHistoricos(); toast('Carteras de rechazo guardadas');
+  });
 }
 
 // ================== Detalle ==================
