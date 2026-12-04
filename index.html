@@ -265,6 +265,14 @@ label.f{display:block;font-size:12px;color:var(--ink2);margin:10px 0 4px;font-we
 .crz-b{font-size:11.5px;font-weight:700;color:#fff;background:var(--red);border-radius:6px;padding:1px 6px}.crz-ok{font-size:11.5px;font-weight:650;color:var(--green)}.crz-t{font-variant-numeric:tabular-nums;white-space:nowrap}
 .coin-nm{font-size:13px;color:var(--ink2);margin-top:2px}.coin-n{font-size:13.5px;margin-top:3px;overflow-wrap:anywhere}.coin-n>span{font-weight:650}
 .coin-s{font-size:12px;color:var(--ink2);margin-top:3px}
+/* Históricos de otros sistemas */
+.hs-det{margin-top:6px}.hs-det>summary{cursor:pointer;font-size:12.5px;font-weight:650;color:var(--ink2)}.hs-ape>summary{margin-top:6px}
+.hs-p{border-top:1px dashed var(--line);padding:6px 0 2px;font-size:13px}.hs-p.arr b{color:var(--red)}
+.hs-st{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.hs-st>div{flex:1 1 90px;background:var(--bg,#f5f6f8);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column}
+.hs-st b{font-size:18px;font-variant-numeric:tabular-nums}.hs-st span{font-size:12px;color:var(--ink2)}.hs-st .r b{color:var(--red)}
+.hs-pq{display:flex;flex-wrap:wrap;gap:8px}.hs-pq input{flex:1 1 160px}.hs-k{font-size:13px;padding:5px 0;border-top:1px solid var(--line)}.hs-k:first-of-type{border-top:0}
+.hs-mc{display:flex;flex-wrap:wrap;gap:4px 12px;max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.hs-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.hs-bar i{display:block;height:100%;background:var(--brand);transition:width .3s}
 /* Historial de notificaciones (admin) */
 .nh-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.nh-top select{flex:1 1 220px;max-width:340px;margin:0}
 .nh-res{font-size:13px;color:var(--ink2);margin:2px 0 10px}
@@ -1342,17 +1350,22 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.1900';
+const APP_VER = '2026-12-04.1930';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
-const APP_AVISO = 'admin';
+const APP_AVISO = 'admin,analista,asesor';
 // Novedades que ve cada usuario al abrir una versión nueva (la más reciente primero).
 // Al publicar cambios: subir APP_VER y agregar aquí una entrada con la misma versión.
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-04.1930', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Sistema anterior: si el cliente estuvo en Jarsoft', r:['analista','asesor'],
+      d:'Al crear una solicitud (identidad, nombre o teléfono) y en el detalle de cada solicitud aparece la tarjeta "Sistema anterior": busca al cliente en los históricos por identidad, nombre, apellidos y todos los teléfonos (del cliente, de las referencias y del referente) y dice si tuvo arreglo de pago, crédito bloqueado o cuenta incobrable, con sus préstamos y notas. Los que solo coinciden en apellidos salen aparte como posibles familiares.' },
+    { i:'•', t:'Módulo Históricos', r:['admin'],
+      d:'En Administración > Históricos se cargan los Excel de clientes y de préstamos de Jarsoft (las columnas se reconocen solas). Se pueden agregar otros sistemas: al cargar su Excel se elige qué columna es cada dato y queda guardado. Incluye una prueba de búsqueda y el registro de cargas.' } ] },
   { v:'2026-12-04.1745', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Recorrido de verificadores: almuerzo y última actualización', r:['admin'],
       d:'El listado de clientes atendidos y el detalle de cada verificador muestran el almuerzo marcado en Mi Planilla (hora y duración). Arriba hay un contador en vivo del tiempo desde la última actualización de cada verificador (en rojo si pasan 45 minutos). La pantalla ya no se repinta: revisa cada 30 segundos y solo cambia lo que cambió, sin mover el mapa.' } ] },
@@ -2746,14 +2759,14 @@ function tabsRol(){
     cobrohist:['cobrohist','Historial de gestiones'],
     ruta:['ruta','Mi ruta'],
     tutoriales:['tutoriales','Tutoriales'],
-    recver:['recver','Recorrido verificadores'],
+    recver:['recver','Recorrido verificadores'], historicos:['historicos','Históricos'],
     stats:['stats','Estadísticas'], referidos:['referidos','Referidos'], usuarios:['usuarios','Usuarios'], params:['params','Parámetros'], pagos:['pagos','Pago verificadores'], vercomo:['vercomo','Vista verificador'], notifs:['notifs','Notificaciones']
   };
   const m = { asesor:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','proceso','verificar',...(asesorDesembolsa() ? ['desembolsos'] : []),'todas','refi','nivelado','historial','stats'],
     analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrohoy','cobrosup','ruta','cobrohist','nivelado','referidos','historial','stats'],
     verificador:['trabajo','verificar','tablero','verificadas','historial','stats'],
     gestor:['cobro','cobrohoy','ruta','cobrohist','gestor','nivelado'],
-    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','cobro','cobrohoy','cobrosup','ruta','cobrohist','nivelado','referidos','historial','stats','recver','pagos','vercomo','usuarios','notifs','params'] };
+    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','cobro','cobrohoy','cobrosup','ruta','cobrohist','nivelado','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params'] };
   let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : m[rol()];
   if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
   if (['asesor','analista','gestor','admin'].includes(rol()) && !lista.includes('tutoriales')) lista = [...lista, 'tutoriales'];   // videos de entrenamiento
@@ -2867,7 +2880,7 @@ const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hi
 // Ícono de cada pestaña
 const TAB_ICO = { trabajo:'home', tablero:'board', todas:'list', refi:'refresh', desembolsos:'bank', posteo:'receipt', verificar:'pin', verificadas:'checksq',
   historial:'clock', stats:'bars', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
-  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrosup:'eye', ruta:'route', recver:'route', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell' };
+  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrosup:'eye', ruta:'route', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell' };
 // Accesos principales por rol (el resto queda en "Más")
 const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','todas','refi'],
   verificador:['trabajo','verificar','verificadas','historial'], admin:['trabajo','tablero','posteo','todas'],
@@ -2876,7 +2889,7 @@ const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['traba
 const NAV_GRUPOS = [
   ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','posteo','todas','refi','referidos','historial','stats']],
   ['cobro', 'Cobro', ['cobro','cobrohoy','cobrosup','ruta','cobrohist','gestor','nivelado']],
-  ['admin', 'Administración', ['recver','usuarios','params','notifs','pagos','vercomo']],
+  ['admin', 'Administración', ['recver','historicos','usuarios','params','notifs','pagos','vercomo']],
   ['ayuda', 'Ayuda', ['tutoriales']] ];
 // Listas que ya se ven en Tablero y Mi trabajo: no salen en el menú (siguen funcionando si se llega a ellas por un aviso)
 const NAV_OCULTAS = ['solicitudes','revisadas','analisis','desembolsos'];
@@ -3969,6 +3982,7 @@ function nuevaSolicitudDlg(pre = {}){
       ${gestor ? `<label class="f">Nota para el asesor (opcional)</label><textarea id="nNota" rows="2" placeholder="Ej. el cliente pide L 15,000, prefiere que lo llamen en la tarde"></textarea>` : ''}
       <div id="nHelp" class="alert info small"></div>
       <div id="nCoin"></div>
+      <div id="nHist"></div>
     </div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="nOk" disabled>Crear</button></div>`);
   const q = s => w.querySelector(s);
@@ -3993,8 +4007,8 @@ function nuevaSolicitudDlg(pre = {}){
   w.querySelectorAll('#nTipo button').forEach(b => b.onclick = () => { tipo = b.dataset.v; pintarTipo(); });
   w.querySelectorAll('#nCart [data-c]').forEach(b => b.onclick = () => { elegirCart(b.dataset.c); q('#nCartHelp').textContent = ''; });
   if (gestor && misCart.length === 1) elegirCart(misCart[0].id);
-  const coin = () => { if (!gestor) q('#nCoin').innerHTML = coincidencias({ id:0, nombre_cliente: q('#nNombre').value, telefono: q('#nTel').value, dni: q('#nDni').value }); };
-  q('#nNombre').oninput = coin;
+  const coin = () => { if (!gestor){ q('#nCoin').innerHTML = coincidencias({ id:0, nombre_cliente: q('#nNombre').value, telefono: q('#nTel').value, dni: q('#nDni').value }); histNueva(w); } };
+  q('#nNombre').oninput = coin; q('#nTel').oninput = coin;
   const abrirResto = () => { if (q('#nResto').classList.contains('hidden')){ q('#nResto').classList.remove('hidden'); q('#nOk').disabled = false; pintarTipo(); } };
   async function buscar(){
     const d = q('#nDni').value.replace(/\D/g, '');
@@ -7499,6 +7513,7 @@ function pintar(){
   if (S.tab === 'params') return pintarParams();
   if (S.tab === 'pagos') return pintarPagos();
   if (S.tab === 'recver') return pintarRecVer();
+  if (S.tab === 'historicos') return pintarHistoricos();
   if (S.tab === 'vercomo') return pintarVerComo();
   let lista = S.sols.filter(tab[2]);
   let extra = '';
@@ -8108,6 +8123,341 @@ function cruceTelHTML(s){
     ${!RF.corte ? `<div class="coin-s">${RF.cargando || (!RF.cargado && navigator.onLine) ? 'Revisando la cartera…' : 'Sin el reporte de cuotas no se puede ver el atraso en cartera.'}</div>` : ''}</div>`;
 }
 
+// ================== Históricos de otros sistemas ==================
+// Clientes y préstamos de sistemas anteriores (Jarsoft y los que se agreguen) cargados desde Excel en el módulo Históricos (solo admin).
+// Al registrar o analizar un cliente se busca por identidad, nombre completo, apellidos y todos los teléfonos de la solicitud
+// (cliente, referencias de la hoja y referente) contra todos los teléfonos guardados del sistema anterior (cliente, referencias,
+// familiares, contactos, trabajo y los escritos en notas). Se marca en rojo si tuvo arreglo de pago, bloqueo o cuenta incobrable.
+const HS = { res:null, cache:{}, q:{ dni:'', nom:'', tel:'' }, prueba:null };
+const HS_ROL_TXT = { cliente:'su teléfono', referencia:'de su referencia', familiar:'de su familiar', contacto:'de su contacto', trabajo:'el de su trabajo', nota:'aparece en sus notas' };
+const hsTelOk = d => /^[2389]\d{7}$/.test(d) && !/^(\d)\1{7}$/.test(d);
+// Teléfonos de un campo de teléfono: "9841-9273/94527750/", "watp 962-18268 / 8744-6601", "99485538"
+function hsTelsCampo(v){
+  const out = new Set();
+  String(v ?? '').split(/[\/,;|]|\s{2,}|\by\b|\be\b/i).forEach(p => {
+    let d = p.replace(/\D/g, '');
+    if (d.length === 11 && d.startsWith('504')) d = d.slice(3);
+    if (d.length === 8 && hsTelOk(d)) out.add(d);
+    else if (d.length === 16 && hsTelOk(d.slice(0, 8)) && hsTelOk(d.slice(8))){ out.add(d.slice(0, 8)); out.add(d.slice(8)); }
+    else hsTelsTexto(p).forEach(t => out.add(t));
+  });
+  return [...out];
+}
+// Teléfonos escritos dentro de un texto libre (referencias, notas): "Roberto Guardado (cuñado) 8907-0819"
+function hsTelsTexto(v){
+  const out = new Set(), re = /(?<![\d.,\/-])(?:\+?504[\s-]?)?([2389]\d{3})[\s.-]?(\d{4})(?![\d.,\/]|-\d)/g;
+  let m; const s = String(v ?? '');
+  while ((m = re.exec(s))){ const d = m[1] + m[2]; if (hsTelOk(d)) out.add(d); }
+  return [...out];
+}
+const hsTxt = v => v == null ? '' : String(v).replace(/_x000D_/g, '').replace(/\s+/g, ' ').trim();
+const hsSinTel = v => hsTxt(String(v ?? '').replace(/(?:\+?504[\s-]?)?[2389]\d{3}[\s.-]?\d{4}/g, '')).replace(/[\s,\/-]+$/, '');
+function hsNum(v){ if (v === '' || v == null) return null; if (typeof v === 'number') return isFinite(v) ? v : null; const n = +String(v).replace(/[^\d.-]/g, ''); return String(v).trim() && isFinite(n) ? n : null; }
+function hsFecha(v){
+  if (v == null || v === '') return null;
+  if (v instanceof Date) return isNaN(v) ? null : `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}`;
+  if (typeof v === 'number' && window.XLSX){ const d = XLSX.SSF.parse_date_code(v); return d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : null; }
+  const s = String(v).trim(); let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/))) return +m[2] <= 12 ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+  return null;
+}
+const hsArreglo = (...xs) => xs.some((x, i) => i === 0 ? /arreglo/i.test(x || '') : /arreglo|condon/i.test(x || ''));
+const hsBloq = nota => /bloque|no\s+(?:se\s+le\s+)?(?:dar|darle|otorgar|prestar)\w*\s+(?:mas\s+|más\s+)?cr[eé]dito|no\s+dar\s+cr/i.test(nota || '');
+const hsIncob = (...xs) => xs.some(x => /incobrable/i.test(x || ''));
+const hsVieneDe = nota => (String(nota || '').match(/(?:viene\s+de|refin\w*)\D{0,15}(\d{4,6})/i) || [])[1] || null;
+const hsCod = v => hsTxt(v);
+
+// ---------- Formato Jarsoft ----------
+function hsJarsoftTipo(cols){
+  const c = new Set(cols.map(x => x.toLowerCase()));
+  if (c.has('codprestamo') || (c.has('numero') && c.has('cuotas') && c.has('cliente'))) return 'prestamos';
+  if (c.has('codclte') && c.has('nombres') && c.has('apellidos')) return 'clientes';
+  return null;
+}
+function hsTelsJarsoft(r){
+  const t = [], add = (lista, rol, quien) => lista.forEach(x => t.push({ t:x, rol, quien:quien || '' }));
+  add(hsTelsCampo(r.telefono), 'cliente'); add(hsTelsCampo(r.telefono1), 'cliente');
+  add(hsTelsCampo(r.telefono_Dl), 'trabajo', hsTxt(r.Intitucion));
+  add(hsTelsCampo(r.telefono_contacto), 'contacto', hsTxt(r.Contacto) + (hsTxt(r.relacion) ? ` (${hsTxt(r.relacion)})` : ''));
+  add(hsTelsCampo(r.Rf_telefono), 'referencia', hsTxt(r.Rf_nombre) + (hsTxt(r.Rf_relacion) ? ` (${hsTxt(r.Rf_relacion)})` : ''));
+  add(hsTelsCampo(r.Df_telefono), 'familiar', hsTxt(r.Df_nombre) + (hsTxt(r.Df_relacion) ? ` (${hsTxt(r.Df_relacion)})` : ''));
+  add(hsTelsTexto(r.referencia), 'referencia', hsSinTel(r.referencia));
+  add(hsTelsTexto(r.Contacto), 'contacto', hsSinTel(r.Contacto));
+  add(hsTelsTexto(r.nota ?? r.Nota), 'nota', '');
+  const vistos = new Set(); return t.filter(x => { const k = x.t + x.rol; if (vistos.has(k)) return false; vistos.add(k); return true; });
+}
+function hsExtraJarsoft(r){
+  const e = {}, put = (k, v) => { v = typeof v === 'string' ? hsTxt(v) : v; if (v !== '' && v != null && v !== 0) e[k] = v; };
+  put('institucion', r.Intitucion); put('cargo', r.cargo); put('sueldo', hsNum(r.sueldo)); put('referencias', hsTxt(r.referencia));
+  put('rf_nombre', r.Rf_nombre); put('df_nombre', r.Df_nombre); put('contacto', r.Contacto); put('cobrador', r.Cobrador);
+  if (r.pagamora === true) e.pagamora = true; if (r.tienecred === true) e.tienecred = true; if (r.activo === false) e.inactivo = true;
+  put('f_nac', hsFecha(r.f_nac));
+  { let la = hsNum(r.Latitud), lo = hsNum(r.Longitud); if (la && lo){ if (Math.abs(la) > 60){ const t = la; la = lo; lo = t; } e.lat = la; e.lng = lo; } }   // Jarsoft a veces las trae invertidas
+  return e;
+}
+function hsClienteJarsoft(r){
+  const nombre = hsTxt(r.Cliente) || hsTxt(`${hsTxt(r.nombres)} ${hsTxt(r.apellidos)}`), nota = hsTxt(r.nota);
+  return { cod:hsCod(r.codclte), nombre, apellidos:hsTxt(r.apellidos), dni:hsTxt(r.cedula), telefono:hsTxt(r.telefono), direccion:hsTxt(r.direccion), sector:hsTxt(r.setor),
+    ciudad:hsTxt(r.Ciudad), referencia:hsTxt(r.referencia), nota, estado:hsTxt(r.NoCredito), modalidad:hsTxt(r.Modalidad), zona:hsTxt(r.Zona), ruta:hsTxt(r.Ruta),
+    tipo_cliente:hsTxt(r.tipoCliente), limite:hsNum(r.limite_credito), fecha_reg:hsFecha(r.f_reg),
+    arreglo:hsArreglo(r.Modalidad, nota), bloqueado:hsBloq(nota), incobrable:hsIncob(r.Zona, r.Ruta), extra:hsExtraJarsoft(r), tels:hsTelsJarsoft(r) };
+}
+function hsPrestamoJarsoft(r){
+  const nota = hsTxt(r.Nota), cod = hsCod(r.Numero) || hsCod(r.codprestamo), ccod = hsCod(r.codclte);
+  return { cod, cliente_cod:ccod, nombre:hsTxt(r.Cliente), dni:hsTxt(r.cedula), fecha:hsFecha(r.f_reg) || hsFecha(r.f_mov), monto:hsNum(r.valor) ?? hsNum(r.Capital),
+    saldo:hsNum(r.SaldoCapital), cuotas:hsNum(r.cuotas), modalidad:hsTxt(r.Modalidad), zona:hsTxt(r.Zona), nota, estado:hsTxt(r.Estado),
+    ultimo_pago:hsFecha(r.UltfechaPago), dias_atraso:hsNum(r.DiasAtraso), arreglo:hsArreglo(r.Modalidad, nota), refi:/refin/i.test(nota), viene_de:hsVieneDe(nota),
+    cancelado:r.Cancelado === true ? true : r.Cancelado === false ? false : null,
+    extra:Object.fromEntries(Object.entries({ saldo_total:hsNum(r.Saldo), cuota:hsNum(r.monto_cuota), cuotas_restantes:hsNum(r.CuotasRestantes), mora:hsNum(r.Mora),
+      ruta:hsTxt(r.Ruta), cobrador:hsTxt(r.Cobrador), tipo_cliente:hsTxt(r.tipoCliente), usuario:hsTxt(r.usuario) }).filter(([, v]) => v !== '' && v != null && v !== 0)),
+    tels:hsTelsJarsoft(r),
+    cliente:{ cod:ccod, nombre:hsTxt(r.Cliente), dni:hsTxt(r.cedula), telefono:hsTxt(r.telefono), direccion:hsTxt(r.direccion), sector:hsTxt(r.setor), ciudad:hsTxt(r.Ciudad),
+      referencia:hsTxt(r.referencia), modalidad:hsTxt(r.Modalidad), zona:hsTxt(r.Zona), tipo_cliente:hsTxt(r.tipoCliente),
+      arreglo:hsArreglo(r.Modalidad, nota), bloqueado:hsBloq(nota), incobrable:hsIncob(r.Zona, r.Ruta), extra:hsExtraJarsoft(r) } };
+}
+
+// ---------- Formato de otros sistemas: el admin elige qué columna es cada dato ----------
+const HS_CAMPOS = {
+  clientes:[['cod','Código del cliente'],['nombre','Nombre completo'],['nombres','Nombres (si vienen aparte)'],['apellidos','Apellidos (si vienen aparte)'],['dni','Número de identidad'],
+    ['telefonos','Teléfonos del cliente', 1],['ref_tels','Teléfonos de referencias o familiares', 1],['referencia','Referencias (nombres)'],['direccion','Dirección'],['nota','Notas u observaciones'],
+    ['estado','Estado'],['modalidad','Modalidad o tipo de préstamo'],['zona','Zona o cartera'],['limite','Límite de crédito']],
+  prestamos:[['cod','Número de préstamo'],['cliente_cod','Código del cliente'],['nombre','Nombre del cliente'],['dni','Número de identidad'],['telefonos','Teléfonos del cliente', 1],
+    ['ref_tels','Teléfonos de referencias o familiares', 1],['referencia','Referencias (nombres)'],['fecha','Fecha del préstamo'],['monto','Monto'],['saldo','Saldo'],
+    ['modalidad','Modalidad o tipo de préstamo'],['nota','Notas u observaciones'],['estado','Estado'],['zona','Zona o cartera'],['dias_atraso','Días de atraso']] };
+const HS_SIN = { cod:/^(cod(igo)?(_?cl(ien)?te)?|id(_?cliente)?)$/, cliente_cod:/cod.*cl|cliente.*(cod|id)|id.*cliente/, nombre:/^(nombre(_?completo)?|cliente|nombre.*cliente)$/,
+  nombres:/^nombres?$/, apellidos:/apellido/, dni:/c[eé]dula|identidad|dni|^id(entificacion)?$/, telefonos:/tel[eé]fono|celular|movil|m[oó]vil/, ref_tels:/(ref|rf|df|fam|contacto).*tel|tel.*(ref|fam|contacto)/,
+  referencia:/^referencias?$/, direccion:/direcci/, nota:/nota|observ|coment/, estado:/^estado(?!_civil)|estatus/, modalidad:/modalidad|tipo.*pr[eé]stamo|producto/, zona:/^(?!cod).*(zona|cartera)/,
+  limite:/l[ií]mite/, fecha:/^(?!.*ult)(f(echa)?_?(desembolso|reg|prestamo|inicio)?$|.*fecha)/, monto:/^(monto|valor|capital|desembolso)$/, saldo:/saldo/, dias_atraso:/d[ií]as.*atraso|atraso/ };
+function hsAdivinar(tipo, cols){
+  const m = {}, n = c => norm(c).replace(/\s+/g, '_');
+  HS_CAMPOS[tipo].forEach(([k, , multi]) => {
+    const re = tipo === 'prestamos' && k === 'cod' ? /^(numero|no_?prestamo|cod_?prestamo|prestamo|n_?prestamo)$/ : HS_SIN[k]; if (!re) return;
+    const hits = cols.filter(c => re.test(n(c)) && !/^cb_|cobrador/.test(n(c)) && !(k === 'telefonos' && HS_SIN.ref_tels.test(n(c))));
+    m[k] = multi ? hits : hits[0] || '';
+  });
+  return m;
+}
+function hsFilaGenerica(tipo, r, m, i){
+  const g = k => m[k] ? r[m[k]] : '', txt = k => hsTxt(g(k));
+  const tels = [], add = (l, rol, quien) => l.forEach(t => { if (!tels.some(x => x.t === t && x.rol === rol)) tels.push({ t, rol, quien:quien || '' }); });
+  (m.telefonos || []).forEach(c => add(hsTelsCampo(r[c]), 'cliente'));
+  (m.ref_tels || []).forEach(c => add(hsTelsCampo(r[c]), 'referencia', hsSinTel(txt('referencia'))));
+  add(hsTelsTexto(txt('referencia')), 'referencia', hsSinTel(txt('referencia'))); add(hsTelsTexto(txt('nota')), 'nota', '');
+  const nombre = txt('nombre') || hsTxt(`${txt('nombres')} ${txt('apellidos')}`), dni = txt('dni'), nota = txt('nota');
+  const ccod = txt(tipo === 'clientes' ? 'cod' : 'cliente_cod') || dni.replace(/\D/g, '') || norm(nombre);
+  const cli = { cod:ccod, nombre, apellidos:txt('apellidos'), dni, telefono:hsTxt((m.telefonos || []).map(c => r[c]).filter(Boolean).join(' / ')), direccion:txt('direccion'),
+    referencia:txt('referencia'), nota, estado:txt('estado'), modalidad:txt('modalidad'), zona:txt('zona'), limite:hsNum(g('limite')),
+    arreglo:hsArreglo(txt('modalidad') + ' ' + txt('estado'), nota), bloqueado:hsBloq(nota + ' ' + txt('estado')), incobrable:hsIncob(txt('zona'), txt('estado')), extra:{}, tels };
+  if (tipo === 'clientes') return cli;
+  const cod = txt('cod') || [ccod, hsFecha(g('fecha')) || '', hsNum(g('monto')) || '', i].join('-');
+  return { cod, cliente_cod:ccod, nombre, dni, fecha:hsFecha(g('fecha')), monto:hsNum(g('monto')), saldo:hsNum(g('saldo')), modalidad:txt('modalidad'), zona:txt('zona'), nota,
+    estado:txt('estado'), dias_atraso:hsNum(g('dias_atraso')), arreglo:cli.arreglo, refi:/refin/i.test(nota), viene_de:hsVieneDe(nota), extra:{}, tels,
+    cliente:{ ...cli, nota:'', estado:'', tels:undefined } };
+}
+
+// ---------- Búsqueda (detalle de la solicitud y Nueva solicitud) ----------
+const hsPuede = () => ['admin','analista','asesor'].includes(rol()) && !esGestor();
+async function hsBuscar(dni, nombre, tels){
+  const k = [String(dni || '').replace(/\D/g, ''), norm(nombre), (tels || []).map(x => x.t + x.rol).sort().join(',')].join('|');
+  const c = HS.cache[k]; if (c && Date.now() - c.at < 300000) return c.r;
+  const r = await rpc('hist_buscar', { p_dni: dni || '', p_nombre: nombre || '', p_tels: (tels || []).map(x => ({ t:x.t, rol:x.rol, quien:[x.quien, x.par].filter(Boolean).join(', ') })) });
+  HS.cache[k] = { at:Date.now(), r }; return r;
+}
+const hsYo = h => h.mi_rol === 'cliente' ? 'El teléfono del cliente' : h.mi_rol === 'referencia' ? `La referencia${h.mi_quien ? ' ' + h.mi_quien : ''}` : `El referente${h.mi_quien ? ' ' + h.mi_quien : ''}`;
+function hsItem(c){
+  const tono = c.malo ? 'rojo' : (c.por_dni || c.por_nombre || c.tels) && c.n_prestamos ? 'verde' : 'amar';
+  const marcas = [c.arreglo && `<span class="crz-b">Arreglo de pago${c.n_arreglos > 1 ? ` (${c.n_arreglos})` : ''}</span>`, c.bloqueado && '<span class="crz-b">Crédito bloqueado</span>',
+    c.incobrable && '<span class="crz-b">Incobrable</span>', !c.malo && c.n_prestamos ? '<span class="crz-ok">Sin arreglos</span>' : ''].filter(Boolean).join('');
+  const por = [c.por_dni && 'Misma identidad', c.por_nombre && 'Mismo nombre', c.por_apellidos && 'Mismos apellidos (posible familiar)'].filter(Boolean);
+  const tels = (c.tels || []).map(h => `<div class="coin-nm">${esc(hsYo(h))} <span class="crz-t">${telFmt(h.t)}</span> es ${esc(HS_ROL_TXT[h.su_rol] || h.su_rol)}${h.su_quien && h.su_rol !== 'cliente' ? ` <b>${esc(h.su_quien)}</b>` : ''}</div>`).join('');
+  const dat = [c.dni && 'Identidad ' + c.dni, c.telefono && 'Tel. ' + c.telefono, c.zona && (/^zona/i.test(c.zona) ? c.zona : 'Zona ' + c.zona), c.modalidad && c.modalidad, c.estado && c.estado,
+    c.tipo_cliente && c.tipo_cliente, c.limite ? 'Límite ' + L(c.limite) : ''].filter(Boolean).map(esc).join(' · ');
+  const pr = (c.prestamos || []).map(p => `<div class="hs-p${p.arreglo ? ' arr' : ''}"><div><b>#${esc(p.cod)}</b> · ${p.fecha ? esc(fDate(p.fecha)) : 'sin fecha'} · ${p.monto != null ? L(p.monto) : '—'}${p.modalidad ? ' · ' + esc(p.modalidad) : ''}${p.arreglo ? ' <span class="crz-b">Arreglo</span>' : p.refi ? ' <span class="chip c-blue">Refinanciamiento</span>' : ''}</div>
+      <div class="small muted">${[p.saldo != null ? 'Saldo ' + L(p.saldo) : '', p.ultimo_pago ? 'Último pago ' + fDate(p.ultimo_pago) : '', p.dias_atraso ? p.dias_atraso + ' días de atraso' : '', p.viene_de ? 'viene del #' + p.viene_de : '', p.zona || ''].filter(Boolean).map(esc).join(' · ')}</div>
+      ${p.nota ? `<div class="small">${esc(p.nota)}</div>` : ''}</div>`).join('');
+  return `<div class="coin-it ${tono}">
+    <div class="coin-l1"><b>${esc(c.nombre)}</b><span class="coin-e">${esc(c.fuente_nombre)}</span>${marcas}${c.fecha_reg ? `<span class="coin-f">desde ${esc(fDate(c.fecha_reg))}</span>` : ''}</div>
+    ${por.length ? `<div class="coin-nm">${esc(por.join(' · '))}</div>` : ''}${tels}
+    ${c.compartido > 3 ? `<div class="coin-s">Ese número aparece en ${c.compartido} clientes del sistema anterior (puede ser de una oficina o un familiar común).</div>` : ''}
+    ${dat ? `<div class="coin-s">${dat}</div>` : ''}
+    ${c.nota ? `<div class="coin-n"><span>Nota:</span> ${esc(c.nota.length > 260 ? c.nota.slice(0, 260) + '…' : c.nota)}</div>` : ''}
+    ${c.referencia ? `<div class="coin-s">Referencias: ${esc(c.referencia)}</div>` : ''}
+    ${pr ? `<details class="hs-det"><summary>${c.n_prestamos} préstamo${c.n_prestamos === 1 ? '' : 's'}${c.n_arreglos ? ` · ${c.n_arreglos} con arreglo` : ''}</summary>${pr}</details>` : '<div class="coin-s">Sin préstamos cargados de este cliente.</div>'}
+  </div>`;
+}
+function hsHTML(r, revisados){
+  if (!r || !r.fuentes) return '';
+  const cs = r.clientes || [], fuertes = cs.filter(c => c.por_dni || c.por_nombre || c.tels), flojos = cs.filter(c => !(c.por_dni || c.por_nombre || c.tels));
+  if (!cs.length) return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior</div><div class="small muted">${ico('check', 'sm')} No aparece en los históricos (${esc(revisados)}).</div></div>`;
+  const malos = fuertes.filter(c => c.malo).length;
+  return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior (${fuertes.length}${flojos.length ? ' + ' + flojos.length + ' por apellidos' : ''})</div>
+    ${malos ? `<div class="alert err small" style="margin:0 0 8px">${fuertes.some(c => c.malo && (c.por_dni || c.por_nombre)) ? 'Este cliente' : 'Una persona relacionada por teléfono'} tuvo arreglo de pago, bloqueo de crédito o cuenta incobrable en el sistema anterior. Revise antes de aprobar.</div>` : ''}
+    ${fuertes.map(hsItem).join('')}
+    ${flojos.length ? `<details class="hs-det hs-ape"${fuertes.length ? '' : ' open'}><summary>Mismos apellidos: ${flojos.length} posible${flojos.length === 1 ? '' : 's'} familiar${flojos.length === 1 ? '' : 'es'}${flojos.some(c => c.malo) ? ` (${flojos.filter(c => c.malo).length} con arreglo o bloqueo)` : ''}</summary>${flojos.map(hsItem).join('')}</details>` : ''}
+  </div>`;
+}
+const hsRevisados = (dni, nombre, tels) => [String(dni || '').replace(/\D/g, '').length >= 8 && 'identidad', norm(nombre).length >= 8 && 'nombre y apellidos', tels.length && `${tels.length} teléfono${tels.length === 1 ? '' : 's'}`].filter(Boolean).join(', ') || 'sin datos para buscar';
+// Detalle: se pinta después de abrirlo, sin detener lo demás
+async function histDetalle(s){
+  if (!s?.id || !hsPuede() || !navigator.onLine) return;
+  const ph = document.getElementById('histPh'); if (!ph) return;
+  const tels = telsDe(s);
+  if (String(s.dni || '').replace(/\D/g, '').length < 8 && norm(s.nombre_cliente).length < 8 && !tels.length) return;
+  try {
+    const r = await hsBuscar(s.dni, s.nombre_cliente, tels);
+    const el = document.getElementById('histPh'); if (!el || S.det !== s.id) return;
+    el.innerHTML = hsHTML(r, hsRevisados(s.dni, s.nombre_cliente, tels));
+  } catch(e){ console.warn('históricos', e); }
+}
+const histPh = s => s?.id && hsPuede() ? '<div id="histPh"></div>' : '';
+// Nueva solicitud: busca mientras se escribe la identidad, el nombre o el teléfono
+let hsNuevaT = null;
+function histNueva(w){
+  if (!hsPuede()) return;
+  clearTimeout(hsNuevaT);
+  hsNuevaT = setTimeout(async () => {
+    const box = w.querySelector('#nHist'); if (!box || !w.isConnected) return;
+    const dni = w.querySelector('#nDni')?.value || '', nom = w.querySelector('#nNombre')?.value || '', t = tel8(w.querySelector('#nTel')?.value);
+    const tels = t ? [{ t, rol:'cliente' }] : [];
+    if (dni.replace(/\D/g, '').length < 13 && norm(nom).length < 8 && !tels.length){ box.innerHTML = ''; return; }
+    try { const r = await hsBuscar(dni.replace(/\D/g, '').length === 13 ? dni : '', nom, tels); if (w.isConnected) box.innerHTML = hsHTML(r, hsRevisados(dni, nom, tels)); } catch(e){ console.warn('históricos', e); }
+  }, 600);
+}
+
+// ---------- Módulo Históricos (solo admin) ----------
+async function hsCargarRes(){ HS.res = await rpc('hist_resumen', {}); return HS.res; }
+function pintarHistoricos(){
+  const m = $('#main');
+  if (!HS.res){ m.innerHTML = '<div class="card"><div class="empty">Cargando históricos…</div></div>'; hsCargarRes().then(() => { if (S.tab === 'historicos') pintarHistoricos(); }).catch(e => { m.innerHTML = `<div class="card"><div class="alert err">${esc(errMsg(e))}</div></div>`; }); return; }
+  const { fuentes, cargas } = HS.res, n = x => (+x || 0).toLocaleString('es-HN');
+  const fNom = k => (fuentes.find(f => f.clave === k) || {}).nombre || k;
+  m.innerHTML = `<div class="card"><h3 style="margin:0;display:flex;gap:8px;align-items:center">${ico('layers')}Históricos de otros sistemas</h3>
+      <div class="small muted" style="margin-top:4px">Clientes y préstamos de los sistemas anteriores. Al registrar o analizar un cliente, VerifyCredit lo busca aquí por identidad, nombre, apellidos y todos los teléfonos (del cliente, referencias, familiares, contactos, trabajo y los escritos en notas), y avisa si tuvo arreglo de pago, bloqueo o cuenta incobrable.</div></div>
+    ${fuentes.map(f => `<div class="card hs-f">
+      <div class="hs-fh"><div><h4 style="margin:0">${esc(f.nombre)}</h4><div class="small muted">${f.formato === 'jarsoft' ? 'Formato Jarsoft: las columnas se reconocen solas (clientes o préstamos)' : 'Columnas elegidas a mano'}${f.ultima ? ' · última carga ' + esc(fDT(f.ultima)) : ' · sin cargas'}</div></div></div>
+      <div class="hs-st"><div><b>${n(f.clientes)}</b><span>clientes</span></div><div><b>${n(f.prestamos)}</b><span>préstamos</span></div><div><b>${n(f.telefonos)}</b><span>teléfonos</span></div>
+        <div class="r"><b>${n(f.arreglos)}</b><span>con arreglo</span></div><div class="r"><b>${n(f.bloqueados)}</b><span>bloqueados o incobrables</span></div></div>
+      <div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
+        <button class="btn pri" data-hsc="${esc(f.clave)}">${ico('file', 'sm')}Cargar Excel</button>
+        ${+f.clientes ? `<button class="btn ghost" data-hsv="${esc(f.clave)}" style="color:var(--red)">Vaciar datos</button>` : ''}
+        ${f.formato !== 'jarsoft' && !+f.clientes ? `<button class="btn ghost" data-hsq="${esc(f.clave)}" style="color:var(--red)">Quitar sistema</button>` : ''}
+      </div></div>`).join('')}
+    <div class="card"><button class="btn ghost" id="hsNueva">${ico('plus', 'sm')}Agregar otro sistema</button>
+      <div class="small muted" style="margin-top:6px">Para los otros históricos: se le pone nombre y, al cargar el primer Excel, se elige qué columna es la identidad, el nombre, los teléfonos, etc. Queda guardado para las siguientes cargas.</div></div>
+    <div class="card"><h4 style="margin:0 0 6px">Probar búsqueda</h4>
+      <div class="hs-pq"><input id="hsQd" placeholder="Identidad" inputmode="numeric" value="${esc(HS.q.dni)}"><input id="hsQn" placeholder="Nombre completo" value="${esc(HS.q.nom)}"><input id="hsQt" placeholder="Teléfonos (separados por coma)" inputmode="tel" value="${esc(HS.q.tel)}">
+        <button class="btn" id="hsQb">${ico('search', 'sm')}Buscar</button></div>
+      <div id="hsQr">${HS.prueba || ''}</div></div>
+    ${cargas.length ? `<div class="card"><h4 style="margin:0 0 6px">Últimas cargas</h4>${cargas.map(k => `<div class="hs-k"><b>${esc(fNom(k.fuente))}</b> · ${k.tipo === 'vaciado' ? 'datos vaciados' : `${esc(k.tipo)} · ${n(k.filas)} filas (${n(k.nuevos)} nuevas)`}${k.archivo ? ' · ' + esc(k.archivo) : ''}<span class="small muted"> · ${esc(fDT(k.en))}${k.por ? ' · ' + esc(k.por) : ''}</span></div>`).join('')}</div>` : ''}`;
+  m.querySelectorAll('[data-hsc]').forEach(b => b.onclick = () => hsElegirArchivo(fuentes.find(f => f.clave === b.dataset.hsc)));
+  m.querySelectorAll('[data-hsv]').forEach(b => b.onclick = () => run(b, async () => {
+    const f = fuentes.find(x => x.clave === b.dataset.hsv);
+    if (!confirm(`¿Borrar todos los clientes, préstamos y teléfonos cargados de ${f.nombre}? Se pueden volver a cargar con el Excel.`)) return;
+    await rpc('hist_vaciar', { p_fuente: f.clave, p_todo: false }); HS.cache = {}; await hsCargarRes(); pintarHistoricos(); toast('Datos borrados');
+  }));
+  m.querySelectorAll('[data-hsq]').forEach(b => b.onclick = () => run(b, async () => {
+    if (!confirm('¿Quitar este sistema de la lista?')) return;
+    await rpc('hist_vaciar', { p_fuente: b.dataset.hsq, p_todo: true }); await hsCargarRes(); pintarHistoricos();
+  }));
+  $('#hsNueva').onclick = () => {
+    const nom = (prompt('Nombre del sistema anterior (ej. Sistema de caja 2019):') || '').trim(); if (!nom) return;
+    const clave = norm(nom).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) || 'sistema';
+    if (fuentes.some(f => f.clave === clave)) return toast('Ya existe un sistema con ese nombre', true);
+    run(null, async () => { await rpc('hist_fuente_guardar', { p_clave: clave, p_nombre: nom, p_formato: 'generico', p_mapeo: null }); await hsCargarRes(); pintarHistoricos(); toast('Sistema agregado. Ahora cargue su Excel.'); });
+  };
+  $('#hsQb').onclick = e => run(e.target, async () => {
+    HS.q = { dni:$('#hsQd').value.trim(), nom:$('#hsQn').value.trim(), tel:$('#hsQt').value.trim() };
+    const tels = hsTelsCampo(HS.q.tel.replace(/,/g, '/')).map(t => ({ t, rol:'cliente' }));
+    HS.cache = {}; const r = await hsBuscar(HS.q.dni, HS.q.nom, tels);
+    HS.prueba = hsHTML(r, hsRevisados(HS.q.dni, HS.q.nom, tels)) || '<div class="small muted">Aún no hay datos cargados.</div>'; $('#hsQr').innerHTML = HS.prueba;
+  });
+}
+function hsElegirArchivo(f){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,.xls,.csv';
+  inp.onchange = () => { const file = inp.files?.[0]; if (file) hsLeerArchivo(f, file).catch(e => toast(errMsg(e), true)); };
+  inp.click();
+}
+async function hsLeerArchivo(f, file){
+  toast('Leyendo ' + file.name + '…');
+  const X = await rfXlsx(), wb = X.read(await file.arrayBuffer(), { type:'array', cellDates:true });
+  // La hoja con más filas
+  let ws = null, max = -1; wb.SheetNames.forEach(n => { const s = wb.Sheets[n], r = s['!ref'] ? X.utils.decode_range(s['!ref']) : null; const k = r ? r.e.r : 0; if (k > max){ max = k; ws = s; } });
+  const crudas = X.utils.sheet_to_json(ws, { defval:'', raw:true }).map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(k).trim(), v])));
+  if (!crudas.length) throw new Error('El archivo no tiene filas');
+  const cols = Object.keys(crudas[0]);
+  if (f.formato === 'jarsoft'){
+    const tipo = hsJarsoftTipo(cols);
+    if (!tipo) throw new Error('No se reconoció el formato de Jarsoft (se esperan las columnas de clientes o de préstamos)');
+    const filas = crudas.map(tipo === 'clientes' ? hsClienteJarsoft : hsPrestamoJarsoft).filter(x => x.cod);
+    return hsVistaPrevia(f, tipo, filas, file.name);
+  }
+  hsMapeoDlg(f, cols, crudas, file.name);
+}
+function hsMapeoDlg(f, cols, crudas, archivo){
+  let tipo = f.mapeo?.prestamos && !f.mapeo?.clientes ? 'prestamos' : 'clientes';
+  const w = dialogo(`<h3>Columnas de ${esc(f.nombre)}</h3>
+    <div class="small muted">Elija qué columna del Excel es cada dato. Con identidad, nombre y teléfonos ya se pueden encontrar los clientes. Queda guardado para las siguientes cargas.</div>
+    <label class="f">El archivo trae</label><div class="seg" id="hmTipo"><button type="button" data-v="clientes">Clientes</button><button type="button" data-v="prestamos">Préstamos</button></div>
+    <div id="hmCampos"></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="hmOk">Continuar</button></div>`);
+  const opc = (sel) => `<option value="">— no viene —</option>` + cols.map(c => `<option value="${esc(c)}" ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  const pintar = () => {
+    w.querySelectorAll('#hmTipo button').forEach(b => b.classList.toggle('on', b.dataset.v === tipo));
+    const m = f.mapeo?.[tipo] || hsAdivinar(tipo, cols);
+    w.querySelector('#hmCampos').innerHTML = HS_CAMPOS[tipo].map(([k, t, multi]) => multi
+      ? `<label class="f">${esc(t)}</label><div class="hs-mc">${cols.map(c => `<label class="small"><input type="checkbox" data-hmm="${k}" value="${esc(c)}" ${(m[k] || []).includes(c) ? 'checked' : ''}> ${esc(c)}</label>`).join('')}</div>`
+      : `<label class="f">${esc(t)}</label><select data-hm="${k}">${opc(m[k])}</select>`).join('');
+  };
+  w.querySelectorAll('#hmTipo button').forEach(b => b.onclick = () => { tipo = b.dataset.v; pintar(); });
+  pintar();
+  w.querySelector('#hmOk').onclick = e => run(e.target, async () => {
+    const m = {}; w.querySelectorAll('[data-hm]').forEach(s => m[s.dataset.hm] = s.value);
+    HS_CAMPOS[tipo].filter(x => x[2]).forEach(([k]) => m[k] = [...w.querySelectorAll(`[data-hmm="${k}"]:checked`)].map(x => x.value));
+    if (!m.nombre && !(m.nombres && m.apellidos)) throw new Error('Elija la columna del nombre');
+    if (!m.dni && !(m.telefonos || []).length) throw new Error('Elija al menos la identidad o un teléfono');
+    if (tipo === 'prestamos' && !m.cod && !m.fecha) throw new Error('Elija el número de préstamo o la fecha');
+    await rpc('hist_fuente_guardar', { p_clave: f.clave, p_nombre: f.nombre, p_formato: f.formato, p_mapeo: { [tipo]: m } });
+    f.mapeo = { ...(f.mapeo || {}), [tipo]: m };
+    await cerrarDialogo(w);
+    hsVistaPrevia(f, tipo, crudas.map((r, i) => hsFilaGenerica(tipo, r, m, i)).filter(x => x.cod && x.nombre), archivo);
+  });
+}
+function hsVistaPrevia(f, tipo, filas, archivo){
+  if (!filas.length) return toast('No se encontraron filas con código y nombre', true);
+  const cli = tipo === 'clientes' ? filas : filas.map(x => x.cliente);
+  const ncli = new Set(cli.map(x => x.cod)).size, ntel = new Set(filas.flatMap(x => x.tels.map(t => t.t))).size;
+  const nArr = filas.filter(x => x.arreglo).length, nBloq = cli.filter(x => x.bloqueado || x.incobrable).length, sinDni = cli.filter(x => String(x.dni || '').replace(/\D/g, '').length < 8).length;
+  const rolN = {}; filas.forEach(x => x.tels.forEach(t => rolN[t.rol] = (rolN[t.rol] || 0) + 1));
+  const ej = filas.slice(0, 3).map(x => `<div class="hs-k"><b>${esc(x.nombre)}</b> · ${esc(x.dni || 'sin identidad')} · ${x.tels.length} tel.${x.arreglo ? ' · <span class="crz-b">Arreglo</span>' : ''}${(tipo === 'clientes' ? x : x.cliente).bloqueado ? ' · <span class="crz-b">Bloqueado</span>' : ''}${tipo === 'prestamos' ? ` · #${esc(x.cod)} ${x.fecha ? esc(fDate(x.fecha)) : ''} ${x.monto != null ? L(x.monto) : ''}` : ''}</div>`).join('');
+  const w = dialogo(`<h3>Cargar ${tipo === 'clientes' ? 'clientes' : 'préstamos'} de ${esc(f.nombre)}</h3>
+    <div class="small muted">${esc(archivo)}</div>
+    <div class="hs-st" style="margin-top:10px">${tipo === 'prestamos' ? `<div><b>${filas.length.toLocaleString('es-HN')}</b><span>préstamos</span></div>` : ''}<div><b>${ncli.toLocaleString('es-HN')}</b><span>clientes</span></div>
+      <div><b>${ntel.toLocaleString('es-HN')}</b><span>teléfonos</span></div><div class="r"><b>${nArr.toLocaleString('es-HN')}</b><span>${tipo === 'prestamos' ? 'préstamos' : 'clientes'} con arreglo</span></div><div class="r"><b>${nBloq.toLocaleString('es-HN')}</b><span>bloqueados o incobrables</span></div></div>
+    <div class="small muted" style="margin-top:6px">Teléfonos por tipo: ${Object.entries(rolN).map(([k, v]) => `${k} ${v.toLocaleString('es-HN')}`).join(' · ') || 'ninguno'}${sinDni ? ` · ${sinDni.toLocaleString('es-HN')} clientes sin identidad (se buscan por nombre y teléfono)` : ''}</div>
+    <div style="margin-top:8px">${ej}</div>
+    <div class="small muted" style="margin-top:8px">Si un cliente o préstamo ya estaba cargado, se actualiza. Los teléfonos se suman.</div>
+    <div id="hsProg" class="hidden" style="margin-top:10px"><div class="hs-bar"><i style="width:0"></i></div><div class="small muted" id="hsProgT"></div></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="hsOk">Cargar</button></div>`);
+  w.querySelector('#hsOk').onclick = e => run(e.target, async () => {
+    const btnC = w.querySelector('[data-close]'); btnC.disabled = true; w.querySelector('#hsProg').classList.remove('hidden');
+    const LOTE = 400; let nuevos = 0;
+    try {
+      for (let i = 0; i < filas.length; i += LOTE){
+        let intento = 0, r;
+        for (;;){ try { r = await rpc('hist_cargar', { p_fuente: f.clave, p_tipo: tipo, p_filas: filas.slice(i, i + LOTE) }); break; } catch(err){ if (++intento >= 3) throw err; await new Promise(ok => setTimeout(ok, 1500 * intento)); } }
+        nuevos += +r?.nuevos || 0;
+        const hechos = Math.min(i + LOTE, filas.length);
+        w.querySelector('.hs-bar i').style.width = (hechos / filas.length * 100).toFixed(1) + '%';
+        w.querySelector('#hsProgT').textContent = `${hechos.toLocaleString('es-HN')} de ${filas.length.toLocaleString('es-HN')}`;
+      }
+      await rpc('hist_carga_fin', { p_fuente: f.clave, p_tipo: tipo, p_archivo: archivo, p_filas: filas.length, p_nuevos: nuevos });
+    } finally { btnC.disabled = false; }
+    HS.cache = {}; await cerrarDialogo(w); await hsCargarRes(); if (S.tab === 'historicos') pintarHistoricos();
+    toast(`Listo: ${filas.length.toLocaleString('es-HN')} ${tipo} cargados (${nuevos.toLocaleString('es-HN')} nuevos)`);
+  });
+}
+
 // ================== Detalle ==================
 async function abrirDetalle(id, keepScroll){
   const s = S.sols.find(x => x.id === id); if (!s) return;
@@ -8182,6 +8532,7 @@ function renderDetalle(){
     </dl>
     ${coincidencias(s, true)}
     ${cruceTelHTML(s)}
+    ${histPh(s)}
     ${ed != null && ed < S.params.edad_minima ? `<div class="alert err small">⚠ Cliente de ${ed} años (mínimo ${S.params.edad_minima}).</div>` : ''}
   </div>`;
   h += hojaCardHTML(s);
@@ -8776,6 +9127,7 @@ function enlazarDetalle(s, c){
   if ($('#dWaPl')) $('#dWaPl').onclick = ev => { ev.preventDefault(); abrirWhatsApp(s); };
   document.querySelectorAll('[data-dvwa]').forEach(a => a.onclick = ev => { ev.preventDefault(); abrirWhatsApp(s); });
   coinEnlazar(s.id);
+  histDetalle(s);
   if ($('#dCartera')) $('#dCartera').onclick = ev => { ev.preventDefault(); cambiarCartera(s, () => abrirDetalle(s.id, true)); };
   if ($('#dOrigen')) $('#dOrigen').onclick = ev => { ev.preventDefault(); abrirOrigen(s, () => abrirDetalle(s.id, true)); };
   if ($('#dAsesor')) $('#dAsesor').onchange = e => run(e.target, async () => { await rpc('reasignar_asesor', { p_id: s.id, p_asesor: e.target.value }); toast('Asesor reasignado'); await refrescar(); });
