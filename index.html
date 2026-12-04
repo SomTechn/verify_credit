@@ -1350,17 +1350,20 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.1930';
+const APP_VER = '2026-12-04.2000';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
-const APP_AVISO = 'admin,analista,asesor';
+const APP_AVISO = 'admin';
 // Novedades que ve cada usuario al abrir una versión nueva (la más reciente primero).
 // Al publicar cambios: subir APP_VER y agregar aquí una entrada con la misma versión.
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-04.2000', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Históricos: hojas de solicitudes con rechazos en rojo', r:['admin'],
+      d:'Al cargar un Excel (.xlsx) de otro sistema que tenga las solicitudes en bloques (Nombre, Cédula de identidad, Cantidad solicitada…), se reconoce solo. Las que están pintadas de rojo quedan como solicitud rechazada; si alguna celda dice el motivo (denegó, alteró, mora…), se guarda. Se eligen las hojas a cargar y la misma persona repetida en varias hojas se guarda una vez. En la tarjeta Sistema anterior sale "Solicitud rechazada" con lo que pidió, la empresa y la hoja.' } ] },
   { v:'2026-12-04.1930', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Sistema anterior: si el cliente estuvo en Jarsoft', r:['analista','asesor'],
       d:'Al crear una solicitud (identidad, nombre o teléfono) y en el detalle de cada solicitud aparece la tarjeta "Sistema anterior": busca al cliente en los históricos por identidad, nombre, apellidos y todos los teléfonos (del cliente, de las referencias y del referente) y dice si tuvo arreglo de pago, crédito bloqueado o cuenta incobrable, con sus préstamos y notas. Los que solo coinciden en apellidos salen aparte como posibles familiares.' },
@@ -8268,11 +8271,12 @@ const hsYo = h => h.mi_rol === 'cliente' ? 'El teléfono del cliente' : h.mi_rol
 function hsItem(c){
   const tono = c.malo ? 'rojo' : (c.por_dni || c.por_nombre || c.tels) && c.n_prestamos ? 'verde' : 'amar';
   const marcas = [c.arreglo && `<span class="crz-b">Arreglo de pago${c.n_arreglos > 1 ? ` (${c.n_arreglos})` : ''}</span>`, c.bloqueado && '<span class="crz-b">Crédito bloqueado</span>',
-    c.incobrable && '<span class="crz-b">Incobrable</span>', !c.malo && c.n_prestamos ? '<span class="crz-ok">Sin arreglos</span>' : ''].filter(Boolean).join('');
+    c.incobrable && '<span class="crz-b">Incobrable</span>', c.rechazado && '<span class="crz-b">Solicitud rechazada</span>', !c.malo && c.n_prestamos ? '<span class="crz-ok">Sin arreglos</span>' : ''].filter(Boolean).join('');
   const por = [c.por_dni && 'Misma identidad', c.por_nombre && 'Mismo nombre', c.por_apellidos && 'Mismos apellidos (posible familiar)'].filter(Boolean);
   const tels = (c.tels || []).map(h => `<div class="coin-nm">${esc(hsYo(h))} <span class="crz-t">${telFmt(h.t)}</span> es ${esc(HS_ROL_TXT[h.su_rol] || h.su_rol)}${h.su_quien && h.su_rol !== 'cliente' ? ` <b>${esc(h.su_quien)}</b>` : ''}</div>`).join('');
+  const x = c.extra || {}, sol = [x.solicitado ? 'Solicitó ' + L(x.solicitado) : '', x.empresa, x.puesto, x.sueldo ? 'gana ' + L(x.sueldo) : '', x.hojas ? 'hoja ' + x.hojas.join(', ') : ''].filter(Boolean).map(esc).join(' · ');
   const dat = [c.dni && 'Identidad ' + c.dni, c.telefono && 'Tel. ' + c.telefono, c.zona && (/^zona/i.test(c.zona) ? c.zona : 'Zona ' + c.zona), c.modalidad && c.modalidad, c.estado && c.estado,
-    c.tipo_cliente && c.tipo_cliente, c.limite ? 'Límite ' + L(c.limite) : ''].filter(Boolean).map(esc).join(' · ');
+    c.tipo_cliente && c.tipo_cliente, c.limite ? 'Límite ' + L(c.limite) : ''].filter((v, i) => v && !(x.hojas && (i === 2 || i === 4))).map(esc).join(' · ');
   const pr = (c.prestamos || []).map(p => `<div class="hs-p${p.arreglo ? ' arr' : ''}"><div><b>#${esc(p.cod)}</b> · ${p.fecha ? esc(fDate(p.fecha)) : 'sin fecha'} · ${p.monto != null ? L(p.monto) : '—'}${p.modalidad ? ' · ' + esc(p.modalidad) : ''}${p.arreglo ? ' <span class="crz-b">Arreglo</span>' : p.refi ? ' <span class="chip c-blue">Refinanciamiento</span>' : ''}</div>
       <div class="small muted">${[p.saldo != null ? 'Saldo ' + L(p.saldo) : '', p.ultimo_pago ? 'Último pago ' + fDate(p.ultimo_pago) : '', p.dias_atraso ? p.dias_atraso + ' días de atraso' : '', p.viene_de ? 'viene del #' + p.viene_de : '', p.zona || ''].filter(Boolean).map(esc).join(' · ')}</div>
       ${p.nota ? `<div class="small">${esc(p.nota)}</div>` : ''}</div>`).join('');
@@ -8280,10 +8284,10 @@ function hsItem(c){
     <div class="coin-l1"><b>${esc(c.nombre)}</b><span class="coin-e">${esc(c.fuente_nombre)}</span>${marcas}${c.fecha_reg ? `<span class="coin-f">desde ${esc(fDate(c.fecha_reg))}</span>` : ''}</div>
     ${por.length ? `<div class="coin-nm">${esc(por.join(' · '))}</div>` : ''}${tels}
     ${c.compartido > 3 ? `<div class="coin-s">Ese número aparece en ${c.compartido} clientes del sistema anterior (puede ser de una oficina o un familiar común).</div>` : ''}
-    ${dat ? `<div class="coin-s">${dat}</div>` : ''}
+    ${dat ? `<div class="coin-s">${dat}</div>` : ''}${sol ? `<div class="coin-s">${sol}</div>` : ''}
     ${c.nota ? `<div class="coin-n"><span>Nota:</span> ${esc(c.nota.length > 260 ? c.nota.slice(0, 260) + '…' : c.nota)}</div>` : ''}
     ${c.referencia ? `<div class="coin-s">Referencias: ${esc(c.referencia)}</div>` : ''}
-    ${pr ? `<details class="hs-det"><summary>${c.n_prestamos} préstamo${c.n_prestamos === 1 ? '' : 's'}${c.n_arreglos ? ` · ${c.n_arreglos} con arreglo` : ''}</summary>${pr}</details>` : '<div class="coin-s">Sin préstamos cargados de este cliente.</div>'}
+    ${pr ? `<details class="hs-det"><summary>${c.n_prestamos} préstamo${c.n_prestamos === 1 ? '' : 's'}${c.n_arreglos ? ` · ${c.n_arreglos} con arreglo` : ''}</summary>${pr}</details>` : (x.hojas ? '' : '<div class="coin-s">Sin préstamos cargados de este cliente.</div>')}
   </div>`;
 }
 function hsHTML(r, revisados){
@@ -8292,7 +8296,7 @@ function hsHTML(r, revisados){
   if (!cs.length) return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior</div><div class="small muted">${ico('check', 'sm')} No aparece en los históricos (${esc(revisados)}).</div></div>`;
   const malos = fuertes.filter(c => c.malo).length;
   return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior (${fuertes.length}${flojos.length ? ' + ' + flojos.length + ' por apellidos' : ''})</div>
-    ${malos ? `<div class="alert err small" style="margin:0 0 8px">${fuertes.some(c => c.malo && (c.por_dni || c.por_nombre)) ? 'Este cliente' : 'Una persona relacionada por teléfono'} tuvo arreglo de pago, bloqueo de crédito o cuenta incobrable en el sistema anterior. Revise antes de aprobar.</div>` : ''}
+    ${malos ? `<div class="alert err small" style="margin:0 0 8px">${fuertes.some(c => c.malo && (c.por_dni || c.por_nombre)) ? 'Este cliente' : 'Una persona relacionada por teléfono'} tuvo arreglo de pago, bloqueo de crédito, cuenta incobrable o una solicitud rechazada en el sistema anterior. Revise antes de aprobar.</div>` : ''}
     ${fuertes.map(hsItem).join('')}
     ${flojos.length ? `<details class="hs-det hs-ape"${fuertes.length ? '' : ' open'}><summary>Mismos apellidos: ${flojos.length} posible${flojos.length === 1 ? '' : 's'} familiar${flojos.length === 1 ? '' : 'es'}${flojos.some(c => c.malo) ? ` (${flojos.filter(c => c.malo).length} con arreglo o bloqueo)` : ''}</summary>${flojos.map(hsItem).join('')}</details>` : ''}
   </div>`;
@@ -8335,16 +8339,16 @@ function pintarHistoricos(){
   m.innerHTML = `<div class="card"><h3 style="margin:0;display:flex;gap:8px;align-items:center">${ico('layers')}Históricos de otros sistemas</h3>
       <div class="small muted" style="margin-top:4px">Clientes y préstamos de los sistemas anteriores. Al registrar o analizar un cliente, VerifyCredit lo busca aquí por identidad, nombre, apellidos y todos los teléfonos (del cliente, referencias, familiares, contactos, trabajo y los escritos en notas), y avisa si tuvo arreglo de pago, bloqueo o cuenta incobrable.</div></div>
     ${fuentes.map(f => `<div class="card hs-f">
-      <div class="hs-fh"><div><h4 style="margin:0">${esc(f.nombre)}</h4><div class="small muted">${f.formato === 'jarsoft' ? 'Formato Jarsoft: las columnas se reconocen solas (clientes o préstamos)' : 'Columnas elegidas a mano'}${f.ultima ? ' · última carga ' + esc(fDT(f.ultima)) : ' · sin cargas'}</div></div></div>
+      <div class="hs-fh"><div><h4 style="margin:0">${esc(f.nombre)}</h4><div class="small muted">${f.formato === 'jarsoft' ? 'Formato Jarsoft: las columnas se reconocen solas (clientes o préstamos)' : 'Tabla con columnas elegidas a mano, u hoja de solicitudes por bloques (rechazos en rojo)'}${f.ultima ? ' · última carga ' + esc(fDT(f.ultima)) : ' · sin cargas'}</div></div></div>
       <div class="hs-st"><div><b>${n(f.clientes)}</b><span>clientes</span></div><div><b>${n(f.prestamos)}</b><span>préstamos</span></div><div><b>${n(f.telefonos)}</b><span>teléfonos</span></div>
-        <div class="r"><b>${n(f.arreglos)}</b><span>con arreglo</span></div><div class="r"><b>${n(f.bloqueados)}</b><span>bloqueados o incobrables</span></div></div>
+        <div class="r"><b>${n(f.arreglos)}</b><span>con arreglo</span></div><div class="r"><b>${n(f.bloqueados)}</b><span>bloqueados o incobrables</span></div>${+f.rechazados ? `<div class="r"><b>${n(f.rechazados)}</b><span>solicitudes rechazadas</span></div>` : ''}</div>
       <div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
         <button class="btn pri" data-hsc="${esc(f.clave)}">${ico('file', 'sm')}Cargar Excel</button>
         ${+f.clientes ? `<button class="btn ghost" data-hsv="${esc(f.clave)}" style="color:var(--red)">Vaciar datos</button>` : ''}
         ${f.formato !== 'jarsoft' && !+f.clientes ? `<button class="btn ghost" data-hsq="${esc(f.clave)}" style="color:var(--red)">Quitar sistema</button>` : ''}
       </div></div>`).join('')}
     <div class="card"><button class="btn ghost" id="hsNueva">${ico('plus', 'sm')}Agregar otro sistema</button>
-      <div class="small muted" style="margin-top:6px">Para los otros históricos: se le pone nombre y, al cargar el primer Excel, se elige qué columna es la identidad, el nombre, los teléfonos, etc. Queda guardado para las siguientes cargas.</div></div>
+      <div class="small muted" style="margin-top:6px">Para los otros históricos: se le pone nombre y se carga su Excel (.xlsx). Si es una hoja de solicitudes por bloques (Nombre, Cédula de identidad, Cantidad solicitada…), se reconoce sola y las pintadas de rojo quedan como rechazadas. Si es una tabla, se elige qué columna es cada dato.</div></div>
     <div class="card"><h4 style="margin:0 0 6px">Probar búsqueda</h4>
       <div class="hs-pq"><input id="hsQd" placeholder="Identidad" inputmode="numeric" value="${esc(HS.q.dni)}"><input id="hsQn" placeholder="Nombre completo" value="${esc(HS.q.nom)}"><input id="hsQt" placeholder="Teléfonos (separados por coma)" inputmode="tel" value="${esc(HS.q.tel)}">
         <button class="btn" id="hsQb">${ico('search', 'sm')}Buscar</button></div>
@@ -8380,7 +8384,7 @@ function hsElegirArchivo(f){
 }
 async function hsLeerArchivo(f, file){
   toast('Leyendo ' + file.name + '…');
-  const X = await rfXlsx(), wb = X.read(await file.arrayBuffer(), { type:'array', cellDates:true });
+  const X = await rfXlsx(), wb = X.read(await file.arrayBuffer(), { type:'array', cellDates:true, cellStyles:true });
   // La hoja con más filas
   let ws = null, max = -1; wb.SheetNames.forEach(n => { const s = wb.Sheets[n], r = s['!ref'] ? X.utils.decode_range(s['!ref']) : null; const k = r ? r.e.r : 0; if (k > max){ max = k; ws = s; } });
   const crudas = X.utils.sheet_to_json(ws, { defval:'', raw:true }).map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(k).trim(), v])));
@@ -8392,6 +8396,7 @@ async function hsLeerArchivo(f, file){
     const filas = crudas.map(tipo === 'clientes' ? hsClienteJarsoft : hsPrestamoJarsoft).filter(x => x.cod);
     return hsVistaPrevia(f, tipo, filas, file.name);
   }
+  if (/\.xlsx$/i.test(file.name) && hsBloquesVista(f, X, wb, file.name)) return;   // hoja de solicitudes por bloques (rechazos en rojo)
   hsMapeoDlg(f, cols, crudas, file.name);
 }
 function hsMapeoDlg(f, cols, crudas, archivo){
@@ -8439,23 +8444,145 @@ function hsVistaPrevia(f, tipo, filas, archivo){
     <div class="small muted" style="margin-top:8px">Si un cliente o préstamo ya estaba cargado, se actualiza. Los teléfonos se suman.</div>
     <div id="hsProg" class="hidden" style="margin-top:10px"><div class="hs-bar"><i style="width:0"></i></div><div class="small muted" id="hsProgT"></div></div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="hsOk">Cargar</button></div>`);
-  w.querySelector('#hsOk').onclick = e => run(e.target, async () => {
-    const btnC = w.querySelector('[data-close]'); btnC.disabled = true; w.querySelector('#hsProg').classList.remove('hidden');
-    const LOTE = 400; let nuevos = 0;
-    try {
-      for (let i = 0; i < filas.length; i += LOTE){
-        let intento = 0, r;
-        for (;;){ try { r = await rpc('hist_cargar', { p_fuente: f.clave, p_tipo: tipo, p_filas: filas.slice(i, i + LOTE) }); break; } catch(err){ if (++intento >= 3) throw err; await new Promise(ok => setTimeout(ok, 1500 * intento)); } }
-        nuevos += +r?.nuevos || 0;
-        const hechos = Math.min(i + LOTE, filas.length);
-        w.querySelector('.hs-bar i').style.width = (hechos / filas.length * 100).toFixed(1) + '%';
-        w.querySelector('#hsProgT').textContent = `${hechos.toLocaleString('es-HN')} de ${filas.length.toLocaleString('es-HN')}`;
+  w.querySelector('#hsOk').onclick = e => run(e.target, () => hsSubirLotes(w, f, tipo, filas, archivo));
+}
+async function hsSubirLotes(w, f, tipo, filas, archivo){
+  const btnC = w.querySelector('[data-close]'); btnC.disabled = true; w.querySelector('#hsProg').classList.remove('hidden');
+  const LOTE = 400; let nuevos = 0;
+  try {
+    for (let i = 0; i < filas.length; i += LOTE){
+      let intento = 0, r;
+      for (;;){ try { r = await rpc('hist_cargar', { p_fuente: f.clave, p_tipo: tipo, p_filas: filas.slice(i, i + LOTE) }); break; } catch(err){ if (++intento >= 3) throw err; await new Promise(ok => setTimeout(ok, 1500 * intento)); } }
+      nuevos += +r?.nuevos || 0;
+      const hechos = Math.min(i + LOTE, filas.length);
+      w.querySelector('.hs-bar i').style.width = (hechos / filas.length * 100).toFixed(1) + '%';
+      w.querySelector('#hsProgT').textContent = `${hechos.toLocaleString('es-HN')} de ${filas.length.toLocaleString('es-HN')}`;
+    }
+    await rpc('hist_carga_fin', { p_fuente: f.clave, p_tipo: tipo, p_archivo: archivo, p_filas: filas.length, p_nuevos: nuevos });
+  } finally { btnC.disabled = false; }
+  HS.cache = {}; await cerrarDialogo(w); await hsCargarRes(); if (S.tab === 'historicos') pintarHistoricos();
+  toast(`Listo: ${filas.length.toLocaleString('es-HN')} ${tipo === 'prestamos' ? 'préstamos' : 'registros'} cargados (${nuevos.toLocaleString('es-HN')} nuevos)`);
+}
+
+// ---------- Hoja de solicitudes por bloques (un bloque "Nombre : / Cedula de Identidad : / ..." por cliente) ----------
+// La única marca de rechazo es el relleno rojo de las celdas del bloque: se lee el color de cada celda del .xlsx.
+const HS_BQ_CAMPOS = [[/^nombre/, 'nombre'], [/^c[eé]dula|^identidad|^dni/, 'dni'], [/^cantidad|^monto/, 'monto'], [/^fecha de nac/, 'f_nac'], [/^empresa$|^lugar de trabajo/, 'empresa'],
+  [/^rubro/, 'rubro'], [/^direcci[oó]n (de la )?empresa|^direcci[oó]n (del )?trabajo/, 'dir_trab'], [/^puesto|^cargo/, 'puesto'], [/^antig/, 'antig'], [/^cu[aá]nto gana|^sueldo|^salario|^ingreso/, 'sueldo'],
+  [/prestaciones/, 'prestaciones'], [/otros ingresos/, 'otros_ing'], [/^formas? de pago/, 'forma_pago'], [/^d[ií]as? de cobro/, 'dia_cobro'], [/^referente/, 'referente'],
+  [/^tel[eé]fono|^celular/, 'telefono'], [/^domicilio|^direcci[oó]n$/, 'domicilio'], [/^vive en/, 'vivienda'], [/^referencias?/, 'referencias']];
+const HS_MOTIVO = /deneg|rechaz|no aplica|no califica|no se aprob|no aprob|alter[oó]|falsific|falso|mal historial|bur[oó]|central de riesgo|en mora|moroso|no contest|desisti|no le interesa|no cumple|no se le dio|no dar/i;
+const hsBqLabel = v => norm(String(v ?? '')).replace(/[:.]+\s*$/, '').trim();
+// Color de relleno de una celda → 'rojo', 'amarillo', 'verde', 'otro' o ''
+function hsColor(c){
+  const f = c?.s; if (!f || (f.patternType && f.patternType === 'none')) return '';
+  const rgb = String(f.fgColor?.rgb || f.bgColor?.rgb || '').slice(-6); if (!/^[0-9a-f]{6}$/i.test(rgb)) return '';
+  const r = parseInt(rgb.slice(0, 2), 16), g = parseInt(rgb.slice(2, 4), 16), b = parseInt(rgb.slice(4, 6), 16);
+  if (r > 240 && g > 240 && b > 240) return '';                                   // blanco
+  if (r >= 150 && r - Math.max(g, b) >= 35 && Math.abs(g - b) < 70) return 'rojo';
+  if (r > 200 && g > 180 && b < 150) return 'amarillo';
+  if (g >= 120 && g - Math.max(r, b) >= 25) return 'verde';
+  return 'otro';
+}
+const HS_COLOR_TXT = { rojo:'Rojo', amarillo:'Amarillo', verde:'Verde', otro:'Otro color', '':'Sin color' };
+// Devuelve los bloques de una hoja: [{ hoja, fila, campos:{}, notas:[], color, rojo }]
+function hsBloquesHoja(X, ws, hoja){
+  if (!ws || !ws['!ref']) return [];
+  const R = X.utils.decode_range(ws['!ref']), cel = (r, c) => ws[X.utils.encode_cell({ r, c })];
+  const val = (r, c) => { const x = cel(r, c); return x && x.v != null && String(x.v).trim() !== '' ? x : null; };
+  const maxC = Math.min(R.e.c, 12);
+  // Inicio de bloque: una etiqueta "Nombre" con "Cédula/Identidad" en alguna de las dos filas siguientes, en la misma columna
+  const inicios = [];
+  for (let r = R.s.r; r <= R.e.r; r++) for (let c = R.s.c; c <= Math.min(maxC, 4); c++){
+    const x = val(r, c); if (!x || !/^nombre/.test(hsBqLabel(x.v))) continue;
+    if ([1, 2].some(k => /^c[eé]dula|^identidad|^dni/.test(hsBqLabel(val(r + k, c)?.v)))){ inicios.push({ r, c }); break; }
+  }
+  return inicios.map((ini, i) => {
+    const fin = Math.min(i + 1 < inicios.length ? inicios[i + 1].r - 1 : R.e.r, ini.r + 40);
+    const campos = {}, notas = [], colores = {}; let celdas = 0, rojas = 0, nomRojo = false;
+    for (let r = ini.r; r <= fin; r++){
+      const et = val(r, ini.c), lab = et ? hsBqLabel(et.v) : '';
+      if (!lab && r > ini.r + 1){ let vacia = true; for (let c = ini.c; c <= maxC; c++) if (val(r, c)) { vacia = false; break; } if (vacia) continue; }
+      const def = HS_BQ_CAMPOS.find(([re]) => re.test(lab));
+      let k = def ? def[1] : lab ? 'x:' + lab : '';
+      if (k === 'antig' && campos.antig != null) k = 'antig_dom';
+      // Valor: primera celda con dato a la derecha; lo demás de la fila va a notas
+      const vals = []; for (let c = ini.c + 1; c <= maxC; c++){ const x = val(r, c); if (x) vals.push(x); }
+      if (k && vals.length && campos[k] == null) campos[k] = vals[0].v instanceof Date ? vals[0].v : vals[0].v;
+      vals.slice(k ? 1 : 0).forEach(x => notas.push(hsTxt(x.v)));
+      for (let c = ini.c; c <= Math.min(ini.c + 2, maxC); c++){
+        const x = cel(r, c); const col = hsColor(x);
+        if (c <= ini.c + 1 && (lab || c === ini.c + 1)){ celdas++; if (col === 'rojo') rojas++; }
+        if (col) colores[col] = (colores[col] || 0) + 1;
+        if (r === ini.r && col === 'rojo') nomRojo = true;
       }
-      await rpc('hist_carga_fin', { p_fuente: f.clave, p_tipo: tipo, p_archivo: archivo, p_filas: filas.length, p_nuevos: nuevos });
-    } finally { btnC.disabled = false; }
-    HS.cache = {}; await cerrarDialogo(w); await hsCargarRes(); if (S.tab === 'historicos') pintarHistoricos();
-    toast(`Listo: ${filas.length.toLocaleString('es-HN')} ${tipo} cargados (${nuevos.toLocaleString('es-HN')} nuevos)`);
-  });
+    }
+    const color = Object.entries(colores).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+    return { hoja, fila:ini.r + 1, campos, notas, color, rojo: nomRojo || (celdas > 0 && rojas / celdas >= 0.3) };
+  }).filter(b => hsTxt(b.campos.nombre));
+}
+function hsRefsTexto(t){
+  const out = [];
+  String(t ?? '').split(/\/\/|;|\n|\|/).forEach(p => { const quien = hsSinTel(p).replace(/^[\s,.-]+/, ''); hsTelsTexto(p).forEach(x => out.push({ t:x, quien })); });
+  return out;
+}
+// Convierte los bloques en clientes para hist_cargar (une el mismo cliente si aparece en varias hojas)
+function hsBloquesAClientes(bloques){
+  const m = new Map();
+  for (const b of bloques){
+    const f = b.campos, nombre = hsTxt(f.nombre), dni = hsTxt(f.dni), monto = hsNum(f.monto);
+    const texto = Object.entries(f).filter(([k]) => !['nombre', 'dni', 'monto', 'f_nac', 'sueldo'].includes(k)).map(([, v]) => hsTxt(v)).concat(b.notas);
+    const motivos = [...new Set(texto.filter(x => HS_MOTIVO.test(x)))];
+    const tels = [];
+    hsTelsCampo(f.telefono).forEach(t => tels.push({ t, rol:'cliente', quien:'' }));
+    hsRefsTexto(f.referencias).forEach(x => tels.push({ t:x.t, rol:'referencia', quien:x.quien }));
+    hsTelsTexto(f.referente).forEach(t => tels.push({ t, rol:'contacto', quien:'Referente: ' + hsSinTel(f.referente) }));
+    texto.filter(x => x !== hsTxt(f.telefono) && x !== hsTxt(f.referencias) && x !== hsTxt(f.referente)).forEach(x => hsTelsTexto(x).forEach(t => tels.push({ t, rol:'nota', quien:'' })));
+    const cod = (dni.replace(/\D/g, '') || norm(nombre).replace(/\s+/g, '_')) + '|' + (monto || '');
+    const extra = Object.fromEntries(Object.entries({ solicitado:monto, empresa:hsTxt(f.empresa), puesto:hsTxt(f.puesto), sueldo:hsNum(f.sueldo), dir_trabajo:hsTxt(f.dir_trab),
+      forma_pago:hsTxt(f.forma_pago), dia_cobro:hsTxt(f.dia_cobro), referente:hsTxt(f.referente), vivienda:hsTxt(f.vivienda), f_nac:hsFecha(f.f_nac) }).filter(([, v]) => v !== '' && v != null));
+    const prev = m.get(cod);
+    if (prev){
+      if (!prev.telefono && hsTelsCampo(f.telefono).length) prev.telefono = hsTxt(f.telefono);
+      prev.rechazado = prev.rechazado || b.rojo; prev.extra.hojas = [...new Set([...prev.extra.hojas, b.hoja])];
+      prev.extra.filas.push(b.hoja + ' fila ' + b.fila);
+      motivos.forEach(x => { if (!prev._mot.includes(x)) prev._mot.push(x); });
+      tels.forEach(t => { if (!prev.tels.some(y => y.t === t.t && y.rol === t.rol)) prev.tels.push(t); });
+      continue;
+    }
+    m.set(cod, { cod, nombre, dni, telefono:hsTelsCampo(f.telefono).length ? hsTxt(f.telefono) : '', direccion:hsTxt(f.domicilio), referencia:hsTxt(f.referencias), _mot:motivos, rechazado:b.rojo, color:b.color,
+      extra:{ ...extra, hojas:[b.hoja], filas:[b.hoja + ' fila ' + b.fila], color:HS_COLOR_TXT[b.color] }, tels:tels.filter((t, i, a) => a.findIndex(y => y.t === t.t && y.rol === t.rol) === i) });
+  }
+  return [...m.values()].map(c => ({ cod:c.cod, nombre:c.nombre, dni:c.dni, telefono:c.telefono, direccion:c.direccion, referencia:c.referencia,
+    nota:c._mot.join(' · ') || (c.rechazado ? 'Marcada en rojo, sin motivo escrito' : ''), estado:c.rechazado ? 'Solicitud rechazada (marcada en rojo)' : 'Solicitud sin marca de rechazo',
+    zona:c.extra.hojas.join(', '), rechazado:c.rechazado, arreglo:false, bloqueado:false, incobrable:false, extra:c.extra, tels:c.tels }));
+}
+function hsBloquesVista(f, X, wb, archivo){
+  const hojas = wb.SheetNames.map(n => ({ n, b:hsBloquesHoja(X, wb.Sheets[n], n) })).filter(h => h.b.length);
+  if (!hojas.length) return false;
+  const sel = new Set(hojas.map(h => h.n));
+  const w = dialogo(`<h3>Cargar solicitudes de ${esc(f.nombre)}</h3>
+    <div class="small muted">${esc(archivo)} · hoja de solicitudes por bloques. El rechazo se toma del relleno rojo de las celdas.</div>
+    <label class="f">Hojas a cargar</label><div class="hs-mc" id="hbH">${hojas.map(h => `<label class="small"><input type="checkbox" data-hb="${esc(h.n)}" checked> ${esc(h.n)} <span class="muted">(${h.b.length}, ${h.b.filter(b => b.rojo).length} en rojo)</span></label>`).join('')}</div>
+    <div class="small muted" style="margin-top:4px">Si una hoja (por ejemplo MASTER) repite las de los asesores, no pasa nada: la misma persona con la misma identidad y monto se guarda una sola vez.</div>
+    <div id="hbRes"></div>
+    <div id="hsProg" class="hidden" style="margin-top:10px"><div class="hs-bar"><i style="width:0"></i></div><div class="small muted" id="hsProgT"></div></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="hsOk">Cargar</button></div>`);
+  let filas = [];
+  const pintar = () => {
+    const bl = hojas.filter(h => sel.has(h.n)).flatMap(h => h.b); filas = hsBloquesAClientes(bl);
+    const col = {}; bl.forEach(b => col[b.color] = (col[b.color] || 0) + 1);
+    const rech = filas.filter(x => x.rechazado), conMot = rech.filter(x => x.nota && !/^Marcada en rojo/.test(x.nota)).length, ntel = new Set(filas.flatMap(x => x.tels.map(t => t.t))).size;
+    const ej = rech.slice(0, 4).map(x => `<div class="hs-k"><b>${esc(x.nombre)}</b> · ${esc(x.dni || 'sin identidad')} · <span class="crz-b">Rechazada</span> <span class="small muted">${esc(x.nota)}</span></div>`).join('');
+    w.querySelector('#hbRes').innerHTML = `<div class="hs-st" style="margin-top:10px"><div><b>${bl.length.toLocaleString('es-HN')}</b><span>bloques leídos</span></div><div><b>${filas.length.toLocaleString('es-HN')}</b><span>solicitudes distintas</span></div>
+      <div class="r"><b>${rech.length.toLocaleString('es-HN')}</b><span>rechazadas (rojo)</span></div><div><b>${ntel.toLocaleString('es-HN')}</b><span>teléfonos</span></div></div>
+      <div class="small muted">Colores encontrados: ${Object.entries(col).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${HS_COLOR_TXT[k]} ${v.toLocaleString('es-HN')}`).join(' · ')}. Solo el rojo cuenta como rechazo. ${rech.length ? `${conMot} de las rechazadas tienen el motivo escrito en alguna celda.` : ''}</div>
+      ${ej ? `<div style="margin-top:6px">${ej}</div>` : ''}`;
+    w.querySelector('#hsOk').disabled = !filas.length;
+  };
+  w.querySelectorAll('[data-hb]').forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.hb) : sel.delete(c.dataset.hb); pintar(); });
+  pintar();
+  w.querySelector('#hsOk').onclick = e => run(e.target, () => hsSubirLotes(w, f, 'clientes', filas, archivo));
+  return true;
 }
 
 // ================== Detalle ==================
