@@ -228,7 +228,8 @@ label.f{display:block;font-size:12px;color:var(--ink2);margin:10px 0 4px;font-we
 @media(max-width:600px){.rv-map{height:480px}}.rv-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.rv-leg span{display:inline-flex;align-items:center;gap:5px}
 .rv-lg{width:11px;height:11px;border-radius:50%;display:inline-block}.rv-lg.ok{background:#15803d}.rv-lg.en{background:#d97706}.rv-lg.sal{background:#1d6fe8;width:8px;height:8px}.rv-lg.reg{background:#64748b;border-radius:2px}.rv-lg.tr{background:#2563eb}.rv-lg.al{background:#ea580c}.rv-lg.ma{background:#334155;border-radius:3px}.rv-lg.ru{width:18px;height:4px;border-radius:2px;background:#64748b}
 .rv-rt{margin-top:6px;font-size:12.5px;color:var(--ink2)}.rv-rt details summary{cursor:pointer;font-weight:600}.rv-rt .rv-lg2{display:flex;gap:6px;justify-content:space-between;border-top:1px dashed var(--line);padding:4px 0}
-.rv-tt{font:600 11px Inter,sans-serif;padding:2px 6px;border-radius:6px}
+.rv-tt{font:600 10.5px Inter,sans-serif;padding:1px 5px;border-radius:5px;box-shadow:0 1px 3px rgba(0,0,0,.18);opacity:.92}
+.rv-tt::before{display:none}.rv-sin-tt .rv-tt{display:none}
 .rv-ch{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.rv-ch b{font-size:16px}
 .rv-tl{margin-top:8px;border-left:2px solid var(--line);margin-left:70px}.rv-e{display:flex;gap:10px;align-items:flex-start;position:relative;padding:6px 0 6px 18px}
 .rv-t{position:absolute;left:-76px;width:64px;white-space:nowrap;text-align:right;font:600 12px Inter,sans-serif;color:var(--ink2);top:8px}.rv-d{position:absolute;left:-11px;top:6px;width:20px;height:20px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid var(--card,#fff)}
@@ -1341,7 +1342,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.1840';
+const APP_VER = '2026-12-04.1900';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -12103,18 +12104,25 @@ function rvVisita(i){
   if (!i.llegada_en && !i.completado) return null;
   return { i, lat:la != null ? +la : null, lng:ln != null ? +ln : null, ts:i.llegada_en || i.completado_en, fin:i.completado ? i.completado_en : null, hecha:!!i.completado };
 }
-async function pintarRecVer(){
+async function pintarRecVer(forzar){
   if (rol() !== 'admin'){ $('#main').innerHTML = '<div class="empty">Solo el administrador.</div>'; return; }
   RV.fecha = RV.fecha || hoyHN();
   const hoy = hoyHN(), f = RV.fecha;
+  // Si la pantalla ya está armada para este día (la app la vuelve a pedir al llegar cambios en tiempo real o al revisar
+  // almuerzos), no se rearma: se revisa en silencio y solo se cambia lo que cambió, sin parpadeo
+  if (!forzar && $('#rvBody')?.dataset.f === f && RV.d){
+    rvTraer().then(c => { if (c && S.tab === 'recver' && RV.fecha === f) rvPintar(true); }).catch(() => {});
+    return;
+  }
   $('#main').innerHTML = `<div class="card rv-top"><div class="rv-h"><div><h4 class="sec" style="margin:0">${ico('route', 'sm')} Recorrido de verificadores</h4>
       <div class="small muted">Solo administración · lo que hizo cada verificador en el día, con hora y ubicación.</div></div>
       <button class="btn sm ghost" id="rvAct" title="Actualizar">${ico('refresh', 'sm')} Actualizar</button></div>
     <div class="rv-f"><button class="btn sm ghost" id="rvPrev" title="Día anterior">‹</button><input type="date" id="rvFecha" value="${f}" max="${hoy}"><button class="btn sm ghost" id="rvNext" title="Día siguiente" ${f >= hoy ? 'disabled' : ''}>›</button>
       <div class="seg"><button type="button" data-rvd="${hoy}" class="${f === hoy ? 'on' : ''}">Hoy</button><button type="button" data-rvd="${sumarDias(hoy, -1)}" class="${f === sumarDias(hoy, -1) ? 'on' : ''}">Ayer</button></div></div>
     <div class="rv-vs" id="rvVs"></div></div>
-    <div id="rvBody"><div class="empty">${ico('loader', 'sm')} Cargando recorrido…</div></div>`;
-  const ir = d => { if (!d || d > hoy) return; RV.fecha = d; RV.abiertos.clear(); pintarRecVer(); };
+    <div id="rvBody" data-f="${f}"><div class="empty">${ico('loader', 'sm')} Cargando recorrido…</div></div>`;
+  RV.d = null;
+  const ir = d => { if (!d || d > hoy) return; RV.fecha = d; RV.abiertos.clear(); pintarRecVer(true); };
   $('#rvFecha').onchange = e => ir(e.target.value);
   $('#rvPrev').onclick = () => ir(sumarDias(f, -1)); $('#rvNext').onclick = () => ir(sumarDias(f, 1));
   document.querySelectorAll('[data-rvd]').forEach(b => b.onclick = () => ir(b.dataset.rvd));
@@ -12168,7 +12176,7 @@ function rvPintar(suave){
   // Filtro por verificador
   const cuenta = id => (D.items || []).filter(i => i.ver === id && rvEventos(i).some(e => delDia(e.ts))).length;
   $('#rvVs').innerHTML = `<button type="button" class="rv-v${!RV.ver ? ' on' : ''}" data-rvv="">Todos</button>` + vers.map(v => `<button type="button" class="rv-v${RV.ver === v.id ? ' on' : ''}" data-rvv="${v.id}"><i style="background:${avColor(v.id)}"></i>${esc(v.nombre.split(' ').slice(0, 2).join(' '))}${cuenta(v.id) ? ` <b>${cuenta(v.id)}</b>` : ''}</button>`).join('');
-  document.querySelectorAll('[data-rvv]').forEach(b => b.onclick = () => { RV.ver = b.dataset.rvv; rvPintar(); });
+  document.querySelectorAll('[data-rvv]').forEach(b => b.onclick = () => { RV.ver = b.dataset.rvv; RV.encuadrar = true; rvPintar(true); });
   // Tomar la verificación es un solo toque para todos sus lugares: se muestra una vez
   const vistos = new Set();
   const evs = items.flatMap(rvEventos).filter(e => delDia(e.ts)).sort((a, b) => String(a.ts).localeCompare(String(b.ts)) || (a.lat == null) - (b.lat == null))
@@ -12244,12 +12252,14 @@ function rvPintar(suave){
   } else body.innerHTML = `<div id="rvUlt">${ultHTML}</div><div id="rvKs">${kpisHTML}</div>
     <div class="rv-g"><div class="rv-gm">
       <div class="card"><div class="rv-mh" id="rvMapT">${mapTit}</div>
+        <label class="chk small" style="margin:-2px 0 6px"><input type="checkbox" id="rvNom" ${RV.nombres ? 'checked' : ''}> Mostrar nombres en el mapa (si no, se ven al acercar)</label>
         <div id="rvMap" class="rv-map"></div>
         <div class="rv-leg small muted"><span><i class="rv-lg ok"></i>Domicilio verificado</span><span><i class="rv-lg tr"></i>Trabajo verificado</span><span><i class="rv-lg en"></i>En el lugar (sin terminar)</span><span><i class="rv-lg sal"></i>Donde marcó "Voy en camino"</span><span><i class="rv-lg al"></i>Almuerzo</span><span><i class="rv-lg ma"></i>Entrada / salida (Mi Planilla)</span><span><i class="rv-lg reg"></i>Dirección registrada</span></div></div>
       <div class="rv-gl rv-cel rv-lista">${listaHTML}</div>
       <div id="rvBl">${bloquesHTML}</div>
     </div><div class="rv-gl rv-pc rv-lista">${listaHTML}</div></div>`;
   rvTic();
+  if ($('#rvNom')) $('#rvNom').onchange = e => { RV.nombres = e.target.checked; rvEtiquetas(); };
   body.querySelectorAll('[data-rvs]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); const sid = +a.dataset.rvs; if (S.sols.some(x => x.id === sid)) abrirDetalle(sid); else toast('La solicitud no está cargada en esta lista'); });
   // Tocar una visita la ubica en el mapa
   body.querySelectorAll('[data-rvn]').forEach(a => a.onclick = () => { const mk = RV.mks?.[+a.dataset.rvn]; if (!mk || !RV.mapa) return toast('Esta visita no tiene GPS');
@@ -12300,6 +12310,11 @@ async function rvRutas(evs, nomV){
     document.querySelectorAll(`[data-rvkm="${id}"]`).forEach(el => el.innerHTML = rvKmTx(id));
   }
 }
+// Etiquetas del mapa: solo con zoom 15 o más, o si se marcó "Mostrar nombres"
+function rvEtiquetas(){
+  const box = $('#rvMap'), m = RV.mapa; if (!box || !m) return;
+  box.classList.toggle('rv-sin-tt', !RV.nombres && m.getZoom() < 15);
+}
 async function rvMapa(visitas, items, evs, nomV, mantener){
   const box = $('#rvMap'); if (!box) return;
   try { await asegurarLeaflet(); } catch(e){ box.innerHTML = '<div class="small muted" style="padding:12px">El mapa necesita conexión a internet.</div>'; return; }
@@ -12311,7 +12326,7 @@ async function rvMapa(visitas, items, evs, nomV, mantener){
   else {
     m = LF.map(box, { scrollWheelZoom:false }); RV.mapa = m; RV.mapBox = box;
     LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(m);
-    RV.capa = LF.layerGroup().addTo(m); mantener = false;
+    RV.capa = LF.layerGroup().addTo(m); mantener = false; RV.zoomOk = false;
   }
   RV.mks = []; const capa = RV.capa;
   const todos = [], conGps = visitas.filter(v => v.lat != null), num = v => visitas.indexOf(v);
@@ -12346,10 +12361,14 @@ async function rvMapa(visitas, items, evs, nomV, mantener){
     const mk = LF.marker([v.lat, v.lng], { icon:LF.divIcon({ className:'', html:`<div class="vg-mk" style="background:${col};outline:3px solid ${avColor(v.i.ver)}">${n + 1}</div>`, iconSize:[26, 26], iconAnchor:[13, 13] }) }).addTo(capa);
     RV.mks[n] = mk; const dist = v.i.ref_lat != null ? distM(+v.i.ref_lat, +v.i.ref_lng, v.lat, v.lng) : null;
     mk.bindPopup(`<b>${n + 1}. ${esc(v.i.cliente)}</b><br>${lug} · ${v.hecha ? 'verificado' : 'en el lugar'}<br>Llegó ${horaC(v.i.llegada_en) || '—'}${v.fin ? ' · terminó ' + horaC(v.fin) : ''}${dist != null ? `<br>${distTx(dist)} de la dirección registrada` : ''}<br><span style="color:#64748b">${esc(nomV(v.i.ver))} · ${esc(v.i.codigo)}</span>`);
-    if (!muchas) mk.bindTooltip(`${esc(v.i.cliente.split(' ').slice(0, 2).join(' '))} · ${lug} · ${hora}`, { permanent:true, direction:'right', offset:[14, 0], className:'rv-tt' });
+    // Etiqueta corta (nombre y hora); se ve al acercar el mapa o con "Mostrar nombres"; al tocar el pin sale todo el detalle
+    mk.bindTooltip(`${esc(v.i.cliente.split(' ')[0])} · ${horaC(v.ts)}`, { permanent:true, direction:'top', offset:[0, -14], className:'rv-tt' });
     todos.push([v.lat, v.lng]);
   });
-  if (mantener) return;
+  rvEtiquetas();
+  if (!RV.zoomOk){ RV.zoomOk = true; m.on('zoomend', rvEtiquetas); }
+  if (mantener && !RV.encuadrar) return;
+  RV.encuadrar = false;
   if (!todos.length) m.setView([15.53, -87.98], 12);   // San Pedro Sula / Choloma
   else if (todos.length === 1) m.setView(todos[0], 16); else m.fitBounds(todos, { padding:[30, 30], maxZoom:17 });
   setTimeout(() => m.invalidateSize(), 200);
