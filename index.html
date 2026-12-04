@@ -1335,7 +1335,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.1700';
+const APP_VER = '2026-12-04.1715';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1344,6 +1344,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-12-04.1715', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciar: Clientes nuevos para aumento', r:['analista','asesor'],
+      d:'Regresó el filtro "Clientes nuevos para aumento": clientes que entraron como nuevos por VerifyCredit y ya cumplen las condiciones de aumento de límite (al día, préstamo de más de 90 días y sin límite máximo).' } ] },
   { v:'2026-12-04.1700', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciar: filtros nuevos', r:['analista','asesor'],
       d:'Al entrar sale filtrado en "Al día". Los clientes en atraso y los bloqueados solo salen en sus propios filtros. "Para aumento de límite" son todos los clientes al día con préstamo de más de 90 días que no están en su límite máximo. Se quitaron los filtros Límite máximo, Clientes nuevos y Nuevos para aumento (la etiqueta "Nuevo" sigue en la tarjeta). La oportunidad de colocación es solo de clientes al día: una cuota vencida con más de L 150 pendientes en total (capital incluido) es atraso, y la cuota que vence hoy todavía no.' } ] },
@@ -7074,7 +7077,7 @@ function rfPintar(){
       ${bar('Contactados', st.conM, 'var(--violet)', `${rfL0(st.conM)} · ${st.conN}`)}
       ${bar('Colocado', st.colM, 'var(--green)', `${rfL0(st.colM)} · ${st.colN}`)}
       <div class="small muted" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px">
-        <span>Clientes <b>${st.clientes}</b></span><span>Préstamos <b>${st.prestamos}</b></span><span>Al día <b>${st.alDia}</b></span><span>En atraso <b>${st.atraso}</b></span><span>Bloqueados <b>${st.bloqN}</b></span><span>Aplica sin definir <b>${st.revN}</b></span><span style="color:var(--teal)">Para aumento de límite <b>${st.aumN}</b></span><span>Préstamo con menos de ${rfDiasAum()} días <b>${st.menosN}</b></span></div>
+        <span>Clientes <b>${st.clientes}</b></span><span>Préstamos <b>${st.prestamos}</b></span><span>Al día <b>${st.alDia}</b></span><span>En atraso <b>${st.atraso}</b></span><span>Bloqueados <b>${st.bloqN}</b></span><span>Aplica sin definir <b>${st.revN}</b></span><span style="color:var(--teal)">Para aumento de límite <b>${st.aumN}</b></span><span style="color:var(--teal)">Clientes nuevos para aumento <b>${st.nvAumN}</b></span><span>Préstamo con menos de ${rfDiasAum()} días <b>${st.menosN}</b></span></div>
       ${mods.length ? `<details style="margin-top:8px"><summary class="small" style="cursor:pointer;font-weight:600">Oportunidad por modalidad</summary>
         ${mods.map(([t, v]) => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0"><span>${esc(t)}</span><span><b>${rfL0(v.m)}</b> · ${v.n}</span></div>`).join('')}</details>` : ''}
     </div>`;
@@ -7096,12 +7099,13 @@ function rfPintar(){
 const RF_GF = {
   aldia: r => !r.atraso && !r.bloq,
   aumento: r => r.aumento,
+  nuevoaum: r => r.nvAum,
   menos: r => !r.atraso && !r.bloq && !!r.an && !r.an.cumple,
   sugerido: r => !r.atraso && !r.bloq && r.limG == null,
   atraso: r => r.atraso && !r.bloq,
   bloq: r => r.bloq,
   todas: () => true };
-const RF_GFS = () => [['aldia','Al día'], ['aumento','Para aumento de límite'], ['menos',`Préstamo con menos de ${rfDiasAum()} días`], ['sugerido','Sin límite asignado'], ['atraso','En atraso'], ['bloq','Bloqueados'], ['todas','Todos']];
+const RF_GFS = () => [['aldia','Al día'], ['aumento','Para aumento de límite'], ['nuevoaum','Clientes nuevos para aumento'], ['menos',`Préstamo con menos de ${rfDiasAum()} días`], ['sugerido','Sin límite asignado'], ['atraso','En atraso'], ['bloq','Bloqueados'], ['todas','Todos']];
 function rfFiltrar(rows){
   const q = RF.q.trim() ? rfKey(RF.q).replace(/-/g, ' ') : '';
   const f = RF_GF[RF.gf] || RF_GF.aldia, sinEtapa = ['atraso','bloq','todas'].includes(RF.gf);
