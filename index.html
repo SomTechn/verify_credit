@@ -1323,7 +1323,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.1300';
+const APP_VER = '2026-12-04.1345';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -11782,7 +11782,7 @@ function rvPintar(suave){
   const yaVis = new Set(visitas.map(v => v.i.id));
   const faltan = D.hoy ? lugares.filter(i => i.estado === 'por_verificar' && !i.completado && !yaVis.has(i.id)).sort((a, b) => String(a.cliente).localeCompare(b.cliente)) : [];
   const listaHTML = `<div class="card rv-lc"><div class="rv-mh"><b>Clientes atendidos</b><span class="small muted">${visitas.length} visita(s)</span></div>
-      ${visitas.length ? `<div class="rv-al">${visitas.map(fila).join('')}</div>` : '<div class="small muted" style="margin-top:6px">Sin visitas este día.</div>'}
+      ${visitas.length ? `<div class="rv-al">${visitas.map(fila).reverse().join('')}</div>` : '<div class="small muted" style="margin-top:6px">Sin visitas este día.</div>'}
       ${faltan.length ? `<div class="rv-mh" style="margin-top:14px"><b>Por visitar</b><span class="small muted">${faltan.length}</span></div>
         <div class="rv-al">${faltan.map(i => { const [t, c] = rvEstLugar(i), lug = RV_LUG[i.item]; return `<div class="rv-a" data-rvs="${i.sid}"><span class="rv-an rv-ap">${ico(lug[1], 'sm')}</span>
           <div class="rv-ab"><div class="rv-at"><b>${esc(i.cliente)}</b><span class="chip ${c}">${lug[0]} · ${t}</span></div>
