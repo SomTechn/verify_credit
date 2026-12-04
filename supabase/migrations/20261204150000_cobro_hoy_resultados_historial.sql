@@ -183,7 +183,7 @@ begin
   v_mhoy := coalesce((select fecha from cobro_cargas where id = cm) = hoy, false);
 
   return (
-    with cli as (
+    with cli as materialized (
       -- Clientes con cuotas pendientes + clientes de la lista de préstamos con saldo (al día o que pagaron antes)
       select clave, min(nombre) nombre, mode() within group (order by cartera_id) cartera_id from (
         select clave, nombre, cartera_id from cobro_cuotas where carga_id = cq
@@ -192,9 +192,9 @@ begin
          where p.carga_id = cp and (coalesce(p.balance_capital, 0) > 0.5 or coalesce(p.balance_total, 0) > 0.5)
            and not exists (select 1 from cobro_cuotas q where q.carga_id = cq and q.clave = p.clave)
       ) z group by clave
-    ), vis as (
+    ), vis as materialized (
       select * from cli where todos or cartera_id = any(mis)
-    ), hq as (
+    ), hq as materialized (
       -- Cuota de hoy: del reporte del ciclo si es de hoy (sabe si ya pagó); si no, estimada con el día de pago
       select clave, round(sum(interes), 2) i, round(sum(balance_total), 2) bt, not bool_or(_cobro_cuenta(nivelado, balance_total, interes)) pag, false est
         from cobro_meta_cuotas where v_mhoy and carga_id = cm and fecha_cuota = hoy and clave in (select clave from vis) group by clave
@@ -202,22 +202,22 @@ begin
       select clave, null, null, false, true
         from cobro_prestamos where not v_mhoy and carga_id = cp and clave in (select clave from vis) and _cobro_vence(tipo, dia_pago, hoy)
         group by clave
-    ), tel as (
+    ), tel as materialized (
       select distinct on (k) k, telefono from (
         select _rf_key(nombre_cliente) k, telefono, creado_en from solicitudes where nullif(trim(telefono), '') is not null) s
       where k in (select clave from vis) order by k, creado_en desc
-    ), gs as (
+    ), gs as materialized (
       select clave, count(*) n, bool_or((creado_en at time zone 'America/Tegucigalpa')::date = hoy) hoy
       from cobro_gestiones where clave in (select clave from vis) group by clave
-    ), gu as (
+    ), gu as materialized (
       select distinct on (clave) clave, creado_en, resultado, canal, comentario, autor_id
       from cobro_gestiones where clave in (select clave from vis) order by clave, creado_en desc
-    ), prp as (
+    ), prp as materialized (
       select distinct on (clave) * from cobro_promesas where estado = 'pendiente' and clave in (select clave from vis) order by clave, creado_en desc
-    ), meta_c as (
+    ), meta_c as materialized (
       select m.cartera_id, sum(m.interes) meta, sum(greatest(0, m.interes - m.int_pend)) cob
       from cobro_meta_cuotas m where m.carga_id = cm group by m.cartera_id
-    ), viejo_c as (
+    ), viejo_c as materialized (
       select cartera_id, sum(interes) cob from cobro_pagos where fecha_pago >= v_ciclo and fecha_cuota < v_ciclo group by cartera_id
     ), dias_m as (
       -- Días anteriores con reporte del ciclo subido ese mismo día (para la meta de gestiones de cada día)
@@ -230,7 +230,28 @@ begin
       select p.fecha, p.clave, p.cartera_id from cobro_promesas p
        where p.fecha >= hoy - 35 and p.fecha < hoy and p.estado <> 'cancelada' and (p.creado_en at time zone 'America/Tegucigalpa')::date < p.fecha
          and not (p.estado = 'cumplida' and (p.cerrada_en at time zone 'America/Tegucigalpa')::date <= p.fecha)
-    ), obj1 as (select f, clave, min(cart) cart from obj group by 1, 2)
+    ), obj1 as materialized (select f, clave, min(cart) cart from obj group by 1, 2)
+    -- Todo por cliente con uniones (no subconsultas por cliente: con toda la cartera eran muy lentas)
+    , qq as materialized (
+      select clave, jsonb_agg(jsonb_build_array(fecha_cuota, modalidad, capital, interes, balance_total, int_pend, cap_pend, cuenta, mora) order by fecha_cuota) q
+      from cobro_cuotas where carga_id = cq and clave in (select clave from vis) group by clave
+    ), pp as materialized (
+      select clave, jsonb_agg(jsonb_build_array(tipo, fecha, capital, balance_capital, balance_total, dia_pago, balance_mora) order by fecha) p
+      from cobro_prestamos where carga_id = cp and clave in (select clave from vis) group by clave
+    ), pgx as materialized (
+      select clave, count(*) n, count(*) filter (where dias > tard) tardios, max(dias) mx
+      from cobro_pagos where clave in (select clave from vis) group by clave
+    ), fila as materialized (
+      select v.clave, v.nombre, v.cartera_id, qq.q, pp.p, pgx.n pgn, pgx.tardios pgt, pgx.mx pgm,
+             h.i hi, h.bt hbt, h.pag hpag, h.est hest, t.telefono,
+             gs.n gn, gs.hoy ghoy, gu.creado_en gen, gu.resultado gr, gu.canal gc, left(gu.comentario, 120) gcom, pa.nombre gautor,
+             pr.id prid, pr.fecha prf, pr.hora prh, pr.monto prm, pr.pagado prp, pr.creado_en pren
+      from vis v
+      left join qq on qq.clave = v.clave left join pp on pp.clave = v.clave left join pgx on pgx.clave = v.clave
+      left join hq h on h.clave = v.clave left join tel t on t.k = v.clave
+      left join gs on gs.clave = v.clave left join gu on gu.clave = v.clave left join perfiles pa on pa.id = gu.autor_id
+      left join prp pr on pr.clave = v.clave
+    )
     select jsonb_build_object(
       'todos', todos, 'carga', _cobro_puede_cargar(), 'hoy', hoy, 'yo', auth.uid(), 'admin', tiene_rol('admin'),
       'hoy_real', v_mhoy,
@@ -296,20 +317,13 @@ begin
       'promesas_7d', (select jsonb_build_object('cumplidas', count(*) filter (where estado = 'cumplida'), 'incumplidas', count(*) filter (where estado = 'incumplida'))
                       from cobro_promesas where cerrada_en >= now() - interval '7 days' and estado in ('cumplida','incumplida') and (todos or cartera_id = any(mis))),
       'clientes', (select coalesce(jsonb_agg(jsonb_build_object(
-          'k', v.clave, 'nombre', v.nombre, 'cartera_id', v.cartera_id,
-          'q', (select jsonb_agg(jsonb_build_array(q.fecha_cuota, q.modalidad, q.capital, q.interes, q.balance_total, q.int_pend, q.cap_pend, q.cuenta, q.mora) order by q.fecha_cuota)
-                from cobro_cuotas q where q.carga_id = cq and q.clave = v.clave),
-          'p', (select jsonb_agg(jsonb_build_array(p.tipo, p.fecha, p.capital, p.balance_capital, p.balance_total, p.dia_pago, p.balance_mora) order by p.fecha)
-                from cobro_prestamos p where p.carga_id = cp and p.clave = v.clave),
-          'pg', (select jsonb_build_object('n', count(*), 'tardios', count(*) filter (where dias > tard), 'max', max(dias))
-                 from cobro_pagos where clave = v.clave),
-          'hq', (select jsonb_build_object('i', h.i, 'bt', h.bt, 'pag', h.pag, 'est', h.est) from hq h where h.clave = v.clave limit 1),
-          'tel', (select telefono from tel where tel.k = v.clave),
-          'g', (select jsonb_build_object('n', gs.n, 'hoy', gs.hoy, 'en', gu.creado_en, 'r', gu.resultado, 'canal', gu.canal, 'com', left(gu.comentario, 120),
-                   'autor', (select nombre from perfiles where id = gu.autor_id))
-                from gs join gu on gu.clave = gs.clave where gs.clave = v.clave),
-          'pr', (select jsonb_build_object('id', p.id, 'fecha', p.fecha, 'hora', p.hora, 'monto', p.monto, 'pagado', p.pagado, 'en', p.creado_en) from prp p where p.clave = v.clave)
-        ) order by v.nombre), '[]') from vis v)
+          'k', f.clave, 'nombre', f.nombre, 'cartera_id', f.cartera_id, 'q', f.q, 'p', f.p,
+          'pg', jsonb_build_object('n', coalesce(f.pgn, 0), 'tardios', coalesce(f.pgt, 0), 'max', f.pgm),
+          'hq', case when f.hpag is not null then jsonb_build_object('i', f.hi, 'bt', f.hbt, 'pag', f.hpag, 'est', f.hest) end,
+          'tel', f.telefono,
+          'g', case when f.gn is not null then jsonb_build_object('n', f.gn, 'hoy', f.ghoy, 'en', f.gen, 'r', f.gr, 'canal', f.gc, 'com', f.gcom, 'autor', f.gautor) end,
+          'pr', case when f.prid is not null then jsonb_build_object('id', f.prid, 'fecha', f.prf, 'hora', f.prh, 'monto', f.prm, 'pagado', f.prp, 'en', f.pren) end
+        ) order by f.nombre), '[]') from fila f)
     ));
 end $$;
 
