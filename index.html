@@ -1335,7 +1335,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.1545';
+const APP_VER = '2026-12-04.1615';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1344,6 +1344,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-12-04.1615', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciar: bloqueo por cobro presencial', r:['analista','asesor'],
+      d:'Los clientes de las carteras Presencial, Mora Temprana y Tipo B salen bloqueados para refinanciamiento, y se desbloquean solos 60 días después de regresar a Telefónica. La ficha del cliente dice hasta cuándo.' } ] },
   { v:'2026-12-04.1545', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciar se alimenta de Cobro', r:['analista','asesor'],
       d:'El corte de Refinanciar se toma solo de la carga diaria de archivos en Cobro: ya no hay que subir otra vez la lista de préstamos y el reporte de cuotas. Las marcas de Aplica no se borran con cada corte; para volver a calificar de cero use el botón "Empezar a marcar de cero". El botón "Importar límites" sigue sirviendo para traer límites y comentarios de un Excel.' },
@@ -5335,6 +5338,9 @@ async function cbRefiDlg(c, st, vw, btn){
   if (!c.residual) av.push(`Tiene ${c.dias} día${c.dias === 1 ? '' : 's'} de atraso (${rfL0(c.bt)} en mora). El refinanciamiento es para clientes al día y con buen historial: el analista decide.`);
   if (c.pg.tardios) av.push(`Tiene ${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''} en el historial.`);
   if (rf?.bloqueado) av.push(`Está bloqueado en Refinanciar${rf.motivo ? ': ' + rf.motivo : ''}.`);
+  const pr = h.pres, presAhora = RF_CART_BLOQ.test(cbCN(c.cartera_id) || '') || pr?.en;
+  if (presAhora) av.push(`Está en la cartera ${cbCN(c.cartera_id) || 'Presencial'}: los clientes de Presencial, Mora Temprana y Tipo B están bloqueados para refinanciamiento hasta ${S.params?.refi_dias_presencial ?? 60} días después de regresar a Telefónica.`);
+  else if (pr?.hasta && pr.hasta > cbHoy()) av.push(`Estuvo en cobro presencial hasta el ${rfFd(pr.ultima)}: queda bloqueado para refinanciamiento hasta el ${rfFd(pr.hasta)}.`);
   if (abierta) av.push(`Ya tiene la solicitud ${abierta.codigo} en proceso (${EST[abierta.estado]?.t || abierta.estado}). No se puede mandar otra mientras esa siga abierta.`);
   const k2 = (t, v, s) => `<div class="mt-kpi"><span>${t}</span><b>${v}</b>${s ? `<span class="small">${s}</span>` : ''}</div>`;
   const w = dialogo(`<h3 style="margin-top:0">Solicitud de refinanciamiento</h3>
@@ -6910,17 +6916,31 @@ async function rfCargar(forzar){
   try {
     // El corte sale solo de la última carga diaria de Cobro (si hay una más nueva que el último corte, se crea aquí)
     if (navigator.onLine && (rol() === 'admin' || rol() === 'analista' || rol() === 'asesor' || esGerente())) await rpc('refi_corte_sync').catch(() => null);
-    const [c, g] = await Promise.all([
+    const [c, g, pr] = await Promise.all([
       sb.from('refi_cortes').select('*').order('cargado_en', { ascending:false }).limit(1).maybeSingle(),
-      sb.from('refi_clientes').select('*').limit(5000)]);
+      sb.from('refi_clientes').select('*').limit(5000),
+      sb.from('refi_presencial').select('clave,ultima,en_presencial,cartera_actual').limit(10000)]);
     if (c.error) throw c.error; if (g.error) throw g.error;
     RF.corte = c.data || null; RF.gest = Object.fromEntries((g.data || []).map(x => [x.clave, x])); RF.cargado = true;
-    KV.set(ck('refi'), { corte:RF.corte, gest:RF.gest });
+    RF.pres = pr.error ? (RF.pres || {}) : Object.fromEntries((pr.data || []).map(x => [x.clave, x]));
+    KV.set(ck('refi'), { corte:RF.corte, gest:RF.gest, pres:RF.pres });
   } catch(e){
     const k = await KV.get(ck('refi'));
-    if (k){ RF.corte = k.corte; RF.gest = k.gest; RF.cargado = true; toast(esRed(e) ? 'Sin señal: mostrando la última copia guardada' : errMsg(e), !esRed(e)); }
+    if (k){ RF.corte = k.corte; RF.gest = k.gest; RF.pres = k.pres || {}; RF.cargado = true; toast(esRed(e) ? 'Sin señal: mostrando la última copia guardada' : errMsg(e), !esRed(e)); }
     else toast(esRed(e) ? 'Sin señal: esta sección necesita conexión la primera vez' : errMsg(e), true);
   } finally { RF.cargando = false; }
+}
+// Carteras de cobro presencial: bloquean refinanciamiento (Presencial, Mora Temprana y Tipo B; regla de Somar 4-dic-2026)
+const RF_CART_BLOQ = /presencial|mora temprana|tipo b/i;
+// Bloqueo por cartera presencial: { en:true, cart } si está ahí; { en:false, ultima, hasta } si regresó a Telefónica hace menos de N días
+function rfPresencial(k, ls){
+  const dias = S.params?.refi_dias_presencial ?? 60, pc = (ls || []).find(p => RF_CART_BLOQ.test(p.cart || ''));
+  const x = RF.pres?.[k];
+  if (pc || x?.en_presencial) return { en:true, cart:pc?.cart || x?.cartera_actual || 'Presencial', ultima:x?.ultima || RF.corte?.fecha_corte || null };
+  if (!x?.ultima) return null;
+  const hasta = new Date(String(x.ultima).slice(0, 10) + 'T12:00'); hasta.setDate(hasta.getDate() + dias);
+  const h = hasta.toLocaleDateString('en-CA');
+  return h > hoyHN() ? { en:false, ultima:x.ultima, hasta:h, dias } : null;
 }
 function rfCalcular(op = {}){
   const c = RF.corte; if (!c) return { rows:[], st:null };
@@ -6965,15 +6985,17 @@ function rfCalcular(op = {}){
     const atraso = pd.n > 0, debeCuota = !atraso && pd.total > tol;
     const limG = g.limite == null ? null : Number(g.limite);
     const base = limG ?? u.cap, bruto = base - balance, disp = bruto >= minimo ? bruto : 0;
-    // Bloqueado: línea de crédito cerrada; se conserva entre cortes y no cuenta como oportunidad
-    const bloq = !!g.bloqueado, noAplica = g.aplica === 'no', elegible = !atraso && disp > 0 && !noAplica && !bloq;
+    // Bloqueado: línea de crédito cerrada (a mano); se conserva entre cortes y no cuenta como oportunidad.
+    // Cartera Presencial: bloqueado mientras esté ahí y hasta refi_dias_presencial (60) días después de regresar a Telefónica.
+    const pres = rfPresencial(k, ls);
+    const bloq = !!g.bloqueado || !!pres, noAplica = g.aplica === 'no', elegible = !atraso && disp > 0 && !noAplica && !bloq;
     const sol = sols[k] && (!CERRADAS.includes(sols[k].estado) || new Date(sols[k].creado_en) >= new Date(Date.now() - 45 * 864e5)) ? sols[k] : null;
     const an = antig(u.f), aumento = !!an && an.cumple && !atraso && !debeCuota && !noAplica && !bloq && g.nivel !== 100;
     const nv = nuevos[k] ? { ...nuevos[k], refis:(otrosDes[k] || []).filter(f => f > nuevos[k].fecha).length } : null;
     const nvAum = !!nv && aumento;   // cliente nuevo que ya cumple el tiempo para aumento: el más propenso
     const pausa = rfPausa(g);
     const etapa = bloq ? 'bloqueado' : g.colocado ? 'desembolsado' : noAplica ? 'noaplica' : g.contactado ? 'contactado' : !elegible ? null : g.aplica === 'si' ? 'aplica' : pausa ? 'pausa' : 'pendiente';
-    rows.push({ k, pausa, nombre:u.c, tipo:u.t, dia:u.dia, fecha:u.f, capital:u.cap, nPrest:ls.length, prest:ls, balance, pd, atraso, debeCuota, limG, sugerido:u.cap, bruto, disp, elegible, noAplica, bloq, etapa, g, sol, an, aumento, nv, nvAum });
+    rows.push({ k, pausa, nombre:u.c, tipo:u.t, dia:u.dia, fecha:u.f, capital:u.cap, nPrest:ls.length, prest:ls, balance, pd, atraso, debeCuota, limG, sugerido:u.cap, bruto, disp, elegible, noAplica, bloq, pres, etapa, g, sol, an, aumento, nv, nvAum });
   }
   const st = { clientes:rows.length, prestamos:(c.prestamos || []).length, alDia:0, atraso:0, opN:0, opM:0, conN:0, conM:0, colN:0, colM:0, porN:0, porM:0, sugN:0, revN:0, aumN:0, menosN:0, bloqN:0, nvN:0, nvAumN:0, modal:{} };
   for (const r of rows){
@@ -7092,7 +7114,8 @@ function rfPintarLista(rows){
   }
   $('#rfLista').innerHTML = lista.map(r => {
     const g = r.g, ch = [];
-    if (r.bloq) ch.push(`<span class="chip c-red" title="${esc(g.motivo_bloqueo || '')}">🔒 Bloqueado${g.bloqueado_en ? ' ' + rfFd(g.bloqueado_en) : ''}</span>`);
+    if (g.bloqueado) ch.push(`<span class="chip c-red" title="${esc(g.motivo_bloqueo || '')}">🔒 Bloqueado${g.bloqueado_en ? ' ' + rfFd(g.bloqueado_en) : ''}</span>`);
+    else if (r.pres) ch.push(r.pres.en ? `<span class="chip c-red">Bloqueado: ${esc(r.pres.cart)}</span>` : `<span class="chip c-red" title="Salió de la cartera presencial después del ${rfFd(r.pres.ultima)}">Bloqueado hasta ${rfFd(r.pres.hasta)} (regresó a Telefónica)</span>`);
     ch.push(r.atraso ? `<span class="chip c-red">En atraso ${L(r.pd.monto)} · ${r.pd.max} d</span>` : '<span class="chip c-green">Al día</span>');
     if (r.pausa) ch.push(`<span class="chip c-violet" title="Se marcó Aplica el ${rfFdT(r.pausa.ini)}: no se vuelve a ofrecer hasta pasados ${r.pausa.dias} días">En pausa hasta ${rfFdT(r.pausa.hasta)}</span>`);
     if (r.debeCuota) ch.push(`<span class="chip c-amber" title="Préstamo nivelado: debe parte de capital de cuotas vencidas. No se toma en cuenta para aumento de límite.">Debe cuota ${L(r.pd.total)} · ${r.pd.maxTot} d</span>`);
@@ -7189,7 +7212,8 @@ function rfAbrir(k){
   const cuotas = r.pd.list.length ? r.pd.list.slice().sort((a, b) => String(a.f).localeCompare(String(b.f))).map(q => `<tr><td>${rfFd(q.f)}</td><td style="text-align:right">${L(q.bal)}</td><td style="text-align:right">${L(q.pend)}</td><td style="text-align:right">${q.atr} d</td></tr>`).join('') : '<tr><td colspan="4" class="muted">Sin cuotas pendientes en el reporte.</td></tr>';
   const w = dialogo(`<h3>${conCopiar(r.nombre)}</h3>
     <div class="small muted">${esc(r.tipo)} · ${esc(r.dia || '')}${g.actualizado_en ? ` · actualizado ${hace(g.actualizado_en)}${g.actualizado_por ? ' por ' + esc(nombre(g.actualizado_por)) : ''}` : ''}</div>
-    ${r.bloq ? `<div class="alert err small">🔒 <b>Cliente bloqueado</b>${g.bloqueado_en ? ` el ${rfFd(g.bloqueado_en)}` : ''}${g.bloqueado_por ? ' por ' + esc(nombre(g.bloqueado_por)) : ''}: no se le ofrece refinanciamiento aunque tenga disponible.${g.motivo_bloqueo ? `<br>Motivo: ${esc(g.motivo_bloqueo)}` : ''}</div>` : ''}
+    ${r.pres && !g.bloqueado ? `<div class="alert err small"><b>Bloqueado por cartera de cobro presencial</b>: ${r.pres.en ? `está en la cartera ${esc(r.pres.cart)}. Se desbloquea ${S.params?.refi_dias_presencial ?? 60} días después de regresar a Telefónica.` : `estuvo en cobro presencial hasta el ${rfFd(r.pres.ultima)}. Se desbloquea solo el ${rfFd(r.pres.hasta)} (${r.pres.dias} días después de regresar a Telefónica).`}</div>` : ''}
+    ${g.bloqueado ? `<div class="alert err small">🔒 <b>Cliente bloqueado</b>${g.bloqueado_en ? ` el ${rfFd(g.bloqueado_en)}` : ''}${g.bloqueado_por ? ' por ' + esc(nombre(g.bloqueado_por)) : ''}: no se le ofrece refinanciamiento aunque tenga disponible.${g.motivo_bloqueo ? `<br>Motivo: ${esc(g.motivo_bloqueo)}` : ''}</div>` : ''}
     ${r.atraso ? `<div class="alert err small">En atraso: ${L(r.pd.monto)} pendiente en ${r.pd.n} cuota(s), hasta ${r.pd.max} días (cada una de más de ${L(S.params.refi_tolerancia ?? 150)}). No se cuenta en la oportunidad.</div>` : ''}
     ${r.pd.menor > 0.004 ? `<div class="alert info small">${r.atraso ? 'Además tiene' : 'Tiene'} ${L(r.pd.menor)} pendiente en ${r.pd.nm} cuota(s) vencida(s) de ${L(S.params.refi_tolerancia ?? 150)} o menos: esas no cuentan como atraso.</div>` : ''}
     ${r.pausa ? `<div class="alert info small">Se marcó <b>Aplica</b> el ${rfFdT(r.pausa.ini)}. Para no saturar al cliente de mensajes no se puede volver a marcar <b>Aplica</b> hasta el <b>${rfFdT(r.pausa.hasta)}</b> (${r.pausa.dias} días).</div>` : ''}
@@ -7219,7 +7243,7 @@ function rfAbrir(k){
     <div class="btns">
       ${es('asesor') && !r.sol && !r.bloq ? '<button class="btn ghost" id="rfSol">＋ Crear solicitud</button>' : ''}
       ${ed && (g.contactado || g.colocado || g.aplica) ? '<button class="btn ghost" id="rfReset">Reiniciar gestión</button>' : ''}
-      ${ed ? `<button class="btn ghost" id="rfBloq"${r.bloq ? '' : ' style="color:var(--red)"'}>${r.bloq ? '🔓 Desbloquear' : '🔒 Bloquear cliente'}</button>` : ''}
+      ${ed ? `<button class="btn ghost" id="rfBloq"${g.bloqueado ? '' : ' style="color:var(--red)"'}>${g.bloqueado ? '🔓 Desbloquear' : '🔒 Bloquear cliente'}</button>` : ''}
       <button class="btn ghost" data-close>Cerrar</button>
       ${gs ? '<button class="btn pri" id="rfOk">Guardar</button>' : ''}</div>`);
   let ap = g.aplica || '', nv = g.nivel == null ? '' : String(g.nivel);
@@ -7241,7 +7265,7 @@ function rfAbrir(k){
     cerrarDialogo(w);
   });
   if (w.querySelector('#rfBloq')) w.querySelector('#rfBloq').onclick = e => run(e.target, async () => {
-    if (r.bloq){
+    if (g.bloqueado){
       if (!confirm('¿Desbloquear este cliente? Volverá a aparecer en las pestañas según su gestión.')) return;
       await rfGuardar(k, { bloqueado:false, motivo_bloqueo:null, bloqueado_en:null, bloqueado_por:null }, 'Cliente desbloqueado');
     } else {
@@ -8032,7 +8056,7 @@ function cruceTelHTML(s){
   if (!mios.length) return '';
   const cart = cruceCartera();
   const malo = e => ['denegada','rechazada_verificacion','desistida'].includes(e);
-  const info = o => { const r = cart?.get(rfKey(o.nombre_cliente)); return r ? { atraso:r.atraso, bloq:r.bloq, monto:r.pd?.monto || 0, dias:r.pd?.max || 0, balance:r.balance } : null; };
+  const info = o => { const r = cart?.get(rfKey(o.nombre_cliente)); return r ? { atraso:r.atraso, bloq:r.bloq, pres:r.pres && !r.g?.bloqueado ? r.pres : null, monto:r.pd?.monto || 0, dias:r.pd?.max || 0, balance:r.balance } : null; };
   const lista = hits.map(h => ({ ...h, c:info(h.x.o) })).map(h => ({ ...h, rojo: !!(h.c?.atraso || h.c?.bloq) || malo(h.x.o.estado) }))
     .sort((a, b) => b.rojo - a.rojo || String(b.x.o.creado_en || '').localeCompare(String(a.x.o.creado_en || '')));
   if (!lista.length) return `<div class="coin" id="cruceTel"><div class="coin-h">Cruce de teléfonos</div><div class="small muted">${ico('check', 'sm')} Ningún teléfono de esta solicitud aparece en otra solicitud (${mios.length} revisado${mios.length === 1 ? '' : 's'}: cliente${mios.some(m => m.rol === 'referencia') ? ', referencias' : ''}${mios.some(m => m.rol === 'referente') ? ', referente' : ''}).${mios.some(m => m.rol === 'referencia') ? '' : ' Llene las referencias en la hoja para cruzarlas también.'}</div></div>`;
@@ -8040,7 +8064,7 @@ function cruceTelHTML(s){
   const el = x => x.rol === 'cliente' ? `es el teléfono del cliente <b>${esc(x.o.nombre_cliente)}</b>` : x.rol === 'referencia' ? `es referencia de <b>${esc(x.o.nombre_cliente)}</b>${x.quien || x.par ? ` (como ${esc([x.quien, x.par].filter(Boolean).join(', '))})` : ''}` : `es el referente de <b>${esc(x.o.nombre_cliente)}</b>`;
   const item = h => {
     const o = h.x.o, [et, nota] = coinNota(o), tono = h.rojo ? 'rojo' : o.estado === 'desembolsada' ? 'verde' : 'amar';
-    const cart = h.c?.atraso ? `<span class="crz-b">En atraso ${L(h.c.monto)}${h.c.dias ? ` · ${h.c.dias} días` : ''}</span>` : h.c?.bloq ? '<span class="crz-b">Bloqueado</span>' : h.c && o.estado === 'desembolsada' ? '<span class="crz-ok">Al día en cartera</span>' : '';
+    const cart = h.c?.atraso ? `<span class="crz-b">En atraso ${L(h.c.monto)}${h.c.dias ? ` · ${h.c.dias} días` : ''}</span>` : h.c?.bloq ? `<span class="crz-b">${h.c.pres ? (h.c.pres.en ? 'Cartera ' + esc(h.c.pres.cart) : 'Regresó a Telefónica: bloqueado hasta ' + rfFd(h.c.pres.hasta)) : 'Bloqueado'}</span>` : h.c && o.estado === 'desembolsada' ? '<span class="crz-ok">Al día en cartera</span>' : '';
     return `<button type="button" class="coin-it ${tono}" data-coin="${o.id}" title="Abrir ${esc(o.codigo || '')}">
       <div class="coin-l1"><b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span>${cart}<span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span><span class="coin-ir">${ico('chevR')}</span></div>
       <div class="coin-nm">${esc(yo(h.m))} <span class="crz-t">${telFmt(h.m.t)}</span> ${el(h.x)}</div>
