@@ -1335,7 +1335,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.1500';
+const APP_VER = '2026-12-04.1545';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1344,6 +1344,11 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-12-04.1545', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciar se alimenta de Cobro', r:['analista','asesor'],
+      d:'El corte de Refinanciar se toma solo de la carga diaria de archivos en Cobro: ya no hay que subir otra vez la lista de préstamos y el reporte de cuotas. Las marcas de Aplica no se borran con cada corte; para volver a calificar de cero use el botón "Empezar a marcar de cero". El botón "Importar límites" sigue sirviendo para traer límites y comentarios de un Excel.' },
+    { i:'•', t:'Cruce de teléfonos al día', r:['analista','asesor'],
+      d:'El aviso "En atraso" del cruce de teléfonos ahora usa la carga de cobro del día, y la cuota que vence hoy no cuenta como atraso.' } ] },
   { v:'2026-12-04.1500', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Gestiones de hoy', r:['gestor','analista'],
       d:'Nueva sección en Cobro con los clientes que tienen cuota hoy o promesa de pago para hoy. La meta de gestiones del día ahora es esa lista: se cumple cuando todos tienen una gestión registrada hoy. Los que ya pagaron su cuota (aunque pagaran antes de la fecha) salen aparte y no cuentan.' },
@@ -5800,6 +5805,8 @@ function cbCargaDlg(){
     const r = await rpc('cobro_cargar', { p_fecha:fecha, p_cuotas:g('cuotas')?.rows || null, p_prestamos:g('prestamos')?.rows || null, p_metas:g('metas')?.rows || null,
       p_arch_cuotas:g('cuotas')?.name || null, p_arch_prestamos:g('prestamos')?.name || null, p_arch_metas:g('metas')?.name || null });
     await cerrarDialogo(w); await cbCargar(true); if (S.tab === 'cobro') pintarCobro();
+    // Refinanciar toma el corte de esta carga
+    rpc('refi_corte_sync').then(x => { if (x?.creado && RF.cargado) rfCargar(true).then(() => { if (S.tab === 'refi') rfPintar(); }); }).catch(() => {});
     toast(`Cargado el ${rfFd(r.fecha)}: ${r.clientes} clientes con cuotas pendientes${r.pagos ? `, ${r.pagos} pago(s) detectado(s)` : ''}`);
   });
 }
@@ -6901,6 +6908,8 @@ async function rfCargar(forzar){
   if (RF.cargando || (RF.cargado && !forzar)) return;
   RF.cargando = true;
   try {
+    // El corte sale solo de la última carga diaria de Cobro (si hay una más nueva que el último corte, se crea aquí)
+    if (navigator.onLine && (rol() === 'admin' || rol() === 'analista' || rol() === 'asesor' || esGerente())) await rpc('refi_corte_sync').catch(() => null);
     const [c, g] = await Promise.all([
       sb.from('refi_cortes').select('*').order('cargado_en', { ascending:false }).limit(1).maybeSingle(),
       sb.from('refi_clientes').select('*').limit(5000)]);
@@ -6913,10 +6922,11 @@ async function rfCargar(forzar){
     else toast(esRed(e) ? 'Sin señal: esta sección necesita conexión la primera vez' : errMsg(e), true);
   } finally { RF.cargando = false; }
 }
-function rfCalcular(){
+function rfCalcular(op = {}){
   const c = RF.corte; if (!c) return { rows:[], st:null };
   const P = S.params, minimo = P.disponible_minimo ?? 2000, tol = P.refi_tolerancia ?? 150;   // atrasado solo si lo vencido pendiente pasa de este monto
-  const nivCompleto = P.refi_nivelado_completo === 1, ignorarCorte = P.refi_ignorar_corte === 1;
+  // op.sinHoy: la cuota que vence el día del corte no cuenta como atraso (cruce de teléfonos)
+  const nivCompleto = P.refi_nivelado_completo === 1, ignorarCorte = P.refi_ignorar_corte === 1 || !!op.sinHoy;
   const loans = {}, pend = {};
   for (const p of c.prestamos || []){ const k = rfKey(p.c); (loans[k] = loans[k] || []).push(p); }
   for (const q of c.cuotas || []){
@@ -7002,16 +7012,22 @@ function rfPintar(){
   const { rows, st } = rfCalcular(), c = RF.corte;
   $('#rfHead').innerHTML = `<div class="row" style="flex-wrap:wrap;margin-bottom:10px">
     <div style="flex:1;min-width:200px"><div style="font:700 17px Poppins,Inter,sans-serif">Refinanciamientos disponibles</div>
-      <div class="small muted">${c ? `Corte al <b>${rfFd(c.fecha_corte)}</b> · cargado ${fDT(c.cargado_en)}${c.cargado_por ? ' por ' + esc(nombre(c.cargado_por)) : ''}` : 'Aún no se ha cargado un corte.'}</div></div>
+      <div class="small muted">${c ? `Corte al <b>${rfFd(c.fecha_corte)}</b> · ${c.archivos?.origen === 'cobro' ? `tomado de la carga diaria de Cobro (${fDT(c.cargado_en)})` : `cargado ${fDT(c.cargado_en)}${c.cargado_por ? ' por ' + esc(nombre(c.cargado_por)) : ''}`}` : 'Aún no hay corte: se toma solo de la carga diaria de archivos en Cobro.'}</div></div>
     <button class="btn sm ghost" id="rfHistBtn">Historial de calificaciones</button>
     <button class="btn sm ghost" id="rfExp" ${c ? '' : 'disabled'}>⬇ Exportar Excel</button>
-    ${rfEdita() ? '<button class="btn sm pri" id="rfCargarBtn">⬆ Cargar archivos</button>' : ''}</div>`;
+    ${rfEdita() && c ? '<button class="btn sm ghost" id="rfResetBtn" title="Borra Aplica / No aplica, contactados y colocados para volver a calificar">Empezar a marcar de cero</button>' : ''}
+    ${rfEdita() ? '<button class="btn sm ghost" id="rfCargarBtn">⬆ Importar límites</button>' : ''}</div>`;
   if ($('#rfCargarBtn')) $('#rfCargarBtn').onclick = rfDialogoCarga;
+  if ($('#rfResetBtn')) $('#rfResetBtn').onclick = e => run(e.target, async () => {
+    if (!confirm('Se borrarán las marcas de Aplica / No aplica, contactados y colocados para empezar a calificar de cero con el corte actual.\n\nQuedan guardadas en el historial de cada cliente. Se conservan límites, nivel, comentarios y bloqueados. ¿Continuar?')) return;
+    const n = await rpc('refi_reiniciar_marcas', { p_corte:RF.corte.id }) || 0;
+    await rfCargar(true); rfPintar(); toast(`Marcas reiniciadas (${n} clientes)`);
+  });
   $('#rfHistBtn').onclick = () => rfHistorialDlg();
   $('#rfExp').onclick = e => run(e.target, rfExportar);
   if (!st){
     $('#rfTop').innerHTML = ''; $('#rfEst').innerHTML = ''; $('#rfGf').innerHTML = ''; $('#rfCount').textContent = '';
-    $('#rfLista').innerHTML = `<div class="empty">${rfEdita() ? 'Toque <b>Cargar archivos</b> y suba la lista de préstamos y el reporte de cuotas pendientes del sistema.' : 'El analista todavía no ha cargado la lista de préstamos y cuotas.'}</div>`;
+    $('#rfLista').innerHTML = `<div class="empty">Refinanciar se alimenta de la carga diaria de archivos en Cobro (lista de préstamos y reporte de cuotas). Todavía no hay una carga.</div>`;
     return;
   }
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0, mx = Math.max(st.opM, st.colM, 1);
@@ -7301,7 +7317,8 @@ async function rfLeerArchivo(file){
 function rfDialogoCarga(){
   const KIND = { prestamos:['Lista de préstamos','c-green'], cuotas:['Reporte de cuotas','c-blue'], limites:['Límites y comentarios anteriores','c-amber'], desconocido:['No reconocido','c-red'] };
   let staged = [];
-  const w = dialogo(`<h3>Cargar archivos del sistema</h3>
+  const w = dialogo(`<h3>Importar límites o cargar archivos</h3>
+    <div class="alert info small" style="margin-bottom:8px">El corte de Refinanciar ya se toma solo de la carga diaria de archivos en <b>Cobro</b>: no hace falta subir aquí la lista de préstamos ni el reporte de cuotas. Use esta ventana para importar un Excel con la columna NUEVO LIMITE, o para subir un corte a mano si lo necesita.</div>
     <div class="small muted" style="margin-bottom:6px">Un cliente queda <b>en atraso</b> si tiene alguna cuota vencida con <b>MONTO PENDIENTE TOTAL</b> mayor a <b>${L(S.params.refi_tolerancia ?? 150)}</b>. Las demás columnas extra del archivo (por ejemplo una segunda lista de clientes) no influyen.</div>
     <div class="small muted">Suba la <b>lista de préstamos</b> y el <b>reporte de cuotas</b> pendientes. Opcional: un Excel anterior con la columna NUEVO LIMITE para traer límites y comentarios. El tipo de cada archivo se detecta solo.</div>
     <label class="btn ghost" style="display:block;text-align:center;margin-top:10px">📎 Elegir archivos<input id="rfFiles" type="file" accept=".xlsx,.xls,.csv" multiple hidden></label>
@@ -7987,12 +8004,13 @@ function cruceIndice(){
   for (const o of S.sols) if (o.id > 0) for (const x of telsDe(o)){ const l = m.get(x.t) || []; l.push({ o, ...x }); m.set(x.t, l); }
   CRUCE_IDX = { sols:S.sols, n:S.sols.length, m }; return m;
 }
-// Situación en la cartera según el último corte de refinanciamiento (por nombre del cliente)
+// Situación en la cartera según el último corte de refinanciamiento (por nombre del cliente). El corte sale de la carga diaria
+// de Cobro (refi_corte_sync), así que está al día; la cuota que vence hoy no cuenta como atraso.
 let CRUCE_RF = null;
 function cruceCartera(){
   if (!RF.corte){ if (!RF.cargado && !RF.cargando && navigator.onLine) rfCargar().then(() => { const el = $('#cruceTel'), d = S.sols.find(x => x.id === S.det); if (!RF.corte || !el || !d) return; el.outerHTML = cruceTelHTML(d); coinEnlazar(d.id, '#cruceTel'); }); return null; }
   const k = RF.corte.id + ':' + Object.keys(RF.gest || {}).length;
-  if (CRUCE_RF?.k !== k){ const m = new Map(); try { rfCalcular().rows.forEach(r => m.set(r.k, r)); } catch(e){} CRUCE_RF = { k, m }; }
+  if (CRUCE_RF?.k !== k){ const m = new Map(); try { rfCalcular({ sinHoy:true }).rows.forEach(r => m.set(r.k, r)); } catch(e){} CRUCE_RF = { k, m }; }
   return CRUCE_RF.m;
 }
 function cruceTel(s){
