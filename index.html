@@ -218,6 +218,10 @@ label.f{display:block;font-size:12px;color:var(--ink2);margin:10px 0 4px;font-we
 .rv-vs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.rv-v{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card,#fff);border-radius:999px;padding:5px 11px;font:600 13px Inter,sans-serif;color:var(--ink2);cursor:pointer}
 .rv-v i{width:9px;height:9px;border-radius:50%}.rv-v b{background:var(--gray-bg);border-radius:9px;padding:0 6px;font-size:11px}.rv-v.on{background:var(--brand);border-color:var(--brand);color:#fff}.rv-v.on b{background:rgba(255,255,255,.25)}
 .rv-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}.rv-k{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.rv-k b{display:block;font-size:22px;color:var(--ink)}.rv-k span{font-size:12px;color:var(--ink2)}
+.rv-us{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px}
+.rv-u{background:var(--card,#fff);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:9px 12px}
+.rv-uh{display:flex;gap:6px;align-items:center;justify-content:space-between}.rv-ut{font:700 20px Inter,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;margin:2px 0}
+.rv-u.lento .rv-ut{color:var(--red)}.rv-u.alm .rv-ut{color:#0f766e}.rv-alm{background:rgba(15,118,110,.05)}
 .rv-k.ok b{color:var(--green)}.rv-k.on b{color:var(--blue)}.rv-k.warn b{color:var(--amber)}
 .rv-mh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.rv-map{height:620px;border-radius:12px;overflow:hidden;margin-top:8px;background:var(--gray-bg);border:1px solid var(--line)}
 @media(max-width:600px){.rv-map{height:480px}}.rv-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.rv-leg span{display:inline-flex;align-items:center;gap:5px}
@@ -1335,15 +1339,20 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.1715';
-// 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
-// y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
-const APP_AVISO = 'todos';
+const APP_VER = '2026-12-04.1745';
+// Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
+// Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
+// Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
+const APP_AVISO = 'admin';
 // Novedades que ve cada usuario al abrir una versión nueva (la más reciente primero).
 // Al publicar cambios: subir APP_VER y agregar aquí una entrada con la misma versión.
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
+// pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-04.1745', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Recorrido de verificadores: almuerzo y última actualización', r:['admin'],
+      d:'El listado de clientes atendidos y el detalle de cada verificador muestran el almuerzo marcado en Mi Planilla (hora y duración). Arriba hay un contador en vivo del tiempo desde la última actualización de cada verificador (en rojo si pasan 45 minutos). La pantalla ya no se repinta: revisa cada 30 segundos y solo cambia lo que cambió, sin mover el mapa.' } ] },
   { v:'2026-12-04.1715', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciar: Clientes nuevos para aumento', r:['analista','asesor'],
       d:'Regresó el filtro "Clientes nuevos para aumento": clientes que entraron como nuevos por VerifyCredit y ya cumplen las condiciones de aumento de límite (al día, préstamo de más de 90 días y sin límite máximo).' } ] },
@@ -2377,7 +2386,7 @@ async function revisarVersion(){
     const txt = await r.text(), m = txt.match(new RegExp('const APP' + "_VER = '([^']+)'"));
     const av = txt.match(new RegExp('const APP' + "_AVISO = '([^']+)'"));
     UPD.firma = firma;
-    if (m && m[1] !== APP_VER){ UPD.nueva = m[1]; UPD.silencioso = !!av && av[1] === 'admin' && rol() !== 'admin'; navigator.serviceWorker?.getRegistration?.().then(g => g && g.update()).catch(() => {}); intentarActualizar(); }
+    if (m && m[1] !== APP_VER){ UPD.nueva = m[1]; UPD.silencioso = !!av && av[1] !== 'todos' && rol() !== 'admin' && !av[1].split(',').map(x => x.trim()).includes(rol()); navigator.serviceWorker?.getRegistration?.().then(g => g && g.update()).catch(() => {}); intentarActualizar(); }
   } catch(e){} finally { UPD.revisando = false; }
 }
 function momentoSeguro(){
@@ -10821,6 +10830,8 @@ function mostrarNovedades(todas){
   l = l.map(n => ({ ...n, items:n.items.filter(ve) })).filter(n => n.items.length);
   try { localStorage.setItem(k, NOVEDADES[0].v); } catch(e){}
   if (!l.length){ if (todas) toast('No hay novedades por ahora'); return; }
+  // Al actualizarse, la ventana sale solo si hay algo relevante para el rol; lo marcado pop:false queda solo en la sección Novedades
+  if (!todas && !l.some(n => n.items.some(it => it.pop !== false))) return;
   dialogo(`<div class="nov"><h3 style="margin:0 0 2px">✨ Novedades de VerifyCredit</h3>
     <div class="small muted">${todas ? 'Últimas actualizaciones de la app' : 'La app se actualizó. Esto es lo nuevo:'}</div>
     ${l.map(n => `<div class="nov-v"><div class="nov-f">${esc(n.f)}</div>${n.items.map(it => `<div class="nov-i"><span class="nov-e">${it.i || '•'}</span><div><b>${esc(it.t)}</b><div class="nov-d">${esc(it.d)}</div></div></div>`).join('')}</div>`).join('')}
@@ -12065,7 +12076,7 @@ function lunesDe(iso){ const d = new Date(iso + 'T12:00'); d.setDate(d.getDate()
 function sumarDias(iso, n){ const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); }
 // ================== Recorrido de verificadores (solo administración) ==================
 // Por día: lo que hizo cada verificador (tomó, salió, llegó, verificó, entregó) con hora y GPS, el mapa de las visitas y en qué va cada solicitud.
-const RV = { fecha:null, ver:'', d:null, map:null, timer:null, abiertos:new Set() };
+const RV = { fecha:null, ver:'', d:null, map:null, timer:null, tick:null, firma:'', alm:[], abiertos:new Set() };
 const RV_LUG = { domicilio:['Domicilio','home'], trabajo:['Trabajo','briefcase'], entrega_efectivo:['Entrega de efectivo','cash'] };
 const rvEstLugar = i => i.completado ? ['Verificado','c-green'] : i.llegada_en ? ['En el lugar','c-amber'] : i.en_camino_en ? ['En camino','c-blue'] : i.tomada_en ? ['Tomada','c-violet'] : ['Sin tomar','c-gray'];
 // Pasos con hora de un lugar, en orden
@@ -12105,17 +12116,45 @@ async function pintarRecVer(){
   $('#rvFecha').onchange = e => ir(e.target.value);
   $('#rvPrev').onclick = () => ir(sumarDias(f, -1)); $('#rvNext').onclick = () => ir(sumarDias(f, 1));
   document.querySelectorAll('[data-rvd]').forEach(b => b.onclick = () => ir(b.dataset.rvd));
-  $('#rvAct').onclick = () => pintarRecVer();
-  try { const { data, error } = await sb.rpc('verif_recorrido', { p_fecha:f, p_verificador:null }); if (error) throw error; RV.d = data; }
+  $('#rvAct').onclick = e => run(e.currentTarget, async () => { if (await rvTraer(true)) rvPintar(true); });
+  RV.firma = ''; RV.mapa = null;
+  try { await rvTraer(); }
   catch(e){ if ($('#rvBody')) $('#rvBody').innerHTML = `<div class="alert err">${navigator.onLine ? 'No se pudo cargar: ' + esc(errMsg(e)) : 'Esta sección necesita conexión a internet.'}</div>`; return; }
   if (S.tab !== 'recver' || RV.fecha !== f) return;
   rvPintar();
-  // Si es hoy, se actualiza solo cada minuto mientras siga abierta
+  // Si es hoy, revisa en silencio cada 30 s y solo cambia lo que cambió (sin repintar la pantalla ni el mapa)
   clearInterval(RV.timer);
   if (f === hoy) RV.timer = setInterval(async () => {
-    if (S.tab !== 'recver' || RV.fecha !== hoyHN() || document.hidden){ if (S.tab !== 'recver') clearInterval(RV.timer); return; }
-    try { const { data, error } = await sb.rpc('verif_recorrido', { p_fecha:RV.fecha, p_verificador:null }); if (!error && data && S.tab === 'recver'){ RV.d = data; rvPintar(true); } } catch(e){}
-  }, 60000);
+    if (S.tab !== 'recver' || RV.fecha !== hoyHN()){ if (S.tab !== 'recver') clearInterval(RV.timer); return; }
+    if (document.hidden) return;
+    try { if (await rvTraer()) rvPintar(true); } catch(e){}
+  }, 30000);
+  // Contadores "hace X" de la última actualización de cada verificador
+  clearInterval(RV.tick);
+  RV.tick = setInterval(() => { if (S.tab !== 'recver'){ clearInterval(RV.tick); return; } rvTic(); }, 1000);
+}
+// Trae el recorrido y los almuerzos del día; devuelve true si algo cambió
+async function rvTraer(){
+  const f = RV.fecha, dias = Math.max(1, Math.round((new Date(hoyHN() + 'T12:00') - new Date(f + 'T12:00')) / 864e5) + 1);
+  const [r, a] = await Promise.all([sb.rpc('verif_recorrido', { p_fecha:f, p_verificador:null }), sb.rpc('almuerzos_estado', { p_dias:dias })]);
+  if (r.error) throw r.error;
+  if (RV.fecha !== f) return false;
+  const alm = (a.data?.int || []).filter(x => diaHN(x.i) === f).map(x => ({ u:x.u, i:x.i, f:x.f, a:!!x.a }));
+  const firma = JSON.stringify([r.data, alm]);
+  if (firma === RV.firma) return false;
+  RV.firma = firma; RV.d = r.data; RV.alm = alm; return true;
+}
+// Tiempo transcurrido corto: "4 min 12 s", "1 h 05 min"
+function rvHace(ts){
+  const s = Math.max(0, Math.floor((Date.now() - +new Date(ts)) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h} h ${String(m).padStart(2, '0')} min` : m ? `${m} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`;
+}
+function rvTic(){
+  document.querySelectorAll('[data-rvhace]').forEach(el => {
+    const ts = el.dataset.rvhace, s = (Date.now() - +new Date(ts)) / 60000;
+    el.textContent = rvHace(ts);
+    const c = el.closest('.rv-u'); if (c && !c.classList.contains('alm')) c.classList.toggle('lento', s >= 45);
+  });
 }
 function rvPintar(suave){
   const D = RV.d, f = RV.fecha, body = $('#rvBody'); if (!D || !body) return;
@@ -12141,10 +12180,12 @@ function rvPintar(suave){
   const ids = [...new Set(items.map(i => i.ver))].sort((a, b) => nomV(a).localeCompare(nomV(b)));
   const evIco = { tomada:'hand', en_camino:'nav', llegada:'pin', completada:'check', entregado:'cash' };
   const bloque = id => {
-    const its = items.filter(i => i.ver === id), ev = evs.filter(e => e.i.ver === id);
+    const its = items.filter(i => i.ver === id), ev = evs.filter(e => e.i.ver === id).map(e => ({ ...e }));
+    (RV.alm || []).filter(a => a.u === id).forEach(a => { ev.push({ k:'almuerzo', ts:a.i, tx:'Salió a almuerzo', alm:true }); if (!a.a) ev.push({ k:'almuerzo', ts:a.f, tx:`Regresó del almuerzo (${durC(a.i, a.f)})`, alm:true }); });
+    ev.sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
     return `<div class="card rv-c" style="border-left:4px solid ${avColor(id)}">
       <div class="rv-ch"><b>${esc(nomV(id))}</b><span class="small muted">${its.filter(i => i.item !== 'entrega_efectivo' && i.completado && delDia(i.completado_en)).length} visita(s) realizada(s) · ${ev.length} paso(s) marcado(s)</span></div>
-      ${ev.length ? `<div class="rv-tl">${ev.map(e => `<div class="rv-e"><span class="rv-t">${horaC(e.ts)}</span><span class="rv-d" style="background:${VG_COL[e.k]}">${ico(evIco[e.k], 'sm')}</span>
+      ${ev.length ? `<div class="rv-tl">${ev.map(e => e.alm ? `<div class="rv-e"><span class="rv-t">${horaC(e.ts)}</span><span class="rv-d" style="background:#0f766e">${ico('clock', 'sm')}</span><div><b>${esc(e.tx)}</b> <span class="muted small">Mi Planilla</span></div></div>` : `<div class="rv-e"><span class="rv-t">${horaC(e.ts)}</span><span class="rv-d" style="background:${VG_COL[e.k]}">${ico(evIco[e.k], 'sm')}</span>
           <div><b>${esc(e.tx)}</b> · <a href="#" data-rvs="${e.i.sid}">${esc(e.i.cliente)}</a> <span class="muted small">${esc(e.i.codigo)}</span>
           <div class="small muted">${[...[e.extra, e.dist != null ? distTx(e.dist) + ' de la dirección registrada' : '', e.lat == null ? 'sin GPS' : ''].filter(Boolean).map(esc), e.lat != null ? mapaLink(e.lat, e.lng) : ''].filter(Boolean).join(' · ')}</div></div></div>`).join('')}</div>`
         : '<div class="small muted" style="margin-top:6px">No marcó pasos este día.</div>'}
@@ -12159,58 +12200,95 @@ function rvPintar(suave){
       <button class="rv-ao" data-rvs="${i.sid}" title="Abrir la solicitud">${ico('arrow', 'sm')}</button></div>`; };
   const yaVis = new Set(visitas.map(v => v.i.id));
   const faltan = D.hoy ? lugares.filter(i => i.estado === 'por_verificar' && !i.completado && !yaVis.has(i.id)).sort((a, b) => String(a.cliente).localeCompare(b.cliente)) : [];
-  const listaHTML = `<div class="card rv-lc"><div class="rv-mh"><b>Clientes atendidos</b><span class="small muted">${visitas.length} visita(s)</span></div>
-      ${visitas.length ? `<div class="rv-al">${visitas.map(fila).reverse().join('')}</div>` : '<div class="small muted" style="margin-top:6px">Sin visitas este día.</div>'}
+  // Almuerzos del día (marcajes de Mi Planilla) de los verificadores mostrados
+  const alms = (RV.alm || []).filter(a => (RV.ver ? a.u === RV.ver : vers.some(v => v.id === a.u) || ids.includes(a.u))).sort((a, b) => String(a.i).localeCompare(String(b.i)));
+  const filaAlm = a => `<div class="rv-a rv-alm"><span class="rv-an" style="background:#0f766e;box-shadow:0 0 0 2px ${avColor(a.u)}">${ico('clock', 'sm')}</span>
+      <div class="rv-ab"><div class="rv-at"><b>Almuerzo</b><span class="chip ${a.a ? 'c-amber' : 'c-teal'}">${a.a ? 'en almuerzo ahora' : 'terminado'}</span></div>
+        <div class="small">${horaC(a.i)}${a.a ? ` · lleva <span data-rvhace="${esc(a.i)}">${rvHace(a.i)}</span>` : ` – ${horaC(a.f)} · ${durC(a.i, a.f)}`}</div>
+        <div class="small muted">${esc(nomV(a.u).split(' ').slice(0, 2).join(' '))} · marcado en Mi Planilla</div></div></div>`;
+  const linea = [...visitas.map((v, n) => ({ ts:v.ts || v.fin, html:fila(v, n) })), ...alms.map(a => ({ ts:a.i, html:filaAlm(a) }))]
+    .sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+  const listaHTML = `<div class="card rv-lc"><div class="rv-mh"><b>Clientes atendidos</b><span class="small muted">${visitas.length} visita(s)${alms.length ? ` · ${alms.length} almuerzo(s)` : ''}</span></div>
+      ${linea.length ? `<div class="rv-al">${linea.map(x => x.html).join('')}</div>` : '<div class="small muted" style="margin-top:6px">Sin visitas este día.</div>'}
       ${faltan.length ? `<div class="rv-mh" style="margin-top:14px"><b>Por visitar</b><span class="small muted">${faltan.length}</span></div>
         <div class="rv-al">${faltan.map(i => { const [t, c] = rvEstLugar(i), lug = RV_LUG[i.item]; return `<div class="rv-a" data-rvs="${i.sid}"><span class="rv-an rv-ap">${ico(lug[1], 'sm')}</span>
           <div class="rv-ab"><div class="rv-at"><b>${esc(i.cliente)}</b><span class="chip ${c}">${lug[0]} · ${t}</span></div>
           <div class="small muted">${RV.ver ? '' : esc(nomV(i.ver).split(' ').slice(0, 2).join(' ')) + ' · '}${esc(i.codigo)}${i.lugar ? ' · ' + esc(i.lugar) : ''}${i.estado_desde ? ' · desde ' + esc(fDT(i.estado_desde)) : ''}</div></div></div>`; }).join('')}</div>` : ''}
     </div>`;
-  body.innerHTML = `<div class="rv-ks">${kpi(hechas, 'Visitas realizadas', 'ok')}${kpi(entregas, 'Efectivo entregado')}${kpi(tomadas, 'Verificaciones tomadas')}
-      ${D.hoy ? kpi(enCamino + enLugar, 'En camino o en el lugar ahora', enCamino + enLugar ? 'on' : '') + kpi(sinTomar, 'Asignadas sin tomar', sinTomar ? 'warn' : '') : ''}</div>
+  // Última actualización de cada verificador (último paso marcado o almuerzo) con contador en vivo
+  const ultimos = (RV.ver ? [RV.ver] : [...new Set([...ids, ...alms.map(a => a.u)])]).map(id => {
+    const e = [...evs.filter(x => x.i.ver === id).map(x => ({ ts:x.ts, tx:`${x.tx} · ${x.i.cliente}` })),
+      ...alms.filter(a => a.u === id).flatMap(a => [{ ts:a.i, tx:'Salió a almuerzo' }, ...(a.a ? [] : [{ ts:a.f, tx:'Regresó del almuerzo' }])])]
+      .sort((a, b) => String(b.ts).localeCompare(String(a.ts)))[0];
+    return { id, e, alm:alms.find(a => a.u === id && a.a) };
+  }).filter(u => u.e);
+  const ultHTML = ultimos.length ? `<div class="rv-us">${ultimos.map(u => `<div class="rv-u${u.alm ? ' alm' : ''}" style="border-left-color:${avColor(u.id)}">
+      <div class="rv-uh"><b>${esc(nomV(u.id).split(' ').slice(0, 2).join(' '))}</b>${u.alm ? '<span class="chip c-amber">En almuerzo</span>' : ''}</div>
+      <div class="rv-ut">${D.hoy ? `<span data-rvhace="${esc(u.e.ts)}">${rvHace(u.e.ts)}</span>` : horaC(u.e.ts)}</div>
+      <div class="small muted">${D.hoy ? 'desde su última actualización' : 'última actualización del día'}: ${esc(u.e.tx)} (${horaC(u.e.ts)})</div></div>`).join('')}</div>` : '';
+  const kpisHTML = `<div class="rv-ks">${kpi(hechas, 'Visitas realizadas', 'ok')}${kpi(entregas, 'Efectivo entregado')}${kpi(tomadas, 'Verificaciones tomadas')}
+      ${D.hoy ? kpi(enCamino + enLugar, 'En camino o en el lugar ahora', enCamino + enLugar ? 'on' : '') + kpi(sinTomar, 'Asignadas sin tomar', sinTomar ? 'warn' : '') : ''}</div>`;
+  const mapTit = `<b>Mapa de visitas · ${esc(fDate(f + 'T12:00'))}</b><span class="small muted">${visitas.length ? `${visitas.length} visita(s)${visitas.some(v => v.lat == null) ? ` · ${visitas.filter(v => v.lat == null).length} sin GPS` : ''}` : 'Sin visitas este día'}</span>`;
+  const bloquesHTML = ids.length ? ids.map(bloque).join('') : `<div class="empty">${RV.ver ? 'Este verificador no tiene actividad ni solicitudes pendientes este día.' : 'No hubo actividad de verificación este día.'}</div>`;
+  // Actualización en silencio: solo se cambia el contenido (el mapa y la posición de la pantalla se quedan)
+  const parcial = suave && $('#rvMap') && RV.mapa && $('#rvKs');
+  if (parcial){
+    $('#rvUlt').innerHTML = ultHTML; $('#rvKs').innerHTML = kpisHTML; $('#rvMapT').innerHTML = mapTit;
+    document.querySelectorAll('.rv-lista').forEach(x => x.innerHTML = listaHTML); $('#rvBl').innerHTML = bloquesHTML;
+  } else body.innerHTML = `<div id="rvUlt">${ultHTML}</div><div id="rvKs">${kpisHTML}</div>
     <div class="rv-g"><div class="rv-gm">
-      <div class="card"><div class="rv-mh"><b>Mapa de visitas · ${esc(fDate(f + 'T12:00'))}</b><span class="small muted">${visitas.length ? `${visitas.length} visita(s)${visitas.some(v => v.lat == null) ? ` · ${visitas.filter(v => v.lat == null).length} sin GPS` : ''}` : 'Sin visitas este día'}</span></div>
+      <div class="card"><div class="rv-mh" id="rvMapT">${mapTit}</div>
         <div id="rvMap" class="rv-map"></div>
         <div class="rv-leg small muted"><span><i class="rv-lg ok"></i>Visita realizada</span><span><i class="rv-lg en"></i>En el lugar (sin terminar)</span><span><i class="rv-lg sal"></i>Donde marcó "Voy en camino"</span><span><i class="rv-lg reg"></i>Dirección registrada</span></div></div>
-      <div class="rv-gl rv-cel">${listaHTML}</div>
-      ${ids.length ? ids.map(bloque).join('') : `<div class="empty">${RV.ver ? 'Este verificador no tiene actividad ni solicitudes pendientes este día.' : 'No hubo actividad de verificación este día.'}</div>`}
-    </div><div class="rv-gl rv-pc">${listaHTML}</div></div>`;
+      <div class="rv-gl rv-cel rv-lista">${listaHTML}</div>
+      <div id="rvBl">${bloquesHTML}</div>
+    </div><div class="rv-gl rv-pc rv-lista">${listaHTML}</div></div>`;
+  rvTic();
   body.querySelectorAll('[data-rvs]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); const sid = +a.dataset.rvs; if (S.sols.some(x => x.id === sid)) abrirDetalle(sid); else toast('La solicitud no está cargada en esta lista'); });
   // Tocar una visita la ubica en el mapa
   body.querySelectorAll('[data-rvn]').forEach(a => a.onclick = () => { const mk = RV.mks?.[+a.dataset.rvn]; if (!mk || !RV.mapa) return toast('Esta visita no tiene GPS');
     RV.mapa.setView(mk.getLatLng(), Math.max(RV.mapa.getZoom(), 16)); mk.openPopup(); if (innerWidth < 1100) $('#rvMap')?.scrollIntoView({ behavior:'smooth', block:'center' }); });
-  rvMapa(visitas, items, evs, nomV);
+  rvMapa(visitas, items, evs, nomV, parcial);
 }
-async function rvMapa(visitas, items, evs, nomV){
+async function rvMapa(visitas, items, evs, nomV, mantener){
   const box = $('#rvMap'); if (!box) return;
   try { await asegurarLeaflet(); } catch(e){ box.innerHTML = '<div class="small muted" style="padding:12px">El mapa necesita conexión a internet.</div>'; return; }
   if (!document.body.contains(box)) return;
-  const LF = window.L, m = LF.map(box, { scrollWheelZoom:false }); RV.mapa = m; RV.mks = [];
-  LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(m);
+  const LF = window.L;
+  // Al actualizar en silencio se reutiliza el mapa: se cambian los puntos sin mover la vista
+  let m;
+  if (mantener && RV.mapa && RV.mapBox === box){ m = RV.mapa; RV.capa.clearLayers(); }
+  else {
+    m = LF.map(box, { scrollWheelZoom:false }); RV.mapa = m; RV.mapBox = box;
+    LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(m);
+    RV.capa = LF.layerGroup().addTo(m); mantener = false;
+  }
+  RV.mks = []; const capa = RV.capa;
   const todos = [], conGps = visitas.filter(v => v.lat != null), num = v => visitas.indexOf(v);
   // Dirección registrada de cada lugar visitado (cuadro gris)
   conGps.forEach(v => { if (v.i.ref_lat == null) return;
-    LF.marker([+v.i.ref_lat, +v.i.ref_lng], { zIndexOffset:-1000, icon:LF.divIcon({ className:'', html:'<div class="vg-mk vg-r"></div>', iconSize:[14, 14], iconAnchor:[7, 7] }) }).addTo(m)
+    LF.marker([+v.i.ref_lat, +v.i.ref_lng], { zIndexOffset:-1000, icon:LF.divIcon({ className:'', html:'<div class="vg-mk vg-r"></div>', iconSize:[14, 14], iconAnchor:[7, 7] }) }).addTo(capa)
       .bindPopup(`<b>${esc(v.i.cliente)}</b><br>${RV_LUG[v.i.item][0]} registrado${v.i.lugar ? ' · ' + esc(v.i.lugar) : ''}`); });
   // Donde marcó "Voy en camino" (punto pequeño)
   evs.filter(e => e.k === 'en_camino' && e.lat != null).forEach(e => {
-    LF.circleMarker([+e.lat, +e.lng], { radius:5, color:'#fff', weight:2, fillColor:VG_COL.en_camino, fillOpacity:1 }).addTo(m)
+    LF.circleMarker([+e.lat, +e.lng], { radius:5, color:'#fff', weight:2, fillColor:VG_COL.en_camino, fillOpacity:1 }).addTo(capa)
       .bindPopup(`<b>${horaC(e.ts)} · Salió al ${RV_LUG[e.i.item][0].toLowerCase()}</b><br>${esc(e.i.cliente)} · ${esc(nomV(e.i.ver))}`);
     todos.push([+e.lat, +e.lng]); });
   // Recorrido de cada verificador en orden de hora
   [...new Set(conGps.map(v => v.i.ver))].forEach(id => { const pts = conGps.filter(v => v.i.ver === id);
-    if (pts.length > 1) LF.polyline(pts.map(v => [v.lat, v.lng]), { color:avColor(id), weight:3, opacity:.7, dashArray:'6 6' }).addTo(m); });
+    if (pts.length > 1) LF.polyline(pts.map(v => [v.lat, v.lng]), { color:avColor(id), weight:3, opacity:.7, dashArray:'6 6' }).addTo(capa); });
   // Visitas: número en orden, cliente, lugar y hora
   const muchas = conGps.length > 12;
   conGps.forEach(v => { const n = num(v);
     const lug = RV_LUG[v.i.item][0], hora = horaC(v.ts) + (v.fin && v.fin !== v.ts ? '–' + horaC(v.fin) : '');
     const col = v.hecha ? VG_COL.completada : VG_COL.llegada;
-    const mk = LF.marker([v.lat, v.lng], { icon:LF.divIcon({ className:'', html:`<div class="vg-mk" style="background:${col};outline:3px solid ${avColor(v.i.ver)}">${n + 1}</div>`, iconSize:[26, 26], iconAnchor:[13, 13] }) }).addTo(m);
+    const mk = LF.marker([v.lat, v.lng], { icon:LF.divIcon({ className:'', html:`<div class="vg-mk" style="background:${col};outline:3px solid ${avColor(v.i.ver)}">${n + 1}</div>`, iconSize:[26, 26], iconAnchor:[13, 13] }) }).addTo(capa);
     RV.mks[n] = mk; const dist = v.i.ref_lat != null ? distM(+v.i.ref_lat, +v.i.ref_lng, v.lat, v.lng) : null;
     mk.bindPopup(`<b>${n + 1}. ${esc(v.i.cliente)}</b><br>${lug} · ${v.hecha ? 'verificado' : 'en el lugar'}<br>Llegó ${horaC(v.i.llegada_en) || '—'}${v.fin ? ' · terminó ' + horaC(v.fin) : ''}${dist != null ? `<br>${distTx(dist)} de la dirección registrada` : ''}<br><span style="color:#64748b">${esc(nomV(v.i.ver))} · ${esc(v.i.codigo)}</span>`);
     if (!muchas) mk.bindTooltip(`${esc(v.i.cliente.split(' ').slice(0, 2).join(' '))} · ${lug} · ${hora}`, { permanent:true, direction:'right', offset:[14, 0], className:'rv-tt' });
     todos.push([v.lat, v.lng]);
   });
+  if (mantener) return;
   if (!todos.length) m.setView([15.53, -87.98], 12);   // San Pedro Sula / Choloma
   else if (todos.length === 1) m.setView(todos[0], 16); else m.fitBounds(todos, { padding:[30, 30], maxZoom:17 });
   setTimeout(() => m.invalidateSize(), 200);
