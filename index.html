@@ -1350,17 +1350,20 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.2045';
+const APP_VER = '2026-12-04.2110';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
-const APP_AVISO = 'admin,analista,asesor,gestor';
+const APP_AVISO = 'admin';
 // Novedades que ve cada usuario al abrir una versión nueva (la más reciente primero).
 // Al publicar cambios: subir APP_VER y agregar aquí una entrada con la misma versión.
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-04.2110', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Históricos: pegar tabla del sistema actual', r:['admin'], pop:false,
+      d:'En Sistema actual hay un botón "Pegar tabla": se copia la tabla del reporte en la página del sistema (por ejemplo la de teléfonos, que no se puede exportar) y se pega ahí. El reporte de identidades exportado (columna Nombre) también se reconoce.' } ] },
   { v:'2026-12-04.2045', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Teléfonos e identidades del sistema actual', r:['analista','asesor','gestor'],
       d:'En Cobro, el teléfono del cliente es el de fecha más reciente entre el sistema actual y VerifyCredit; los demás salen como secundarios en la gestión y también sirven para buscar. En Nueva solicitud, al escribir la identidad se llenan el nombre y el teléfono aunque el cliente no tenga solicitudes en VerifyCredit; desde Cobro o Refinanciar la identidad se llena sola.' },
@@ -8382,6 +8385,7 @@ function pintarHistoricos(){
       <div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
         <button class="btn pri" data-hsc="${esc(f.clave)}">${ico('file', 'sm')}Cargar Excel</button>
         ${+f.clientes ? `<button class="btn ghost" data-hsv="${esc(f.clave)}" style="color:var(--red)">Vaciar datos</button>` : ''}
+        ${f.formato === 'actual' ? `<button class="btn ghost" data-hsp="${esc(f.clave)}">${ico('file', 'sm')}Pegar tabla</button>` : ''}
         ${f.formato === 'actual' ? `<button class="btn ghost" data-hsr="${esc(f.clave)}">${ico('sliders', 'sm')}Carteras de rechazo</button>` : ''}
         ${f.formato === 'generico' && !+f.clientes ? `<button class="btn ghost" data-hsq="${esc(f.clave)}" style="color:var(--red)">Quitar sistema</button>` : ''}
       </div></div>`).join('')}
@@ -8393,6 +8397,7 @@ function pintarHistoricos(){
       <div id="hsQr">${HS.prueba || ''}</div></div>
     ${cargas.length ? `<div class="card"><h4 style="margin:0 0 6px">Últimas cargas</h4>${cargas.map(k => `<div class="hs-k"><b>${esc(fNom(k.fuente))}</b> · ${k.tipo === 'vaciado' ? 'datos vaciados' : `${esc(k.tipo)} · ${n(k.filas)} filas (${n(k.nuevos)} nuevas)`}${k.archivo ? ' · ' + esc(k.archivo) : ''}<span class="small muted"> · ${esc(fDT(k.en))}${k.por ? ' · ' + esc(k.por) : ''}</span></div>`).join('')}</div>` : ''}`;
   m.querySelectorAll('[data-hsc]').forEach(b => b.onclick = () => hsElegirArchivo(fuentes.find(f => f.clave === b.dataset.hsc)));
+  m.querySelectorAll('[data-hsp]').forEach(b => b.onclick = () => hsPegarDlg(fuentes.find(f => f.clave === b.dataset.hsp)));
   m.querySelectorAll('[data-hsr]').forEach(b => b.onclick = () => hsCarterasDlg(fuentes.find(f => f.clave === b.dataset.hsr)));
   m.querySelectorAll('[data-hsv]').forEach(b => b.onclick = () => run(b, async () => {
     const f = fuentes.find(x => x.clave === b.dataset.hsv);
@@ -8630,22 +8635,33 @@ function hsBloquesVista(f, X, wb, archivo){
 // Las carteras de rechazo (Incobrables, Recuperación, Investigación…) se eligen al cargar.
 const HS_CART_RECH = /incobrable|recuperaci|investigaci/i;
 function hsActualTabla(X, wb){
-  for (const n of wb.SheetNames){
-    const a = X.utils.sheet_to_json(wb.Sheets[n], { header:1, defval:'', raw:true });
-    const hi = a.findIndex(r => r.some(v => hsBqLabel(v) === 'cliente'));
-    if (hi < 0) continue;
+  for (const n of wb.SheetNames){ const t = hsActualDeFilas(X.utils.sheet_to_json(wb.Sheets[n], { header:1, defval:'', raw:true }), n); if (t) return t; }
+  return null;
+}
+// Tabla copiada de la página del sistema y pegada: columnas separadas por tabulador
+function hsActualPegado(txt){
+  let a = String(txt || '').replace(/\r/g, '').split('\n').filter(l => l.trim()).map(l => l.includes('\t') ? l.split('\t') : l.split(/\s{2,}/));
+  // El botón junto al nombre del cliente puede dejar celdas vacías de más: se quitan hasta que la fila tenga las columnas del encabezado
+  const hi = a.findIndex(r => r.some(v => /^(cliente|nombre)$/.test(hsBqLabel(v))));
+  if (hi >= 0){ const nH = a[hi].length; a = a.map((r, i) => { if (i <= hi) return r; r = r.slice(); while (r.length > nH){ const j = r.findIndex((v, k) => k > 0 && !String(v).trim()); if (j < 0) break; r.splice(j, 1); } return r; }); }
+  return hsActualDeFilas(a, 'pegado');
+}
+function hsActualDeFilas(a, n){
+  {
+    const esCli = v => /^(cliente|nombre)$/.test(hsBqLabel(v));
+    const hi = a.findIndex(r => r.some(esCli));
+    if (hi < 0) return null;
     const H = a[hi].map(v => hsBqLabel(v)), col = re => H.findIndex(h => re.test(h));
-    const c = { cliente:col(/^cliente$/), tipo:col(/^tipo$/), contacto:col(/^contacto$/), nota:col(/^nota$/), estado:col(/^estado$/), cartera:col(/^cartera$/), fecha:col(/^fecha/),
+    const c = { cliente:col(/^(cliente|nombre)$/), tipo:col(/^tipo$/), contacto:col(/^contacto$/), nota:col(/^nota$/), estado:col(/^estado$/), cartera:col(/^cartera$/), fecha:col(/^fecha/),
       dni:col(/^dni$|identidad|c[eé]dula/), ref:col(/^referencia$/), tel:col(/^tel[eé]fono$/), par:col(/^parentesco/) };
     const tipo = c.contacto >= 0 ? 'telefonos' : c.ref >= 0 && c.tel >= 0 ? 'referencias' : c.dni >= 0 ? 'identidades' : null;
-    if (!tipo) continue;
+    if (!tipo) return null;
     const g = (r, k) => c[k] >= 0 ? r[c[k]] : '';
     const filas = a.slice(hi + 1).filter(r => hsTxt(g(r, 'cliente'))).map(r => ({ cliente:hsTxt(g(r, 'cliente')), tipo:hsTxt(g(r, 'tipo')), contacto:g(r, 'contacto'),
       nota:hsTxt(g(r, 'nota')), estado:hsTxt(g(r, 'estado')), cartera:hsTxt(g(r, 'cartera')), fecha:hsFecha(g(r, 'fecha')), dni:hsTxt(g(r, 'dni')),
       ref:hsTxt(g(r, 'ref')), tel:g(r, 'tel'), par:hsTxt(g(r, 'par')) }));
     return { tipo, filas, hoja:n };
   }
-  return null;
 }
 // Une las filas por cliente: la cartera y la identidad son las de la fila más reciente
 function hsActualClientes(tipo, filas){
@@ -8654,7 +8670,7 @@ function hsActualClientes(tipo, filas){
     const k = rfKey(r.cliente);
     const c = m.get(k) || { cod:k, nombre:r.cliente, tels:[], _f:'', _dniF:'' };
     if ((r.fecha || '') >= c._f){ c._f = r.fecha || ''; if (r.cartera) c.zona = r.cartera; }
-    if (tipo === 'identidades'){ const d = r.dni.replace(/\D/g, ''); if (d.length === 13 && (r.fecha || '') >= c._dniF){ c._dniF = r.fecha || ''; c.dni = RD.fmtId(d); } }
+    if (tipo === 'identidades'){ let d = r.dni.replace(/\D/g, ''); if (d.length === 12) d = '0' + d; if (d.length === 13 && (r.fecha || '') >= c._dniF){ c._dniF = r.fecha || ''; c.dni = RD.fmtId(d); } }
     if (tipo === 'telefonos') hsTelsCampo(r.contacto).forEach(t => { const x = c.tels.find(y => y.t === t);
       const nota = [r.nota, r.estado].filter(Boolean).join(' · ');
       if (!x) c.tels.push({ t, rol:'cliente', quien:'', fecha:r.fecha, nota }); else if ((r.fecha || '') > (x.fecha || '')){ x.fecha = r.fecha; x.nota = nota; } });
@@ -8671,8 +8687,8 @@ function hsActualClientes(tipo, filas){
   });
 }
 const HS_ACT_TXT = { telefonos:'teléfonos (contactos)', identidades:'números de identidad', referencias:'referencias' };
-function hsActualVista(f, X, wb, archivo){
-  const t = hsActualTabla(X, wb);
+function hsActualVista(f, X, wb, archivo, tabla){
+  const t = tabla || hsActualTabla(X, wb);
   if (!t) throw new Error('No se reconoció el reporte. Se esperan las columnas Cliente y Contacto (teléfonos), Cliente y Dni (identidades), o Cliente, Referencia y Teléfono (referencias).');
   const filas = hsActualClientes(t.tipo, t.filas);
   const guardadas = (f.mapeo?.carteras_rechazo || []).map(x => String(x).toUpperCase().trim());
@@ -8681,7 +8697,7 @@ function hsActualVista(f, X, wb, archivo){
   const ntel = new Set(filas.flatMap(c => c.tels.map(x => x.t))).size, ndni = filas.filter(c => c.dni).length;
   const ej = filas.slice(0, 3).map(c => `<div class="hs-k"><b>${esc(c.nombre)}</b> · ${esc(c.zona || 'sin cartera')}${c.dni ? ' · ' + esc(c.dni) : ''}${c.tels.length ? ' · ' + c.tels.map(x => telFmt(x.t) + (x.quien ? ` (${esc(x.quien)})` : '')).join(', ') : ''}</div>`).join('');
   const w = dialogo(`<h3>Cargar ${esc(HS_ACT_TXT[t.tipo])} del sistema actual</h3>
-    <div class="small muted">${esc(archivo)} · hoja ${esc(t.hoja)}</div>
+    <div class="small muted">${esc(archivo)}${t.hoja !== 'pegado' ? ' · hoja ' + esc(t.hoja) : ''}</div>
     <div class="hs-st" style="margin-top:10px"><div><b>${t.filas.length.toLocaleString('es-HN')}</b><span>filas</span></div><div><b>${filas.length.toLocaleString('es-HN')}</b><span>clientes</span></div>
       ${t.tipo === 'identidades' ? `<div><b>${ndni.toLocaleString('es-HN')}</b><span>con identidad</span></div>` : `<div><b>${ntel.toLocaleString('es-HN')}</b><span>teléfonos</span></div>`}</div>
     <div style="margin-top:6px">${ej}</div>
@@ -8697,6 +8713,18 @@ function hsActualVista(f, X, wb, archivo){
     const otras = guardadas.filter(g => !Object.keys(carts).some(c => c.toUpperCase().trim() === g));   // las guardadas que no vienen en este archivo se conservan
     await rpc('hist_carteras_rechazo', { p_fuente: f.clave, p_carteras: [...sel, ...otras] });
     await hsSubirLotes(w, f, 'clientes', filas, archivo, t.tipo);
+  });
+}
+function hsPegarDlg(f){
+  const w = dialogo(`<h3>Pegar tabla del sistema actual</h3>
+    <div class="small muted">En la página del reporte (teléfonos, identidades o referencias) ponga que muestre todos los registros, seleccione la tabla desde el encabezado hasta la última fila, cópiela (Ctrl+C) y péguela aquí (Ctrl+V). Si la página no deja mostrar todos, se puede pegar página por página: lo que ya estaba se actualiza y los teléfonos se suman.</div>
+    <textarea id="hpT" rows="10" style="width:100%;margin-top:8px;font:12px monospace" placeholder="#	Cliente	Tipo	Contacto	Nota	Estado	Cartera	Fecha"></textarea>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="hpOk">Continuar</button></div>`);
+  w.querySelector('#hpOk').onclick = e => run(e.target, async () => {
+    const t = hsActualPegado(w.querySelector('#hpT').value);
+    if (!t || !t.filas.length) throw new Error('No se reconoció la tabla. Copie también la fila de encabezados (Cliente, Contacto, Cartera, Fecha…).');
+    await cerrarDialogo(w);
+    hsActualVista(f, null, null, 'Tabla pegada · ' + t.filas.length + ' filas', t);
   });
 }
 function hsCarterasDlg(f){
