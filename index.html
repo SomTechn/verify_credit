@@ -1021,6 +1021,10 @@ body.nav-min .sn-vt span{display:none}
 .nv-vista .body{max-width:1180px}.nv-vg{display:grid;grid-template-columns:1fr;gap:0 16px;margin-top:12px}@media(min-width:900px){.nv-vg{grid-template-columns:1.15fr .85fr}}
 .nv-vc > .card{margin-bottom:12px}.nv-tot-c small{font-size:11px;color:var(--muted)}.nv-mt{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}.nv-mt select{width:100%}
 .nv-acc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media(min-width:900px){.cm-vg{grid-template-columns:.9fr 1.1fr}}.cm-ops{display:flex;flex-direction:column;gap:6px}
+.cm-op{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:var(--card,#fff);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;color:inherit;font:inherit}
+.cm-op.on{border-color:var(--brand);background:rgba(127,127,127,.06)}.cm-op[disabled]{opacity:.6;cursor:not-allowed}.cm-op > div{flex:1;min-width:0}
+.cm-op .nv-rd{margin-top:3px;flex:none}.cm-op.on .nv-rd{border-color:var(--brand);background:radial-gradient(var(--brand) 45%,transparent 50%)}
 .nv-res-s{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;background:var(--bg2,rgba(127,127,127,.08));border-radius:8px;padding:10px 12px;margin:6px 0 4px}.nv-res-s div{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted)}.nv-res-s b{color:var(--ink);font-size:14.5px}
 .nv-tot-c{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px;padding:10px 12px}.nv-tot-c div{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted)}.nv-tot-c b{color:var(--ink);font-size:15px}.nv-tot-c .t b{color:var(--brand);font-size:17px}
 .nv-proy td.nv-cel{cursor:pointer;white-space:nowrap}.nv-proy td.nv-cel b{margin-left:6px}.nv-proy td.nv-cel small{display:block;font-size:11px;color:var(--muted)}.nv-proy td.nv-cel:hover{background:color-mix(in srgb,var(--brand) 6%,transparent)}.nv-proy td.nv-cel.on{background:color-mix(in srgb,var(--brand) 14%,transparent);box-shadow:inset 0 0 0 1.5px var(--brand)}.nv-rd{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-radius:50%;vertical-align:middle}.nv-proy td.on .nv-rd{border-color:var(--brand);background:radial-gradient(var(--brand) 45%,transparent 50%)}
@@ -1296,7 +1300,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-11-29.2300';
+const APP_VER = '2026-12-04.0930';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1305,6 +1309,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-12-04.0930', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Cambio de modalidad negociado por el asesor', r:['asesor','analista'],
+      d:'En Nueva solicitud, al elegir "Cambio de modalidad" se abre la misma pantalla de negociación de los gestores: el préstamo solo interés del cliente (se busca solo en el listado, o se ponen los saldos a mano si no aparece), la condonación, el monto redondeado a cientos hacia abajo, la tabla de cuotas por plazo y el contrato. El asesor imprime el contrato, sube las fotos del contrato firmado y la solicitud pasa directo a análisis. Si el préstamo está en el listado, cuenta en Cámbiate a nivelado.' } ] },
   { v:'2026-11-29.2300', f:'29 de noviembre de 2026', items:[
     { i:'•', t:'Canceladas y denegadas en Estadísticas', r:['asesor','analista','admin'],
       d:'Las canceladas que en realidad no cumplían un requisito (ingresos, información que no coincide, zona, historial) ahora cuentan como denegadas, igual que las rechazadas en verificación. Los motivos salen agrupados y se pueden leer completos.' } ] },
@@ -3882,12 +3889,14 @@ function nuevaSolicitudDlg(pre = {}){
   const pintarTipo = () => {
     const nuevo = tipo === 'nuevo';
     w.querySelectorAll('#nTipo button').forEach(x => x.classList.toggle('on', x.dataset.v === tipo));
-    q('#nIngF').classList.toggle('hidden', nuevo);
+    const cm = tipo === 'cambio_modalidad' && !gestor;
+    q('#nIngF').classList.toggle('hidden', nuevo || cm);
+    q('#nOk').textContent = cm ? 'Continuar a la negociación' : 'Crear';
     q('#nNacF')?.classList.toggle('hidden', !nuevo);
     q('#nOrigen')?.classList.toggle('hidden', !nuevo);
     q('#nCartF').classList.toggle('hidden', nuevo);
     q('#nCartNueva').innerHTML = !nuevo ? '' : carteraNuevas() ? `${ico('briefcase', 'sm')} Cartera: <b>${esc(carteraNombre(carteraNuevas()))}</b> (predeterminada para nuevas en Parámetros)` : '';
-    q('#nHelp').textContent = tipo === 'cambio_modalidad' ? 'El cambio de modalidad lo recibe el analista designado. No lleva ingresos ni hoja de solicitud: se ponen los datos negociados y se sube el contrato firmado para enviarla a análisis.'
+    q('#nHelp').textContent = cm ? 'Al continuar se abre la negociación: el préstamo solo interés del cliente, la condonación, las cuotas y el contrato. Ahí sube el contrato firmado y la envía a análisis. No lleva ingresos ni hoja de solicitud.'
       : tipo === 'reestructuracion' ? 'Se crea con el nombre. No lleva ingresos ni hoja de solicitud: ponga los datos negociados con el cliente y suba el contrato firmado para enviarla a análisis.'
       : gestor ? 'La solicitud le llega al asesor para que la revise y la envíe a análisis. Usted verá aquí en qué paso va.'
       : nuevo ? 'Se crea con el nombre; luego agrega los ingresos y, cuando esté lista, la envía a análisis.'
@@ -3949,6 +3958,11 @@ function nuevaSolicitudDlg(pre = {}){
     if (q('#nDni').value.replace(/\D/g,'').length !== 13) throw new Error('Ingrese el número de identidad (13 dígitos)');
     if (q('#nNombre').value.trim().length < 3) throw new Error('Escriba el nombre completo del cliente');
     if (tipo !== 'nuevo' && !cart) throw new Error('Seleccione la cartera');
+    if (tipo === 'cambio_modalidad' && !gestor){
+      const ab = enc?.abierta; if (ab) throw new Error(`Este cliente ya tiene la solicitud ${ab.codigo} en proceso`);
+      const base = { dni: RD.fmtId(q('#nDni').value), nombre: q('#nNombre').value.trim(), tel: q('#nTel').value.trim(), cart };
+      await cerrarDialogo(w); cmVista(base); return;
+    }
     if (gestor){
       const r = await rpc('gestor_crear_solicitud', { p_dni: q('#nDni').value, p_nombre: q('#nNombre').value, p_tipo: tipo, p_cartera: cart,
         p_telefono: q('#nTel').value || null, p_fecha_ingreso: q('#nIng').value || null, p_nota: q('#nNota').value || null });
@@ -4452,10 +4466,11 @@ function nvProyeccionHTML(monto, plazo, frec, tasa){
   </tbody></table><div class="small muted" style="margin-top:4px">Tasa nivelada ${pctT(t)} mensual${Math.abs(t - 0.14) < 1e-9 ? ' (normal)' : ''}; el analista la confirma. Cuota quincenal = cuota mensual ÷ 2.</div>`;
 }
 // Generar la solicitud con lo definido en la vista (identidad, monto, plazo y forma de pago): solo pide teléfono y nota
-function nvSolicitudDlg(r, sel, vista){
+// op (asesor desde Nueva solicitud): { titulo, ruta: () => path del contrato, crear: ({ path, tel, nota }) => res, despues: res => {} }
+function nvSolicitudDlg(r, sel, vista, op = {}){
   const c = nvCuota(sel.monto, sel.plazo, sel.frec, sel.tasa), fx = NV_FREC_TXT[sel.frec], tot = nvTotal(r);
   const cf = { blob: null, n: 0, url: null };
-  const w = dialogo(`<h3 style="margin-top:0">Generar solicitud de cambio a nivelado</h3>
+  const w = dialogo(`<h3 style="margin-top:0">${esc(op.titulo || 'Generar solicitud de cambio a nivelado')}</h3>
     <div class="nv-res-s"><div><span>Cliente</span><b>${esc(r.nombre)}</b></div><div><span>Identidad</span><b>${esc(RD.fmtId(sel.dni))}</b></div>
       <div><span>Total adeudado</span><b>${L(tot)}</b></div><div><span>Condonación</span><b>${sel.cond ? L(sel.cond) + ' · ' + esc(sel.condNota || '') : 'Ninguna'}</b></div>
       <div><span>Monto del nuevo préstamo</span><b>${L(sel.monto)}</b></div><div><span>Plazo</span><b>${sel.plazo} meses</b></div>
@@ -4482,15 +4497,149 @@ function nvSolicitudDlg(r, sel, vista){
     const dni = String(sel.dni || '').replace(/\D/g, ''); if (dni.length !== 13) throw new Error('Falta la identidad del cliente');
     if (!cf.blob) throw new Error('Suba el contrato firmado');
     if (!navigator.onLine) throw new Error('Se necesita señal para subir el contrato y enviar la solicitud');
-    const path = `niv/${r.id}/contrato-firmado-${Date.now()}.jpg`;
+    const path = op.ruta ? op.ruta() : `niv/${r.id}/contrato-firmado-${Date.now()}.jpg`;
     const { error } = await sb.storage.from('evidencias').upload(path, cf.blob, { contentType: 'image/jpeg' });
     if (error) throw error;
     const nota = [q('#nsNota').value.trim(), `Cuota ${fx} estimada ${L(c.cuota.toFixed(2))} (${c.pagos} pagos, tasa ${pctT(c.tasa)}).`].filter(Boolean).join(' ');
+    if (op.crear){ const res = await op.crear({ path, tel: q('#nsTel').value, nota }); await cerrarDialogo(w); await op.despues?.(res); return; }
     const res = await rpc('niv_crear_solicitud', { p_id: r.id, p_dni: dni, p_telefono: q('#nsTel').value, p_monto: sel.monto, p_plazo: sel.plazo, p_tipo_pago: sel.frec, p_tasa: sel.tasa, p_nota: nota,
       p_condonacion: sel.cond || null, p_condonacion_nota: sel.cond ? (sel.condNota || '').trim() : null, p_contrato: path });
     await cerrarDialogo(w);
     if (vista && vista.isConnected) await nvRefrescarVista(vista, r.id); else { await nvCargar(true); if (S.tab === 'nivelado') pintarNivelado(); }
     toast(`Solicitud ${res?.codigo || ''} enviada a análisis`);
+  });
+}
+// ---------- Cambio de modalidad que negocia el asesor (desde Nueva solicitud) ----------
+// Para clientes que llegan directo al asesor: misma pantalla del gestor (préstamo actual, condonación, cuotas y contrato).
+// Si el préstamo está en el listado de "Cámbiate a nivelado" se toma de ahí (cuenta en la campaña, niv_crear_solicitud);
+// si no, el asesor pone los saldos a mano (crear_cambio_modalidad). En los dos casos pasa directo a análisis con el contrato firmado.
+const cmDig = v => String(v || '').replace(/\D/g, '');
+const cmOcupado = r => r.sol && r.sol.estado !== 'denegada' && r.sol.estado !== 'rechazada_verificacion' && r.sol.estado !== 'desistida';
+function cmCandidatos(dni, nombre){
+  const d = cmDig(dni), k = rfKey(nombre);
+  return (NV.d?.rows || []).filter(r => r.en_lista && ((r.dni && cmDig(r.dni) === d) || rfKey(r.nombre) === k));
+}
+function cmBuscarListado(txt, excluir){
+  const ps = rfKey(txt).split('-').filter(x => x.length > 1); if (!ps.length) return [];
+  return (NV.d?.rows || []).filter(r => r.en_lista && !excluir.includes(r.id) && ps.every(p => rfKey(r.nombre).includes(p))).slice(0, 6);
+}
+function cmVista(base){
+  const w = document.createElement('div'); w.className = 'sheet nv-vista cm-vista';
+  w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2>${esc(base.nombre)}</h2><span class="chip c-violet">Cambio de modalidad</span></div><div class="body" data-b></div>`;
+  document.body.appendChild(w); history.pushState({ nv:1 }, ''); S.dlgs = (S.dlgs || []).concat(w);
+  const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
+  const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); document.body.style.overflow = ov; } }); obs.observe(document.body, { childList:true });
+  w.querySelector('[data-x]').onclick = () => cerrarDialogo(w);
+  const st = { r: null, manual: false, cap: 0, int: 0, mora: 0, busca: '', cargando: true };
+  const sel = { monto: 0, cond: 0, condNota: '', plazo: null, frec: null, dni: base.dni, tel: base.tel || '', tasa: 0.14 };
+  const b = w.querySelector('[data-b]'), q = x => b.querySelector(x);
+  b.innerHTML = `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="chip c-gray">${ico('user', 'sm')}${esc(RD.fmtId(base.dni))}</span>${base.cart ? `<span class="chip c-gray">${ico('briefcase', 'sm')}${esc(carteraNombre(base.cart) || '')}</span>` : ''}${base.tel ? `<span class="chip c-gray">${esc(base.tel)}</span>` : ''}</div>
+    <div class="alert info small">Negocie con el cliente: elija el préstamo solo interés, ponga la condonación si aplica y toque la cuota que acepte. Imprima el contrato, hágalo firmar y súbalo para enviar la solicitud a análisis.</div>
+    <div class="nv-vg cm-vg">
+      <div class="nv-vc"><div class="card" id="cmPrest"></div></div>
+      <div class="nv-vc"><div class="card" id="cmNuevo"><h4 class="sec" style="margin-top:0">Nuevo préstamo nivelado</h4>
+        <div class="nv-mt"><div><label class="f" style="margin-top:0">Condonación (opcional)</label><input id="cmCond" inputmode="decimal" placeholder="L 0"></div>
+          <div><label class="f" style="margin-top:0">Qué se condona</label><input id="cmCondT" placeholder="Ej. la mora"></div></div>
+        <div class="nv-mt"><div><label class="f">Monto del nuevo préstamo</label><input id="cmMonto" inputmode="decimal"></div>
+          <div><label class="f">Tasa mensual</label><select id="cmTasa">${TASAS_NIV.map(t => `<option value="${t}" ${Math.abs(t - sel.tasa) < 1e-9 ? 'selected' : ''}>${pctT(t)}</option>`).join('')}</select></div></div>
+        <div id="cmMontoA" class="small" style="margin-top:3px"></div>
+        <label class="f">Cuota según plazo y forma de pago · toque la cuota que elija el cliente</label><div id="cmProy" style="overflow-x:auto"></div>
+        <div id="cmSelTxt" class="small" style="margin-top:6px"></div>
+        <div class="nv-acc"><button class="btn ghost" id="cmCt">${ico('file', 'sm')} Ver contrato</button><button class="btn pri" id="cmGen">Generar solicitud</button></div>
+      </div></div>
+    </div>`;
+  const tot = () => st.r ? nvTotal(st.r) : st.manual ? Math.round((st.cap + st.int + st.mora) * 100) / 100 : 0;
+  const listo = () => (st.r || (st.manual && st.cap > 0)) && tot() > 0;
+  const estado = () => {
+    const okC = listo() && sel.monto > 0, okS = okC && sel.plazo && sel.frec && !(sel.cond && !String(sel.condNota || '').trim());
+    q('#cmCt').disabled = !okC; q('#cmGen').disabled = !okS;
+    const falta = [!listo() ? (st.manual ? 'el saldo de capital' : 'el préstamo actual') : '', listo() && !(sel.monto > 0) ? 'el monto' : '',
+      sel.cond && !String(sel.condNota || '').trim() ? 'qué se condona' : '', !(sel.plazo && sel.frec) ? 'la cuota (plazo y forma de pago)' : ''].filter(Boolean);
+    const c = sel.plazo && sel.frec && sel.monto > 0 ? nvCuota(sel.monto, sel.plazo, sel.frec, sel.tasa) : null;
+    q('#cmSelTxt').innerHTML = (c ? `<b>Elegido: ${sel.plazo} meses, pago ${NV_FREC_TXT[sel.frec]} de ${L(c.cuota.toFixed(2))}</b> (${c.pagos} pagos, tasa ${pctT(sel.tasa)}).` : '')
+      + (falta.length ? `<div class="muted">Falta ${falta.join(', ')}.</div>` : '');
+  };
+  const pintarProy = () => {
+    q('#cmProy').innerHTML = nvProyeccionHTML(sel.monto, sel.plazo, sel.frec, sel.tasa);
+    q('#cmProy').querySelectorAll('[data-pl]').forEach(td => td.onclick = () => { sel.plazo = +td.dataset.pl; sel.frec = td.dataset.fr; pintarProy(); });
+    const t = tot(), bs = abajo100(t - (sel.cond || 0)), dif = Math.round((sel.monto - bs) * 100) / 100;
+    q('#cmMontoA').innerHTML = !listo() ? '<span class="muted">Elija el préstamo actual o ponga los saldos para calcular el monto.</span>'
+      : !(sel.monto > 0) ? '<span style="color:var(--red)">Monto no válido</span>'
+      : `<span class="muted">Total adeudado ${L(t)}${sel.cond ? ` − condonación ${L(sel.cond)}` : ''} = ${L(Math.round((t - (sel.cond || 0)) * 100) / 100)} → redondeado hacia abajo a cientos: <b>${L(bs)}</b>.</span>`
+        + (dif < 0 ? ` <span style="color:var(--red)">El monto puesto es ${L(-dif)} menos.</span>` : dif > 0 ? ` <span class="muted">El monto puesto incluye ${L(dif)} adicionales.</span>` : '');
+    estado();
+  };
+  // Al cambiar el préstamo o los saldos, el monto vuelve a calcularse (total − condonación, a cientos hacia abajo)
+  const recalcular = () => {
+    const t = tot(); if (t > 0 && sel.cond >= t){ sel.cond = 0; q('#cmCond').value = ''; }
+    sel.monto = listo() ? abajo100(t - sel.cond) : 0; q('#cmMonto').value = sel.monto ? sel.monto.toFixed(2) : ''; pintarProy();
+  };
+  const opPrest = (r, on) => { const ocup = cmOcupado(r);
+    return `<button type="button" class="cm-op${on ? ' on' : ''}" data-cmr="${r.id}" ${ocup ? 'disabled' : ''}><span class="nv-rd"></span><div><b>${esc(r.nombre)}</b>
+      <div class="small muted">${esc(r.tipo || 'Solo interés')} · desembolso ${rfFd(r.fecha)} · original ${rfL0(r.capital)}${r.cartera_id ? ' · ' + esc(carteraNombre(r.cartera_id) || r.cartera_txt || '') : ''}</div>
+      <div class="small">${ocup ? `<span style="color:var(--red)">Ya tiene la solicitud ${esc(r.sol.codigo || '')} (${esc(gestorEstadoTxt(nvSol(r.sol)))})</span>` : `Total adeudado <b>${L(nvTotal(r))}</b>`}</div></div></button>`; };
+  const pintarPrest = () => {
+    const P = q('#cmPrest');
+    if (st.cargando){ P.innerHTML = `<h4 class="sec" style="margin-top:0">Préstamo actual · solo interés</h4><div class="small muted">${ico('loader', 'sm')} Buscando el préstamo en el listado…</div>`; return; }
+    const cands = cmCandidatos(base.dni, base.nombre), ids = cands.map(r => r.id);
+    const extra = st.r && !ids.includes(st.r.id) ? [st.r] : [];
+    const res = st.busca ? cmBuscarListado(st.busca, ids.concat(extra.map(r => r.id))) : [];
+    const r = st.r, ab = r ? (+r.capital || 0) - (+r.bal || 0) : 0;
+    P.innerHTML = `<h4 class="sec" style="margin-top:0">Préstamo actual · solo interés</h4>
+      ${NV.err && !NV.d ? `<div class="alert warn small">No se pudo cargar el listado (${esc(NV.err)}). Ponga los saldos a mano.</div>` : ''}
+      ${cands.length + extra.length ? `<div class="small muted" style="margin-bottom:6px">${cands.length ? 'Encontrado en el listado de préstamos solo interés:' : 'Elegido del listado:'}</div><div class="cm-ops">${cands.concat(extra).map(x => opPrest(x, st.r?.id === x.id)).join('')}</div>`
+        : NV.d ? '<div class="small muted">Este cliente no aparece en el listado de préstamos solo interés con esa identidad o ese nombre.</div>' : ''}
+      ${NV.d ? `<label class="f">Buscar otro préstamo en el listado por nombre</label><input id="cmBus" placeholder="Ej. Maria Lopez" value="${esc(st.busca)}" autocomplete="off">
+        ${st.busca ? (res.length ? `<div class="cm-ops" style="margin-top:6px">${res.map(x => opPrest(x, false)).join('')}</div>` : '<div class="small muted" style="margin-top:4px">Sin resultados.</div>') : ''}` : ''}
+      <button type="button" class="cm-op${st.manual ? ' on' : ''}" data-cmm style="margin-top:10px"><span class="nv-rd"></span><div><b>Poner los saldos a mano</b><div class="small muted">Si el préstamo no está en el listado o los saldos cambiaron.</div></div></button>
+      ${r ? `<dl class="kv" style="margin-top:12px">
+          <dt>Préstamo</dt><dd>${esc(r.tipo || '—')}${r.dia ? ' · ' + esc(r.dia) : ''}</dd>
+          <dt>Desembolso</dt><dd>${rfFd(r.fecha)} · ${nvMesesTxt(r.meses ?? nvMeses(r.fecha))}</dd>
+          <dt>Monto original</dt><dd>${rfL0(r.capital)}</dd></dl>
+        <div class="nv-tot-c"><div><span>Saldo de capital</span><b>${L(r.bal || 0)}</b>${ab > 0.5 ? `<small>abonó ${rfL0(ab)}</small>` : '<small>sin abono a capital</small>'}</div><div><span>Intereses acumulados</span><b>${L(r.cuotas || 0)}</b></div><div><span>Mora</span><b>${L(r.mora || 0)}</b></div><div class="t"><span>Total adeudado</span><b>${L(nvTotal(r))}</b></div></div>
+        ${rfKey(r.nombre) !== rfKey(base.nombre) ? `<div class="alert warn small" style="margin-top:8px">El nombre del listado (<b>${esc(r.nombre)}</b>) no es igual al escrito. Revise que sea el mismo cliente.</div>` : ''}`
+      : st.manual ? `<div class="nv-mt" style="grid-template-columns:1fr 1fr;margin-top:6px"><div><label class="f">Saldo de capital</label><input id="cmCap" inputmode="decimal" placeholder="L 0" value="${st.cap || ''}"></div>
+          <div><label class="f">Intereses acumulados</label><input id="cmInt" inputmode="decimal" placeholder="L 0" value="${st.int || ''}"></div></div>
+        <div class="nv-mt" style="grid-template-columns:1fr 1fr"><div><label class="f">Mora (opcional)</label><input id="cmMora" inputmode="decimal" placeholder="L 0" value="${st.mora || ''}"></div>
+          <div><label class="f">Total adeudado</label><div id="cmTot" style="font-size:17px;font-weight:700;color:var(--brand);padding-top:8px">${L(tot())}</div></div></div>` : ''}`;
+    P.querySelectorAll('[data-cmr]').forEach(x => x.onclick = () => { if (x.disabled) return;
+      st.r = (NV.d?.rows || []).find(y => y.id === +x.dataset.cmr) || null; st.manual = false; st.busca = ''; pintarPrest(); recalcular(); });
+    P.querySelector('[data-cmm]').onclick = () => { st.r = null; st.manual = true; pintarPrest(); recalcular(); P.querySelector('#cmCap')?.focus(); };
+    const bus = P.querySelector('#cmBus');
+    if (bus) bus.oninput = () => { st.busca = bus.value; const pos = bus.selectionStart; pintarPrest(); const nb = P.querySelector('#cmBus'); nb.focus(); try { nb.setSelectionRange(pos, pos); } catch(e){} };
+    const vin = (id, k) => { const el = P.querySelector(id); if (el) el.oninput = () => { st[k] = Math.max(0, num(el.value) || 0); P.querySelector('#cmTot').textContent = L(tot()); recalcular(); }; };
+    vin('#cmCap', 'cap'); vin('#cmInt', 'int'); vin('#cmMora', 'mora');
+  };
+  q('#cmMonto').oninput = () => { sel.monto = num(q('#cmMonto').value) || 0; pintarProy(); };
+  q('#cmCond').oninput = () => { const v = num(q('#cmCond').value) || 0, t = tot(); sel.cond = v > 0 && v < t ? Math.round(v * 100) / 100 : 0;
+    sel.monto = listo() ? abajo100(t - sel.cond) : 0; q('#cmMonto').value = sel.monto ? sel.monto.toFixed(2) : ''; pintarProy(); };
+  q('#cmCondT').oninput = () => { sel.condNota = q('#cmCondT').value; estado(); };
+  q('#cmTasa').onchange = () => { sel.tasa = +q('#cmTasa').value; pintarProy(); };
+  q('#cmCt').onclick = () => { if (q('#cmCt').disabled) return;
+    abrirContrato({ nombre_cliente: base.nombre, dni: base.dni, codigo: 'Cambio de modalidad', monto_solicitado: sel.monto },
+      { encima: true, sinRegistro: true, sinMaximo: true, archivo: 'Contrato_Nivelado_' }); };
+  q('#cmGen').onclick = () => { if (q('#cmGen').disabled) return;
+    const r = st.r || { id: null, nombre: base.nombre, telefono: base.tel, bal: st.cap, cuotas: st.int, mora: st.mora };
+    const ruta = () => st.r ? `niv/${st.r.id}/contrato-firmado-${Date.now()}.jpg` : `cm/${cmDig(base.dni)}/contrato-firmado-${Date.now()}.jpg`;
+    nvSolicitudDlg(r, sel, w, { titulo: 'Generar solicitud de cambio de modalidad', ruta,
+      crear: ({ path, tel, nota }) => st.r
+        ? rpc('niv_crear_solicitud', { p_id: st.r.id, p_dni: base.dni, p_telefono: tel, p_monto: sel.monto, p_plazo: sel.plazo, p_tipo_pago: sel.frec, p_tasa: sel.tasa, p_nota: nota,
+            p_condonacion: sel.cond || null, p_condonacion_nota: sel.cond ? (sel.condNota || '').trim() : null, p_contrato: path })
+        : rpc('crear_cambio_modalidad', { p_dni: base.dni, p_nombre: base.nombre, p_telefono: tel || null, p_cartera: base.cart, p_capital: st.cap, p_intereses: st.int, p_mora: st.mora || null,
+            p_monto: sel.monto, p_plazo: sel.plazo, p_tipo_pago: sel.frec, p_tasa: sel.tasa, p_condonacion: sel.cond || null,
+            p_condonacion_nota: sel.cond ? (sel.condNota || '').trim() : null, p_contrato: path, p_nota: nota }),
+      despues: async res => {
+        if (w.isConnected) await cerrarDialogo(w);
+        await cargarSolicitudes(); pintarTabs(); pintar(); nvCargar(true);
+        toast(`Solicitud ${res?.codigo || ''} enviada a análisis`);
+      } });
+  };
+  pintarPrest(); recalcular();
+  nvCargar().then(() => {
+    if (!w.isConnected) return; st.cargando = false;
+    const libres = cmCandidatos(base.dni, base.nombre).filter(r => !cmOcupado(r));
+    if (libres.length === 1) st.r = libres[0]; else if (!libres.length && !cmCandidatos(base.dni, base.nombre).length) st.manual = true;
+    pintarPrest(); recalcular();
   });
 }
 // ---------- Carga del listado (analista, gerente, admin) ----------
@@ -7594,7 +7743,8 @@ function renderDetalle(){
       ${s.dni ? `<dt>DNI</dt><dd>${esc(s.dni)}</dd>` : ''}
       <dt>Cartera</dt><dd>${s.cartera_id ? esc(carteraNombre(s.cartera_id) || '') : '<span class="muted">Sin cartera</span>'}${es('asesor', 'analista') && s.id > 0 ? ' · <a href="#" id="dCartera">' + (s.cartera_id ? 'Cambiar' : 'Asignar') + '</a>' : ''}</dd>
       ${s.campana === 'nivelado' ? `<dt>Campaña</dt><dd>Cámbiate a nivelado</dd>` : ''}
-      ${deGestor(s) ? `<dt>Registrada por</dt><dd>${esc(nombre(s.creado_por))} <span class="small muted">(gestor de cobro)</span></dd>` : ''}
+      ${deGestor(s) ? `<dt>Registrada por</dt><dd>${esc(nombre(s.creado_por))} <span class="small muted">(gestor de cobro)</span></dd>`
+        : esNeg(s) && s.creado_por && s.creado_por !== s.asesor_id && S.perfiles?.[s.creado_por] ? `<dt>Negociada por</dt><dd>${esc(nombre(s.creado_por))}</dd>` : ''}
       ${s.tipo === 'nuevo' ? `<dt>Cómo llegó</dt><dd>${s.origen_canal ? esc(origenTxt(s)) + (s.referido_telefono ? ` · <a href="tel:${esc(s.referido_telefono)}">${esc(s.referido_telefono)}</a>` : '') : '<span class="muted">Sin dato</span>'}${puedeOrigen(s) ? ' · <a href="#" id="dOrigen">' + (s.origen_asumido ? 'Revisar' : s.origen_canal ? 'Cambiar' : 'Agregar') + '</a>' : ''}
         ${esReferido(s.origen_canal) && s.estado === 'desembolsada' ? `<br>${s.bono_pagado_en ? `<span class="chip c-green">Bono pagado${s.bono_monto ? ' ' + L(s.bono_monto) : ''} · ${fDate(s.bono_pagado_en)}</span>` : '<span class="chip c-amber">Bono por referido pendiente</span>'}` : ''}</dd>` : ''}
       <dt>Creada</dt><dd>${fDT(s.creado_en)}</dd>
@@ -9109,7 +9259,7 @@ function negHTML(s, edit){
   const inp = (k, lbl, val, ph, extra = '') => `<div><label class="f">${lbl}</label><input data-ng="${k}" inputmode="decimal" value="${val}" placeholder="${ph}" ${dis} ${extra}></div>`;
   const cfAsesor = s.estado === 'borrador' && (es('asesor') || rol() === 'admin');
   return `<div class="card" id="ngCard"><h4 class="sec" style="margin-top:0">Negociación con el cliente · ${TIPO[s.tipo].toLowerCase()}</h4>
-    <div class="small muted" style="margin:-4px 0 8px">${s.estado === 'borrador' ? 'Ponga los datos que acordó con el cliente. El analista solo los confirma.' : s.estado === 'en_analisis' ? `Confirme los datos que puso ${s.campana === 'nivelado' ? 'el gestor' : 'el asesor'}; puede corregirlos antes de aprobar.` : 'Datos de la negociación.'} No hay desembolso: el cambio se aplica en el sistema.</div>
+    <div class="small muted" style="margin:-4px 0 8px">${s.estado === 'borrador' ? 'Ponga los datos que acordó con el cliente. El analista solo los confirma.' : s.estado === 'en_analisis' ? `Confirme los datos que puso ${S.perfiles?.[s.creado_por]?.nombre ? esc(S.perfiles[s.creado_por].nombre) : s.campana === 'nivelado' ? 'el gestor' : 'el asesor'}; puede corregirlos antes de aprobar.` : 'Datos de la negociación.'} No hay desembolso: el cambio se aplica en el sistema.</div>
     <div class="grid2">
       ${inp('saldo_capital', 'Monto de capital', v(s.saldo_capital), 'L')}
       ${inp('saldo_intereses', s.campana === 'nivelado' ? 'Intereses y mora' : 'Intereses', v(s.saldo_intereses), 'L')}
