@@ -214,6 +214,20 @@ label.f{display:block;font-size:12px;color:var(--ink2);margin:10px 0 4px;font-we
 .yit-r .cpy{width:30px;height:30px;margin:0}
 /* Mapa de la verificación (admin) */
 .vg{display:flex;align-items:center;gap:6px;margin-top:14px;font-size:13px;color:var(--ink)}
+.rv-h{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.rv-f{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}.rv-f input{width:auto}.rv-f .seg{flex:none}
+.rv-vs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.rv-v{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card,#fff);border-radius:999px;padding:5px 11px;font:600 13px Inter,sans-serif;color:var(--ink2);cursor:pointer}
+.rv-v i{width:9px;height:9px;border-radius:50%}.rv-v b{background:var(--gray-bg);border-radius:9px;padding:0 6px;font-size:11px}.rv-v.on{background:var(--brand);border-color:var(--brand);color:#fff}.rv-v.on b{background:rgba(255,255,255,.25)}
+.rv-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}.rv-k{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.rv-k b{display:block;font-size:22px;color:var(--ink)}.rv-k span{font-size:12px;color:var(--ink2)}
+.rv-k.ok b{color:var(--green)}.rv-k.on b{color:var(--blue)}.rv-k.warn b{color:var(--amber)}
+.rv-mh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.rv-map{height:440px;border-radius:12px;overflow:hidden;margin-top:8px;background:var(--gray-bg);border:1px solid var(--line)}
+@media(max-width:600px){.rv-map{height:340px}}.rv-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.rv-leg span{display:inline-flex;align-items:center;gap:5px}
+.rv-lg{width:11px;height:11px;border-radius:50%;display:inline-block}.rv-lg.ok{background:#15803d}.rv-lg.en{background:#d97706}.rv-lg.sal{background:#1d6fe8;width:8px;height:8px}.rv-lg.reg{background:#64748b;border-radius:2px}
+.rv-tt{font:600 11px Inter,sans-serif;padding:2px 6px;border-radius:6px}
+.rv-ch{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.rv-ch b{font-size:16px}
+.rv-tl{margin-top:8px;border-left:2px solid var(--line);margin-left:70px}.rv-e{display:flex;gap:10px;align-items:flex-start;position:relative;padding:6px 0 6px 18px}
+.rv-t{position:absolute;left:-76px;width:64px;white-space:nowrap;text-align:right;font:600 12px Inter,sans-serif;color:var(--ink2);top:8px}.rv-d{position:absolute;left:-11px;top:6px;width:20px;height:20px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid var(--card,#fff)}
+.rv-d svg{width:11px;height:11px}.rv-sl{margin-top:10px}.rv-sl summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--ink2)}
+.rv-s{padding:8px 0;border-top:1px solid var(--line);cursor:pointer}.rv-s:first-of-type{border-top:0}.rv-sn{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rv-sp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
 .vg-map{height:300px;border-radius:12px;overflow:hidden;margin-top:6px;background:var(--gray-bg);border:1px solid var(--line)}
 .vg-l{margin-top:8px;font-size:12.5px}.vg-f{display:flex;gap:8px;align-items:flex-start;padding:3px 0}
 .vg-n{flex:0 0 20px;height:20px;border-radius:50%;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center}
@@ -1300,7 +1314,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.0930';
+const APP_VER = '2026-12-04.1200';
 // 'admin' = cambio solo para el administrador: los demás usuarios no ven el aviso de versión nueva (se actualiza en silencio)
 // y sus NOVEDADES deben llevar r:['admin']. 'todos' = cambio que ven los usuarios.
 const APP_AVISO = 'todos';
@@ -1309,6 +1323,9 @@ const APP_AVISO = 'todos';
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 const NOVEDADES = [
+  { v:'2026-12-04.1200', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Recorrido de verificadores', r:['admin'],
+      d:'Nueva sección en Administración: elija el día y el verificador y vea cada paso que marcó (tomó la verificación, salió, llegó, verificó, entregó el efectivo) con la hora, la distancia a la dirección registrada y el mapa de las visitas con el nombre del cliente, si fue domicilio o trabajo y la hora. Abajo, cada solicitud con el estado de cada lugar. Además el verificador ahora toma la verificación cuando se la asignan, y las tarjetas muestran en qué va (sin tomar, tomada, en camino, en el lugar, verificado).' } ] },
   { v:'2026-12-04.0930', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Cambio de modalidad negociado por el asesor', r:['asesor','analista'],
       d:'En Nueva solicitud, al elegir "Cambio de modalidad" se abre la misma pantalla de negociación de los gestores: el préstamo solo interés del cliente (se busca solo en el listado, o se ponen los saldos a mano si no aparece), la condonación, el monto redondeado a cientos hacia abajo, la tabla de cuotas por plazo y el contrato. El asesor imprime el contrato, sube las fotos del contrato firmado y la solicitud pasa directo a análisis. Si el préstamo está en el listado, cuenta en Cámbiate a nivelado.' } ] },
@@ -1728,9 +1745,9 @@ const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d;
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 const outbox = () => lsGet(OB_KEY(), []), fallidos = () => lsGet(OBF_KEY(), []);
 // Acciones que se pueden hacer sin señal (las de administración requieren conexión)
-const COLA = new Set(['guardar_hoja','agregar_lugar','agregar_empresa','crear_solicitud','enviar_analisis','dictaminar','completar_solicitud','guardar_item','finalizar_verificacion','marcar_desembolsada','desistir',
+const COLA = new Set(['guardar_hoja','agregar_lugar','agregar_empresa','crear_solicitud','enviar_analisis','dictaminar','completar_solicitud','guardar_item','tomar_verificacion','finalizar_verificacion','marcar_desembolsada','desistir',
   'poner_en_espera','reanudar','guardar_ubicacion','asignar_verificador','actualizar_datos_refi','actualizar_datos_analisis','registrar_reconocimiento','regresar_a_revisadas','guardar_origen','guardar_origen_cliente','fijar_tasa','marcar_paso_verificacion']);
-const OB_DESC = { guardar_hoja:'Hoja de solicitud', agregar_lugar:'Agregar colonia al banco', agregar_empresa:'Agregar empresa al listado', marcar_paso_verificacion:'Paso de la visita', fijar_tasa:'Fijar tasa de interés', crear_solicitud:'Crear solicitud', enviar_analisis:'Enviar a análisis', dictaminar:'Dictamen', completar_solicitud:'Completar con el cliente',
+const OB_DESC = { guardar_hoja:'Hoja de solicitud', agregar_lugar:'Agregar colonia al banco', agregar_empresa:'Agregar empresa al listado', marcar_paso_verificacion:'Paso de la visita', tomar_verificacion:'Tomar verificación', fijar_tasa:'Fijar tasa de interés', crear_solicitud:'Crear solicitud', enviar_analisis:'Enviar a análisis', dictaminar:'Dictamen', completar_solicitud:'Completar con el cliente',
   guardar_item:'Verificación', finalizar_verificacion:'Cerrar verificación', marcar_desembolsada:'Marcar desembolsada', desistir:'Cerrar (desistió)',
   poner_en_espera:'Poner en espera', reanudar:'Reanudar', guardar_ubicacion:'Ubicación', asignar_verificador:'Asignar verificador',
   actualizar_datos_refi:'Datos del préstamo', actualizar_datos_analisis:'Datos de análisis', registrar_reconocimiento:'Contrato de línea de crédito',
@@ -1807,7 +1824,12 @@ function aplicarOp(op, nuevo){
       return destino; }
     case 'guardar_item': { const it = det(a.p_id).items.find(i => i.item === a.p_item);
       if (it) Object.assign(it, { completado:a.p_completado, completado_en:a.p_completado ? (it.completado ? it.completado_en : op.ts) : null, nota:a.p_nota, lat:a.p_lat ?? it.lat, lng:a.p_lng ?? it.lng, actualizado_por:S.me.id, actualizado_en:op.ts, _pend:true }); return; }
+    case 'tomar_verificacion': { if (!s) return; const yo = S.me.id;
+      det(a.p_id).items.forEach(it => { const asig = it.item === 'trabajo' ? (s.verificador_trabajo_id || s.verificador_id) : s.verificador_id;
+        if (!it.tomada_en && !it.completado && (!asig || asig === yo || rol() === 'admin')) Object.assign(it, { tomada_en:a.p_ts || op.ts, tomada_por:yo, _pend:true }); });
+      Object.assign(s, { verificador_id:s.verificador_id || yo, verif_paso:s.verif_paso || 'tomada', _pend:true }); return; }
     case 'marcar_paso_verificacion': { const it = det(a.p_id).items.find(i => i.item === a.p_item); if (!it) return;
+      if (a.p_paso === 'en_camino' && !it.tomada_en) Object.assign(it, { tomada_en:a.p_ts || op.ts, tomada_por:S.me.id });
       const ts = a.p_ts || op.ts;
       if (a.p_paso === 'en_camino'){ if (!it.en_camino_en) it.en_camino_en = ts; }
       else if (a.p_paso === 'llegada'){ if (nuevo && !it.en_camino_en) throw new Error('Primero marque "Voy en camino"'); if (!it.llegada_en) Object.assign(it, { llegada_en:ts, llegada_lat:a.p_lat ?? null, llegada_lng:a.p_lng ?? null }); }
@@ -1929,12 +1951,14 @@ async function recargarTodo(){
 }
 // Precarga el detalle de las solicitudes abiertas para poder abrirlas sin señal
 // Ítems de verificación sin coordenadas; el GPS solo se pide si el usuario tiene permiso (admin o autorizado)
-const VI_COLS = 'id,solicitud_id,item,completado,nota,foto_path,actualizado_por,actualizado_en,en_camino_en,llegada_en,completado_en';
+const VI_COLS = 'id,solicitud_id,item,completado,nota,foto_path,actualizado_por,actualizado_en,en_camino_en,llegada_en,completado_en,tomada_en,tomada_por';
 async function conGps(items){
   if (!items?.length || !verGps()) return items;
-  try { const { data, error } = await sb.rpc('verif_gps', { p_ids:[...new Set(items.map(i => i.solicitud_id))] }); if (error) throw error;
-    const m = Object.fromEntries((data || []).map(g => [g.id, g]));
-    return items.map(i => m[i.id] ? { ...i, en_camino_lat:m[i.id].en_camino_lat, en_camino_lng:m[i.id].en_camino_lng, llegada_lat:m[i.id].llegada_lat, llegada_lng:m[i.id].llegada_lng, lat:m[i.id].lat, lng:m[i.id].lng } : i);
+  try { const ids = [...new Set(items.map(i => i.solicitud_id))];
+    const [{ data, error }, tm] = await Promise.all([sb.rpc('verif_gps', { p_ids:ids }), sb.rpc('verif_gps_toma', { p_ids:ids })]); if (error) throw error;
+    const m = Object.fromEntries((data || []).map(g => [g.id, g])), mt = Object.fromEntries((tm?.data || []).map(g => [g.id, g]));
+    return items.map(i => m[i.id] ? { ...i, en_camino_lat:m[i.id].en_camino_lat, en_camino_lng:m[i.id].en_camino_lng, llegada_lat:m[i.id].llegada_lat, llegada_lng:m[i.id].llegada_lng, lat:m[i.id].lat, lng:m[i.id].lng,
+      tomada_lat:mt[i.id]?.tomada_lat ?? null, tomada_lng:mt[i.id]?.tomada_lng ?? null } : i);
   } catch(e){ return items; }
 }
 let tPre = 0;
@@ -2660,13 +2684,14 @@ function tabsRol(){
     cobrosup:['cobrosup','Supervisión de cobro'],
     ruta:['ruta','Mi ruta'],
     tutoriales:['tutoriales','Tutoriales'],
+    recver:['recver','Recorrido verificadores'],
     stats:['stats','Estadísticas'], referidos:['referidos','Referidos'], usuarios:['usuarios','Usuarios'], params:['params','Parámetros'], pagos:['pagos','Pago verificadores'], vercomo:['vercomo','Vista verificador'], notifs:['notifs','Notificaciones']
   };
   const m = { asesor:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','proceso','verificar',...(asesorDesembolsa() ? ['desembolsos'] : []),'todas','refi','nivelado','historial','stats'],
     analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrosup','ruta','nivelado','referidos','historial','stats'],
     verificador:['trabajo','verificar','tablero','verificadas','historial','stats'],
     gestor:['cobro','ruta','gestor','nivelado'],
-    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','cobro','cobrosup','ruta','nivelado','referidos','historial','stats','pagos','vercomo','usuarios','notifs','params'] };
+    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','cobro','cobrosup','ruta','nivelado','referidos','historial','stats','recver','pagos','vercomo','usuarios','notifs','params'] };
   let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : m[rol()];
   if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
   if (['asesor','analista','gestor','admin'].includes(rol()) && !lista.includes('tutoriales')) lista = [...lista, 'tutoriales'];   // videos de entrenamiento
@@ -2780,7 +2805,7 @@ const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hi
 // Ícono de cada pestaña
 const TAB_ICO = { trabajo:'home', tablero:'board', todas:'list', refi:'refresh', desembolsos:'bank', posteo:'receipt', verificar:'pin', verificadas:'checksq',
   historial:'clock', stats:'bars', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
-  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrosup:'eye', ruta:'route', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell' };
+  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrosup:'eye', ruta:'route', recver:'route', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell' };
 // Accesos principales por rol (el resto queda en "Más")
 const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','todas','refi'],
   verificador:['trabajo','verificar','verificadas','historial'], admin:['trabajo','tablero','posteo','todas'],
@@ -2789,7 +2814,7 @@ const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['traba
 const NAV_GRUPOS = [
   ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','posteo','todas','refi','referidos','historial','stats']],
   ['cobro', 'Cobro', ['cobro','cobrosup','ruta','gestor','nivelado']],
-  ['admin', 'Administración', ['usuarios','params','notifs','pagos','vercomo']],
+  ['admin', 'Administración', ['recver','usuarios','params','notifs','pagos','vercomo']],
   ['ayuda', 'Ayuda', ['tutoriales']] ];
 // Listas que ya se ven en Tablero y Mi trabajo: no salen en el menú (siguen funcionando si se llega a ellas por un aviso)
 const NAV_OCULTAS = ['solicitudes','revisadas','analisis','desembolsos'];
@@ -5472,7 +5497,7 @@ const usrCarteras = (w, pfx) => [...w.querySelectorAll(`#${pfx}Cart [data-uc]`)]
 
 // ---------- Verificación paso a paso y recorrido del verificador ----------
 ICO.flag = '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>';
-const VP_PASOS = [['en_camino', 'En camino'], ['llegada', 'Llegó'], ['verificado', 'Completada']];
+const VP_PASOS = [['tomada', 'Tomada'], ['en_camino', 'En camino'], ['llegada', 'Llegó'], ['verificado', 'Completada']];
 // Horas y ubicación GPS de cada paso: solo el administrador y quien él autorice en Usuarios
 const verGps = () => rol() === 'admin' || !!S.me?.ver_gps;
 const mapaLink = (lat, lng, tx = 'Ver ubicación') => lat != null ? `<a href="https://maps.google.com/?q=${lat},${lng}" target="_blank" rel="noopener">${tx}</a>` : '<span class="muted">sin GPS</span>';
@@ -5485,7 +5510,7 @@ function vpRegistro(s, i){
   const lugar = ['domicilio', 'trabajo'].includes(i.item), pre = i.item === 'trabajo' ? 'trab' : 'dom';
   const ref = lugar ? [s[pre + '_lat'], s[pre + '_lng']] : [s.dom_lat, s.dom_lng];
   const fila = (t, ts, lat, lng) => ts ? `<div class="vr-f"><span>${t}</span><b>${esc(fDT(ts))}</b><span>${mapaLink(lat, lng)}${lat != null && ref[0] != null ? ` <span class="muted">· ${distTx(distM(+ref[0], +ref[1], lat, lng))} de lo registrado</span>` : ''}</span></div>` : '';
-  const filas = (lugar ? fila('En camino', i.en_camino_en, i.en_camino_lat, i.en_camino_lng) + fila('Llegó', i.llegada_en, i.llegada_lat, i.llegada_lng) : '')
+  const filas = (lugar ? fila('Tomó la verificación', i.tomada_en, i.tomada_lat, i.tomada_lng) + fila('En camino', i.en_camino_en, i.en_camino_lat, i.en_camino_lng) + fila('Llegó', i.llegada_en, i.llegada_lat, i.llegada_lng) : '')
     + (i.completado ? fila(i.item === 'entrega_efectivo' ? 'Entregado' : 'Completada', i.completado_en || i.actualizado_en, i.lat, i.lng) : '');
   if (!filas) return '';
   return `<div class="vr">${ico('lock', 'sm')}<div style="flex:1;min-width:0"><div class="vr-h">Registro de la visita · solo administración</div>${filas}
@@ -5493,10 +5518,10 @@ function vpRegistro(s, i){
 }
 const horaC = d => d ? new Date(d).toLocaleTimeString('es-HN', { timeZone:TZ, hour:'numeric', minute:'2-digit' }) : '';
 const durC = (a, b) => { if (!a || !b) return ''; const m = Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60 ? (m % 60) + ' min' : ''); };
-const vpEstado = i => i.completado ? 'verificado' : i.llegada_en ? 'llegada' : i.en_camino_en ? 'en_camino' : 'pendiente';
+const vpEstado = i => i.completado ? 'verificado' : i.llegada_en ? 'llegada' : i.en_camino_en ? 'en_camino' : i.tomada_en ? 'tomada' : 'pendiente';
 // Línea de pasos de un lugar (domicilio o trabajo)
 function vpLinea(i){
-  const e = vpEstado(i), ord = ['pendiente', 'en_camino', 'llegada', 'verificado'].indexOf(e);
+  const e = vpEstado(i), ord = ['pendiente', 'tomada', 'en_camino', 'llegada', 'verificado'].indexOf(e);
   return `<div class="vp">${VP_PASOS.map(([k, tx], j) => `<div class="vp-s${j < ord ? ' ok' : ''}${j === ord - 1 && e !== 'verificado' ? ' on' : ''}"><i></i><span>${tx}</span></div>`).join('')}</div>`;
 }
 // Botón del siguiente paso
@@ -5511,7 +5536,8 @@ function vpBoton(s, i){
     return b('completar', 'ok', 'cash', `Efectivo entregado · ${L(montoLibre(s))}`);
   }
   const e = vpEstado(i), lug = i.item === 'domicilio' ? 'al domicilio' : 'al trabajo';
-  if (e === 'pendiente') return b('en_camino', 'pri', 'nav', 'Voy en camino ' + lug);
+  if (e === 'pendiente') return b('tomar', 'pri', 'hand', 'Tomar verificación');
+  if (e === 'tomada') return b('en_camino', 'pri', 'nav', 'Voy en camino ' + lug);
   if (e === 'en_camino') return b('llegada', 'pri', 'pin', 'Llegué') + und('Deshacer "En camino"');
   if (e === 'llegada') return b('completar', 'ok', 'check', 'Verificación completada') + und('Deshacer llegada');
   return und('Deshacer', 'descompletar');
@@ -5522,14 +5548,15 @@ async function marcarPaso(btn, sid, item, paso, despues, sinConfirmar){
     if (!sinConfirmar && (paso === 'deshacer' || paso === 'descompletar') && !confirm('¿Quitar el último paso marcado?')) return;
     // La ubicación y la hora se guardan solas en cada paso
     const pos = paso === 'deshacer' || paso === 'descompletar' ? null : await gpsAhora();
-    if (paso === 'completar' || paso === 'descompletar'){
+    if (paso === 'tomar') await rpc('tomar_verificacion', { p_id:sid, p_lat:pos ? pos.latitude : null, p_lng:pos ? pos.longitude : null, p_ts:new Date().toISOString() });
+    else if (paso === 'completar' || paso === 'descompletar'){
       const it = (S.detCache[sid]?.items || []).find(x => x.item === item), inp = document.querySelector(`#sheetBody .item[data-item="${item}"] [data-nota]`);
       await rpc('guardar_item', { p_id:sid, p_item:item, p_completado:paso === 'completar', p_nota:inp ? inp.value : (it?.nota ?? null), p_foto:null, p_lat:pos ? pos.latitude : null, p_lng:pos ? pos.longitude : null });
     } else
     await rpc('marcar_paso_verificacion', { p_id:sid, p_item:item, p_paso:paso, p_lat:pos ? pos.latitude : null, p_lng:pos ? pos.longitude : null, p_ts:new Date().toISOString() });
     // Al tener señal, trae los ítems actualizados
     if (navigator.onLine && sid > 0){ const { data } = await sb.from('verificacion_items').select(VI_COLS).eq('solicitud_id', sid).order('id'); if (data && S.detCache[sid]){ S.detCache[sid].items = await conGps(data); guardarCache(); } }
-    toast(paso === 'en_camino' ? 'En camino' : paso === 'llegada' ? 'Llegada registrada' : paso === 'completar' ? (item === 'entrega_efectivo' ? 'Efectivo entregado' : 'Completado') : 'Paso quitado');
+    toast(paso === 'tomar' ? 'Verificación tomada' : paso === 'en_camino' ? 'En camino' : paso === 'llegada' ? 'Llegada registrada' : paso === 'completar' ? (item === 'entrega_efectivo' ? 'Efectivo entregado' : 'Completado') : 'Paso quitado');
     despues && await despues();
   });
 }
@@ -5543,7 +5570,7 @@ function recorridoParadas(){
     items.filter(i => i.item === 'trabajo' ? (s.verificador_trabajo_id ? s.verificador_trabajo_id === yo : s.verificador_id === yo) : s.verificador_id === yo)
       .forEach(i => ps.push({ s, i }));
   });
-  const rank = p => ({ llegada:0, en_camino:1, pendiente:2, verificado:3 }[vpEstado(p.i)]);
+  const rank = p => ({ llegada:0, en_camino:1, tomada:2, pendiente:3, verificado:4 }[vpEstado(p.i)]);
   return ps.sort((a, b) => rank(a) - rank(b) || new Date(a.s.estado_desde) - new Date(b.s.estado_desde) || (a.i.item === 'entrega_efectivo') - (b.i.item === 'entrega_efectivo'));
 }
 async function cargarVisitasHoy(){
@@ -5564,9 +5591,10 @@ function recorridoHTML(){
   const parada = ({ s, i }, n) => {
     const e = vpEstado(i);
     const hv = verGps();
-    const est = i.item === 'entrega_efectivo' ? `Entregar <b>${L(montoLibre(s))}</b>` : e === 'llegada' ? `En el lugar${hv ? ' desde ' + horaC(i.llegada_en) : ''}` : e === 'en_camino' ? `En camino${hv ? ' desde ' + horaC(i.en_camino_en) : ''}` : 'Pendiente';
+    const est = i.item === 'entrega_efectivo' ? `Entregar <b>${L(montoLibre(s))}</b>` : e === 'llegada' ? `En el lugar${hv ? ' desde ' + horaC(i.llegada_en) : ''}` : e === 'en_camino' ? `En camino${hv ? ' desde ' + horaC(i.en_camino_en) : ''}` : e === 'tomada' ? `Tomada${hv ? ' a las ' + horaC(i.tomada_en) : ''}` : 'Sin tomar';
     const acc = i._sin || i.item === 'entrega_efectivo' ? `<button class="mt-b gh" data-rab="${s.id}">${ico('arrow')}Abrir</button>`
-      : e === 'pendiente' ? `<button class="mt-b" data-vp="en_camino" data-vi="${i.item}" data-vs="${s.id}">${ico('nav')}Voy en camino</button>`
+      : e === 'pendiente' ? `<button class="mt-b" data-vp="tomar" data-vi="${i.item}" data-vs="${s.id}">${ico('hand')}Tomar verificación</button>`
+      : e === 'tomada' ? `<button class="mt-b" data-vp="en_camino" data-vi="${i.item}" data-vs="${s.id}">${ico('nav')}Voy en camino</button>`
       : e === 'en_camino' ? `<button class="mt-b" data-vp="llegada" data-vi="${i.item}" data-vs="${s.id}">${ico('pin')}Llegué</button>`
       : `<button class="mt-b ok" data-vp="completar" data-vi="${i.item}" data-vs="${s.id}">${ico('check')}Verificación completada</button>`;
     return `<div class="rc-p ${e}"><div class="rc-n">${n}</div><div class="rc-tx"><div class="rc-t">${ico(lugIco(i.item), 'sm')}<b>${lugTx(i.item)}</b></div>
@@ -7072,6 +7100,7 @@ function pintar(){
   if (S.tab === 'notifs') return pintarNotifs();
   if (S.tab === 'params') return pintarParams();
   if (S.tab === 'pagos') return pintarPagos();
+  if (S.tab === 'recver') return pintarRecVer();
   if (S.tab === 'vercomo') return pintarVerComo();
   let lista = S.sols.filter(tab[2]);
   let extra = '';
@@ -7343,7 +7372,7 @@ function cardSol(s, ctx){
     <div class="main">
       <div style="margin-bottom:4px">${rolPill(s)}</div>
       <div class="name-row"><div class="name">${esc(s.nombre_cliente)}</div>${cpyBtn(s.nombre_cliente)}</div>
-      <div class="sub"><span>${esc(s.codigo)}</span>${tipoChip(s.tipo)}${pendChip(s)}${tomaChip(s)}<span>👤 ${esc(nombre(s.asesor_id))}</span>${extra}${c}</div>
+      <div class="sub"><span>${esc(s.codigo)}</span>${tipoChip(s.tipo)}${pendChip(s)}${tomaChip(s)}${verifChip(s)}<span>👤 ${esc(nombre(s.asesor_id))}</span>${extra}${c}</div>
       ${entregaHTML(s)}
       ${s.en_espera && s.espera_motivo ? `<div class="small" style="color:var(--gray);margin-top:3px">⏸ ${esc(s.espera_motivo)}</div>` : ''}
       ${segLinea(s)}${al && S.tab === 'alertas' ? alBtns(s, al) : ''}
@@ -8214,7 +8243,7 @@ function verificacionHTML(s, items){
   </div>`;
 }
 // ----- Mapa con cada punto marcado por el verificador (solo admin o autorizados) -----
-const VG_COL = { en_camino:'#1d6fe8', llegada:'#d97706', completada:'#15803d', entregado:'#0f766e', reg:'#64748b' };
+const VG_COL = { tomada:'#7c3aed', en_camino:'#1d6fe8', llegada:'#d97706', completada:'#15803d', entregado:'#0f766e', reg:'#64748b' };
 function vgPuntos(s, items){
   if (!verGps()) return [];
   const out = [], lugar = { domicilio:'domicilio', trabajo:'trabajo', entrega_efectivo:'entrega de efectivo' };
@@ -8222,6 +8251,7 @@ function vgPuntos(s, items){
     const pre = i.item === 'trabajo' ? 'trab' : 'dom', ref = [s[pre + '_lat'], s[pre + '_lng']];
     const add = (k, tx, ts, lat, lng) => { if (lat != null && lng != null) out.push({ k, tx, ts, lat:+lat, lng:+lng, item:i.item, dist:ref[0] != null ? distM(+ref[0], +ref[1], +lat, +lng) : null }); };
     if (['domicilio', 'trabajo'].includes(i.item)){
+      add('tomada', 'Tomó la verificación (' + lugar[i.item] + ')', i.tomada_en, i.tomada_lat, i.tomada_lng);
       add('en_camino', 'En camino al ' + lugar[i.item], i.en_camino_en, i.en_camino_lat, i.en_camino_lng);
       add('llegada', 'Llegó al ' + lugar[i.item], i.llegada_en, i.llegada_lat, i.llegada_lng);
       if (i.completado) add('completada', 'Completó ' + lugar[i.item], i.completado_en || i.actualizado_en, i.lat, i.lng);
@@ -10254,6 +10284,16 @@ function almBarra(){
   if (!en.length) return '';
   return `<div class="alm-bar" title="Marcaron el almuerzo en Mi Planilla. Su tiempo no cuenta mientras están en almuerzo.">${ico('clock','sm')}<b>En almuerzo:</b> ${en.map(([u, d]) => `${esc(nombre(u).split(' ').slice(0,2).join(' '))} <span>desde ${horaCorta(d)}</span>`).join(' · ')}</div>`;
 }
+// En qué va la verificación (lo marca el verificador en cada paso). Sin horas: esas solo las ve el administrador en Recorrido de verificadores.
+const VERIF_PASO = { tomada:['Verificación tomada','c-violet','hand'], en_camino_domicilio:['En camino al domicilio','c-blue','nav'], en_camino_trabajo:['En camino al trabajo','c-blue','nav'],
+  llegada_domicilio:['En el domicilio','c-amber','pin'], llegada_trabajo:['En el trabajo','c-amber','pin'], verificado_domicilio:['Domicilio verificado','c-teal','check'],
+  verificado_trabajo:['Trabajo verificado','c-teal','check'], verificada:['Visitas completadas','c-green','check'] };
+function verifChip(s){
+  if (s.estado !== 'por_verificar' || s.en_espera || !s.verificador_id) return '';
+  const v = VERIF_PASO[s.verif_paso], q = esc(nombre(s.verificador_id).split(' ')[0]);
+  return v ? `<span class="chip ${v[1]}" title="Verificador: ${esc(nombre(s.verificador_id))}">${ico(v[2], 'sm')}${q} · ${v[0]}</span>`
+    : `<span class="chip c-gray" title="Asignada a ${esc(nombre(s.verificador_id))}; aún no toma la verificación">${ico('clock', 'sm')}${q} · sin tomar</span>`;
+}
 function tomaChip(s){
   if (s.estado !== 'en_analisis') return '';
   return s.analisis_tomado_en ? `<span class="chip c-violet" title="Tomó el análisis ${fDT(s.analisis_tomado_en)}">🙋 ${esc(nombre(s.analisis_tomado_por).split(' ')[0])}</span>`
@@ -10276,7 +10316,7 @@ function cardK(s, dia){
   return `<div class="kc${s.en_espera ? ' espera' : ''}${alertaDe(s) ? ' alerta' : ''}" data-id="${s.id}" style="${rcVars(colorDe(s.estado))}">
     <div class="rolbar">${rolPill(s)}${previo}</div>
     <div class="nm">${conCopiar(s.nombre_cliente)}</div>
-    <div class="ln">${ab && !s.en_espera ? '' : chipS(s)}${tipoChip(s.tipo)}${esperaChip(s)}${pendChip(s)}${tomaChip(s)}${ab && !s.en_espera ? almChip(respUid(s)) : ''}${s.estado === 'por_verificar' && !s.verificador_id && !s.en_espera ? '<span class="chip c-red">⚠ Sin verificador</span>' : ''}</div>
+    <div class="ln">${ab && !s.en_espera ? '' : chipS(s)}${tipoChip(s.tipo)}${esperaChip(s)}${pendChip(s)}${tomaChip(s)}${verifChip(s)}${ab && !s.en_espera ? almChip(respUid(s)) : ''}${s.estado === 'por_verificar' && !s.verificador_id && !s.en_espera ? '<span class="chip c-red">⚠ Sin verificador</span>' : ''}</div>
     ${s.en_espera ? `<div class="ln" style="color:var(--gray)">${ESP_CAT[s.espera_categoria]?.i || '⏸'} ${esc(s.espera_motivo||'')} · ${hace(s.espera_desde)}</div>` : ''}
     <div class="ln"><span>${esc(s.codigo)}</span><span>👤 ${esc(nombre(s.asesor_id).split(' ')[0])}</span>${monto ? `<b style="color:var(--ink)">${monto}</b>` : ''}${comChip(s)}</div>
     ${['aprobada','por_verificar'].includes(s.estado) && (dirTexto(s, 'dom').lugar || sectorDe(s) || ciudadDe(s)) ? `<div class="ln">📍 ${esc(dirTexto(s, 'dom').lugar || [sectorDe(s), ciudadDe(s)].filter(Boolean).join(' · '))}</div>` : ''}
@@ -11636,6 +11676,144 @@ function pintarUsuarios(){
 // Si el domicilio lo visitó uno y el trabajo otro, a cada uno se le paga un lugar. Se paga cada sábado lo visitado hasta el viernes.
 function lunesDe(iso){ const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toLocaleDateString('en-CA'); }
 function sumarDias(iso, n){ const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); }
+// ================== Recorrido de verificadores (solo administración) ==================
+// Por día: lo que hizo cada verificador (tomó, salió, llegó, verificó, entregó) con hora y GPS, el mapa de las visitas y en qué va cada solicitud.
+const RV = { fecha:null, ver:'', d:null, map:null, timer:null, abiertos:new Set() };
+const RV_LUG = { domicilio:['Domicilio','home'], trabajo:['Trabajo','briefcase'], entrega_efectivo:['Entrega de efectivo','cash'] };
+const rvEstLugar = i => i.completado ? ['Verificado','c-green'] : i.llegada_en ? ['En el lugar','c-amber'] : i.en_camino_en ? ['En camino','c-blue'] : i.tomada_en ? ['Tomada','c-violet'] : ['Sin tomar','c-gray'];
+// Pasos con hora de un lugar, en orden
+function rvEventos(i){
+  const lug = (RV_LUG[i.item] || [i.item])[0].toLowerCase(), ref = i.ref_lat != null ? [+i.ref_lat, +i.ref_lng] : null;
+  const d = (la, ln) => ref && la != null ? distM(ref[0], ref[1], +la, +ln) : null;
+  const ev = [];
+  if (i.tomada_en) ev.push({ k:'tomada', ts:i.tomada_en, lat:i.tomada_lat, lng:i.tomada_lng, tx:'Tomó la verificación' });
+  if (i.item !== 'entrega_efectivo'){
+    if (i.en_camino_en) ev.push({ k:'en_camino', ts:i.en_camino_en, lat:i.en_camino_lat, lng:i.en_camino_lng, tx:`Salió al ${lug}` });
+    if (i.llegada_en) ev.push({ k:'llegada', ts:i.llegada_en, lat:i.llegada_lat, lng:i.llegada_lng, dist:d(i.llegada_lat, i.llegada_lng), tx:`Llegó al ${lug}`,
+      extra:i.en_camino_en ? `trayecto ${durC(i.en_camino_en, i.llegada_en)}` : '' });
+    if (i.completado && i.completado_en) ev.push({ k:'completada', ts:i.completado_en, lat:i.lat, lng:i.lng, dist:d(i.lat, i.lng), tx:`Verificó el ${lug}`,
+      extra:i.llegada_en ? `${durC(i.llegada_en, i.completado_en)} en el lugar` : '' });
+  } else if (i.completado && i.completado_en) ev.push({ k:'entregado', ts:i.completado_en, lat:i.lat, lng:i.lng, tx:'Entregó el efectivo' });
+  return ev.map(e => ({ ...e, i }));
+}
+// Visita realizada (para el mapa): el punto donde completó o, si sigue ahí, donde marcó la llegada
+function rvVisita(i){
+  if (i.item === 'entrega_efectivo') return null;
+  const la = i.completado && i.lat != null ? i.lat : i.llegada_lat, ln = i.completado && i.lat != null ? i.lng : i.llegada_lng;
+  if (!i.llegada_en && !i.completado) return null;
+  return { i, lat:la != null ? +la : null, lng:ln != null ? +ln : null, ts:i.llegada_en || i.completado_en, fin:i.completado ? i.completado_en : null, hecha:!!i.completado };
+}
+async function pintarRecVer(){
+  if (rol() !== 'admin'){ $('#main').innerHTML = '<div class="empty">Solo el administrador.</div>'; return; }
+  RV.fecha = RV.fecha || hoyHN();
+  const hoy = hoyHN(), f = RV.fecha;
+  $('#main').innerHTML = `<div class="card rv-top"><div class="rv-h"><div><h4 class="sec" style="margin:0">${ico('route', 'sm')} Recorrido de verificadores</h4>
+      <div class="small muted">Solo administración · lo que hizo cada verificador en el día, con hora y ubicación.</div></div>
+      <button class="btn sm ghost" id="rvAct" title="Actualizar">${ico('refresh', 'sm')} Actualizar</button></div>
+    <div class="rv-f"><button class="btn sm ghost" id="rvPrev" title="Día anterior">‹</button><input type="date" id="rvFecha" value="${f}" max="${hoy}"><button class="btn sm ghost" id="rvNext" title="Día siguiente" ${f >= hoy ? 'disabled' : ''}>›</button>
+      <div class="seg"><button type="button" data-rvd="${hoy}" class="${f === hoy ? 'on' : ''}">Hoy</button><button type="button" data-rvd="${sumarDias(hoy, -1)}" class="${f === sumarDias(hoy, -1) ? 'on' : ''}">Ayer</button></div></div>
+    <div class="rv-vs" id="rvVs"></div></div>
+    <div id="rvBody"><div class="empty">${ico('loader', 'sm')} Cargando recorrido…</div></div>`;
+  const ir = d => { if (!d || d > hoy) return; RV.fecha = d; RV.abiertos.clear(); pintarRecVer(); };
+  $('#rvFecha').onchange = e => ir(e.target.value);
+  $('#rvPrev').onclick = () => ir(sumarDias(f, -1)); $('#rvNext').onclick = () => ir(sumarDias(f, 1));
+  document.querySelectorAll('[data-rvd]').forEach(b => b.onclick = () => ir(b.dataset.rvd));
+  $('#rvAct').onclick = () => pintarRecVer();
+  try { const { data, error } = await sb.rpc('verif_recorrido', { p_fecha:f, p_verificador:null }); if (error) throw error; RV.d = data; }
+  catch(e){ if ($('#rvBody')) $('#rvBody').innerHTML = `<div class="alert err">${navigator.onLine ? 'No se pudo cargar: ' + esc(errMsg(e)) : 'Esta sección necesita conexión a internet.'}</div>`; return; }
+  if (S.tab !== 'recver' || RV.fecha !== f) return;
+  rvPintar();
+  // Si es hoy, se actualiza solo cada minuto mientras siga abierta
+  clearInterval(RV.timer);
+  if (f === hoy) RV.timer = setInterval(async () => {
+    if (S.tab !== 'recver' || RV.fecha !== hoyHN() || document.hidden){ if (S.tab !== 'recver') clearInterval(RV.timer); return; }
+    try { const { data, error } = await sb.rpc('verif_recorrido', { p_fecha:RV.fecha, p_verificador:null }); if (!error && data && S.tab === 'recver'){ RV.d = data; rvPintar(true); } } catch(e){}
+  }, 60000);
+}
+function rvPintar(suave){
+  const D = RV.d, f = RV.fecha, body = $('#rvBody'); if (!D || !body) return;
+  const vers = D.verificadores || [], items = (D.items || []).filter(i => !RV.ver || i.ver === RV.ver);
+  const nomV = id => vers.find(v => v.id === id)?.nombre || nombre(id) || 'Sin verificador';
+  const delDia = ts => ts && diaHN(ts) === f;
+  // Filtro por verificador
+  const cuenta = id => (D.items || []).filter(i => i.ver === id && rvEventos(i).some(e => delDia(e.ts))).length;
+  $('#rvVs').innerHTML = `<button type="button" class="rv-v${!RV.ver ? ' on' : ''}" data-rvv="">Todos</button>` + vers.map(v => `<button type="button" class="rv-v${RV.ver === v.id ? ' on' : ''}" data-rvv="${v.id}"><i style="background:${avColor(v.id)}"></i>${esc(v.nombre.split(' ').slice(0, 2).join(' '))}${cuenta(v.id) ? ` <b>${cuenta(v.id)}</b>` : ''}</button>`).join('');
+  document.querySelectorAll('[data-rvv]').forEach(b => b.onclick = () => { RV.ver = b.dataset.rvv; rvPintar(); });
+  // Tomar la verificación es un solo toque para todos sus lugares: se muestra una vez
+  const vistos = new Set();
+  const evs = items.flatMap(rvEventos).filter(e => delDia(e.ts)).sort((a, b) => String(a.ts).localeCompare(String(b.ts)) || (a.lat == null) - (b.lat == null))
+    .filter(e => { if (e.k !== 'tomada') return true; const k = e.i.sid + '|' + e.i.ver + '|' + e.ts; if (vistos.has(k)) return false; vistos.add(k); return true; });
+  const visitas = items.map(rvVisita).filter(v => v && delDia(v.ts || v.fin)).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  const lugares = items.filter(i => i.item !== 'entrega_efectivo');
+  const hechas = visitas.filter(v => v.hecha).length, enLugar = visitas.filter(v => !v.hecha).length;
+  const tomadas = items.filter(i => delDia(i.tomada_en)).length, entregas = items.filter(i => i.item === 'entrega_efectivo' && i.completado && delDia(i.completado_en)).length;
+  const sinTomar = D.hoy ? lugares.filter(i => i.estado === 'por_verificar' && !i.tomada_en && !i.completado).length : 0;
+  const enCamino = D.hoy ? lugares.filter(i => i.estado === 'por_verificar' && i.en_camino_en && !i.llegada_en && !i.completado).length : 0;
+  const kpi = (n, t, c) => `<div class="rv-k${c ? ' ' + c : ''}"><b>${n}</b><span>${t}</span></div>`;
+  // Por verificador: pasos del día y solicitudes con su estado
+  const ids = [...new Set(items.map(i => i.ver))].sort((a, b) => nomV(a).localeCompare(nomV(b)));
+  const evIco = { tomada:'hand', en_camino:'nav', llegada:'pin', completada:'check', entregado:'cash' };
+  const bloque = id => {
+    const its = items.filter(i => i.ver === id), ev = evs.filter(e => e.i.ver === id);
+    const sols = [...new Map(its.map(i => [i.sid, i])).values()].sort((a, b) => String(a.estado !== 'por_verificar').localeCompare(String(b.estado !== 'por_verificar')) || a.cliente.localeCompare(b.cliente));
+    const ab = RV.abiertos.has(id) || ids.length === 1;
+    return `<div class="card rv-c" style="border-left:4px solid ${avColor(id)}">
+      <div class="rv-ch"><b>${esc(nomV(id))}</b><span class="small muted">${its.filter(i => i.item !== 'entrega_efectivo' && i.completado && delDia(i.completado_en)).length} visita(s) realizada(s) · ${ev.length} paso(s) marcado(s)</span></div>
+      ${ev.length ? `<div class="rv-tl">${ev.map(e => `<div class="rv-e"><span class="rv-t">${horaC(e.ts)}</span><span class="rv-d" style="background:${VG_COL[e.k]}">${ico(evIco[e.k], 'sm')}</span>
+          <div><b>${esc(e.tx)}</b> · <a href="#" data-rvs="${e.i.sid}">${esc(e.i.cliente)}</a> <span class="muted small">${esc(e.i.codigo)}</span>
+          <div class="small muted">${[...[e.extra, e.dist != null ? distTx(e.dist) + ' de la dirección registrada' : '', e.lat == null ? 'sin GPS' : ''].filter(Boolean).map(esc), e.lat != null ? mapaLink(e.lat, e.lng) : ''].filter(Boolean).join(' · ')}</div></div></div>`).join('')}</div>`
+        : '<div class="small muted" style="margin-top:6px">No marcó pasos este día.</div>'}
+      <details class="rv-sl"${ab ? ' open' : ''} data-rvab="${id}"><summary>Solicitudes (${sols.length})</summary>
+        ${sols.map(x => { const ls = its.filter(i => i.sid === x.sid).sort((a, b) => ['domicilio','trabajo','entrega_efectivo'].indexOf(a.item) - ['domicilio','trabajo','entrega_efectivo'].indexOf(b.item));
+          return `<div class="rv-s" data-rvs="${x.sid}"><div class="rv-sn"><b>${esc(x.cliente)}</b><span class="small muted">${esc(x.codigo)}</span>${x.estado === 'por_verificar' ? '' : chip(x.estado)}${x.en_espera ? '<span class="chip c-gray">En espera</span>' : ''}</div>
+            <div class="rv-sp">${ls.map(i => { const [t, c] = rvEstLugar(i); return `<span class="chip ${c}">${ico(RV_LUG[i.item]?.[1] || 'pin', 'sm')}${RV_LUG[i.item]?.[0] || i.item} · ${t}</span>`; }).join('')}
+              ${x.estado === 'por_verificar' && x.estado_desde ? `<span class="small muted">por verificar desde ${esc(fDT(x.estado_desde))}</span>` : ''}</div></div>`; }).join('')}
+      </details></div>`;
+  };
+  body.innerHTML = `<div class="rv-ks">${kpi(hechas, 'Visitas realizadas', 'ok')}${kpi(entregas, 'Efectivo entregado')}${kpi(tomadas, 'Verificaciones tomadas')}
+      ${D.hoy ? kpi(enCamino + enLugar, 'En camino o en el lugar ahora', enCamino + enLugar ? 'on' : '') + kpi(sinTomar, 'Asignadas sin tomar', sinTomar ? 'warn' : '') : ''}</div>
+    <div class="card"><div class="rv-mh"><b>Mapa de visitas · ${esc(fDate(f + 'T12:00'))}</b><span class="small muted">${visitas.length ? `${visitas.length} visita(s)${visitas.some(v => v.lat == null) ? ` · ${visitas.filter(v => v.lat == null).length} sin GPS` : ''}` : 'Sin visitas este día'}</span></div>
+      <div id="rvMap" class="rv-map"></div>
+      <div class="rv-leg small muted"><span><i class="rv-lg ok"></i>Visita realizada</span><span><i class="rv-lg en"></i>En el lugar (sin terminar)</span><span><i class="rv-lg sal"></i>Donde marcó "Voy en camino"</span><span><i class="rv-lg reg"></i>Dirección registrada</span></div></div>
+    ${ids.length ? ids.map(bloque).join('') : `<div class="empty">${RV.ver ? 'Este verificador no tiene actividad ni solicitudes pendientes este día.' : 'No hubo actividad de verificación este día.'}</div>`}`;
+  body.querySelectorAll('[data-rvs]').forEach(a => a.onclick = e => { e.preventDefault(); const sid = +a.dataset.rvs; if (S.sols.some(x => x.id === sid)) abrirDetalle(sid); else toast('La solicitud no está cargada en esta lista'); });
+  body.querySelectorAll('[data-rvab]').forEach(d => d.ontoggle = () => { d.open ? RV.abiertos.add(d.dataset.rvab) : RV.abiertos.delete(d.dataset.rvab); });
+  rvMapa(visitas, items, evs, nomV);
+}
+async function rvMapa(visitas, items, evs, nomV){
+  const box = $('#rvMap'); if (!box) return;
+  try { await asegurarLeaflet(); } catch(e){ box.innerHTML = '<div class="small muted" style="padding:12px">El mapa necesita conexión a internet.</div>'; return; }
+  if (!document.body.contains(box)) return;
+  const LF = window.L, m = LF.map(box, { scrollWheelZoom:false });
+  LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(m);
+  const todos = [], conGps = visitas.filter(v => v.lat != null);
+  // Dirección registrada de cada lugar visitado (cuadro gris)
+  conGps.forEach(v => { if (v.i.ref_lat == null) return;
+    LF.marker([+v.i.ref_lat, +v.i.ref_lng], { zIndexOffset:-1000, icon:LF.divIcon({ className:'', html:'<div class="vg-mk vg-r"></div>', iconSize:[14, 14], iconAnchor:[7, 7] }) }).addTo(m)
+      .bindPopup(`<b>${esc(v.i.cliente)}</b><br>${RV_LUG[v.i.item][0]} registrado${v.i.lugar ? ' · ' + esc(v.i.lugar) : ''}`); });
+  // Donde marcó "Voy en camino" (punto pequeño)
+  evs.filter(e => e.k === 'en_camino' && e.lat != null).forEach(e => {
+    LF.circleMarker([+e.lat, +e.lng], { radius:5, color:'#fff', weight:2, fillColor:VG_COL.en_camino, fillOpacity:1 }).addTo(m)
+      .bindPopup(`<b>${horaC(e.ts)} · Salió al ${RV_LUG[e.i.item][0].toLowerCase()}</b><br>${esc(e.i.cliente)} · ${esc(nomV(e.i.ver))}`);
+    todos.push([+e.lat, +e.lng]); });
+  // Recorrido de cada verificador en orden de hora
+  [...new Set(conGps.map(v => v.i.ver))].forEach(id => { const pts = conGps.filter(v => v.i.ver === id);
+    if (pts.length > 1) LF.polyline(pts.map(v => [v.lat, v.lng]), { color:avColor(id), weight:3, opacity:.7, dashArray:'6 6' }).addTo(m); });
+  // Visitas: número en orden, cliente, lugar y hora
+  const muchas = conGps.length > 12;
+  conGps.forEach((v, n) => {
+    const lug = RV_LUG[v.i.item][0], hora = horaC(v.ts) + (v.fin && v.fin !== v.ts ? '–' + horaC(v.fin) : '');
+    const col = v.hecha ? VG_COL.completada : VG_COL.llegada;
+    const mk = LF.marker([v.lat, v.lng], { icon:LF.divIcon({ className:'', html:`<div class="vg-mk" style="background:${col};outline:3px solid ${avColor(v.i.ver)}">${n + 1}</div>`, iconSize:[26, 26], iconAnchor:[13, 13] }) }).addTo(m);
+    const dist = v.i.ref_lat != null ? distM(+v.i.ref_lat, +v.i.ref_lng, v.lat, v.lng) : null;
+    mk.bindPopup(`<b>${n + 1}. ${esc(v.i.cliente)}</b><br>${lug} · ${v.hecha ? 'verificado' : 'en el lugar'}<br>Llegó ${horaC(v.i.llegada_en) || '—'}${v.fin ? ' · terminó ' + horaC(v.fin) : ''}${dist != null ? `<br>${distTx(dist)} de la dirección registrada` : ''}<br><span style="color:#64748b">${esc(nomV(v.i.ver))} · ${esc(v.i.codigo)}</span>`);
+    if (!muchas) mk.bindTooltip(`${esc(v.i.cliente.split(' ').slice(0, 2).join(' '))} · ${lug} · ${hora}`, { permanent:true, direction:'right', offset:[14, 0], className:'rv-tt' });
+    todos.push([v.lat, v.lng]);
+  });
+  if (!todos.length) m.setView([15.53, -87.98], 12);   // San Pedro Sula / Choloma
+  else if (todos.length === 1) m.setView(todos[0], 16); else m.fitBounds(todos, { padding:[30, 30], maxZoom:17 });
+  setTimeout(() => m.invalidateSize(), 200);
+}
 async function pintarPagos(){
   if (rol() !== 'admin'){ $('#main').innerHTML = '<div class="empty">Solo el administrador.</div>'; return; }
   S.pg = S.pg || { hasta: hoyHN(), desde: lunesDe(hoyHN()) };
