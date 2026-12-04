@@ -1350,7 +1350,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.2110';
+const APP_VER = '2026-12-04.2120';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -8195,7 +8195,8 @@ const hsSinTel = v => hsTxt(String(v ?? '').replace(/(?:\+?504[\s-]?)?[2389]\d{3
 function hsNum(v){ if (v === '' || v == null) return null; if (typeof v === 'number') return isFinite(v) ? v : null; const n = +String(v).replace(/[^\d.-]/g, ''); return String(v).trim() && isFinite(n) ? n : null; }
 function hsFecha(v){
   if (v == null || v === '') return null;
-  if (v instanceof Date) return isNaN(v) ? null : `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}`;
+  if (v instanceof Date){ if (isNaN(v)) return null; v = new Date(v.getTime() + 432e5); }   // +12 h: evita que la fecha baje un día por la zona horaria
+  if (v instanceof Date) return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}`;
   if (typeof v === 'number' && window.XLSX){ const d = XLSX.SSF.parse_date_code(v); return d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : null; }
   const s = String(v).trim(); let m;
   if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
@@ -8679,7 +8680,8 @@ function hsActualClientes(tipo, filas){
     m.set(k, c);
   }
   return [...m.values()].map(c => {
-    const pr = c.tels.filter(t => t.rol === 'cliente').sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))[0];
+    const esPr = t => /principal$/i.test(t.nota || '') ? 0 : 1;   // misma fecha: primero el que el sistema marca Principal
+    const pr = c.tels.filter(t => t.rol === 'cliente').sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || esPr(a) - esPr(b))[0];
     const o = { cod:c.cod, nombre:c.nombre, zona:c.zona || '', tels:c.tels, extra:{} };
     if (c.dni) o.dni = c.dni;
     if (pr) o.telefono = telFmt(pr.t);
