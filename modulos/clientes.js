@@ -44,6 +44,26 @@ function clTiempo(m){ const a = Math.floor(m / 12), r = m % 12;
   if (!a) return r ? `${r} ${r === 1 ? 'mes' : 'meses'}` : 'menos de un mes';
   return `${a} ${a === 1 ? 'año' : 'años'}${r ? ` ${r} ${r === 1 ? 'mes' : 'meses'}` : ''}`; }
 function clHace(d){ const n = clEntre(d, hoyHN()); if (n <= 0) return 'hoy'; if (n === 1) return 'ayer'; if (n < 31) return `hace ${n} días`; return 'hace ' + clTiempo(clMeses(d)); }
+// fecha con hora (los historiales siempre muestran fecha y hora)
+const clFH = d => d ? new Date(d).toLocaleString('es-HN', { timeZone:TZ, day:'2-digit', month:'short', year:'numeric', hour:'numeric', minute:'2-digit' }) : '—';
+// años, meses y días entre dos fechas (antigüedad)
+function clAMD(desde, hasta){
+  const a = new Date(clDia(desde) + 'T12:00:00'), b = new Date(clDia(hasta || hoyHN()) + 'T12:00:00');
+  if (isNaN(a) || b < a) return null;
+  let y = b.getFullYear() - a.getFullYear(), m = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate();
+  if (d < 0){ m--; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); }
+  if (m < 0){ y--; m += 12; }
+  return { y, m, d };
+}
+function clAntiguedad(desde){
+  const r = clAMD(desde); if (!r) return '';
+  const p = [];
+  if (r.y) p.push(`${r.y} ${r.y === 1 ? 'año' : 'años'}`);
+  if (r.m) p.push(`${r.m} ${r.m === 1 ? 'mes' : 'meses'}`);
+  if (r.d || !p.length) p.push(`${r.d} ${r.d === 1 ? 'día' : 'días'}`);
+  return p.length > 1 ? p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1] : p[0];
+}
+const clEdad = nac => { const r = nac ? clAMD(nac) : null; return r ? `${r.y} ${r.y === 1 ? 'año' : 'años'}` : ''; };
 const clEsPdf = a => (a.mime || '').includes('pdf') || /\.pdf$/i.test(a.path || '');
 const clSk = (w = '100%', h = 14, r = 6, b) => `<span class="sk${b ? ' sk-b' : ''}" style="width:${w};height:${h}px;border-radius:${r}px"></span>`;
 
@@ -58,46 +78,115 @@ async function clFirmar(paths){
 const clUrl = p => p && CL.urls[p] ? CL.urls[p].url : null;
 
 // ---------------------------------------------------------------- lista
+// Filtros con lista desplegable y buscador. El de monto usa el préstamo más reciente del cliente.
+const CL_MONTOS = [
+  { v:'0-5000', t:'Hasta L 5,000', min:null, max:5000 },
+  { v:'5000-10000', t:'L 5,001 a L 10,000', min:5000.01, max:10000 },
+  { v:'10000-20000', t:'L 10,001 a L 20,000', min:10000.01, max:20000 },
+  { v:'20000-30000', t:'L 20,001 a L 30,000', min:20000.01, max:30000 },
+  { v:'30000-50000', t:'L 30,001 a L 50,000', min:30000.01, max:50000 },
+  { v:'50000-', t:'Más de L 50,000', min:50000.01, max:null }
+];
+CL.f = CL.f || { ciudad:'', sector:'', colonia:'', monto:'' };
+const clFiltroClave = () => JSON.stringify([CL.q.trim(), CL.f]);
+const clUnicos = xs => [...new Set(xs.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+function clOpcFiltro(k){
+  const fs = CL.filtros || [];
+  if (k === 'monto') return CL_MONTOS.map(m => ({ v:m.v, t:m.t }));
+  const cumple = x => (k === 'ciudad' || !CL.f.ciudad || x.ciudad === CL.f.ciudad) && (k !== 'colonia' || !CL.f.sector || x.sector === CL.f.sector);
+  return clUnicos(fs.filter(cumple).map(x => x[k])).map(v => ({ v, t:v }));
+}
 function pintarClientes(){
   const m = $('#main');
+  const hayF = Object.values(CL.f).some(Boolean);
   m.innerHTML = `<div class="card"><div class="cl-busca">
       <label class="cl-q">${ico('search')}<input id="clQ" placeholder="Buscar por nombre, DNI o teléfono" aria-label="Buscar cliente" autocomplete="off" value="${esc(CL.q)}"></label>
       ${puedeEditarCliente() ? `<button class="btn pri" id="clNuevo">${ico('plus', 'sm')}Nuevo cliente</button>` : ''}
-    </div></div>
+    </div>
+    <div class="cl-filtros" id="clFil">
+      ${[['ciudad', 'Ciudad'], ['sector', 'Sector'], ['colonia', 'Colonia'], ['monto', 'Monto de préstamo']].map(([k, t]) => {
+        const val = k === 'monto' ? (CL_MONTOS.find(x => x.v === CL.f.monto) || {}).t : CL.f[k];
+        return `<button type="button" class="cl-fsel${val ? ' on' : ''}" data-f="${k}" aria-haspopup="listbox"><span class="l">${t}</span><span class="v">${esc(val || 'Todas')}</span>${ico('chevD', 'sm')}</button>`; }).join('')}
+      ${hayF ? '<button type="button" class="cl-link" id="clFilX">Quitar filtros</button>' : ''}
+    </div>
+    <div class="small muted" style="margin-top:8px">Préstamos más recientes primero</div></div>
     <div id="clRes" class="cl-lista"></div>`;
   let t = null;
   $('#clQ').oninput = e => { CL.q = e.target.value; clearTimeout(t); t = setTimeout(clBuscar, 320); };
   const bn = $('#clNuevo'); if (bn) bn.onclick = () => dlgNuevoCliente();
   $('#clRes').onclick = e => { const r = e.target.closest('[data-cl]'); if (r) abrirFichaCliente(+r.dataset.cl); };
-  if (CL.lista && CL.listaQ === CL.q) clPintarLista(); else clBuscar();
+  $('#clFil').onclick = e => {
+    if (e.target.closest('#clFilX')){ CL.f = { ciudad:'', sector:'', colonia:'', monto:'' }; pintarClientes(); return; }
+    const b = e.target.closest('[data-f]'); if (b) clAbrirFiltro(b, b.dataset.f);
+  };
+  if (!CL.filtros) rpc('clientes_filtros', {}).then(r => { CL.filtros = r || []; }).catch(() => { CL.filtros = []; });
+  if (CL.lista && CL.listaQ === clFiltroClave()) clPintarLista(); else clBuscar();
 }
+// Lista desplegable con buscador incluido
+function clAbrirFiltro(btn, k){
+  document.querySelectorAll('.cl-pop').forEach(x => x.remove());
+  const pop = document.createElement('div'); pop.className = 'cl-pop'; pop.setAttribute('role', 'dialog');
+  const titulo = { ciudad:'Ciudad', sector:'Sector', colonia:'Colonia', monto:'Monto de préstamo' }[k];
+  pop.innerHTML = `<div class="cl-pop-hd"><b>${titulo}</b><button type="button" class="cl-pop-x" aria-label="Cerrar">${CL_SVG.x}</button></div>
+    <label class="cl-q cl-pop-q">${ico('search')}<input placeholder="Buscar ${titulo.toLowerCase()}" aria-label="Buscar ${titulo.toLowerCase()}" autocomplete="off"></label>
+    <div class="cl-pop-ls" role="listbox"></div>`;
+  document.body.appendChild(pop);
+  const r = btn.getBoundingClientRect(), ancho = Math.min(320, window.innerWidth - 16);
+  if (window.innerWidth > 640){
+    pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - ancho - 8)) + 'px';
+    pop.style.top = Math.min(r.bottom + 6, window.innerHeight - 380) + 'px'; pop.style.width = ancho + 'px';
+  } else pop.classList.add('abajo');
+  const inp = pop.querySelector('input'), ls = pop.querySelector('.cl-pop-ls');
+  const pintar = () => {
+    if (k !== 'monto' && !CL.filtros){ ls.innerHTML = `<div class="small muted" style="padding:10px">Cargando…</div>`; rpc('clientes_filtros', {}).then(x => { CL.filtros = x || []; pintar(); }).catch(() => {}); return; }
+    const q = _clN(inp.value), ops = clOpcFiltro(k).filter(o => !q || _clN(o.t).includes(q));
+    const actual = CL.f[k];
+    ls.innerHTML = (q ? '' : `<button type="button" class="cl-op${!actual ? ' on' : ''}" data-v="">Todas</button>`)
+      + ops.map(o => `<button type="button" class="cl-op${o.v === actual ? ' on' : ''}" data-v="${esc(o.v)}">${esc(o.t)}</button>`).join('')
+      + (!ops.length ? '<div class="small muted" style="padding:10px">Sin coincidencias.</div>' : '');
+  };
+  const cerrar = () => { pop.remove(); document.removeEventListener('pointerdown', fuera, true); document.removeEventListener('keydown', tecla, true); };
+  const fuera = e => { if (!pop.contains(e.target) && !btn.contains(e.target)) cerrar(); };
+  const tecla = e => { if (e.key === 'Escape'){ e.stopPropagation(); cerrar(); } };
+  document.addEventListener('pointerdown', fuera, true); document.addEventListener('keydown', tecla, true);
+  inp.oninput = pintar;
+  pop.querySelector('.cl-pop-x').onclick = cerrar;
+  ls.onclick = e => { const o = e.target.closest('[data-v]'); if (!o) return;
+    CL.f[k] = o.dataset.v;
+    // al cambiar ciudad o sector se limpian los filtros que dependen de él
+    if (k === 'ciudad'){ CL.f.sector = ''; CL.f.colonia = ''; } if (k === 'sector') CL.f.colonia = '';
+    cerrar(); pintarClientes(); };
+  pintar(); if (window.innerWidth > 640) inp.focus();
+}
+const _clN = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 function clSkLista(n = 7){
-  return Array.from({ length:n }, () => `<div class="cl-row" aria-hidden="true">${clSk('44px', 44, 12)}
-    <span>${clSk('55%', 14, 6, 1)}<span style="display:block;height:6px"></span>${clSk('35%', 11, 6, 1)}</span>${clSk('70px', 26, 8)}</div>`).join('');
+  return Array.from({ length:n }, () => `<div class="cl-row" aria-hidden="true">${clSk('40px', 40, 12)}
+    <span>${clSk('60%', 14, 6, 1)}</span>${clSk('80px', 30, 8)}</div>`).join('');
 }
 async function clBuscar(){
   const t = ++CL.busq, box = $('#clRes'); if (!box) return;
   box.innerHTML = clSkLista();
   try {
-    const r = await rpc('clientes_buscar', { p_q:CL.q.trim() || null }) || [];
+    const mo = CL_MONTOS.find(x => x.v === CL.f.monto) || {};
+    const r = await rpc('clientes_lista', { p_q:CL.q.trim() || null, p_ciudad:CL.f.ciudad || null, p_sector:CL.f.sector || null,
+      p_colonia:CL.f.colonia || null, p_monto_min:mo.min ?? null, p_monto_max:mo.max ?? null }) || [];
     if (t !== CL.busq) return;
     await clFirmar(r.map(c => c.foto_path)).catch(() => {});
     if (t !== CL.busq) return;
-    CL.lista = r; CL.listaQ = CL.q; clPintarLista();
+    CL.lista = r; CL.listaQ = clFiltroClave(); clPintarLista();
   } catch(e){ if (t === CL.busq && $('#clRes')) $('#clRes').innerHTML = `<div class="card"><div class="alert err">${esc(errMsg(e))}</div></div>`; }
 }
 function clPintarLista(){
   const box = $('#clRes'); if (!box) return;
   const ls = CL.lista || [];
-  if (!ls.length){ box.innerHTML = `<div class="card"><div class="empty">${CL.q.trim() ? 'Sin resultados.' : 'Sin clientes registrados.'}</div></div>`; return; }
-  box.innerHTML = ls.map(c => { const u = clUrl(c.foto_path);
+  if (!ls.length){ box.innerHTML = `<div class="card"><div class="empty">${CL.q.trim() || Object.values(CL.f).some(Boolean) ? 'Sin resultados.' : 'Sin clientes registrados.'}</div></div>`; return; }
+  box.innerHTML = ls.map(c => { const u = clUrl(c.foto_path), mi = +c.mora_interes || 0;
     return `<button class="cl-row" data-cl="${c.id}">
       <span class="cl-av">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : esc(clIni(c.nombre))}</span>
-      <span><span class="n" style="display:block">${esc(c.nombre)}${c.activo === false ? ' <span class="cl-chip gr">Inactivo</span>' : ''}${c.es_prueba ? ' <span class="cl-chip vi">Prueba</span>' : ''}</span>
-        <span class="s" style="display:block">${esc(c.dni || 'Sin DNI')} · ${esc(c.telefono || 'Sin teléfono')}</span></span>
-      <span class="r">${c.activos ? `<b>${clL2(c.saldo)}</b>${c.activos} ${c.activos === 1 ? 'préstamo activo' : 'préstamos activos'}` : `<b>${L(c.limite_credito)}</b>Límite`}</span>
+      <span class="n">${esc(c.nombre)}${c.activo === false ? ' <span class="cl-chip gr">Inactivo</span>' : ''}${c.es_prueba ? ' <span class="cl-chip vi">Prueba</span>' : ''}</span>
+      <span class="cl-sal"><span><b>${clL2(+c.saldo_capital || 0)}</b><i>Capital</i></span><span class="${mi > 0 ? 'mora' : ''}"><b>${clL2(mi)}</b><i>Mora e int.</i></span></span>
     </button>`; }).join('')
-    + (ls.length >= 60 ? '<div class="small muted" style="text-align:center;padding:6px">Primeros 60 resultados. Afine la búsqueda.</div>' : '');
+    + (ls.length >= 80 ? '<div class="small muted" style="text-align:center;padding:6px">Primeros 80 resultados. Afine la búsqueda o use los filtros.</div>' : '');
 }
 
 function dlgNuevoCliente(){
@@ -127,7 +216,8 @@ async function abrirFichaCliente(id){
 }
 async function clCargar(st){
   try {
-    const f = await rpc('cliente_ficha', { p_id:st.id });
+    const [f, ex] = await Promise.all([rpc('cliente_ficha', { p_id:st.id }), rpc('cliente_ficha_extra', { p_id:st.id }).catch(() => null)]);
+    st.ex = ex || { abonos:{} };
     await clFirmar([f.cliente.foto_path, ...f.archivos.map(a => a.path), ...f.prestamos.flatMap(p => (p.abonos || []).map(a => a.comprobante_path))]).catch(() => {});
     st.f = f; if (st.sel >= f.prestamos.length) st.sel = 0;
     clPintar(st);
@@ -247,7 +337,8 @@ function clPerfilHTML(st){
       ${ed ? `<button class="cam" data-a="subir" data-v="foto_perfil" aria-label="Cambiar foto de perfil">${ico('camera')}</button>` : ''}
     </div>
     <h2 class="cl-nombre">${esc(c.nombre)}</h2>
-    <div class="small muted">${c.cod_yit ? 'Código YIT · ' + esc(c.cod_yit) : 'Registrado ' + clF(c.creado_en)}</div>
+    ${c.cod_yit ? `<div class="small muted">Código YIT · ${esc(c.cod_yit)}</div>` : ''}
+    <div class="cl-antig"><span>Registrado ${clF(c.creado_en)}</span>${c.creado_en ? `<span class="cl-chip az">${clAntiguedad(c.creado_en)} de antigüedad</span>` : ''}</div>
     ${chips.length ? `<div class="cl-chips">${chips.join('')}</div>` : ''}
   </section>`;
 }
@@ -259,9 +350,12 @@ function clDatosHTML(st){
     <div class="cl-datos">
       ${v('DNI', esc(c.dni || '—'))}
       ${v('Teléfonos', esc([c.telefono, c.telefono2].filter(Boolean).join(' · ') || '—'))}
-      <div class="cl-2">${v('Nacimiento', c.fecha_nacimiento ? clF(c.fecha_nacimiento) : '—')}${v('Sexo', c.sexo === 'M' ? 'Masculino' : c.sexo === 'F' ? 'Femenino' : '—')}</div>
+      <div class="cl-2">${v('Nacimiento', c.fecha_nacimiento ? clF(c.fecha_nacimiento) : '—')}${v('Edad', c.fecha_nacimiento ? clEdad(c.fecha_nacimiento) : '—')}</div>
+      ${v('Sexo', c.sexo === 'M' ? 'Masculino' : c.sexo === 'F' ? 'Femenino' : '—')}
       ${v('Correo', esc(c.correo || '—'))}
-      ${v('Referente', c.referente_nombre ? esc(c.referente_nombre) + (c.referente_telefono ? ` · ${esc(c.referente_telefono)}` : '') : '—')}
+      ${v('Referente', !c.referente_nombre ? '—' : st.ex && st.ex.referente_cliente_id
+        ? `<button class="cl-refbtn" data-a="referente" data-v="${st.ex.referente_cliente_id}" title="Ver perfil del referente">${esc(c.referente_nombre)}${CL_SVG.der}</button>${c.referente_telefono ? `<span class="small muted"> · ${esc(c.referente_telefono)}</span>` : ''}<div class="small" style="color:var(--green);font-weight:600">Es cliente</div>`
+        : esc(c.referente_nombre) + (c.referente_telefono ? ` · ${esc(c.referente_telefono)}` : ''))}
     </div>
   </section>`;
 }
@@ -311,7 +405,7 @@ function clCreditoHTML(st){
     </div>
     ${c.notas ? `<div class="cl-notas"><div class="cl-lbl" style="margin-bottom:3px">Notas</div>${esc(c.notas)}</div>` : ''}
     ${lh.length ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer;color:var(--ink2)">Historial de cambios de límite (${lh.length})</summary>
-      <div class="cl-tabla" style="margin-top:6px"><table style="min-width:420px"><tbody>${lh.map(h => `<tr><td>${clF(h.en)}</td><td>${L(h.limite_anterior)} → ${L(h.limite_nuevo)}</td><td class="small muted">${esc([h.motivo, h.por].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+      <div class="cl-tabla" style="margin-top:6px"><table style="min-width:420px"><tbody>${lh.map(h => `<tr><td>${clFH(h.en)}</td><td>${L(h.limite_anterior)} → ${L(h.limite_nuevo)}</td><td class="small muted">${esc([h.motivo, h.por].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
   </section>`;
 }
 function clPrestamosHTML(st){
@@ -363,7 +457,7 @@ function clPagosHTML(st){
   const puedePagar = ed && p.origen !== 'importado_yit' && p.estado === 'activo';
   const exc = vivos.reduce((s, a) => s + +a.excedente, 0);
   return `<section class="cl-card">
-    <div class="cl-hd"><div><h3>Pagos realizados · ${clCodigo(p)}</h3><div class="small muted">${vivos.length} ${vivos.length === 1 ? 'pago' : 'pagos'}${+p.pagos_tardios ? ` · ${p.pagos_tardios} con más de 3 días de atraso` : ''}${ab.length > vivos.length ? ` · ${ab.length - vivos.length} ${ab.length - vivos.length === 1 ? 'anulado' : 'anulados'}` : ''}</div></div>
+    <div class="cl-hd"><div><h3>Pagos realizados · ${clCodigo(p)}</h3><div class="small muted">${vivos.length} ${vivos.length === 1 ? 'pago' : 'pagos'}${vivos.length ? ' · toque un pago para ver el detalle' : ''}${+p.pagos_tardios ? ` · ${p.pagos_tardios} con más de 3 días de atraso` : ''}${ab.length > vivos.length ? ` · ${ab.length - vivos.length} ${ab.length - vivos.length === 1 ? 'anulado' : 'anulados'}` : ''}</div></div>
       <div class="acc">
         ${puedePagar ? '<button class="btn sm pri" data-a="pagar">Registrar pago</button>' : ''}
         ${vivos.length ? `<button class="cl-mini" data-a="bajar" data-v="pagos:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="pagos:img">${CL_SVG.bajar} Imagen</button>` : ''}
@@ -371,7 +465,7 @@ function clPagosHTML(st){
     ${exc > 0 ? `<div class="cl-aviso am">${CL_SVG.alerta}<span><b>Saldo a favor: ${clL2(exc)}</b></span></div>` : ''}
     ${ab.length ? `<div class="cl-tabla"><table><thead><tr><th>Fecha</th><th>Cuotas</th><th>Banco</th><th>Descripción</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Total</th><th>Días tarde</th><th></th></tr></thead><tbody>
       ${ab.map(a => { const puede = !a.anulado && ed && (!a.conciliado || ger);
-        return `<tr style="${a.anulado ? 'opacity:.55;text-decoration:line-through' : ''}">
+        return `<tr class="cl-fila" data-a="abono-detalle" data-v="${a.id}" title="Ver detalle del pago" style="${a.anulado ? 'opacity:.55;text-decoration:line-through' : ''}">
         <td>${clFc(a.fecha)}</td><td class="muted">${clCuotasTxt(a)}</td><td>${esc(a.banco || '—')}</td>
         <td class="muted" style="white-space:normal;min-width:120px">${esc(a.descripcion || '—')}${a.anulado ? `<div class="small" style="color:var(--red)">Anulado${a.motivo_anulacion ? ': ' + esc(a.motivo_anulacion) : ''}</div>` : ''}${+a.abono_capital ? `<div class="small" style="color:var(--brand-dk)">Abono a capital: ${clL2(a.abono_capital)}</div>` : ''}${+a.excedente ? `<div class="small" style="color:var(--amber)">A favor: ${clL2(a.excedente)}</div>` : ''}</td>
         <td class="n">${clL2(a.capital)}</td><td class="n">${clL2(a.interes)}</td><td class="n">${+a.mora ? clL2(a.mora) : '—'}</td><td class="n fuerte">${clL2(a.monto)}</td>
@@ -395,7 +489,7 @@ function clDomHTML(st, tipo){
   const vu = d.ubicacion_en ? clVence(clMasAnio(d.ubicacion_en)) : null;
   const aviso = !d.ubicacion_en
     ? `<div class="cl-aviso am">${CL_SVG.alerta}<span><b>Sin ubicación</b></span></div>`
-    : `<div class="cl-aviso ${vu.cls}">${vu.cls === 've' ? CL_SVG.ok : CL_SVG.alerta}<span>${vu.dias < 0 ? '<b>Ubicación vencida</b> · ' : vu.cls === 'am' ? '<b>Por vencer</b> · ' : ''}Actualizada ${clF(d.ubicacion_en)} · vence ${clF(clMasAnio(d.ubicacion_en))}</span></div>`;
+    : `<div class="cl-aviso ${vu.cls}">${vu.cls === 've' ? CL_SVG.ok : CL_SVG.alerta}<span>${vu.dias < 0 ? '<b>Ubicación vencida</b> · ' : vu.cls === 'am' ? '<b>Por vencer</b> · ' : ''}Actualizada ${clFH(d.ubicacion_en)} · vence ${clF(clMasAnio(d.ubicacion_en))}</span></div>`;
   const fotos = clArch(st, a => a.tipo === (esT ? 'foto_trabajo' : 'foto_domicilio') && a.domicilio_id === d.id);
   const lugar = [d.colonia, d.sector, d.ciudad, d.departamento].filter(Boolean).join(', ');
   const tieneMapa = d.lat != null && d.lng != null;
@@ -458,6 +552,8 @@ function clAccion(st, e){
   if (a === 'completar') return run(b, () => clCompletar(st));
   if (a === 'pagar') return dlgPago(st);
   if (a === 'abono-ver') return clVerAbono(st, +v);
+  if (a === 'abono-detalle') return dlgDetalleAbono(st, +v);
+  if (a === 'referente') return abrirFichaCliente(+v);
   if (a === 'abono-editar') return dlgPago(st, +v);
   if (a === 'abono-anular') return dlgAnularAbono(st, +v);
   if (a === 'abono-conciliar') return run(b, () => clConciliar(st, +v));
@@ -837,7 +933,8 @@ async function dlgHistorial(st, tipo){
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(esT ? (h.empresa || 'Empresa sin nombre') : (lugar || 'Sin dirección'))}</b><span class="cl-chip ${h.vigente ? 've' : 'gr'}">${h.vigente ? 'Actual' : 'Anterior'}</span></div>
         ${esT ? `<div class="small muted">${esc([h.cargo, lugar].filter(Boolean).join(' · ') || '—')}</div>` : h.referencia ? `<div class="small muted">${esc(h.referencia)}</div>` : ''}
         <div class="small muted" style="margin-top:4px">${h.vigente ? 'Desde ' + clF(h.desde) : `${clF(h.desde)} a ${clF(h.hasta)}`}${h.motivo_cambio ? ' · ' + esc(h.motivo_cambio) : ''}</div>
-        <div class="small muted">${h.n_fotos} ${+h.n_fotos === 1 ? 'foto' : 'fotos'}${esT ? ` · ${h.n_comprobantes} ${+h.n_comprobantes === 1 ? 'comprobante' : 'comprobantes'}` : ''}${h.ubicacion_en ? ' · ubicación del ' + clF(h.ubicacion_en) : ''}</div>
+        <div class="small muted">Registrado ${clFH(h.creado_en)}</div>
+        <div class="small muted">${h.n_fotos} ${+h.n_fotos === 1 ? 'foto' : 'fotos'}${esT ? ` · ${h.n_comprobantes} ${+h.n_comprobantes === 1 ? 'comprobante' : 'comprobantes'}` : ''}${h.ubicacion_en ? ' · ubicación del ' + clFH(h.ubicacion_en) : ''}</div>
       </div></div>`; }).join('') : '<div class="empty">Sin registros.</div>';
   } catch(e){ const box = w.querySelector('#hBox'); if (box) box.innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; }
 }
@@ -965,6 +1062,36 @@ function clVerAbono(st, id){
   clVisor([{ url:clUrl(a.comprobante_path), pdf:(a.comprobante_mime || '').includes('pdf') || /\.pdf$/i.test(a.comprobante_path),
     titulo:`Comprobante de pago · ${clCodigo(p)}`, sub:`${clF(a.fecha)} · ${clL2(a.monto)} · ${a.banco}${a.descripcion ? ' · ' + a.descripcion : ''}` }]);
 }
+// Detalle de un pago: cuotas que cubre y cómo se repartió, quién lo posteó y cuándo
+function dlgDetalleAbono(st, id){
+  const p = st.f.prestamos[st.sel], a = (p?.abonos || []).find(x => x.id === id); if (!a) return;
+  const ex = (st.ex && st.ex.abonos && st.ex.abonos[String(id)]) || {}, det = ex.detalle || [];
+  const fila = (l, x) => `<div><div class="cl-lbl">${l}</div><div class="cl-val">${x}</div></div>`;
+  const aud = [
+    ['Posteado por', `${esc(ex.por || 'Carga inicial del sistema')} · ${clFH(ex.creado_en)}`],
+    a.editado_en ? ['Editado por', `${esc(ex.editado_por || '—')} · ${clFH(a.editado_en)}`] : null,
+    a.conciliado ? ['Conciliado por', `${esc(ex.conciliado_por || '—')} · ${clFH(ex.conciliado_en)}`] : null,
+    a.anulado ? ['Anulado por', `${esc(ex.anulado_por || '—')} · ${clFH(a.anulado_en)}${a.motivo_anulacion ? ' · ' + esc(a.motivo_anulacion) : ''}`] : null
+  ].filter(Boolean);
+  const est = a.anulado ? '<span class="cl-chip ro">Anulado</span>' : a.conciliado ? '<span class="cl-chip ve">Conciliado</span>' : '<span class="cl-chip gr">Sin conciliar</span>';
+  const w = dialogo(`<h3>Detalle del pago · ${clCodigo(p)}</h3>
+    <div class="cl-dp-tot"><b>${clL2(a.monto)}</b>${est}</div>
+    <div class="cl-2" style="margin-top:10px">${fila('Fecha del pago', clF(a.fecha))}${fila('Banco o caja', esc(a.banco || '—'))}</div>
+    ${a.descripcion ? `<div style="margin-top:10px">${fila('Descripción', esc(a.descripcion))}</div>` : ''}
+    <div class="cl-lbl" style="margin:14px 0 4px">Cuotas que cubre y cómo se aplicó</div>
+    ${det.length ? `<div class="cl-dp-ls">${det.map(g => {
+        const atr = g.cuota == null ? `<span class="small muted">${p.modalidad === 'nivelado' ? 'Reduce el plazo' : 'Baja el interés'}</span>`
+          : +g.dias_tarde > 0 ? `<span class="cl-chip ${+g.dias_tarde > 3 ? 'am' : 'gr'}">${g.dias_tarde} ${+g.dias_tarde === 1 ? 'día' : 'días'} tarde</span>` : '<span class="cl-chip ve">A tiempo</span>';
+        return `<div class="cl-dp-it">
+          <div class="hd"><b>${g.cuota == null ? 'Abono a capital' : `Cuota #${g.cuota}`}</b>${g.cuota != null ? `<span class="small muted">vencía ${clF(g.fecha_cuota)}</span>` : ''}<span class="tot">${clL2(g.total ?? g.capital)}</span></div>
+          <div class="rp"><span><i>Mora</i>${+g.mora ? clL2(g.mora) : '—'}</span><span><i>Interés</i>${+g.interes ? clL2(g.interes) : '—'}</span><span><i>Capital</i>${+g.capital ? clL2(g.capital) : '—'}</span></div>
+          <div>${atr}</div></div>`; }).join('')}</div>` : '<div class="small muted">Sin detalle de cuotas.</div>'}
+    ${+a.excedente ? `<div class="cl-aviso am" style="margin-top:8px">${CL_SVG.alerta}<span>Quedó a favor del cliente: <b>${clL2(a.excedente)}</b></span></div>` : ''}
+    <div class="cl-lbl" style="margin:14px 0 4px">Registro</div>
+    <div class="cl-datos">${aud.map(([l, x]) => fila(l, x)).join('')}</div>
+    <div class="btns">${a.comprobante_path ? '<button class="btn" id="dpComp">Ver comprobante</button>' : ''}<button class="btn pri" data-close>Cerrar</button></div>`);
+  const bc = w.querySelector('#dpComp'); if (bc) bc.onclick = () => clVerAbono(st, id);
+}
 async function clCompletar(st){
   const r = await rpc('cliente_completar_desde_solicitud', { p_cliente_id:st.id });
   if (!r || !r.encontrada) return toast('No se encontró una solicitud de este cliente en VerifyCredit', true);
@@ -1008,7 +1135,7 @@ async function clExportar(st, kind, fmt){
     const nombre = `${titulo} ${clCodigo(p)} - ${c.nombre}`.replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
     if (fmt === 'img'){
       const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-      clBajar(blob, nombre + '.png');
+      clBajar(blob, nombre + '.png'); toast('Imagen descargada');
     } else {
       await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
       const pdf = new jspdf.jsPDF({ unit:'pt', format:'letter', orientation:'portrait' });
@@ -1019,7 +1146,7 @@ async function clExportar(st, kind, fmt){
         if (n) pdf.addPage();
         pdf.addImage(pc.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, h * k);
       }
-      clBajar(pdf.output('blob'), nombre + '.pdf');
+      clBajar(pdf.output('blob'), nombre + '.pdf'); toast('PDF descargado');
     }
   } finally { hoja.remove(); }
 }
