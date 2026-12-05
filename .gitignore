@@ -1,0 +1,14 @@
+# Claves y configuración local: nunca al repositorio
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.temp/
+supabase/.branches/
+
+# Vercel / dependencias / sistema
+.vercel/
+node_modules/
+.DS_Store
+Thumbs.db
