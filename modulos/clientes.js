@@ -22,6 +22,7 @@ const CL_SVG = {
   reloj:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   mira:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
   foto:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>',
+  basura:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   tel:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>'
 };
 const CL_BANCOS = ['Caja', 'BAC', 'Ficohsa', 'Atlántida', 'Banpaís', 'Banrural', 'BAC Recuperación'];
@@ -332,8 +333,8 @@ function clPlanHTML(st){
        ${plan.filas.length ? `<div class="cl-tabla"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital pend.</th><th class="n">Interés pend.</th><th class="n">Mora</th><th>Días vencida</th></tr></thead><tbody>
         ${plan.filas.map((f, i) => `<tr><td class="muted">${i + 1}</td><td>${clF(f.fecha)}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td><span class="cl-chip ${f.dias > 3 ? 'ro' : 'am'}">${f.dias} ${f.dias === 1 ? 'día' : 'días'}</span></td></tr>`).join('')}
        </tbody></table></div>` : '<div class="empty">Sin cuotas vencidas en esa fecha.</div>'}`
-    : `<div class="cl-tabla"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Cuota</th><th class="n">Saldo</th><th>Estado</th></tr></thead><tbody>
-        ${plan.filas.map(f => `<tr><td class="muted">${f.n}</td><td>${clF(f.fecha)}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td class="n fuerte">${clL2(f.cuota)}</td><td class="n muted">${clL2(f.saldo)}</td><td><span class="cl-chip ${f.cls}">${esc(f.est)}</span></td></tr>`).join('')}
+    : `<div class="cl-tabla"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Cuota</th><th class="n">Pendiente de la cuota</th><th class="n">Saldo capital</th><th>Estado</th></tr></thead><tbody>
+        ${plan.filas.map(f => `<tr><td class="muted">${f.n}</td><td>${clF(f.fecha)}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td class="n fuerte">${clL2(f.cuota)}</td><td class="n" style="font-weight:600;color:${f.pend <= 0.005 ? 'var(--green)' : f.vencida ? 'var(--red)' : 'inherit'}">${f.pend <= 0.005 ? 'Sin saldo' : clL2(f.pend)}</td><td class="n muted">${clL2(f.saldo)}</td><td><span class="cl-chip ${f.cls}">${esc(f.est)}</span></td></tr>`).join('')}
        </tbody></table></div>`;
   return `<section class="cl-card">
     <div class="cl-hd"><div><h3>Plan de pago · ${clCodigo(p)}</h3><div class="small muted">${esc(clTipoPr(p))} · ${L(p.monto)}${plan.yit ? '' : ` · tasa ${(+p.tasa).toLocaleString('es-HN')}% · cuota ${clL2(plan.filas[0]?.cuota)}`}</div></div>${bajar('plan')}</div>
@@ -359,19 +360,17 @@ function clPagosHTML(st){
         ${vivos.length ? `<button class="cl-mini" data-a="bajar" data-v="pagos:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="pagos:img">${CL_SVG.bajar} Imagen</button>` : ''}
       </div></div>
     ${exc > 0 ? `<div class="cl-aviso am">${CL_SVG.alerta}<span><b>Saldo a favor del cliente: ${clL2(exc)}.</b> Pagó más de lo que debía en total el préstamo.</span></div>` : ''}
-    ${ab.length ? `<div class="cl-tabla"><table><thead><tr><th>Fecha</th><th>Cuotas</th><th>Banco</th><th>Descripción</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Total</th><th>Días tarde</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${ab.length ? `<div class="cl-tabla"><table><thead><tr><th>Fecha</th><th>Cuotas</th><th>Banco</th><th>Descripción</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Total</th><th>Días tarde</th><th></th></tr></thead><tbody>
       ${ab.map(a => { const puede = !a.anulado && ed && (!a.conciliado || ger);
-        const est = a.anulado ? `<span class="cl-chip gr" title="${esc(a.motivo_anulacion || '')}">Anulado</span>` : a.conciliado ? '<span class="cl-chip ve">Conciliado</span>' : '<span class="cl-chip az">Sin conciliar</span>';
         return `<tr style="${a.anulado ? 'opacity:.55;text-decoration:line-through' : ''}">
         <td>${clF(a.fecha)}</td><td class="muted">${clCuotasTxt(a)}</td><td>${esc(a.banco || '—')}</td>
-        <td class="muted" style="white-space:normal;min-width:120px">${esc(a.descripcion || '—')}${a.anulado && a.motivo_anulacion ? `<div class="small" style="text-decoration:none">Anulado: ${esc(a.motivo_anulacion)}</div>` : ''}${+a.excedente ? `<div class="small" style="color:var(--amber)">A favor: ${clL2(a.excedente)}</div>` : ''}</td>
+        <td class="muted" style="white-space:normal;min-width:120px">${esc(a.descripcion || '—')}${a.anulado ? `<div class="small" style="color:var(--red)">Anulado${a.motivo_anulacion ? ': ' + esc(a.motivo_anulacion) : ''}</div>` : ''}${+a.excedente ? `<div class="small" style="color:var(--amber)">A favor: ${clL2(a.excedente)}</div>` : ''}</td>
         <td class="n">${clL2(a.capital)}</td><td class="n">${clL2(a.interes)}</td><td class="n">${+a.mora ? clL2(a.mora) : '—'}</td><td class="n fuerte">${clL2(a.monto)}</td>
         <td>${a.anulado ? '' : +a.dias_tarde > 0 ? `<span class="cl-chip ${+a.dias_tarde > 3 ? 'am' : 'gr'}">${a.dias_tarde} ${+a.dias_tarde === 1 ? 'día' : 'días'}</span>` : '<span class="cl-chip ve">A tiempo</span>'}</td>
-        <td>${est}</td>
-        <td style="text-decoration:none"><div style="display:flex;gap:4px">
-          ${a.comprobante_path ? `<button class="cl-mini" data-a="abono-ver" data-v="${a.id}" aria-label="Ver comprobante">${ico('file', 'sm')}</button>` : ''}
-          ${puede ? `<button class="cl-mini" data-a="abono-editar" data-v="${a.id}">Editar</button><button class="cl-mini" style="color:var(--red)" data-a="abono-anular" data-v="${a.id}">Anular</button>` : ''}
-          ${!a.anulado && ger ? `<button class="cl-mini" data-a="abono-conciliar" data-v="${a.id}">${a.conciliado ? 'Quitar conciliado' : 'Conciliar'}</button>` : ''}
+        <td><div class="cl-acc-ico">
+          ${a.comprobante_path ? `<button data-a="abono-ver" data-v="${a.id}" aria-label="Ver comprobante" title="Ver comprobante">${ico('file')}</button>` : ''}
+          ${puede ? `<button data-a="abono-editar" data-v="${a.id}" aria-label="Editar pago" title="Editar pago">${ico('edit')}</button><button class="rojo" data-a="abono-anular" data-v="${a.id}" aria-label="Anular pago" title="Anular pago">${CL_SVG.basura}</button>` : ''}
+          ${!a.anulado && ger ? `<button data-a="abono-conciliar" data-v="${a.id}" aria-label="${a.conciliado ? 'Quitar marca de conciliado' : 'Marcar como conciliado'}" title="${a.conciliado ? 'Quitar marca de conciliado' : 'Marcar como conciliado'}">${ico(a.conciliado ? 'checksq' : 'check')}</button>` : ''}
         </div></td></tr>`; }).join('')}
     </tbody></table></div>`
     : `<div class="empty">${p.origen === 'importado_yit' ? 'Los pagos de este préstamo están en YIT. Los que se registren en este sistema aparecerán aquí.' : 'Aún no hay pagos registrados.'}</div>`}
@@ -540,6 +539,45 @@ function clVerArchivo(st, id){
   const items = grupo.map(x => ({ url:clUrl(x.path), pdf:clEsPdf(x), titulo:x.tipo === 'comprobante' ? (x.nombre || NOM.comprobante) : NOM[x.tipo],
     sub:[x.periodo, x.monto != null ? L(x.monto) : '', x.vence_en ? 'vence ' + clF(x.vence_en) : '', 'subido ' + clF(x.subido_en)].filter(Boolean).join(' · '), nombre:x.nombre }));
   clVisor(items, Math.max(grupo.indexOf(a), 0));
+}
+
+// Campo para elegir un archivo con vista previa (imagen o primera página del PDF) y opción de quitarlo
+function clCampoArchivo(box){
+  let file = null, url = null;
+  const limpiar = () => { if (url) URL.revokeObjectURL(url); url = null; };
+  const pintar = () => {
+    if (!file){
+      box.innerHTML = `<label class="cl-up">${ico('camera')}<span>Toque para tomar una foto o elegir una imagen o PDF</span><input type="file" accept="image/*,application/pdf" hidden></label>`;
+      box.querySelector('input').onchange = e => {
+        const f = e.target.files[0]; if (!f) return;
+        const esPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+        if (!esPdf && !(f.type || '').startsWith('image/')) return toast('Solo se aceptan imágenes o PDF', true);
+        if (f.size > 15 * 1024 * 1024) return toast('El archivo pasa de 15 MB', true);
+        file = f; pintar();
+      };
+      return;
+    }
+    limpiar(); url = URL.createObjectURL(file);
+    const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    box.innerHTML = `<div class="cl-up-prev">
+      <button type="button" class="mini" aria-label="Ver en grande">${esPdf ? '<canvas></canvas><span class="pdf">PDF</span>' : `<img src="${esc(url)}" alt="Vista previa del comprobante">`}</button>
+      <div class="t"><b>${esc(file.name)}</b><span>${esPdf ? 'PDF' : 'Imagen'} · ${(file.size / 1048576).toFixed(1)} MB · toque la vista para verla en grande</span></div>
+      <button type="button" class="quitar" aria-label="Quitar este archivo" title="Quitar y elegir otro">${CL_SVG.basura}</button>
+    </div>`;
+    box.querySelector('.mini').onclick = () => clVisor([{ url, pdf:esPdf, titulo:file.name, sub:'Vista previa antes de subir' }]);
+    box.querySelector('.quitar').onclick = () => { limpiar(); file = null; pintar(); };
+    if (esPdf){
+      const cv = box.querySelector('canvas');
+      clPdfLib().then(lib => lib.getDocument(url).promise).then(doc => doc.getPage(1)).then(pg => {
+        const vp = pg.getViewport({ scale:1 }), k = 160 / vp.height, v2 = pg.getViewport({ scale:k * 2 });
+        cv.width = v2.width; cv.height = v2.height; cv.style.height = '80px'; cv.style.width = 'auto';
+        box.querySelector('.pdf').style.display = 'none';
+        return pg.render({ canvasContext:cv.getContext('2d'), viewport:v2 }).promise;
+      }).catch(() => {});
+    }
+  };
+  pintar();
+  return () => file;
 }
 
 // ---------------------------------------------------------------- visor (fotos y PDF) con zoom
@@ -789,14 +827,15 @@ function dlgComprobante(st){
   const tr = clDom(st, 'trabajo'); if (!tr) return toast('Primero registre el trabajo del cliente', true);
   const w = dialogo(`<h3>Subir comprobante de ingreso</h3>
     <div class="small muted">Imagen o PDF. Vale un año desde que se sube; el ingreso promedio se calcula con el monto de cada comprobante.</div>
-    <label class="f">Archivo</label><input id="cpArch" type="file" accept="image/*,application/pdf">
+    <label class="f">Archivo</label><div id="cpArch"></div>
     <div class="grid2">
       <div><label class="f">Período</label><input id="cpPer" placeholder="Ej.: Noviembre 2026"></div>
       <div><label class="f">Monto del ingreso</label><input id="cpMon" type="number" step="0.01" min="0" inputmode="decimal"></div>
     </div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="cpOk">Subir</button></div>`);
+  const archivo = clCampoArchivo(w.querySelector('#cpArch'));
   w.querySelector('#cpOk').onclick = b => run(b, async () => {
-    const f = w.querySelector('#cpArch').files[0], monto = +w.querySelector('#cpMon').value;
+    const f = archivo(), monto = +w.querySelector('#cpMon').value;
     if (!f) return toast('Elija el archivo', true);
     if (!(monto > 0)) return toast('Escriba el monto del comprobante', true);
     await clSubirArchivo(st.id, 'comprobante', f, { domId:tr.id, monto, periodo:w.querySelector('#cpPer').value.trim() });
@@ -846,7 +885,9 @@ function dlgPago(st, abonoId){
       <div><label class="f">Banco o caja</label><select id="pgB"><option value="">Elija…</option>${CL_BANCOS.map(b => `<option${edit && a.banco === b ? ' selected' : ''}>${b}</option>`).join('')}</select></div>
       <div><label class="f">Descripción</label><input id="pgD" placeholder="Referencia, número de depósito…" value="${edit ? esc(a.descripcion || '') : ''}"></div>
     </div>
-    <label class="f">Comprobante del pago (imagen o PDF)${edit ? ' · opcional para reemplazar' : ''}</label><input id="pgC" type="file" accept="image/*,application/pdf">
+    <label class="f">Comprobante del pago${edit ? ' · opcional, para reemplazar el actual' : ''}</label>
+    ${edit && a.comprobante_path ? `<button type="button" class="cl-link" style="padding:0 0 6px" id="pgVerAct">Ver comprobante actual</button>` : ''}
+    <div id="pgC"></div>
     ${pideMotivo ? '<label class="f">Motivo del cambio</label><input id="pgMot" placeholder="Obligatorio en pagos conciliados">' : edit ? '<label class="f">Motivo del cambio (opcional)</label><input id="pgMot">' : ''}
     <div class="small" id="pgSug" style="margin-top:8px"></div>
     <div id="pgPrev" style="margin-top:8px"></div>
@@ -866,8 +907,10 @@ function dlgPago(st, abonoId){
       ${f < (p.abonos || []).filter(x => !x.anulado).map(x => x.fecha).sort().pop() ? '<div class="small muted" style="margin-top:4px">Hay pagos con fecha posterior: al guardar se reacomodan todos en orden de fecha.</div>' : ''}`;
   };
   ['#pgF', '#pgM'].forEach(s => q(s).addEventListener('input', previa)); previa();
+  const archivo = clCampoArchivo(q('#pgC'));
+  if (q('#pgVerAct')) q('#pgVerAct').onclick = () => clVerAbono(st, a.id);
   q('#pgOk').onclick = b => run(b, async () => {
-    const m = +q('#pgM').value, f = q('#pgF').value, banco = q('#pgB').value, file = q('#pgC').files[0];
+    const m = +q('#pgM').value, f = q('#pgF').value, banco = q('#pgB').value, file = archivo();
     if (!f) return toast('Escriba la fecha del pago', true);
     if (!(m > 0)) return toast('Escriba el monto que pagó el cliente', true);
     if (!banco) return toast('Elija el banco o caja', true);
@@ -923,15 +966,15 @@ async function clExportar(st, kind, fmt){
     titulo = 'Plan de pago';
     if (plan.yit){ cab = ['#', 'Fecha', 'Capital pend.', 'Interés pend.', 'Mora', 'Días vencida'];
       filas = plan.filas.map((f, i) => [i + 1, clF(f.fecha), clL2(f.cap), clL2(f.int), f.mora ? clL2(f.mora) : '—', f.dias]); }
-    else { cab = ['#', 'Fecha', 'Capital', 'Interés', 'Mora', 'Cuota', 'Saldo', 'Estado'];
-      filas = plan.filas.map(f => [f.n, clF(f.fecha), clL2(f.cap), clL2(f.int), f.mora ? clL2(f.mora) : '—', clL2(f.cuota), clL2(f.saldo), f.est]); }
+    else { cab = ['#', 'Fecha', 'Capital', 'Interés', 'Mora', 'Cuota', 'Pendiente', 'Saldo capital', 'Estado'];
+      filas = plan.filas.map(f => [f.n, clF(f.fecha), clL2(f.cap), clL2(f.int), f.mora ? clL2(f.mora) : '—', clL2(f.cuota), f.pend <= 0.005 ? 'Sin saldo' : clL2(f.pend), clL2(f.saldo), f.est]); }
   } else {
     titulo = 'Pagos realizados';
     cab = ['Fecha', 'Cuotas', 'Banco', 'Descripción', 'Capital', 'Interés', 'Mora', 'Total', 'Días tarde'];
     filas = (p.abonos || []).filter(a => !a.anulado).map(a => [clF(a.fecha), clCuotasTxt(a), a.banco || '—', a.descripcion || '—', clL2(a.capital), clL2(a.interes), +a.mora ? clL2(a.mora) : '—', clL2(a.monto), +a.dias_tarde > 0 ? a.dias_tarde : 'A tiempo']);
   }
   if (!filas.length) return toast('No hay filas para descargar', true);
-  const num = h => /Capital|Interés|Mora|Cuota|Saldo|Total/.test(h);
+  const num = h => /Capital|Interés|Mora|Cuota|Saldo|Total|Pendiente/.test(h);
   const hoja = document.createElement('div'); hoja.className = 'cl-hoja';
   hoja.innerHTML = `<div class="enc"><div><h1>${titulo}</h1><div style="color:#5B6B82;margin-top:2px">${clCodigo(p)} · ${esc(clTipoPr(p))}</div></div>
       ${typeof LOGO_MP !== 'undefined' ? `<img src="${LOGO_MP}" alt="">` : ''}</div>
