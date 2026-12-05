@@ -239,3 +239,8 @@
 .cl-dp-it .hd .tot{margin-left:auto;font:700 14px Poppins,Inter,sans-serif;font-variant-numeric:tabular-nums}
 .cl-dp-it .rp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--bg);border-radius:9px;padding:7px 9px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .cl-dp-it .rp i{display:block;font-style:normal;font-size:11px;font-weight:500;color:var(--ink2)}
+/* llamar y WhatsApp */
+.cl-telrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.cl-cto{display:flex;gap:6px;flex:none}
+.cl-ico-btn.wa{background:#E3F6EA;color:#128C4A}
+.cl-ico-btn:active{transform:scale(.95)}

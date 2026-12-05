@@ -23,6 +23,7 @@ const CL_SVG = {
   mira:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
   foto:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>',
   basura:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  wa:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.5 8.5 0 1 1 21 11.5z"/><path d="M9 9.5c.3 2.2 1.9 4 4.5 4.7l1-1.2 1.6.8"/></svg>',
   tel:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>'
 };
 const CL_BANCOS = ['Caja', 'BAC', 'Ficohsa', 'Atlántida', 'Banpaís', 'Banrural', 'BAC Recuperación'];
@@ -64,6 +65,14 @@ function clAntiguedad(desde){
   return p.length > 1 ? p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1] : p[0];
 }
 const clEdad = nac => { const r = nac ? clAMD(nac) : null; return r ? `${r.y} ${r.y === 1 ? 'año' : 'años'}` : ''; };
+// teléfono de Honduras: 8 dígitos (si trae 504 adelante, se quita)
+const clTel8 = t => { let d = String(t || '').replace(/\D/g, ''); if (d.length === 11 && d.startsWith('504')) d = d.slice(3); return d.length === 8 ? d : null; };
+// botones de llamar y WhatsApp junto a un número
+function clContacto(t, quien){
+  const n = clTel8(t);
+  if (!n) return '';
+  return `<span class="cl-cto"><a class="cl-ico-btn" href="tel:+504${n}" aria-label="Llamar a ${esc(quien)}" title="Llamar">${CL_SVG.tel}</a><a class="cl-ico-btn wa" href="https://wa.me/504${n}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(quien)}" title="Abrir WhatsApp">${CL_SVG.wa}</a></span>`;
+}
 const clEsPdf = a => (a.mime || '').includes('pdf') || /\.pdf$/i.test(a.path || '');
 const clSk = (w = '100%', h = 14, r = 6, b) => `<span class="sk${b ? ' sk-b' : ''}" style="width:${w};height:${h}px;border-radius:${r}px"></span>`;
 
@@ -349,13 +358,14 @@ function clDatosHTML(st){
     <div class="cl-hd"><h3>Datos generales</h3>${puedeEditarCliente() ? '<div class="acc"><button class="cl-mini" data-a="completar" title="Completar con la solicitud">Completar</button><button class="cl-link" data-a="editar-datos">Editar</button></div>' : ''}</div>
     <div class="cl-datos">
       ${v('DNI', esc(c.dni || '—'))}
-      ${v('Teléfonos', esc([c.telefono, c.telefono2].filter(Boolean).join(' · ') || '—'))}
+      <div><div class="cl-lbl">Teléfonos</div>${[c.telefono, c.telefono2].filter(Boolean).length ? [c.telefono, c.telefono2].filter(Boolean).map((t, i) => `<div class="cl-telrow"><span class="cl-val">${esc(t)}${i ? ' <span class="small muted">secundario</span>' : ''}</span>${clContacto(t, c.nombre)}</div>`).join('') : '<div class="cl-val">—</div>'}</div>
       <div class="cl-2">${v('Nacimiento', c.fecha_nacimiento ? clF(c.fecha_nacimiento) : '—')}${v('Edad', c.fecha_nacimiento ? clEdad(c.fecha_nacimiento) : '—')}</div>
       ${v('Sexo', c.sexo === 'M' ? 'Masculino' : c.sexo === 'F' ? 'Femenino' : '—')}
       ${v('Correo', esc(c.correo || '—'))}
       ${v('Referente', !c.referente_nombre ? '—' : st.ex && st.ex.referente_cliente_id
         ? `<button class="cl-refbtn" data-a="referente" data-v="${st.ex.referente_cliente_id}" title="Ver perfil del referente">${esc(c.referente_nombre)}${CL_SVG.der}</button>${c.referente_telefono ? `<span class="small muted"> · ${esc(c.referente_telefono)}</span>` : ''}<div class="small" style="color:var(--green);font-weight:600">Es cliente</div>`
         : esc(c.referente_nombre) + (c.referente_telefono ? ` · ${esc(c.referente_telefono)}` : ''))}
+      ${c.referente_nombre && clTel8(c.referente_telefono) ? `<div class="cl-telrow" style="margin-top:-4px"><span class="small muted">Contactar al referente</span>${clContacto(c.referente_telefono, c.referente_nombre)}</div>` : ''}
     </div>
   </section>`;
 }
@@ -366,7 +376,7 @@ function clRefsHTML(st){
     ${rs.length ? `<div class="cl-datos">${rs.map(r => `<div class="cl-ref">
         <div class="t"><b>${esc(r.nombre)}</b><span>${esc([r.parentesco, r.celular].filter(Boolean).join(' · ') || 'Sin datos')}</span></div>
         ${ed ? `<button class="cl-mini" data-a="ref" data-v="${r.id}">Editar</button>` : ''}
-        ${r.celular ? `<a class="cl-ico-btn" href="tel:${esc(String(r.celular).replace(/[^\d+]/g, ''))}" aria-label="Llamar a ${esc(r.nombre)}">${CL_SVG.tel}</a>` : ''}
+        ${clContacto(r.celular, r.nombre)}
       </div>`).join('')}</div>` : '<div class="small muted">Sin referencias.</div>'}
   </section>`;
 }
