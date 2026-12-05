@@ -265,6 +265,8 @@ label.f{display:block;font-size:12px;color:var(--ink2);margin:10px 0 4px;font-we
 .crz-b{font-size:11.5px;font-weight:700;color:#fff;background:var(--red);border-radius:6px;padding:1px 6px}.crz-ok{font-size:11.5px;font-weight:650;color:var(--green)}.crz-t{font-variant-numeric:tabular-nums;white-space:nowrap}
 .coin-nm{font-size:13px;color:var(--ink2);margin-top:2px}.coin-n{font-size:13.5px;margin-top:3px;overflow-wrap:anywhere}.coin-n>span{font-weight:650}
 .coin-s{font-size:12px;color:var(--ink2);margin-top:3px}
+.ae-ing{display:grid;grid-template-columns:140px 120px 1fr 40px;gap:6px;margin-top:6px;align-items:center}.ae-b{display:flex;align-items:center;gap:6px;margin-top:22px}
+@media(max-width:600px){.ae-ing{grid-template-columns:1fr 1fr}}
 .ns-res{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg,#f5f6f8)}.ns-res a{display:inline-block;margin-top:4px}
 /* Históricos de otros sistemas */
 .hs-det{margin-top:6px}.hs-det>summary{cursor:pointer;font-size:12.5px;font-weight:650;color:var(--ink2)}.hs-ape>summary{margin-top:6px}
@@ -1351,38 +1353,41 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.2240';
+const APP_VER = '2026-12-04.2300';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
-const APP_AVISO = 'admin,asesor,analista';
+const APP_AVISO = 'admin';
 // Novedades que ve cada usuario al abrir una versión nueva (la más reciente primero).
 // Al publicar cambios: subir APP_VER y agregar aquí una entrada con la misma versión.
 // r = roles que la ven (sin r = todos; el admin ve todo).
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-04.2300', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Edición total de la solicitud en formulario', r:['admin'],
+      d:'"Editar solicitud completa" ya no abre una ventana: la solicitud se convierte en un formulario con todos sus campos, en el orden del detalle (encabezado, hoja de solicitud, espera, dictamen, ingresos, refinanciamiento, datos del cliente, ubicación, desembolso, verificación y cierre). La base de datos solo lo permite al administrador, pide motivo y no notifica a los demás.' } ] },
   { v:'2026-12-04.2240', f:'4 de diciembre de 2026', items:[
-    { i:'•', t:'Nueva solicitud más rápida para clientes existentes', r:['asesor','analista'],
+    { i:'•', t:'Nueva solicitud más rápida para clientes existentes', r:['admin'],
       d:'Al escribir la identidad de un cliente que ya existe, el nombre, el teléfono, la antigüedad y la última cartera se llenan solos y quedan en un resumen: solo escoja si es refinanciamiento, reingreso, cambio de modalidad o reestructuración y toque Crear. Si falta algún dato, el formulario lo pide. Con "Ver o cambiar datos" se pueden revisar.' } ] },
   { v:'2026-12-04.2215', f:'4 de diciembre de 2026', items:[
-    { i:'•', t:'Arreglos de la migración a YIT', r:['asesor','analista'], pop:false,
+    { i:'•', t:'Arreglos de la migración a YIT', r:['admin'], pop:false,
       d:'En YIT, un préstamo tipo ARREGLO no cuenta como arreglo de pago si el cliente tiene un préstamo normal con la misma fecha o posterior: son los intereses pendientes que se cargaron como arreglo al pasar de Jarsoft a YIT. En la tarjeta Sistema anterior salen como "Arreglo de migración, no cuenta".' } ] },
   { v:'2026-12-04.2200', f:'4 de diciembre de 2026', items:[
-    { i:'•', t:'Nueva solicitud: fecha de ingreso desde el primer préstamo', r:['asesor','analista'],
+    { i:'•', t:'Nueva solicitud: fecha de ingreso desde el primer préstamo', r:['admin'],
       d:'La fecha de ingreso (antigüedad) se llena sola con el primer préstamo del cliente en YIT o en Jarsoft y dice de dónde salió. Si ya estaba anotada en una solicitud anterior, se usa la más antigua de las dos.' },
     { i:'•', t:'Históricos: préstamos de YIT', r:['admin'], pop:false,
       d:'El "Sistema actual" ahora se llama YIT. Su listado de préstamos (Cliente, Tipo, Fecha, Capital, Balances, Día de pago, Cartera) se carga con Cargar Excel y se reconoce solo; los préstamos tipo ARREGLO marcan al cliente con arreglo de pago.' } ] },
   { v:'2026-12-04.2140', f:'4 de diciembre de 2026', items:[
-    { i:'•', t:'Nueva solicitud: clientes existentes no pueden ser préstamo nuevo', r:['asesor','analista'],
+    { i:'•', t:'Nueva solicitud: clientes existentes no pueden ser préstamo nuevo', r:['admin'],
       d:'Si la identidad ya es de un cliente (está en el sistema actual o ya tuvo un préstamo desembolsado en VerifyCredit), desaparece la opción Nuevo y solo quedan refinanciamiento, reingreso y los demás tipos.' } ] },
   { v:'2026-12-04.2110', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Históricos: pegar tabla del sistema actual', r:['admin'], pop:false,
       d:'En Sistema actual hay un botón "Pegar tabla": se copia la tabla del reporte en la página del sistema (por ejemplo la de teléfonos, que no se puede exportar) y se pega ahí. El reporte de identidades exportado (columna Nombre) también se reconoce.' } ] },
   { v:'2026-12-04.2045', f:'4 de diciembre de 2026', items:[
-    { i:'•', t:'Teléfonos e identidades del sistema actual', r:['analista','asesor','gestor'],
+    { i:'•', t:'Teléfonos e identidades del sistema actual', r:['admin'],
       d:'En Cobro, el teléfono del cliente es el de fecha más reciente entre el sistema actual y VerifyCredit; los demás salen como secundarios en la gestión y también sirven para buscar. En Nueva solicitud, al escribir la identidad se llenan el nombre y el teléfono aunque el cliente no tenga solicitudes en VerifyCredit; desde Cobro o Refinanciar la identidad se llena sola.' },
-    { i:'•', t:'Carteras de rechazo', r:['analista','asesor'],
+    { i:'•', t:'Carteras de rechazo', r:['admin'],
       d:'Si el cliente, una de sus referencias o el referente aparece en una cartera de rechazo del sistema actual (por ejemplo Incobrables, Recuperación o Investigación), la tarjeta Sistema anterior lo marca en rojo.' },
     { i:'•', t:'Históricos: reportes del sistema actual', r:['admin'],
       d:'En Históricos > Sistema actual se cargan los reportes de teléfonos (contactos), identidades y referencias; se reconocen solos. Al cargar se eligen las carteras que cuentan como rechazo, y se pueden cambiar después con el botón Carteras de rechazo.' } ] },
@@ -1390,7 +1395,7 @@ const NOVEDADES = [
     { i:'•', t:'Históricos: hojas de solicitudes con rechazos en rojo', r:['admin'],
       d:'Al cargar un Excel (.xlsx) de otro sistema que tenga las solicitudes en bloques (Nombre, Cédula de identidad, Cantidad solicitada…), se reconoce solo. Las que están pintadas de rojo quedan como solicitud rechazada; si alguna celda dice el motivo (denegó, alteró, mora…), se guarda. Se eligen las hojas a cargar y la misma persona repetida en varias hojas se guarda una vez. En la tarjeta Sistema anterior sale "Solicitud rechazada" con lo que pidió, la empresa y la hoja.' } ] },
   { v:'2026-12-04.1930', f:'4 de diciembre de 2026', items:[
-    { i:'•', t:'Sistema anterior: si el cliente estuvo en Jarsoft', r:['analista','asesor'],
+    { i:'•', t:'Sistema anterior: si el cliente estuvo en Jarsoft', r:['admin'],
       d:'Al crear una solicitud (identidad, nombre o teléfono) y en el detalle de cada solicitud aparece la tarjeta "Sistema anterior": busca al cliente en los históricos por identidad, nombre, apellidos y todos los teléfonos (del cliente, de las referencias y del referente) y dice si tuvo arreglo de pago, crédito bloqueado o cuenta incobrable, con sus préstamos y notas. Los que solo coinciden en apellidos salen aparte como posibles familiares.' },
     { i:'•', t:'Módulo Históricos', r:['admin'],
       d:'En Administración > Históricos se cargan los Excel de clientes y de préstamos de Jarsoft (las columnas se reconocen solas). Se pueden agregar otros sistemas: al cargar su Excel se elige qué columna es cada dato y queda guardado. Incluye una prueba de búsqueda y el registro de cargas.' } ] },
@@ -8809,6 +8814,7 @@ function hsCarterasDlg(f){
 
 // ================== Detalle ==================
 async function abrirDetalle(id, keepScroll){
+  if (S.admEdit && S.admEdit === id && !$('#sheet').classList.contains('hidden')) return;   // edición del administrador abierta: no se recarga encima
   const s = S.sols.find(x => x.id === id); if (!s) return;
   S.det = id; S.replyTo = null; S.dirty = false;
   if ($('#sheet').classList.contains('hidden')){ S.detPila = []; S.yAntesDet = window.scrollY; $('#sheet').classList.remove('hidden'); history.pushState({ sheet:1 }, ''); document.body.style.overflow = 'hidden'; }
@@ -8837,6 +8843,7 @@ async function abrirDetalle(id, keepScroll){
 function cerrarDetalle(fromPop){
   if ($('#sheet').classList.contains('hidden')) return;
   if (S.dirty && !confirm('Hay datos sin enviar. ¿Salir de todos modos?')){ if (fromPop) history.pushState({ sheet:1 }, ''); return; }
+  S.admEdit = null;
   // Abierta desde una coincidencia: regresar vuelve a la solicitud anterior
   if (S.detPila?.length){ const prev = S.detPila.pop(); S.dirty = false; if (!fromPop) histBack(); if (S.sols.some(x => x.id === prev)) return abrirDetalle(prev); }
   S.detPila = [];
@@ -8852,6 +8859,7 @@ window.addEventListener('popstate', () => {
 });
 
 function renderDetalle(){
+  if (S.admEdit && S.admEdit === S.det) return;   // el administrador está editando en formulario: no se repinta encima
   const { s, ing, items, evs } = S.detData;
   const editIng = rol() === 'admin' || (s.estado === 'borrador' && es('asesor')) || (s.estado === 'en_analisis' && es('analista'));
   const c = calcular(ing, s.tipo_pago, s.rubro_especial);
@@ -9189,7 +9197,7 @@ function accionesHTML(s, c){
   if (rol() === 'admin'){
     const eds = (S.detData.evs || []).filter(e => e.accion === 'edicion_admin').slice(-5).reverse();
     h += `<div class="card" style="border:1.5px dashed var(--brand)"><h4 class="sec" style="margin-top:0">Administración</h4>
-      <div class="btns" style="margin-top:0"><button class="btn pri" id="admEditar">✏️ Editar solicitud completa</button>${destinosRegreso(s).length ? `<button class="btn ghost" id="admRegresar">↩ Regresar a un paso anterior</button>` : ''}<button class="btn bad" id="admEliminar">🗑 Eliminar solicitud</button></div>
+      <div class="btns" style="margin-top:0"><button class="btn pri" id="admEditar">${ico('edit', 'sm')}Editar solicitud completa</button>${destinosRegreso(s).length ? `<button class="btn ghost" id="admRegresar">↩ Regresar a un paso anterior</button>` : ''}<button class="btn bad" id="admEliminar">🗑 Eliminar solicitud</button></div>
       ${eds.length ? `<label class="f">Últimos cambios del administrador</label>${eds.map(e => `<div class="small" style="margin:4px 0"><b>${esc(nombre(e.usuario_id))}</b> · ${fDT(e.creado_en)}<br><span class="muted">${esc(e.nota)}</span></div>`).join('')}` : ''}
     </div>`;
   }
@@ -9639,6 +9647,7 @@ async function recargarIngresos(){
   S.detData.ing = data || []; renderDetalleParcial();
 }
 function renderDetalleParcial(){
+  if (S.admEdit && S.admEdit === S.det) return;
   // Re-render conservando scroll y datos escritos en formularios abiertos
   const y = $('#sheet').scrollTop; const keep = {}, tocado = S.montoTocado;
   ['#dNota','#cmTxt','#iFecha'].concat(tocado ? ['#dMonto'] : []).forEach(q => { if ($(q)) keep[q] = $(q).value; });
@@ -9723,72 +9732,134 @@ function enlazarCompletar(s, refrescar){
 const toLocalDT = iso => { if (!iso) return ''; const d = new Date(new Date(iso).getTime() - 6 * 3600e3); return d.toISOString().slice(0,16); };
 const fromLocalDT = v => v ? new Date(v + ':00-06:00').toISOString() : null;
 function editorAdmin(s, refrescar){
+  // Edición total del administrador en vista de formulario, en el mismo orden de la vista de detalle.
+  // La base valida que sea administrador (admin_editar_solicitud / admin_guardar_ingresos) y no manda notificaciones.
   const users = roles => [['', '— Sin asignar —'], ...Object.values(S.perfiles).filter(p => roles.includes(p.rol)).map(p => [p.id, p.nombre + (p.activo ? '' : ' (inactivo)')])];
+  const carts = [['', '— Sin cartera —'], ...carterasLista().map(c => [String(c.id), c.nombre])];
+  const sino = [['', '—'], ['true', 'Sí'], ['false', 'No']];
+  const ing0 = (S.detData?.ing || []).map(i => ({ fecha:i.fecha, monto:i.monto, categoria:i.categoria }));
+  const d = s.datos_cliente || {}, h = d.hoja || {};
+  // [columna, etiqueta, tipo, opciones]; tipos: text, area, num, int, pct, date, datetime, bool, select, num6 (coordenadas)
   const G = [
-    ['Datos generales', [['nombre_cliente','Nombre del cliente','text'], ['telefono','Teléfono','text'], ['dni','DNI','text'],
-      ['tipo','Tipo','select', Object.entries(TIPO)], ['estado','Estado','select', Object.entries(EST).map(([k,v]) => [k, v.t])],
-      ['asesor_id','Asesor','select', users(['asesor','admin']).slice(1)], ['analista_id','Analista','select', users(['analista','admin'])],
-      ['verificador_id','Verificador','select', users(['verificador','admin'])], ['creado_en','Fecha y hora de solicitud','datetime']]],
-    ['Análisis de ingresos', [['tipo_pago','Tipo de pago','select', [['Semanal','Semanal'],['Quincenal','Quincenal'],['Mensual','Mensual']]], ['rubro_especial','Rubro especial','bool']]],
-    ['Refinanciamiento / reingreso', [['fecha_ingreso','Fecha de ingreso','date'], ['ultimo_aumento','Último aumento','date'], ['limite_actual','Límite actual','num'],
-      ['pct_manual','% límite manual','pct'], ['tasa_actual','Tasa actual %','pct'], ['saldo_capital','Saldo capital','num'], ['saldo_intereses','Saldo intereses','num'],
-      ['plan_pago','Plan','select', [['nivelado','Nivelado'],['solo_interes','Solo interés']]]]],
-    ['Dictamen', [['monto_aprobado','Monto / límite aprobado','num'], ['tasa_preferencial','Tasa preferencial','bool'], ['dictamen_en','Fecha del dictamen','datetime'], ['dictamen_nota','Nota del dictamen','area']]],
-    ['Desembolso', [['monto_solicitado','Monto del crédito','num'], ['plazo_meses','Plazo (meses)','int'], ['forma_desembolso','Forma de desembolso','select', [['','—'],['efectivo','Efectivo'],['transferencia','Transferencia']]],
-      ['cuenta_banco','Banco y cuenta','text'], ['actualizar_domicilio','Actualizar domicilio','bool'], ['actualizar_trabajo','Actualizar trabajo','bool'], ['actualizar_foto','Actualizar foto','bool'],
-      ['desembolso_referencia','Referencia de desembolso','text'], ['desembolsado_en','Fecha de desembolso','datetime']]],
-    ['Verificación y cierre', [['verificacion_nota','Nota de verificación','area'], ['verificado_en','Fecha de verificación','datetime'], ['motivo_cierre','Motivo de cierre','area']]]
+    ['Encabezado', [['codigo','Código','text'], ['tipo','Tipo','select', Object.entries(TIPO)], ['estado','Estado','select', Object.entries(EST).map(([k, v]) => [k, v.t])],
+      ['asesor_id','Asesor','select', users(['asesor','admin']).slice(1)], ['nombre_cliente','Nombre del cliente','text'], ['telefono','Teléfono','text'], ['dni','DNI','text'],
+      ['cartera_id','Cartera','select', carts], ['campana','Campaña','select', [['', '—'], ['nivelado', 'Cámbiate a nivelado']]], ['creado_por','Registrada por','select', users(['asesor','admin','analista','gestor'])],
+      ['origen_canal','Cómo llegó','select', [['', '—'], ...Object.entries(CANAL)]], ['origen_asumido','Origen asumido','bool'], ['referido_nombre','Nombre de quien refirió','text'],
+      ['referido_telefono','Teléfono de quien refirió','text'], ['bono_monto','Bono por referido','num'], ['bono_pagado_en','Bono pagado el','datetime'], ['bono_nota','Nota del bono','text'],
+      ['creado_en','Creada','datetime'], ['analista_id','Analista','select', users(['analista','admin'])], ['verificador_id','Verificador (domicilio)','select', users(['verificador','admin'])],
+      ['verificador_trabajo_id','Verificador (trabajo)','select', users(['verificador','admin'])], ['enviado_analisis_en','Enviada a análisis','datetime'], ['analisis_tomado_en','Análisis tomado','datetime'],
+      ['enviado_verificar_en','Enviada a verificar','datetime']]],
+    ['__hoja'],
+    ['En espera', [['en_espera','En espera','bool'], ['espera_categoria','Motivo (categoría)','select', [['', '—'], ...Object.entries(ESP_CAT).map(([k, v]) => [k, v.t])]],
+      ['espera_motivo','Motivo de la espera','area'], ['espera_desde','En espera desde','datetime'], ['seguimiento_en','Seguimiento programado','datetime'], ['seguimiento_nota','Nota del seguimiento','area']]],
+    ['Dictamen del analista', [['monto_aprobado','Monto / límite aprobado','num'], ['saldo_capital','Saldo capital','num'], ['saldo_intereses','Saldo intereses','num'],
+      ['condonacion_monto','Condonación','num'], ['condonacion_nota','Nota de la condonación','text'], ['tasa_nivelado','Tasa nivelado %','pct'], ['tasa_solo_interes','Tasa solo interés %','pct'],
+      ['politica_b','Política tipo B','bool'], ['tasa_preferencial','Tasa preferencial','bool'], ['dictamen_en','Fecha del dictamen','datetime'], ['dictamen_nota','Nota del dictamen','area']]],
+    ['__ingresos', [['tipo_pago','Tipo de pago','select', [['Semanal','Semanal'],['Quincenal','Quincenal'],['Mensual','Mensual']]], ['rubro_especial','Rubro especial','bool']]],
+    ['Refinanciamiento / reingreso', [['fecha_ingreso','Fecha de ingreso (antigüedad)','date'], ['ultimo_aumento','Último aumento','date'], ['limite_actual','Límite actual','num'],
+      ['pct_manual','% límite manual','pct'], ['tasa_actual','Tasa actual %','pct'], ['plan_pago','Plan','select', [['', '—'], ['nivelado','Nivelado'], ['solo_interes','Solo interés']]],
+      ['capital_colocado_hist','Capital colocado (histórico)','num']]],
+    ['__datos'],
+    ['Ubicación para verificación', [['dom_sector','Domicilio: sector','text'], ['dom_ciudad','Domicilio: ciudad','text'], ['dom_ref','Domicilio: referencia','area'],
+      ['dom_lat','Domicilio: latitud','num6'], ['dom_lng','Domicilio: longitud','num6'], ['trab_sector','Trabajo: sector','text'], ['trab_ciudad','Trabajo: ciudad','text'],
+      ['trab_ref','Trabajo: referencia','area'], ['trab_lat','Trabajo: latitud','num6'], ['trab_lng','Trabajo: longitud','num6']]],
+    ['Completar con el cliente y desembolso', [['monto_solicitado','Monto del crédito','num'], ['plazo_meses','Plazo (meses)','int'],
+      ['forma_desembolso','Forma de desembolso','select', [['', '—'], ['efectivo','Efectivo'], ['transferencia','Transferencia']]], ['cuenta_banco','Banco y cuenta','text'],
+      ['actualizar_domicilio','Actualizar domicilio','bool'], ['actualizar_trabajo','Actualizar trabajo','bool'], ['actualizar_foto','Actualizar foto','bool'],
+      ['desembolso_referencia','Referencia de desembolso','text'], ['desembolsado_en','Fecha de desembolso','datetime'], ['desembolsado_por','Desembolsado por','select', users(['asesor','admin','analista'])],
+      ['fecha_colocacion','Día de colocación','date']]],
+    ['Verificación', [['verif_paso','Paso de la visita','text'], ['verificado_en','Fecha de verificación','datetime'], ['verificacion_nota','Nota de verificación','area']]],
+    ['Cierre', [['motivo_cierre','Motivo de cierre','area']]]
   ];
   const DC = [['dni','DNI'],['fecha_nacimiento','Fecha de nacimiento','date'],['telefono','Teléfono'],['direccion','Dirección'],['colonia','Colonia / ciudad'],['punto_referencia','Punto de referencia'],
     ['empresa','Empresa'],['cargo','Cargo'],['direccion_trabajo','Dirección del trabajo'],['antiguedad','Antigüedad'],['telefono_trabajo','Teléfono del trabajo'],['notas','Notas','area']];
   const val = (k, t) => { const v = s[k]; if (v == null) return ''; if (t === 'datetime') return toLocalDT(v); if (t === 'pct') return +(v * 100).toFixed(2); return v; };
   const campo = ([k, lbl, t, opts]) => {
-    if (t === 'bool') return `<label class="chk"><input type="checkbox" data-af="${k}" data-t="bool" ${s[k] ? 'checked' : ''}> ${lbl}</label>`;
-    if (t === 'select') return `<div><label class="f">${lbl}</label><select data-af="${k}" data-t="select">${opts.map(([v, x]) => `<option value="${esc(v)}" ${String(s[k] ?? '') === String(v) ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>`;
+    if (t === 'bool') return `<label class="chk ae-b"><input type="checkbox" data-af="${k}" data-t="bool" ${s[k] ? 'checked' : ''}> ${lbl}</label>`;
+    if (t === 'select') return `<div><label class="f">${lbl}</label><select data-af="${k}" data-t="select">${opts.some(([v]) => String(v) === String(s[k] ?? '')) ? '' : `<option value="${esc(s[k] ?? '')}" selected>${esc(s[k] ?? '—')}</option>`}${opts.map(([v, x]) => `<option value="${esc(v)}" ${String(s[k] ?? '') === String(v) ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>`;
     if (t === 'area') return `<div style="grid-column:1/-1"><label class="f">${lbl}</label><textarea data-af="${k}" data-t="area" rows="2">${esc(val(k, t))}</textarea></div>`;
     const type = t === 'datetime' ? 'datetime-local' : t === 'date' ? 'date' : 'text';
-    return `<div><label class="f">${lbl}</label><input data-af="${k}" data-t="${t}" type="${type}" ${['num','pct','int'].includes(t) ? 'inputmode="decimal"' : ''} value="${esc(val(k, t))}"></div>`;
+    return `<div><label class="f">${lbl}</label><input data-af="${k}" data-t="${t}" type="${type}" ${['num','pct','int','num6'].includes(t) ? 'inputmode="decimal"' : ''} value="${esc(val(k, t))}"></div>`;
   };
-  const d = s.datos_cliente || {}, refs = d.referencias || [{},{}];
-  const w = dialogo(`<h3>Editar ${esc(s.codigo)}</h3><div class="small muted">Todos los cambios quedan registrados con su motivo.</div>
-    ${G.map(([t, fs]) => `<h4 class="sec">${t}</h4><div class="grid2">${fs.map(campo).join('')}</div>`).join('')}
-    <h4 class="sec">Datos del cliente</h4><div class="grid2">${DC.map(([k, lbl, t]) => t === 'area'
-      ? `<div style="grid-column:1/-1"><label class="f">${lbl}</label><textarea data-dc="${k}" rows="2">${esc(d[k] || '')}</textarea></div>`
-      : `<div><label class="f">${lbl}</label><input data-dc="${k}" type="${t === 'date' ? 'date' : 'text'}" value="${esc(d[k] || '')}"></div>`).join('')}</div>
-    ${[0,1].map(i => `<div class="grid2" data-aref="${i}"><div><label class="f">Referencia ${i+1}</label><input data-r="nombre" value="${esc(refs[i]?.nombre || '')}" placeholder="Nombre"></div>
-      <div class="grid2" style="gap:0 8px"><div><label class="f">Parentesco</label><input data-r="parentesco" value="${esc(refs[i]?.parentesco || '')}"></div><div><label class="f">Teléfono</label><input data-r="telefono" value="${esc(refs[i]?.telefono || '')}"></div></div></div>`).join('')}
-    <div class="alert warn small" id="aeEstado" style="display:none">Cambiar el estado a mano no ejecuta los pasos automáticos (por ejemplo, no crea la lista del verificador). Úselo para corregir.</div>
-    <label class="f">Motivo del cambio (obligatorio)</label><textarea id="aeMotivo" rows="2" placeholder="Ej. corrección solicitada por gerencia"></textarea>
-    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="aeGuardar">Guardar cambios</button></div>`);
-  w.querySelector('.dlg').style.maxWidth = '720px';
-  const est = w.querySelector('[data-af="estado"]'); est.onchange = () => { w.querySelector('#aeEstado').style.display = est.value !== s.estado ? 'block' : 'none'; };
-  w.querySelector('#aeGuardar').onclick = e => run(e.target, async () => {
-    const motivo = w.querySelector('#aeMotivo').value.trim();
-    if (!motivo) throw new Error('Escriba el motivo del cambio');
+  const filaIng = (i = {}) => `<div class="ae-ing" data-ing><input type="date" data-i="fecha" value="${esc(i.fecha || '')}"><select data-i="categoria"><option value="salario" ${i.categoria !== 'comision' ? 'selected' : ''}>Salario</option><option value="comision" ${i.categoria === 'comision' ? 'selected' : ''}>Comisión</option></select>
+    <input data-i="monto" inputmode="decimal" placeholder="Monto" value="${esc(i.monto ?? '')}"><button type="button" class="btn ghost sm" data-iq title="Quitar">${ico('x', 'sm')}</button></div>`;
+  const refs = d.referencias || [{}, {}];
+  const sec = (t, cuerpo) => `<div class="card"><h4 class="sec" style="margin-top:0">${t}</h4>${cuerpo}</div>`;
+  const cuerpo = G.map(([t, fs]) => {
+    if (t === '__hoja') return sec('Hoja de solicitud', `<div id="aeHoja">${hojaCampos(h, { nombre:null, referente:hjRef(s), tel:s.telefono || '' })}</div>`);
+    if (t === '__ingresos') return sec('Análisis de ingresos', `<div class="grid2">${fs.map(campo).join('')}</div><label class="f">Ingresos</label><div id="aeIngs">${ing0.map(filaIng).join('')}</div>
+      <button type="button" class="btn ghost sm" id="aeIngAdd" style="margin-top:6px">${ico('plus', 'sm')}Agregar ingreso</button>`);
+    if (t === '__datos') return sec('Datos del cliente', `<div class="grid2">${DC.map(([k, lbl, tt]) => tt === 'area'
+        ? `<div style="grid-column:1/-1"><label class="f">${lbl}</label><textarea data-dc="${k}" rows="2">${esc(d[k] || '')}</textarea></div>`
+        : `<div><label class="f">${lbl}</label><input data-dc="${k}" type="${tt === 'date' ? 'date' : 'text'}" value="${esc(d[k] || '')}"></div>`).join('')}</div>
+      ${[0, 1].map(i => `<div class="grid2" data-aref="${i}"><div><label class="f">Referencia ${i + 1}</label><input data-r="nombre" value="${esc(refs[i]?.nombre || '')}" placeholder="Nombre"></div>
+        <div class="grid2" style="gap:0 8px"><div><label class="f">Parentesco</label><input data-r="parentesco" value="${esc(refs[i]?.parentesco || '')}"></div><div><label class="f">Teléfono</label><input data-r="telefono" value="${esc(refs[i]?.telefono || '')}"></div></div></div>`).join('')}`);
+    return sec(t, `<div class="grid2">${fs.map(campo).join('')}</div>`);
+  }).join('');
+  S.admEdit = s.id; S.dirty = true;
+  $('#sheetBody').innerHTML = `<div class="card ae-top" style="border:1.5px dashed var(--brand)"><h4 class="sec" style="margin-top:0">Editar ${esc(s.codigo)} · administrador</h4>
+      <div class="small muted">Formulario con todos los campos de la solicitud, en el orden del detalle. Los cambios quedan registrados con su motivo y no se notifica a los demás usuarios.</div>
+      <div class="btns" style="justify-content:flex-start"><button class="btn ghost" data-aecan>Volver al detalle sin guardar</button><button class="btn pri" data-aeok>Guardar cambios</button></div></div>
+    <div class="ae-form">${cuerpo}</div>
+    <div class="card"><div class="alert warn small" id="aeEstado" style="display:none">Cambiar el estado a mano no ejecuta los pasos automáticos (por ejemplo, no crea la lista del verificador). Úselo para corregir.</div>
+      <label class="f">Motivo del cambio (obligatorio)</label><textarea id="aeMotivo" rows="2" placeholder="Ej. corrección solicitada por gerencia"></textarea>
+      <div class="btns"><button class="btn ghost" data-aecan>Volver al detalle sin guardar</button><button class="btn pri" data-aeok>Guardar cambios</button></div></div>`;
+  $('#sheet').scrollTop = 0;
+  const raiz = $('#sheetBody'), q = x => raiz.querySelector(x);
+  try { hojaEnlazar(q('#aeHoja'), h); } catch(e){ console.warn('hoja', e); }
+  $('#sheet').scrollTop = 0;
+  const est = q('[data-af="estado"]'); est.onchange = () => { q('#aeEstado').style.display = est.value !== s.estado ? 'block' : 'none'; };
+  const enlazarIng = () => raiz.querySelectorAll('[data-iq]').forEach(b => b.onclick = () => b.closest('[data-ing]').remove());
+  q('#aeIngAdd').onclick = () => { q('#aeIngs').insertAdjacentHTML('beforeend', filaIng({ fecha:hoyHN() })); enlazarIng(); }; enlazarIng();
+  const salir = () => { S.admEdit = null; S.dirty = false; abrirDetalle(s.id); };
+  raiz.querySelectorAll('[data-aecan]').forEach(b => b.onclick = () => { if (confirm('¿Salir sin guardar los cambios?')) salir(); });
+  raiz.querySelectorAll('[data-aeok]').forEach(b => b.onclick = e => run(e.target, async () => {
+    const motivo = q('#aeMotivo').value.trim();
+    if (!motivo){ q('#aeMotivo').focus(); throw new Error('Escriba el motivo del cambio (al final del formulario)'); }
     const cambios = {};
-    w.querySelectorAll('[data-af]').forEach(el => {
+    raiz.querySelectorAll('[data-af]').forEach(el => {
       const k = el.dataset.af, t = el.dataset.t; let v;
       if (t === 'bool') v = el.checked;
-      else if (t === 'num' || t === 'int'){ v = num(el.value); if (t === 'int' && v != null) v = Math.round(v); }
+      else if (t === 'num' || t === 'int' || t === 'num6'){ v = t === 'num6' ? (el.value.trim() === '' ? null : parseFloat(el.value)) : num(el.value); if (v != null && isNaN(v)) v = null; if (t === 'int' && v != null) v = Math.round(v); }
       else if (t === 'pct'){ const n = num(el.value); v = n == null ? null : +(n / 100).toFixed(4); }
       else if (t === 'datetime') v = fromLocalDT(el.value);
       else v = el.value.trim() === '' ? null : el.value.trim();
+      if (k === 'cartera_id' && v != null) v = +v;
       const o = s[k];
-      const igual = t === 'datetime' ? (toLocalDT(o) === (el.value || '')) : (t === 'num' || t === 'int' || t === 'pct') ? ((o == null ? null : +o) === v) : t === 'bool' ? (!!o === v) : ((o ?? null) === v);
+      const igual = t === 'datetime' ? (toLocalDT(o) === (el.value || '')) : ['num','int','pct','num6'].includes(t) ? ((o == null ? null : +o) === v) : t === 'bool' ? (!!o === v) : (String(o ?? '') === String(v ?? ''));
       if (!igual){
-        if (['nombre_cliente','tipo','estado','asesor_id','tipo_pago','plan_pago','creado_en'].includes(k) && v == null) throw new Error('El campo "' + k + '" no puede quedar vacío');
+        if (['nombre_cliente','tipo','estado','asesor_id','creado_en','codigo'].includes(k) && v == null) throw new Error('El campo "' + (el.closest('div')?.querySelector('label')?.textContent || k) + '" no puede quedar vacío');
         cambios[k] = v;
       }
     });
+    // Datos del cliente y referencias
     const nd = { ...d };
-    w.querySelectorAll('[data-dc]').forEach(el => { const v = el.value.trim(); if (v) nd[el.dataset.dc] = v; else delete nd[el.dataset.dc]; });
-    const nrefs = [...w.querySelectorAll('[data-aref]')].map(r => Object.fromEntries([...r.querySelectorAll('[data-r]')].map(i => [i.dataset.r, i.value.trim()])));
-    if (nrefs.some(r => r.nombre || r.telefono) || d.referencias) nd.referencias = nrefs;
+    raiz.querySelectorAll('[data-dc]').forEach(el => { const v = el.value.trim(); if (v) nd[el.dataset.dc] = v; else delete nd[el.dataset.dc]; });
+    const conDato = l => (l || []).filter(r => r && (r.nombre || r.telefono || r.parentesco));
+    const nrefs = conDato([...raiz.querySelectorAll('[data-aref]')].map(r => Object.fromEntries([...r.querySelectorAll('[data-r]')].map(i => [i.dataset.r, i.value.trim()]))));
+    if (JSON.stringify(nrefs) !== JSON.stringify(conDato(d.referencias).map(r => ({ nombre:r.nombre || '', parentesco:r.parentesco || '', telefono:r.telefono || '' })))) nd.referencias = nrefs;
+    // Hoja de solicitud
+    // Solo cuenta como cambio si algún dato de la hoja es distinto (sin contar vacíos)
+    const vacio = v => v === null || v === '' || (Array.isArray(v) && !v.length) || (v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([kk, vv]) => kk === 'depto' || vv === null || vv === ''));
+    const limpio = o => JSON.stringify(o, (k, v) => k && vacio(v) ? undefined : v, 0);
+    const ordena = o => o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.keys(o).sort().map(k => [k, ordena(o[k])])) : Array.isArray(o) ? o.map(ordena) : o;
+    try { const r = hojaLeer(q('#aeHoja')), nh = { ...h, ...r.hoja };
+      if (limpio(ordena(nh)) !== limpio(ordena(h))){ nd.hoja = nh; if (r.hoja?.nac) nd.fecha_nacimiento = r.hoja.nac; } }
+    catch(err){ throw new Error('Hoja de solicitud: ' + errMsg(err)); }
     if (JSON.stringify(nd) !== JSON.stringify(d)) cambios.datos_cliente = nd;
-    if (!Object.keys(cambios).length) throw new Error('No hay cambios que guardar');
-    const n = await rpc('admin_editar_solicitud', { p_id: s.id, p_cambios: cambios, p_motivo: motivo });
-    await cerrarDialogo(w); toast(`${n} campo(s) actualizados`); await refrescar();
-  });
+    // Ingresos
+    const ings = [...raiz.querySelectorAll('[data-ing]')].map(r => ({ fecha:r.querySelector('[data-i="fecha"]').value, categoria:r.querySelector('[data-i="categoria"]').value, monto:num(r.querySelector('[data-i="monto"]').value) }))
+      .filter(i => i.fecha && i.monto != null);
+    const firma = l => JSON.stringify(l.map(i => [i.fecha, i.categoria, +i.monto]).sort());
+    const cambiaIng = firma(ings) !== firma(ing0);
+    if (!Object.keys(cambios).length && !cambiaIng) throw new Error('No hay cambios que guardar');
+    let n = 0;
+    if (Object.keys(cambios).length) n = await rpc('admin_editar_solicitud', { p_id: s.id, p_cambios: cambios, p_motivo: motivo });
+    if (cambiaIng){ await rpc('admin_guardar_ingresos', { p_id: s.id, p_ingresos: ings, p_motivo: motivo }); n++; }
+    toast(`${n} cambio(s) guardados`);
+    S.admEdit = null; S.dirty = false;
+    await refrescar();
+  }));
 }
 
 // ================== Comentarios estilo Facebook ==================
