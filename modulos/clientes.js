@@ -91,26 +91,28 @@ const CL_MONTOS = [
   { v:'30000-50000', t:'L 30,001 a L 50,000', min:30000.01, max:50000 },
   { v:'50000-', t:'Más de L 50,000', min:50000.01, max:null }
 ];
-CL.f = CL.f || { ciudad:'', sector:'', colonia:'', monto:'' };
+// filtros de selección múltiple: cada uno es una lista (vacía = todas)
+const CL_FVACIO = () => ({ ciudad:[], sector:[], colonia:[], monto:[] });
+CL.f = CL.f && Array.isArray(CL.f.ciudad) ? CL.f : CL_FVACIO();
+const clHayF = () => Object.values(CL.f).some(v => v.length);
 const clFiltroClave = () => JSON.stringify([CL.q.trim(), CL.f]);
 const clUnicos = xs => [...new Set(xs.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 function clOpcFiltro(k){
   const fs = CL.filtros || [];
   if (k === 'monto') return CL_MONTOS.map(m => ({ v:m.v, t:m.t }));
-  const cumple = x => (k === 'ciudad' || !CL.f.ciudad || x.ciudad === CL.f.ciudad) && (k !== 'colonia' || !CL.f.sector || x.sector === CL.f.sector);
+  const cumple = x => (k === 'ciudad' || !CL.f.ciudad.length || CL.f.ciudad.includes(x.ciudad)) && (k !== 'colonia' || !CL.f.sector.length || CL.f.sector.includes(x.sector));
   return clUnicos(fs.filter(cumple).map(x => x[k])).map(v => ({ v, t:v }));
 }
 function pintarClientes(){
   const m = $('#main');
-  const hayF = Object.values(CL.f).some(Boolean);
+  const hayF = clHayF();
   m.innerHTML = `<div class="card"><div class="cl-busca">
       <label class="cl-q">${ico('search')}<input id="clQ" placeholder="Buscar por nombre, DNI o teléfono" aria-label="Buscar cliente" autocomplete="off" value="${esc(CL.q)}"></label>
       ${puedeEditarCliente() ? `<button class="btn pri" id="clNuevo">${ico('plus', 'sm')}Nuevo cliente</button>` : ''}
     </div>
     <div class="cl-filtros" id="clFil">
       ${[['ciudad', 'Ciudad'], ['sector', 'Sector'], ['colonia', 'Colonia'], ['monto', 'Monto de préstamo']].map(([k, t]) => {
-        const val = k === 'monto' ? (CL_MONTOS.find(x => x.v === CL.f.monto) || {}).t : CL.f[k];
-        return `<button type="button" class="cl-fsel${val ? ' on' : ''}" data-f="${k}" aria-haspopup="listbox"><span class="l">${t}</span><span class="v">${esc(val || 'Todas')}</span>${ico('chevD', 'sm')}</button>`; }).join('')}
+        return `<button type="button" class="cl-fsel${CL.f[k].length ? ' on' : ''}" data-f="${k}" aria-haspopup="listbox"><span class="l">${t}</span><span class="v">${esc(clFiltroTxt(k))}</span>${ico('chevD', 'sm')}</button>`; }).join('')}
       ${hayF ? '<button type="button" class="cl-link" id="clFilX">Quitar filtros</button>' : ''}
     </div>
     <div class="small muted" style="margin-top:8px">Préstamos más recientes primero</div></div>
@@ -120,20 +122,26 @@ function pintarClientes(){
   const bn = $('#clNuevo'); if (bn) bn.onclick = () => dlgNuevoCliente();
   $('#clRes').onclick = e => { const r = e.target.closest('[data-cl]'); if (r) abrirFichaCliente(+r.dataset.cl); };
   $('#clFil').onclick = e => {
-    if (e.target.closest('#clFilX')){ CL.f = { ciudad:'', sector:'', colonia:'', monto:'' }; pintarClientes(); return; }
+    if (e.target.closest('#clFilX')){ CL.f = CL_FVACIO(); pintarClientes(); toast('Filtros quitados'); return; }
     const b = e.target.closest('[data-f]'); if (b) clAbrirFiltro(b, b.dataset.f);
   };
   if (!CL.filtros) rpc('clientes_filtros', {}).then(r => { CL.filtros = r || []; }).catch(() => { CL.filtros = []; });
   if (CL.lista && CL.listaQ === clFiltroClave()) clPintarLista(); else clBuscar();
 }
-// Lista desplegable con buscador incluido
+function clFiltroTxt(k){
+  const v = CL.f[k]; if (!v.length) return 'Todas';
+  if (v.length > 1) return `${v.length} seleccionadas`;
+  return k === 'monto' ? (CL_MONTOS.find(x => x.v === v[0]) || {}).t || v[0] : v[0];
+}
+// Lista desplegable con buscador incluido y selección múltiple
 function clAbrirFiltro(btn, k){
   document.querySelectorAll('.cl-pop').forEach(x => x.remove());
   const pop = document.createElement('div'); pop.className = 'cl-pop'; pop.setAttribute('role', 'dialog');
   const titulo = { ciudad:'Ciudad', sector:'Sector', colonia:'Colonia', monto:'Monto de préstamo' }[k];
   pop.innerHTML = `<div class="cl-pop-hd"><b>${titulo}</b><button type="button" class="cl-pop-x" aria-label="Cerrar">${CL_SVG.x}</button></div>
     <label class="cl-q cl-pop-q">${ico('search')}<input placeholder="Buscar ${titulo.toLowerCase()}" aria-label="Buscar ${titulo.toLowerCase()}" autocomplete="off"></label>
-    <div class="cl-pop-ls" role="listbox"></div>`;
+    <div class="cl-pop-ls" role="listbox" aria-multiselectable="true"></div>
+    <div class="cl-pop-pie"><span class="small muted" id="clPopN"></span><button type="button" class="btn sm pri" data-a="listo">Listo</button></div>`;
   document.body.appendChild(pop);
   const r = btn.getBoundingClientRect(), ancho = Math.min(320, window.innerWidth - 16);
   if (window.innerWidth > 640){
@@ -144,23 +152,31 @@ function clAbrirFiltro(btn, k){
   const pintar = () => {
     if (k !== 'monto' && !CL.filtros){ ls.innerHTML = `<div class="small muted" style="padding:10px">Cargando…</div>`; rpc('clientes_filtros', {}).then(x => { CL.filtros = x || []; pintar(); }).catch(() => {}); return; }
     const q = _clN(inp.value), ops = clOpcFiltro(k).filter(o => !q || _clN(o.t).includes(q));
-    const actual = CL.f[k];
-    ls.innerHTML = (q ? '' : `<button type="button" class="cl-op${!actual ? ' on' : ''}" data-v="">Todas</button>`)
-      + ops.map(o => `<button type="button" class="cl-op${o.v === actual ? ' on' : ''}" data-v="${esc(o.v)}">${esc(o.t)}</button>`).join('')
+    const sel = CL.f[k], chk = on => `<span class="cl-ck${on ? ' on' : ''}" aria-hidden="true">${on ? CL_SVG.ok : ''}</span>`;
+    ls.innerHTML = (q ? '' : `<button type="button" class="cl-op${!sel.length ? ' on' : ''}" data-v="" role="option" aria-selected="${!sel.length}">${chk(!sel.length)}Todas</button>`)
+      + ops.map(o => { const on = sel.includes(o.v); return `<button type="button" class="cl-op${on ? ' on' : ''}" data-v="${esc(o.v)}" role="option" aria-selected="${on}">${chk(on)}${esc(o.t)}</button>`; }).join('')
       + (!ops.length ? '<div class="small muted" style="padding:10px">Sin coincidencias.</div>' : '');
   };
-  const cerrar = () => { pop.remove(); document.removeEventListener('pointerdown', fuera, true); document.removeEventListener('keydown', tecla, true); };
+  const antes = JSON.stringify(CL.f);
+  const cerrar = () => { pop.remove(); document.removeEventListener('pointerdown', fuera, true); document.removeEventListener('keydown', tecla, true);
+    if (JSON.stringify(CL.f) !== antes) pintarClientes(); };
   const fuera = e => { if (!pop.contains(e.target) && !btn.contains(e.target)) cerrar(); };
   const tecla = e => { if (e.key === 'Escape'){ e.stopPropagation(); cerrar(); } };
   document.addEventListener('pointerdown', fuera, true); document.addEventListener('keydown', tecla, true);
   inp.oninput = pintar;
   pop.querySelector('.cl-pop-x').onclick = cerrar;
+  const contar = () => { const n = CL.f[k].length; pop.querySelector('#clPopN').textContent = n ? `${n} ${n === 1 ? 'seleccionada' : 'seleccionadas'}` : 'Todas'; };
   ls.onclick = e => { const o = e.target.closest('[data-v]'); if (!o) return;
-    CL.f[k] = o.dataset.v;
-    // al cambiar ciudad o sector se limpian los filtros que dependen de él
-    if (k === 'ciudad'){ CL.f.sector = ''; CL.f.colonia = ''; } if (k === 'sector') CL.f.colonia = '';
-    cerrar(); pintarClientes(); };
-  pintar(); if (window.innerWidth > 640) inp.focus();
+    const v = o.dataset.v, sel = CL.f[k];
+    CL.f[k] = !v ? [] : sel.includes(v) ? sel.filter(x => x !== v) : [...sel, v];
+    // al cambiar ciudad o sector se quitan los sectores y colonias que ya no corresponden
+    if (k === 'ciudad' || k === 'sector'){ const ok = t => new Set(clOpcFiltro(t).map(x => x.v));
+      if (k === 'ciudad'){ const s2 = ok('sector'); CL.f.sector = CL.f.sector.filter(x => s2.has(x)); }
+      const c2 = ok('colonia'); CL.f.colonia = CL.f.colonia.filter(x => c2.has(x)); }
+    const y = ls.scrollTop; pintar(); ls.scrollTop = y; contar();
+    btn.classList.toggle('on', CL.f[k].length > 0); btn.querySelector('.v').textContent = clFiltroTxt(k); };
+  pop.querySelector('[data-a="listo"]').onclick = cerrar;
+  pintar(); contar(); if (window.innerWidth > 640) inp.focus();
 }
 const _clN = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 function clSkLista(n = 7){
@@ -171,9 +187,9 @@ async function clBuscar(){
   const t = ++CL.busq, box = $('#clRes'); if (!box) return;
   box.innerHTML = clSkLista();
   try {
-    const mo = CL_MONTOS.find(x => x.v === CL.f.monto) || {};
-    const r = await rpc('clientes_lista', { p_q:CL.q.trim() || null, p_ciudad:CL.f.ciudad || null, p_sector:CL.f.sector || null,
-      p_colonia:CL.f.colonia || null, p_monto_min:mo.min ?? null, p_monto_max:mo.max ?? null }) || [];
+    const mos = CL.f.monto.map(v => CL_MONTOS.find(x => x.v === v)).filter(Boolean).map(m => [m.min ?? null, m.max ?? null]);
+    const r = await rpc('clientes_lista', { p_q:CL.q.trim() || null, p_ciudades:CL.f.ciudad, p_sectores:CL.f.sector,
+      p_colonias:CL.f.colonia, p_montos:mos }) || [];
     if (t !== CL.busq) return;
     await clFirmar(r.map(c => c.foto_path)).catch(() => {});
     if (t !== CL.busq) return;
@@ -183,7 +199,7 @@ async function clBuscar(){
 function clPintarLista(){
   const box = $('#clRes'); if (!box) return;
   const ls = CL.lista || [];
-  if (!ls.length){ box.innerHTML = `<div class="card"><div class="empty">${CL.q.trim() || Object.values(CL.f).some(Boolean) ? 'Sin resultados.' : 'Sin clientes registrados.'}</div></div>`; return; }
+  if (!ls.length){ box.innerHTML = `<div class="card"><div class="empty">${CL.q.trim() || clHayF() ? 'Sin resultados.' : 'Sin clientes registrados.'}</div></div>`; return; }
   box.innerHTML = ls.map(c => { const u = clUrl(c.foto_path), mi = +c.mora_interes || 0;
     return `<button class="cl-row" data-cl="${c.id}">
       <span class="cl-av">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : esc(clIni(c.nombre))}</span>
@@ -1117,6 +1133,14 @@ function dlgPago(st, abonoId){
   const pintarCanc = () => {
     const bt = q('#pgCan'); if (!bt) return;
     bt.hidden = !canc; if (!canc) return;
+    const f = q('#pgF').value || hoy;
+    if (canc.ultimo_pago && f < canc.ultimo_pago){
+      if (cancOn){ cancOn = false; }
+      bt.classList.remove('on'); bt.disabled = true;
+      bt.innerHTML = `<b>Cancelación total</b><span>Para cancelar, la fecha del pago debe ser desde el ${clF(canc.ultimo_pago)} (último pago registrado).</span>`;
+      return;
+    }
+    bt.disabled = false;
     bt.classList.toggle('on', cancOn);
     bt.innerHTML = `<b>${cancOn ? 'Cancelación total aplicada' : 'Cancelación total'} · ${clL2(canc.total)}</b><span>${esc(cancTxt(canc))}</span>`;
   };
