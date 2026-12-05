@@ -1294,7 +1294,8 @@ body.nav-min .sn-vt span{display:none}
 @media (max-width:520px){ .pb-rt{display:none} }
 .card.pb-new{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand2)}
 </style>
-<link rel="stylesheet" href="modulos/clientes.css?v=7">
+<link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
+<link rel="stylesheet" href="modulos/clientes.css?v=8">
 </head>
 <body>
 
@@ -1352,12 +1353,13 @@ body.nav-min .sn-vt span{display:none}
   <div class="body" id="sheetBody"></div>
 </div>
 
-<script src="modulos/clientes.js?v=7"></script>
+<script src="modulos/comun/telefono.js?v=1"></script>
+<script src="modulos/clientes.js?v=8"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-05.0045';
+const APP_VER = '2026-12-05.0120';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1368,6 +1370,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-05.0120', f:'5 de diciembre de 2026', items:[
+    { i:'•', t:'Clientes: varios teléfonos y números de otros países', r:['admin'],
+      d:'Un cliente puede tener varios números. Uno es el principal y es el que se muestra; los demás se consultan con el botón de lista junto al teléfono, donde también se puede cambiar el principal, editar o quitar. Cuando el cliente ya tiene un número, al agregar otro se elige el país (con su código de área) y la app valida que el número esté completo antes de guardarlo.' } ] },
   { v:'2026-12-05.0045', f:'5 de diciembre de 2026', items:[
     { i:'•', t:'Clientes: llamar y escribir por WhatsApp', r:['admin'],
       d:'En el perfil del cliente, junto a cada teléfono (principal y secundario), hay un botón para llamar y otro para abrir el chat de WhatsApp. También están en las referencias y en el teléfono del referente.' } ] },

@@ -1,0 +1,15 @@
+/* Teléfonos (componente común): botones de contacto y campo con país */
+.tel-cto{display:flex;gap:6px;flex:none}
+.tel-btn{width:38px;height:38px;border-radius:10px;border:0;background:var(--brand2);color:var(--brand);display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;text-decoration:none}
+.tel-btn.wa{background:#E3F6EA;color:#128C4A}
+.tel-btn:active{transform:scale(.95)}
+.tel-campo{display:flex;gap:6px;align-items:stretch}
+.tel-campo.con-pais{flex-wrap:wrap}
+.tel-campo select{flex:1 1 100%;min-width:0}
+.tel-campo .tel-otro{flex:0 0 120px}
+.tel-campo .tel-otro[hidden]{display:none}
+.tel-campo input[id$="N"]{flex:1 1 0;min-width:0}
+.tel-pre{display:flex;align-items:center;padding:0 12px;border-radius:10px;background:var(--bg);color:var(--ink2);font-weight:650;font-size:14px;border:1px solid var(--line,#e3e6ec)}
+.tel-ayuda{min-height:18px;margin-top:4px;font-size:12px;font-weight:600;color:var(--ink2)}
+.tel-ayuda.ok{color:var(--green)}
+.tel-ayuda.mal{color:var(--red)}

@@ -88,7 +88,6 @@
 .cl-ref .t{flex:1;min-width:0}
 .cl-ref .t b{display:block;font-size:13.5px}
 .cl-ref .t span{display:block;font-size:12px;color:var(--ink2)}
-.cl-ico-btn{width:38px;height:38px;border-radius:10px;border:0;background:var(--brand2);color:var(--brand);display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;text-decoration:none}
 
 /* documentos */
 .cl-docs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -241,6 +240,12 @@
 .cl-dp-it .rp i{display:block;font-style:normal;font-size:11px;font-weight:500;color:var(--ink2)}
 /* llamar y WhatsApp */
 .cl-telrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
-.cl-cto{display:flex;gap:6px;flex:none}
-.cl-ico-btn.wa{background:#E3F6EA;color:#128C4A}
-.cl-ico-btn:active{transform:scale(.95)}
+.tel-acc{display:flex;gap:6px;flex:none}
+.tel-btn.lista{position:relative;background:var(--bg);color:var(--ink2);border:1px solid var(--line)}
+.tel-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--brand);color:#fff;font:700 11px/18px Inter,sans-serif;font-style:normal;text-align:center}
+.tl-lista{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.tl-it{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.tl-it.pri{border-color:var(--brand);background:var(--brand2)}
+.tl-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tl-num{font:700 16px Poppins,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.tl-acc{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;margin-left:-6px}

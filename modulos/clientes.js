@@ -24,6 +24,7 @@ const CL_SVG = {
   foto:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>',
   basura:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   wa:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.5 8.5 0 1 1 21 11.5z"/><path d="M9 9.5c.3 2.2 1.9 4 4.5 4.7l1-1.2 1.6.8"/></svg>',
+  tels:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
   tel:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>'
 };
 const CL_BANCOS = ['Caja', 'BAC', 'Ficohsa', 'Atlántida', 'Banpaís', 'Banrural', 'BAC Recuperación'];
@@ -65,14 +66,8 @@ function clAntiguedad(desde){
   return p.length > 1 ? p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1] : p[0];
 }
 const clEdad = nac => { const r = nac ? clAMD(nac) : null; return r ? `${r.y} ${r.y === 1 ? 'año' : 'años'}` : ''; };
-// teléfono de Honduras: 8 dígitos (si trae 504 adelante, se quita)
-const clTel8 = t => { let d = String(t || '').replace(/\D/g, ''); if (d.length === 11 && d.startsWith('504')) d = d.slice(3); return d.length === 8 ? d : null; };
-// botones de llamar y WhatsApp junto a un número
-function clContacto(t, quien){
-  const n = clTel8(t);
-  if (!n) return '';
-  return `<span class="cl-cto"><a class="cl-ico-btn" href="tel:+504${n}" aria-label="Llamar a ${esc(quien)}" title="Llamar">${CL_SVG.tel}</a><a class="cl-ico-btn wa" href="https://wa.me/504${n}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(quien)}" title="Abrir WhatsApp">${CL_SVG.wa}</a></span>`;
-}
+// llamar y WhatsApp: el componente común (modulos/comun/telefono.js) valida el país y el largo del número
+const clContacto = (t, quien) => Tel.contacto(t, quien);
 const clEsPdf = a => (a.mime || '').includes('pdf') || /\.pdf$/i.test(a.path || '');
 const clSk = (w = '100%', h = 14, r = 6, b) => `<span class="sk${b ? ' sk-b' : ''}" style="width:${w};height:${h}px;border-radius:${r}px"></span>`;
 
@@ -208,7 +203,9 @@ function dlgNuevoCliente(){
   w.querySelector('#ncOk').onclick = b => run(b, async () => {
     const nombre = w.querySelector('#ncNom').value.trim();
     if (!nombre) return toast('Escriba el nombre del cliente', true);
-    const id = await rpc('cliente_crear', { p_nombre:nombre, p_dni:w.querySelector('#ncDni').value.trim() || null, p_telefono:w.querySelector('#ncTel').value.trim() || null });
+    const tel = w.querySelector('#ncTel').value.trim();
+    if (tel && !Tel.valido('504', tel.replace(/\D/g, '').replace(/^504(?=\d{8}$)/, ''))) return toast('El teléfono debe tener 8 dígitos', true);
+    const id = await rpc('cliente_crear', { p_nombre:nombre, p_dni:w.querySelector('#ncDni').value.trim() || null, p_telefono:tel ? tel.replace(/\D/g, '').replace(/^504(?=\d{8}$)/, '') : null });
     await cerrarDialogo(w); CL.lista = null; if (S.tab === 'clientes') pintarClientes(); toast('Cliente creado');
     abrirFichaCliente(id);
   });
@@ -225,8 +222,9 @@ async function abrirFichaCliente(id){
 }
 async function clCargar(st){
   try {
-    const [f, ex] = await Promise.all([rpc('cliente_ficha', { p_id:st.id }), rpc('cliente_ficha_extra', { p_id:st.id }).catch(() => null)]);
+    const [f, ex, tels] = await Promise.all([rpc('cliente_ficha', { p_id:st.id }), rpc('cliente_ficha_extra', { p_id:st.id }).catch(() => null), rpc('cliente_telefonos', { p_id:st.id }).catch(() => null)]);
     st.ex = ex || { abonos:{} };
+    st.tels = clTelsLista(f.cliente, tels);
     await clFirmar([f.cliente.foto_path, ...f.archivos.map(a => a.path), ...f.prestamos.flatMap(p => (p.abonos || []).map(a => a.comprobante_path))]).catch(() => {});
     st.f = f; if (st.sel >= f.prestamos.length) st.sel = 0;
     clPintar(st);
@@ -358,14 +356,14 @@ function clDatosHTML(st){
     <div class="cl-hd"><h3>Datos generales</h3>${puedeEditarCliente() ? '<div class="acc"><button class="cl-mini" data-a="completar" title="Completar con la solicitud">Completar</button><button class="cl-link" data-a="editar-datos">Editar</button></div>' : ''}</div>
     <div class="cl-datos">
       ${v('DNI', esc(c.dni || '—'))}
-      <div><div class="cl-lbl">Teléfonos</div>${[c.telefono, c.telefono2].filter(Boolean).length ? [c.telefono, c.telefono2].filter(Boolean).map((t, i) => `<div class="cl-telrow"><span class="cl-val">${esc(t)}${i ? ' <span class="small muted">secundario</span>' : ''}</span>${clContacto(t, c.nombre)}</div>`).join('') : '<div class="cl-val">—</div>'}</div>
+      ${clTelefonosFila(st)}
       <div class="cl-2">${v('Nacimiento', c.fecha_nacimiento ? clF(c.fecha_nacimiento) : '—')}${v('Edad', c.fecha_nacimiento ? clEdad(c.fecha_nacimiento) : '—')}</div>
       ${v('Sexo', c.sexo === 'M' ? 'Masculino' : c.sexo === 'F' ? 'Femenino' : '—')}
       ${v('Correo', esc(c.correo || '—'))}
       ${v('Referente', !c.referente_nombre ? '—' : st.ex && st.ex.referente_cliente_id
         ? `<button class="cl-refbtn" data-a="referente" data-v="${st.ex.referente_cliente_id}" title="Ver perfil del referente">${esc(c.referente_nombre)}${CL_SVG.der}</button>${c.referente_telefono ? `<span class="small muted"> · ${esc(c.referente_telefono)}</span>` : ''}<div class="small" style="color:var(--green);font-weight:600">Es cliente</div>`
         : esc(c.referente_nombre) + (c.referente_telefono ? ` · ${esc(c.referente_telefono)}` : ''))}
-      ${c.referente_nombre && clTel8(c.referente_telefono) ? `<div class="cl-telrow" style="margin-top:-4px"><span class="small muted">Contactar al referente</span>${clContacto(c.referente_telefono, c.referente_nombre)}</div>` : ''}
+      ${c.referente_nombre && Tel.parse(c.referente_telefono) ? `<div class="cl-telrow" style="margin-top:-4px"><span class="small muted">Contactar al referente</span>${clContacto(c.referente_telefono, c.referente_nombre)}</div>` : ''}
     </div>
   </section>`;
 }
@@ -559,6 +557,7 @@ function clAccion(st, e){
   if (a === 'subir') return clSubir(st, v);
   if (a === 'comprobante') return dlgComprobante(st);
   if (a === 'editar-datos') return dlgDatosCliente(st);
+  if (a === 'telefonos') return dlgTelefonos(st);
   if (a === 'completar') return run(b, () => clCompletar(st));
   if (a === 'pagar') return dlgPago(st);
   if (a === 'abono-ver') return clVerAbono(st, +v);
@@ -799,6 +798,65 @@ async function clMapas(st){
   });
 }
 
+// ---------------------------------------------------------------- teléfonos (varios números, uno principal)
+function clTelsLista(c, tels){
+  if (Array.isArray(tels)) return tels;
+  // si la función de teléfonos aún no responde, se muestran los dos números guardados en la ficha
+  return [c.telefono, c.telefono2].filter(Boolean).map((t, i) => { const p = Tel.parse(t) || { codigo:'504', numero:Tel.digitos(t) };
+    return { id:null, pais:p.codigo === '504' ? 'HN' : 'XX', codigo:p.codigo, numero:p.numero, principal:i === 0, completo:Tel.valido(p.codigo, p.numero) }; });
+}
+function clTelefonosFila(st){
+  const c = st.f.cliente, ts = st.tels || [], pri = ts.find(t => t.principal) || ts[0], otros = ts.length - (pri ? 1 : 0), edita = puedeEditarCliente();
+  if (!pri) return `<div><div class="cl-lbl">Teléfono</div><div class="cl-telrow"><span class="cl-val">—</span>${edita ? '<button class="cl-mini" data-a="telefonos">Agregar</button>' : ''}</div></div>`;
+  const pais = pri.codigo !== '504' ? `<div class="small muted">${esc(Tel.nombrePais(pri.codigo, pri.pais))}</div>` : '';
+  const inc = pri.completo === false ? '<div class="small" style="color:var(--red);font-weight:600">Número incompleto, corríjalo</div>' : '';
+  const lista = (otros > 0 || edita) ? `<button type="button" class="tel-btn lista" data-a="telefonos" aria-label="Ver los teléfonos del cliente" title="Teléfonos">${CL_SVG.tels}${otros > 0 ? `<i class="tel-n">${otros}</i>` : ''}</button>` : '';
+  return `<div><div class="cl-lbl">Teléfono principal</div><div class="cl-telrow"><span class="cl-val">${esc(Tel.formato(pri.codigo, pri.numero))}${pais}${inc}</span><span class="tel-acc">${Tel.contacto(pri, c.nombre)}${lista}</span></div></div>`;
+}
+function dlgTelefonos(st){
+  const edita = puedeEditarCliente(), c = st.f.cliente;
+  const w = dialogo('<div id="tlBody"></div>');
+  const pintar = () => {
+    const ts = st.tels || [];
+    w.querySelector('#tlBody').innerHTML = `<h3>Teléfonos</h3><div class="small muted" style="margin:-4px 0 10px">${esc(c.nombre)}</div>`
+      + (ts.length ? `<div class="tl-lista">${ts.map(t => `<div class="tl-it${t.principal ? ' pri' : ''}">
+          <div class="tl-top"><div><div class="tl-num">${esc(Tel.formato(t.codigo, t.numero))}</div>
+            <div class="small muted">${esc(Tel.nombrePais(t.codigo, t.pais))}${t.principal ? ' · <b>Principal</b>' : ''}${t.completo === false ? ' · <span style="color:var(--red);font-weight:600">Incompleto</span>' : ''}</div></div>
+            ${Tel.contacto(t, c.nombre)}</div>
+          ${edita && t.id ? `<div class="tl-acc">${t.principal ? '' : `<button class="cl-link" data-t="pri" data-v="${t.id}">Hacer principal</button>`}<button class="cl-link" data-t="ed" data-v="${t.id}">Editar</button><button class="cl-link" style="color:var(--red)" data-t="del" data-v="${t.id}">Quitar</button></div>` : ''}
+        </div>`).join('')}</div>` : '<div class="small muted" style="padding:6px 0 12px">Este cliente no tiene teléfonos registrados.</div>')
+      + `<div class="btns">${edita ? '<button class="btn pri" data-t="add">Agregar número</button>' : ''}<button class="btn ghost" data-close>Cerrar</button></div>`;
+  };
+  pintar();
+  w.addEventListener('click', e => {
+    const b = e.target.closest('[data-t]'); if (!b) return;
+    const k = b.dataset.t, id = +b.dataset.v, t = (st.tels || []).find(x => x.id === id);
+    if (k === 'add') return dlgTelefono(st, null, pintar);
+    if (k === 'ed' && t) return dlgTelefono(st, t, pintar);
+    if (k === 'pri') return run(b, async () => { await rpc('cliente_telefono_principal', { p_id:id }); await clRefrescar(st); pintar(); toast('Teléfono principal actualizado'); });
+    if (k === 'del' && t) return run(b, async () => {
+      if (!confirm(`¿Quitar el número ${Tel.formato(t.codigo, t.numero)}?`)) return;
+      await rpc('cliente_telefono_eliminar', { p_id:id }); await clRefrescar(st); pintar(); toast('Número quitado');
+    });
+  });
+}
+function dlgTelefono(st, tel, fin){
+  // el selector de país solo aparece cuando el cliente ya tiene otro número (se fue a vivir al extranjero, por ejemplo)
+  const otros = (st.tels || []).filter(t => !tel || t.id !== tel.id).length, conPais = otros > 0;
+  const w = dialogo(`<h3>${tel ? 'Editar teléfono' : 'Nuevo teléfono'}</h3>
+    ${conPais ? '' : '<div class="small muted" style="margin-bottom:4px">El primer número del cliente es de Honduras.</div>'}
+    <label class="f">Número</label>${Tel.campo('tl', { conPais, iso:tel && tel.pais, codigo:tel && tel.codigo, numero:tel ? tel.numero : '' })}
+    ${conPais ? `<label class="f" style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="tlPri" ${tel && tel.principal ? 'checked disabled' : ''} style="width:auto"> Usar como principal</label>` : ''}
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="tlOk">Guardar</button></div>`);
+  Tel.enlazar(w, 'tl');
+  w.querySelector('#tlOk').onclick = b => run(b, async () => {
+    const r = Tel.leer(w, 'tl'); if (!r.ok) return toast(r.error, true);
+    const pri = w.querySelector('#tlPri');
+    await rpc('cliente_telefono_guardar', { p_cliente:st.id, p_id:tel ? tel.id : null, p_pais:r.iso, p_codigo:r.codigo, p_numero:r.numero, p_principal:!!(pri && pri.checked) });
+    await cerrarDialogo(w); await clRefrescar(st); if (fin) fin(); toast(tel ? 'Teléfono actualizado' : 'Teléfono agregado');
+  });
+}
+
 // ---------------------------------------------------------------- diálogos
 function dlgDatosCliente(st){
   const c = st.f.cliente;
@@ -807,8 +865,7 @@ function dlgDatosCliente(st){
     <div class="grid2">
       <div><label class="f">DNI</label><input id="dDni" value="${esc(c.dni || '')}" inputmode="numeric"></div>
       <div><label class="f">Fecha de nacimiento</label><input id="dNac" type="date" value="${esc(c.fecha_nacimiento || '')}"></div>
-      <div><label class="f">Teléfono</label><input id="dTel" value="${esc(c.telefono || '')}" inputmode="tel"></div>
-      <div><label class="f">Teléfono 2</label><input id="dTel2" value="${esc(c.telefono2 || '')}" inputmode="tel"></div>
+      <div><label class="f">Teléfonos</label><button type="button" class="btn ghost" id="dTels" style="width:100%">Administrar teléfonos (${st.tels.length})</button></div>
       <div><label class="f">Sexo</label><select id="dSexo"><option value="">—</option><option value="F" ${c.sexo === 'F' ? 'selected' : ''}>Femenino</option><option value="M" ${c.sexo === 'M' ? 'selected' : ''}>Masculino</option></select></div>
       <div><label class="f">Correo</label><input id="dCorreo" type="email" value="${esc(c.correo || '')}"></div>
       <div><label class="f">Referente (quien lo refirió)</label><input id="dRefN" value="${esc(c.referente_nombre || '')}"></div>
@@ -816,9 +873,10 @@ function dlgDatosCliente(st){
     </div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="dOk">Guardar</button></div>`);
   const g = s => w.querySelector(s).value.trim();
+  w.querySelector('#dTels').onclick = () => dlgTelefonos(st);
   w.querySelector('#dOk').onclick = b => run(b, async () => {
     if (!g('#dNom')) return toast('El nombre no puede quedar vacío', true);
-    await rpc('cliente_guardar', { p_id:st.id, p_campos:{ nombre:g('#dNom'), dni:g('#dDni'), fecha_nacimiento:g('#dNac'), telefono:g('#dTel'), telefono2:g('#dTel2'),
+    await rpc('cliente_guardar', { p_id:st.id, p_campos:{ nombre:g('#dNom'), dni:g('#dDni'), fecha_nacimiento:g('#dNac'), 
       sexo:g('#dSexo'), correo:g('#dCorreo'), referente_nombre:g('#dRefN'), referente_telefono:g('#dRefT') } });
     await cerrarDialogo(w); toast('Datos guardados'); await clRefrescar(st);
   });
