@@ -1359,7 +1359,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-05.0120';
+const APP_VER = '2026-12-05.1050';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -4545,7 +4545,9 @@ function nvVistaPintar(w, id){
   const e = nvEtapa(r), abierta = r.sol && !CERRADAS.includes(r.sol.estado), hist = (NV.d.gestiones || []).filter(g => g.p === r.id);
   const puede = !abierta && e !== 'cambiado' && (r.aplica || NV.d.todos);
   const res = r.resultado && NV_RES[r.resultado], ab = (+r.capital || 0) - (+r.bal || 0), tot = nvTotal(r), tp = nvFrec(r);
-  const sel = NV.sel[id] = NV.sel[id] || { monto: abajo100(tot), cond: 0, condNota: '', plazo: null, frec: null, dni: r.dni || '', tel: '', tasa: 0.14 };
+  // La condonación arranca con lo que se pierde al redondear el monto a cientos (L 22,575.59 → L 22,500: L 75.59); el gestor puede poner otra
+  const redondeo = Math.round((tot - abajo100(tot)) * 100) / 100;
+  const sel = NV.sel[id] = NV.sel[id] || { monto: abajo100(tot), cond: redondeo, condNota: redondeo > 0 ? NV_NOTA_REDONDEO : '', plazo: null, frec: null, dni: r.dni || '', tel: '', tasa: 0.14 };
   w.querySelector('[data-t]').textContent = r.nombre;
   w.querySelector('[data-c]').innerHTML = res ? `<span class="chip ${res[1]}">${res[0]}</span>` : '<span class="chip c-gray">Sin gestionar</span>';
   const b = w.querySelector('[data-b]');
@@ -4559,7 +4561,7 @@ function nvVistaPintar(w, id){
             <dt>Desembolso</dt><dd>${rfFd(r.fecha)} · ${nvMesesTxt(r.meses ?? nvMeses(r.fecha))}</dd>
             <dt>Monto original</dt><dd>${rfL0(r.capital)}</dd>
             <dt>Teléfono</dt><dd id="nvTelV">${r.telefono ? `<a href="tel:${telLimpio(r.telefono)}">${esc(r.telefono)}</a>${waUrl(r) ? ` · <a href="${waUrl(r)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}` : '<span class="muted">Sin teléfono</span>'} ${puede || NV.d.todos ? '<a href="#" id="nvTelE" class="small">Cambiar</a>' : ''}</dd>
-            ${r.dni ? `<dt>Identidad</dt><dd>${esc(r.dni)}</dd>` : ''}
+            ${r.dni ? `<dt>Identidad</dt><dd>${esc(RD.fmtId(r.dni))}</dd>` : ''}
             ${r.seguimiento_en && ['gestion','pendiente'].includes(e) ? `<dt>Volver a llamar</dt><dd style="${nvVencido(r) ? 'color:var(--red)' : ''}">${fDT(r.seguimiento_en)}</dd>` : ''}
           </dl>
           <div class="nv-tot-c"><div><span>Saldo de capital</span><b>${L(r.bal || 0)}</b>${ab > 0.5 ? `<small>abonó ${rfL0(ab)}</small>` : '<small>sin abono a capital</small>'}</div><div><span>Intereses acumulados</span><b>${L(r.cuotas || 0)}</b></div><div><span>Mora</span><b>${L(r.mora || 0)}</b></div><div class="t"><span>Total adeudado</span><b>${L(tot)}</b></div></div>
@@ -4572,6 +4574,7 @@ function nvVistaPintar(w, id){
           <div id="nvDniA" class="small" style="margin-top:3px"></div>
           <div class="nv-mt"><div><label class="f">Condonación (opcional)</label><input id="nvCondN" inputmode="decimal" placeholder="L 0" value="${sel.cond ? sel.cond : ''}"></div>
             <div><label class="f">Qué se condona</label><input id="nvCondT" placeholder="Ej. la mora" value="${esc(sel.condNota || '')}"></div></div>
+          <div id="nvCondA" class="small muted" style="margin-top:3px"></div>
           <div class="nv-mt"><div><label class="f">Monto del nuevo préstamo</label><input id="nvMontoN" inputmode="decimal" value="${(+sel.monto || 0).toFixed(2)}"></div>
             <div><label class="f">Tasa mensual</label><select id="nvTasaN">${TASAS_NIV.map(t => `<option value="${t}" ${Math.abs(t - sel.tasa) < 1e-9 ? 'selected' : ''}>${pctT(t)}</option>`).join('')}</select></div></div>
           <div id="nvMontoA" class="small" style="margin-top:3px"></div>
@@ -4611,6 +4614,8 @@ function nvVistaPintar(w, id){
       q('#nvProy').innerHTML = nvProyeccionHTML(sel.monto, sel.plazo, sel.frec, sel.tasa);
       q('#nvProy').querySelectorAll('[data-pl]').forEach(td => td.onclick = () => { sel.plazo = +td.dataset.pl; sel.frec = td.dataset.fr; pintarProy(); });
       const base = abajo100(tot - (sel.cond || 0)), dif = Math.round((sel.monto - base) * 100) / 100;
+      q('#nvCondA').innerHTML = !(redondeo > 0) ? '' : Math.abs((sel.cond || 0) - redondeo) < 0.005 ? `Condonación automática: ${L(redondeo)}, lo que se redondea para dejar el monto en cientos. Puede escribir otro monto.`
+        : `La condonación automática sería ${L(redondeo)} (el redondeo a cientos). Ahora está en ${sel.cond ? L(sel.cond) : 'ninguna'}.`;
       q('#nvMontoA').innerHTML = !(sel.monto > 0) ? '<span style="color:var(--red)">Monto no válido</span>'
         : `<span class="muted">Total adeudado ${L(tot)}${sel.cond ? ` − condonación ${L(sel.cond)}` : ''} = ${L(Math.round((tot - (sel.cond || 0)) * 100) / 100)} → redondeado hacia abajo a cientos: <b>${L(base)}</b>.</span>`
           + (dif < 0 ? ` <span style="color:var(--red)">El monto puesto es ${L(-dif)} menos.</span>` : dif > 0 ? ` <span class="muted">El monto puesto incluye ${L(dif)} adicionales.</span>` : '');
@@ -4630,6 +4635,9 @@ function nvVistaPintar(w, id){
     q('#nvDniN').oninput = () => { q('#nvDniN').value = RD.fmtId(q('#nvDniN').value); sel.dni = q('#nvDniN').value; buscar(); };
     q('#nvMontoN').oninput = () => { sel.monto = num(q('#nvMontoN').value) || 0; pintarProy(); };
     q('#nvCondN').oninput = () => { const v = num(q('#nvCondN').value) || 0; sel.cond = v > 0 && v < tot ? Math.round(v * 100) / 100 : 0;
+      // Si deja el redondeo, la nota "Redondeo a cientos" se pone sola; si cambia el monto, se borra para que diga qué condona
+      const auto = sel.cond > 0 && Math.abs(sel.cond - redondeo) < 0.005, notaAuto = !String(sel.condNota || '').trim() || sel.condNota === NV_NOTA_REDONDEO;
+      if (notaAuto){ sel.condNota = auto ? NV_NOTA_REDONDEO : ''; q('#nvCondT').value = sel.condNota; }
       sel.monto = abajo100(tot - sel.cond); q('#nvMontoN').value = sel.monto.toFixed(2); pintarProy(); };
     q('#nvCondT').oninput = () => { sel.condNota = q('#nvCondT').value; estado(); };
     q('#nvTasaN').onchange = () => { sel.tasa = +q('#nvTasaN').value; pintarProy(); };
@@ -4670,6 +4678,7 @@ function nvVistaPintar(w, id){
 const NV_PLAZOS = [3, 6, 8, 10, 12];
 // Monto del nuevo préstamo: siempre a múltiplos de 100 hacia abajo (L 1,575 → L 1,500)
 const abajo100 = v => Math.max(0, Math.floor((+v || 0) / 100 + 1e-9) * 100);
+const NV_NOTA_REDONDEO = 'Redondeo a cientos del monto';
 // Cuota nivelada: mensual = monto ÷ plazo + monto × tasa mensual; por pago = mensual ÷ frecuencia (igual que el análisis)
 function nvCuota(monto, plazo, tipoPago, tasa = tasasSol(null, false, null).n){
   const f = FREC[tipoPago] || 1, mes = monto / plazo + monto * tasa, pagos = Math.round(plazo * f), cuota = mes / f;
@@ -4677,14 +4686,15 @@ function nvCuota(monto, plazo, tipoPago, tasa = tasasSol(null, false, null).n){
 }
 const NV_FREC_TXT = { Semanal:'semanal', Quincenal:'quincenal', Mensual:'mensual' };
 // Cuotas por plazo en las dos formas de pago (quincenal y mensual); se elige tocando la cuota
-function nvProyeccionHTML(monto, plazo, frec, tasa){
+// soloVer: para el analista; la tabla no se toca, solo marca la cuota que se eligió
+function nvProyeccionHTML(monto, plazo, frec, tasa, soloVer){
   if (!(monto > 0)) return '<div class="small muted">Escriba el monto para ver las cuotas.</div>';
   const t = tasa || tasasSol(null, false, null).n;
   const celda = (n, fr) => { const c = nvCuota(monto, n, fr, t), on = plazo === n && frec === fr;
-    return `<td class="num nv-cel${on ? ' on' : ''}" data-pl="${n}" data-fr="${fr}"><span class="nv-rd"></span><b>${L(c.cuota.toFixed(2))}</b><small>${c.pagos} pagos</small></td>`; };
-  return `<table class="t nv-proy"><thead><tr><th>Plazo</th><th class="num">Quincenal</th><th class="num">Mensual</th><th class="num">Total a pagar</th></tr></thead><tbody>
-    ${NV_PLAZOS.map(n => `<tr><td>${n} meses</td>${celda(n, 'Quincenal')}${celda(n, 'Mensual')}<td class="num">${L(nvCuota(monto, n, 'Mensual', t).total.toFixed(2))}</td></tr>`).join('')}
-  </tbody></table><div class="small muted" style="margin-top:4px">Tasa nivelada ${pctT(t)} mensual${Math.abs(t - 0.14) < 1e-9 ? ' (normal)' : ''}; el analista la confirma. Cuota quincenal = cuota mensual ÷ 2.</div>`;
+    return `<td class="num nv-cel${on ? ' on' : ''}"${soloVer ? ' style="cursor:default"' : ` data-pl="${n}" data-fr="${fr}"`}><span class="nv-rd"></span><b>${L(c.cuota.toFixed(2))}</b><small>${c.pagos} pagos</small></td>`; };
+  return `<table class="t nv-proy"><thead><tr><th>Plazo</th><th class="num">Quincenal</th><th class="num">Mensual</th></tr></thead><tbody>
+    ${NV_PLAZOS.map(n => `<tr><td>${n} meses</td>${celda(n, 'Quincenal')}${celda(n, 'Mensual')}</tr>`).join('')}
+  </tbody></table><div class="small muted" style="margin-top:4px">Tasa nivelada ${pctT(t)} mensual${Math.abs(t - 0.14) < 1e-9 ? ' (normal)' : ''}${soloVer ? '' : '; el analista la confirma'}. Cuota quincenal = cuota mensual ÷ 2.</div>`;
 }
 // Generar la solicitud con lo definido en la vista (identidad, monto, plazo y forma de pago): solo pide teléfono y nota
 // op (asesor desde Nueva solicitud): { titulo, ruta: () => path del contrato, crear: ({ path, tel, nota }) => res, despues: res => {} }
@@ -4960,10 +4970,17 @@ function cbPager(total, pag, attr = 'data-cbpag'){
 const cbPagina = (ls, pag) => ls.slice((Math.max(1, pag) - 1) * CB_PP, Math.max(1, pag) * CB_PP);
 const CB_PR_EST = { pendiente:['Pendiente','c-amber'], cumplida:['Cumplida','c-green'], incumplida:['Incumplida','c-red'], cancelada:['Reemplazada','c-gray'] };
 const CB_NIV_RES = { no_contesta:'No contesta', volver_llamar:'Volver a llamar', lo_pensara:'Lo pensará', acepta:'Acepta el cambio', no_interesa:'No le interesa', tel_equivocado:'Teléfono equivocado', solicitud:'Solicitud generada' };
-async function cbCargar(silencioso){
+// Si la base tarda más de 8 s en responder (carga alta), Postgres corta la consulta con "statement timeout":
+// se reintenta una vez sola y, si sigue fallando, se conserva lo último cargado con un aviso claro.
+const cbEsTimeout = e => /statement timeout|timed out|timeout/i.test(String(e?.message || e || ''));
+const cbErrTxt = e => cbEsTimeout(e) ? 'La base de datos tardó en responder. Se muestra lo último cargado y se reintenta sola en un minuto.' : errMsg(e);
+async function cbCargar(silencioso, reintento){
   const [a, b] = await Promise.allSettled([rpc('cobro_datos', {}), rpc('cobro_extra', {})]);
-  if (a.status === 'fulfilled'){ CB.d = a.value; CB.x = b.status === 'fulfilled' ? b.value : (CB.x || {}); CB.err = b.status === 'fulfilled' ? null : 'Supervisión: ' + errMsg(b.reason); CB.cargado = true; CB.at = Date.now(); cbResSync(); cbPrep(); }
-  else { CB.err = errMsg(a.reason); CB.cargado = true; if (!silencioso) console.error(a.reason); }
+  if (a.status === 'fulfilled'){ CB.d = a.value; CB.x = b.status === 'fulfilled' ? b.value : (CB.x || {}); CB.err = b.status === 'fulfilled' ? null : 'Supervisión: ' + cbErrTxt(b.reason); CB.cargado = true; CB.at = Date.now(); cbResSync(); cbPrep(); }
+  else {
+    if (!reintento && cbEsTimeout(a.reason)){ await new Promise(r => setTimeout(r, 2500)); return cbCargar(silencioso, true); }
+    CB.err = cbErrTxt(a.reason); CB.cargado = true; if (!silencioso) console.error(a.reason);
+  }
 }
 // Nombre de la cartera (incluye carteras creadas desde los archivos)
 const cbCN = id => (CB.d?.carteras || []).find(c => c.id === +id)?.nombre || carteraNombre(id);
@@ -10483,6 +10500,17 @@ function negDatos(s){
   if (s.saldo_intereses == null || s.saldo_intereses === '') faltan.push('intereses');
   return { k, i, cd, calc, monto, tasa, n, cuota, faltan };
 }
+// Desglose de cuotas por plazo y forma de pago para el analista, con la cuota que se eligió marcada (solo lectura)
+function negProyHTML(s){
+  if (s.tipo !== 'cambio_modalidad') return '';
+  const d = negDatos(s); if (!(d.monto > 0) || d.tasa == null) return '';
+  const fr = ['Quincenal', 'Mensual', 'Semanal'].includes(s.tipo_pago) ? s.tipo_pago : null;
+  const c = d.n && fr ? nvCuota(d.monto, d.n, fr, d.tasa) : null;
+  const quien = S.perfiles?.[s.creado_por]?.nombre ? esc(S.perfiles[s.creado_por].nombre) : s.campana === 'nivelado' ? 'el gestor' : 'el asesor';
+  return `<label class="f">Cuota según plazo y forma de pago</label>
+    ${c ? `<div class="small" style="margin:2px 0 6px"><b>Eligió ${quien}: ${d.n} meses, pago ${NV_FREC_TXT[fr]} de ${L(c.cuota.toFixed(2))}</b> (${c.pagos} pagos, tasa ${pctT(d.tasa)}).</div>` : '<div class="small muted" style="margin:2px 0 6px">Todavía no se ha elegido el plazo y la forma de pago.</div>'}
+    <div style="overflow-x:auto">${nvProyeccionHTML(d.monto, d.n, fr, d.tasa, true)}</div>`;
+}
 function negHTML(s, edit){
   const d = negDatos(s), dis = edit ? '' : 'disabled';
   const v = (x, pct) => x == null || x === '' ? '' : pct ? +(x * 100).toFixed(2) : x;
@@ -10501,6 +10529,7 @@ function negHTML(s, edit){
       <div><label class="f">Cuota mensual estimada</label><div class="v" id="ngCuota" style="font:700 18px/1.2 Poppins,Inter,sans-serif;padding:8px 0">${d.cuota ? L(d.cuota.toFixed(2)) : '—'}</div></div>
     </div>
     <div class="small muted" id="ngCalc" style="margin-top:4px">Capital ${L(d.k)} + intereses ${L(d.i)}${d.cd ? ` − condonación ${L(d.cd)}` : ''} = <b>${L(d.calc)}</b>${s.monto_solicitado != null && +s.monto_solicitado !== d.calc ? ` · el monto del préstamo puesto es ${L(s.monto_solicitado)}` : ''}</div>
+    <div id="ngProy" style="margin-top:6px">${negProyHTML(s)}</div>
     ${d.faltan.length && s.estado !== 'desembolsada' ? `<div class="alert warn small" style="margin-top:8px">Falta: ${d.faltan.join(', ')}.</div>` : ''}
     <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       ${s.contrato_firmado_path ? `<img data-cf="${esc(s.contrato_firmado_path)}" class="dt-cf" alt="Contrato firmado" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer;background:var(--gray-bg)">` : ''}
@@ -10520,6 +10549,7 @@ function enlazarNeg(s){
     const c = $('#ngCalc'); if (c) c.innerHTML = `Capital ${L(d.k)} + intereses ${L(d.i)}${d.cd ? ` − condonación ${L(d.cd)}` : ''} = <b>${L(d.calc)}</b>${cs.monto_solicitado != null && +cs.monto_solicitado !== d.calc ? ` · el monto del préstamo puesto es ${L(cs.monto_solicitado)}` : ''}`;
     const m = card.querySelector('[data-ng="monto_solicitado"]'); if (m) m.placeholder = d.calc ? String(d.calc) : 'L';
     const sm = $('#ngMonto'); if (sm) sm.textContent = L(d.monto);
+    const pr = $('#ngProy'); if (pr) pr.innerHTML = negProyHTML(cs);
   };
   card.querySelectorAll('[data-ng]').forEach(el => el.onchange = () => run(null, async () => {
     const k = el.dataset.ng; let val = el.value.trim();
