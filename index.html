@@ -1350,7 +1350,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.2200';
+const APP_VER = '2026-12-04.2215';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1361,6 +1361,9 @@ const APP_AVISO = 'admin,asesor,analista';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-04.2215', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Arreglos de la migración a YIT', r:['asesor','analista'], pop:false,
+      d:'En YIT, un préstamo tipo ARREGLO no cuenta como arreglo de pago si el cliente tiene un préstamo normal con la misma fecha o posterior: son los intereses pendientes que se cargaron como arreglo al pasar de Jarsoft a YIT. En la tarjeta Sistema anterior salen como "Arreglo de migración, no cuenta".' } ] },
   { v:'2026-12-04.2200', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Nueva solicitud: fecha de ingreso desde el primer préstamo', r:['asesor','analista'],
       d:'La fecha de ingreso (antigüedad) se llena sola con el primer préstamo del cliente en YIT o en Jarsoft y dice de dónde salió. Si ya estaba anotada en una solicitud anterior, se usa la más antigua de las dos.' },
@@ -8333,7 +8336,7 @@ function hsItem(c){
   const x = c.extra || {}, sol = [x.solicitado ? 'Solicitó ' + L(x.solicitado) : '', x.empresa, x.puesto, x.sueldo ? 'gana ' + L(x.sueldo) : '', x.hojas ? 'hoja ' + x.hojas.join(', ') : ''].filter(Boolean).map(esc).join(' · ');
   const dat = [c.dni && 'Identidad ' + c.dni, c.telefono && 'Tel. ' + c.telefono, c.zona && (c.fuente === 'actual' ? 'Cartera ' + c.zona : /^zona/i.test(c.zona) ? c.zona : 'Zona ' + c.zona), c.modalidad && c.modalidad, c.estado && c.estado,
     c.tipo_cliente && c.tipo_cliente, c.limite ? 'Límite ' + L(c.limite) : ''].filter((v, i) => v && !(x.hojas && (i === 2 || i === 4))).map(esc).join(' · ');
-  const pr = (c.prestamos || []).map(p => `<div class="hs-p${p.arreglo ? ' arr' : ''}"><div><b>#${esc(p.cod)}</b> · ${p.fecha ? esc(fDate(p.fecha)) : 'sin fecha'} · ${p.monto != null ? L(p.monto) : '—'}${p.modalidad ? ' · ' + esc(p.modalidad) : ''}${p.arreglo ? ' <span class="crz-b">Arreglo</span>' : p.refi ? ' <span class="chip c-blue">Refinanciamiento</span>' : ''}</div>
+  const pr = (c.prestamos || []).map(p => `<div class="hs-p${p.arreglo && !p.arreglo_no_cuenta ? ' arr' : ''}"><div><b>#${esc(p.cod)}</b> · ${p.fecha ? esc(fDate(p.fecha)) : 'sin fecha'} · ${p.monto != null ? L(p.monto) : '—'}${p.modalidad ? ' · ' + esc(p.modalidad) : ''}${p.arreglo && p.arreglo_no_cuenta ? ' <span class="chip c-gray" title="Tiene un préstamo normal con la misma fecha o posterior">Arreglo de migración, no cuenta</span>' : p.arreglo ? ' <span class="crz-b">Arreglo</span>' : p.refi ? ' <span class="chip c-blue">Refinanciamiento</span>' : ''}</div>
       <div class="small muted">${[p.saldo != null ? 'Saldo ' + L(p.saldo) : '', p.ultimo_pago ? 'Último pago ' + fDate(p.ultimo_pago) : '', p.dias_atraso ? p.dias_atraso + ' días de atraso' : '', p.viene_de ? 'viene del #' + p.viene_de : '', p.zona || ''].filter(Boolean).map(esc).join(' · ')}</div>
       ${p.nota ? `<div class="small">${esc(p.nota)}</div>` : ''}</div>`).join('');
   return `<div class="coin-it ${tono}">
@@ -8686,14 +8689,15 @@ function hsActualDeFilas(a, n){
 }
 // Listado de préstamos de YIT: un préstamo por fila (no trae número: el código se arma con cliente, tipo, fecha y capital)
 function hsActualPrestamos(filas){
-  const vistos = {}, conArr = new Set(filas.filter(r => /arreglo/i.test(r.tipo)).map(r => rfKey(r.cliente)));
+  // El arreglo del cliente se decide por sus préstamos (un arreglo con préstamo normal igual o posterior no cuenta: viene de la migración)
+  const vistos = {};
   return filas.map(r => {
     const k = rfKey(r.cliente), base = [k, rfKey(r.tipo), r.fecha || '', r.capital ?? ''].join('|');
     vistos[base] = (vistos[base] || 0) + 1;
     const extra = Object.fromEntries(Object.entries({ balance_cuotas:r.bcuo, balance_mora:r.bmora, balance_total:r.btot, dia_pago:r.dia }).filter(([, v]) => v !== '' && v != null));
     return { cod: base + (vistos[base] > 1 ? '#' + vistos[base] : ''), cliente_cod:k, nombre:r.cliente, fecha:r.fecha, monto:r.capital, saldo:r.bcap, modalidad:r.tipo, zona:r.cartera,
       arreglo:/arreglo/i.test(r.tipo), refi:false, cancelado:(r.btot ?? 0) <= 0.5 && (r.bcap ?? 0) <= 0.5, extra, tels:[],
-      cliente:{ cod:k, nombre:r.cliente, zona:r.cartera, arreglo:conArr.has(k) } };
+      cliente:{ cod:k, nombre:r.cliente, zona:r.cartera } };
   });
 }
 // Une las filas por cliente: la cartera y la identidad son las de la fila más reciente
@@ -8739,7 +8743,7 @@ function hsActualVista(f, X, wb, archivo, tabla){
     <div style="margin-top:6px">${ej}</div>
     ${t.tipo === 'telefonos' ? '<div class="small muted" style="margin-top:6px">El teléfono principal de cada cliente será el de fecha más reciente; los demás quedan como secundarios. Se usan en Cobro, en Nueva solicitud y en el cruce de teléfonos.</div>' : ''}
     ${t.tipo === 'identidades' ? '<div class="small muted" style="margin-top:6px">Si un cliente tiene varias identidades, se toma la de fecha más reciente. Al escribir la identidad en Nueva solicitud se llenan el nombre y el teléfono.</div>' : ''}
-    ${esPr ? '<div class="small muted" style="margin-top:6px">La fecha de ingreso del cliente (antigüedad) se toma de su primer préstamo en YIT o Jarsoft. Los préstamos con tipo ARREGLO marcan al cliente con arreglo de pago.</div>' : ''}
+    ${esPr ? '<div class="small muted" style="margin-top:6px">La fecha de ingreso del cliente (antigüedad) se toma de su primer préstamo en YIT o Jarsoft. Un préstamo ARREGLO marca al cliente con arreglo de pago, salvo que tenga un préstamo normal con la misma fecha o posterior (arreglos de la migración de Jarsoft a YIT).</div>' : ''}
     ${t.tipo === 'referencias' ? '<div class="small muted" style="margin-top:6px">Si un teléfono de una solicitud nueva (cliente, referencia o referente) es de un cliente o referencia en una cartera de rechazo, la tarjeta Sistema anterior lo marca en rojo.</div>' : ''}
     <label class="f">Carteras que cuentan como rechazo</label>
     <div class="hs-mc" id="haC">${Object.entries(carts).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<label class="small"><input type="checkbox" value="${esc(c)}" ${marcada(c) ? 'checked' : ''}> ${esc(c)}${n ? ` <span class="muted">(${n})</span>` : ''}</label>`).join('') || '<span class="small muted">El archivo no trae carteras.</span>'}</div>
