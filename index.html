@@ -3177,7 +3177,7 @@ function trabajoDatos(){
     abiertas.filter(s => s.asesor_id === yo).forEach(s => {
       const al = alertaDe(s);
       if (s.en_espera){
-        if (al) add(s, 'am', s.seguimiento_en ? `Seguimiento programado: ${fDT(s.seguimiento_en)}` : `En espera · ${s.espera_motivo || ''}`, [['abrir', 'Ver seguimiento', 'cal']], `<span class="chip c-amber">${ico('pause', 'sm')}En espera</span>`);
+        if (al) add(s, 'am', s.seguimiento_en ? `Seguimiento programado: ${fDT(s.seguimiento_en)}` : `En espera · ${esc(s.espera_motivo || '')}`, [['abrir', 'Ver seguimiento', 'cal']], `<span class="chip c-amber">${ico('pause', 'sm')}En espera</span>`);
         else esp('espera', 'En espera', 'pause');
         return;
       }

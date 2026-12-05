@@ -8,12 +8,18 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const PROYECTO = "794f44ed-2dae-4e4b-8119-c667cddfdcd5";
 const BB = "https://app.builderbot.cloud";
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+// CORS: solo las páginas de VerifyCredit en Vercel (producción, beta, el segundo proyecto y las vistas previas del equipo)
+const ORIGENES = new Set(["https://verifycredit.vercel.app", "https://verifycredit-beta.vercel.app", "https://verifycredit-82pt.vercel.app"]);
+const ORIGEN_PREVIA = /^https:\/\/verif[iy]credit-[a-z0-9-]+-somtecs-projects\.vercel\.app$/;
+const corsDe = (req: Request) => {
+  const o = req.headers.get("Origin") ?? "";
+  return {
+    "Access-Control-Allow-Origin": ORIGENES.has(o) || ORIGEN_PREVIA.test(o) ? o : "https://verifycredit.vercel.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
 };
-const resp = (b: unknown, status = 200) => Response.json(b, { status, headers: CORS });
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -36,6 +42,8 @@ async function tomar(tel: string, usuario: string) {
 }
 
 Deno.serve(async (req) => {
+  const CORS = corsDe(req);
+  const resp = (b: unknown, status = 200) => Response.json(b, { status, headers: CORS });
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return resp({ ok: false, error: "Método no permitido" }, 405);
   try {
@@ -73,7 +81,7 @@ Deno.serve(async (req) => {
     }
     return resp({ ok: false, error: "Acción no válida" }, 400);
   } catch (e) {
-    console.error("wa-enviar", (e as Error).message);
-    return resp({ ok: false, error: (e as Error).message }, 502);
+    console.error("wa-enviar", (e as Error).message);   // el detalle (p. ej. la respuesta de BuilderBot) queda en el log
+    return resp({ ok: false, error: "No se pudo completar la acción en WhatsApp. Intente de nuevo." }, 502);
   }
 });
