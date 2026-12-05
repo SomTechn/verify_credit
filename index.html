@@ -1303,6 +1303,7 @@ body.nav-min .sn-vt span{display:none}
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
 <link rel="stylesheet" href="modulos/clientes.css?v=11">
+<link rel="stylesheet" href="modulos/caja.css?v=1">
 </head>
 <body>
 
@@ -1364,11 +1365,12 @@ body.nav-min .sn-vt span{display:none}
 
 <script src="modulos/comun/telefono.js?v=1"></script>
 <script src="modulos/clientes.js?v=11"></script>
+<script src="modulos/caja.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-05.1200';
+const APP_VER = '2026-12-05.1500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1379,6 +1381,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-05.1500', f:'5 de diciembre de 2026', items:[
+    { i:'•', t:'Nuevo módulo Caja y bancos', r:['admin'],
+      d:'En el menú Crédito está "Caja y bancos" (por ahora solo para el administrador). Arriba salen los saldos de Caja y de cada banco. En la vista Día, cada cuenta muestra sus movimientos con el código del documento, ingreso, egreso y saldo, como el reporte de caja de YIT, y su botón de Cierre diario. En Período se filtra por cuenta, documento o texto, con un resumen por documento. Los movimientos se registran con los documentos contables de YIT; los traslados entre cuentas crean los dos lados solos. Los pagos de clientes y los desembolsos de préstamos entran automáticamente. Nada se borra: se anula con motivo y queda en el historial.' } ] },
   { v:'2026-12-05.1200', f:'5 de diciembre de 2026', items:[
     { i:'•', t:'Novedades: usted decide a quién enviarlas', r:['admin'],
       d:'Desde ahora las novedades de cada actualización solo le aparecen a usted. En cada una puede marcar a qué roles enviarla (asesor, analista, verificador o gestor de cobro) y tocar Enviar; ellos la verán al abrir la app o en unos minutos si ya la tienen abierta. Puede cambiar o quitar el envío después. Las que no envíe, los demás no las ven.' },
@@ -2906,13 +2911,13 @@ function tabsRol(){
     tutoriales:['tutoriales','Tutoriales'],
     recver:['recver','Recorrido verificadores'], historicos:['historicos','Históricos'],
     stats:['stats','Estadísticas'], referidos:['referidos','Referidos'], usuarios:['usuarios','Usuarios'], params:['params','Parámetros'], pagos:['pagos','Pago verificadores'], vercomo:['vercomo','Vista verificador'], notifs:['notifs','Notificaciones'],
-    clientes:['clientes','Clientes']
+    clientes:['clientes','Clientes'], caja:['caja','Caja y bancos']
   };
   const m = { asesor:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','proceso','verificar',...(asesorDesembolsa() ? ['desembolsos'] : []),'todas','refi','nivelado','historial','stats'],
     analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrohoy','cobrosup','ruta','cobrohist','nivelado','referidos','historial','stats'],
     verificador:['trabajo','verificar','tablero','verificadas','historial','stats'],
     gestor:['cobro','cobrohoy','ruta','cobrohist','gestor','nivelado'],
-    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','cobro','cobrohoy','cobrosup','ruta','cobrohist','nivelado','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params'] };
+    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','cobro','cobrohoy','cobrosup','ruta','cobrohist','nivelado','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
   let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : m[rol()];
   if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
   if (['asesor','analista','gestor','admin'].includes(rol()) && !lista.includes('tutoriales')) lista = [...lista, 'tutoriales'];   // videos de entrenamiento
@@ -3026,14 +3031,14 @@ const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hi
 // Ícono de cada pestaña
 const TAB_ICO = { trabajo:'home', tablero:'board', todas:'list', refi:'refresh', desembolsos:'bank', posteo:'receipt', verificar:'pin', verificadas:'checksq',
   historial:'clock', stats:'bars', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
-  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrosup:'eye', ruta:'route', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell', clientes:'idcard' };
+  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrosup:'eye', ruta:'route', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell', clientes:'idcard', caja:'cash' };
 // Accesos principales por rol (el resto queda en "Más")
 const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','todas','refi'],
   verificador:['trabajo','verificar','verificadas','historial'], admin:['trabajo','tablero','posteo','todas'],
   gerente:['trabajo','tablero','todas','referidos'], gestor:['cobro','cobrohoy','ruta','gestor'] };
 // Grupos del menú (en PC y en "Más opciones" del celular), en el orden en que se muestran
 const NAV_GRUPOS = [
-  ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','clientes','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','posteo','todas','refi','referidos','historial','stats']],
+  ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','clientes','caja','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','posteo','todas','refi','referidos','historial','stats']],
   ['cobro', 'Cobro', ['cobro','cobrohoy','cobrosup','ruta','cobrohist','gestor','nivelado']],
   ['admin', 'Administración', ['recver','historicos','usuarios','params','notifs','pagos','vercomo']],
   ['ayuda', 'Ayuda', ['tutoriales']] ];
@@ -7703,7 +7708,7 @@ function pintarSuave(){
   if ((S.dlgs || []).some(w => w.isConnected)) return;
   if (document.body.classList.contains('arrastrando-kc')) return;   // no repintar mientras se arrastra una tarjeta
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'q') return;
-  if (['stats','pagos','params','usuarios','refi','referidos','vercomo','gestor','nivelado','tutoriales','notifs','clientes'].includes(S.tab)) return;   // pantallas pesadas: se actualizan al entrar
+  if (['stats','pagos','params','usuarios','refi','referidos','vercomo','gestor','nivelado','tutoriales','notifs','clientes','caja'].includes(S.tab)) return;   // pantallas pesadas: se actualizan al entrar
   pintarConservando();
 }
 function pintar(){
@@ -7711,7 +7716,7 @@ function pintar(){
   // Si la pestaña actual ya no está disponible para este usuario (p. ej. cambió un permiso), vuelve a la primera
   if (!tabsRol().some(t => t[0] === S.tab) && !['tutoriales'].includes(S.tab)){ S.tab = tabsRol()[0][0]; pintarTabs(); }
   const tab = tabsRol().find(t => t[0] === S.tab);
-  $('#main').classList.toggle('wide', ['tablero','historial','referidos','whatsapp'].includes(S.tab));
+  $('#main').classList.toggle('wide', ['tablero','historial','referidos','whatsapp','caja'].includes(S.tab));
   $('#main').classList.toggle('board-wide', S.tab === 'tablero' || S.tab === 'recver');
   if (S.tab === 'gestor') return pintarGestor();
   if (S.tab === 'nivelado') return pintarNivelado();
@@ -7737,6 +7742,7 @@ function pintar(){
   if (S.tab === 'recver') return pintarRecVer();
   if (S.tab === 'historicos') return pintarHistoricos();
   if (S.tab === 'clientes') return pintarClientes();
+  if (S.tab === 'caja') return pintarCaja();
   if (S.tab === 'vercomo') return pintarVerComo();
   let lista = S.sols.filter(tab[2]);
   let extra = '';
