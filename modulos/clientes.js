@@ -322,7 +322,7 @@ function clPrestamosHTML(st){
       const venc = plan.yit ? plan.filas.length : plan.filas.filter(f => f.vencida).length;
       return `<button class="cl-pr${i === st.sel ? ' on' : ''}" data-a="sel-prestamo" data-v="${i}" aria-pressed="${i === st.sel}">
         <span class="num">${i + 1}</span>
-        <span class="t"><b>${clCodigo(p)} · ${esc(clTipoPr(p))}</b><span>Desembolsado ${clF(p.fecha_desembolso)} · ${L(p.monto)}${plan.yit ? '' : ` · ${p.plazo} cuotas`}</span></span>
+        <span class="t"><b>${clCodigo(p)} · ${esc(clTipoPr(p))}</b><span>Desembolsado ${clF(p.fecha_desembolso)} · ${L(p.monto)}${plan.yit ? '' : ` · ${(p.cuotas || []).length} cuotas`}</span></span>
         <span class="ch">
           ${+p.pagos_tardios ? `<span class="cl-chip am" title="Más de 3 días de atraso">${p.pagos_tardios} ${+p.pagos_tardios === 1 ? 'pago tardío' : 'pagos tardíos'}</span>` : (p.abonos || []).some(a => !a.anulado) ? '<span class="cl-chip ve">Sin pagos tardíos</span>' : ''}
           ${p.estado === 'activo' && venc ? `<span class="cl-chip ro">${venc} ${venc === 1 ? 'vencida' : 'vencidas'}</span>` : ''}
@@ -918,7 +918,7 @@ function dlgPago(st, abonoId){
     if (!base || !(m > 0)){ q('#pgPrev').innerHTML = edit ? '' : ''; return; }
     const r = clRepartir(base, f, m);
     q('#pgPrev').innerHTML = `<div class="cl-lbl" style="margin-bottom:4px">Así se aplicaría</div><div class="cl-tabla"><table style="min-width:420px"><thead><tr><th>Cuota</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th>Queda</th></tr></thead><tbody>
-      ${r.filas.map(x => x.abonoCapital ? `<tr><td><b>Abono a capital</b></td><td class="n fuerte">${clL2(x.capital)}</td><td class="n">—</td><td class="n">—</td><td><span class="small muted">Recalcula cuotas</span></td></tr>` : `<tr><td>#${x.n}${x.dias ? ` <span class="small muted">(${x.dias} d)</span>` : ''}</td><td class="n">${clL2(x.capital)}</td><td class="n">${clL2(x.interes)}</td><td class="n">${x.mora ? clL2(x.mora) : '—'}</td><td><span class="cl-chip ${x.completa ? 've' : 'am'}">${x.completa ? 'Pagada' : 'Parcial'}</span></td></tr>`).join('')}
+      ${r.filas.map(x => x.abonoCapital ? `<tr><td><b>Abono a capital</b></td><td class="n fuerte">${clL2(x.capital)}</td><td class="n">—</td><td class="n">—</td><td><span class="small muted">${p.modalidad === 'nivelado' ? 'Reduce el plazo' : 'Baja el interés'}</span></td></tr>` : `<tr><td>#${x.n}${x.dias ? ` <span class="small muted">(${x.dias} d)</span>` : ''}</td><td class="n">${clL2(x.capital)}</td><td class="n">${clL2(x.interes)}</td><td class="n">${x.mora ? clL2(x.mora) : '—'}</td><td><span class="cl-chip ${x.completa ? 've' : 'am'}">${x.completa ? 'Pagada' : 'Parcial'}</span></td></tr>`).join('')}
       </tbody></table></div>${r.sobra > 0 ? `<div class="cl-aviso am" style="margin-top:6px">${CL_SVG.alerta}<span>Saldo a favor: ${clL2(r.sobra)}</span></div>` : ''}
       ${f < (p.abonos || []).filter(x => !x.anulado).map(x => x.fecha).sort().pop() ? '' : ''}`;
   };

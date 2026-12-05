@@ -1,10 +1,12 @@
 -- Pagos de más:
---  * pagado en la fecha de la cuota o antes: lo que sobra de la cuota se abona a capital y las cuotas siguientes
---    se recalculan con el nuevo saldo (mismo número de cuotas, cuota más baja);
+--  * pagado en la fecha de la cuota o antes: lo que sobra de la cuota se abona a capital. En nivelado se mantiene la
+--    misma cuota y el préstamo termina antes; en solo interés baja el interés de las cuotas siguientes;
 --  * pagado después de la fecha: lo que sobra se aplica a la cuota siguiente.
 
--- Genera las cuotas desde el número p_desde con el saldo dado (mismo cálculo que prestamo_crear)
-create or replace function public._presta_generar(p_prestamo_id bigint, p_desde int, p_saldo numeric, p_fecha_base date) returns void
+-- Genera las cuotas desde el número p_desde con el saldo dado (mismo cálculo que prestamo_crear).
+-- Con p_cuota_fija (nivelado tras un abono a capital): misma cuota hasta cubrir el saldo, con menos cuotas.
+drop function if exists public._presta_generar(bigint, int, numeric, date);
+create or replace function public._presta_generar(p_prestamo_id bigint, p_desde int, p_saldo numeric, p_fecha_base date, p_cuota_fija numeric default null) returns void
 language plpgsql security definer set search_path = public as $$
 declare pr prestamos; v_r numeric; n int; v_cuota numeric; v_saldo numeric := round(p_saldo, 2); v_fecha date := p_fecha_base;
   i int; v_int numeric; v_cap numeric;
@@ -13,7 +15,18 @@ begin
   delete from prestamos_cuotas where prestamo_id = pr.id and numero >= p_desde;
   v_r := pr.tasa / 100.0; n := pr.plazo - p_desde + 1;
   if n <= 0 or v_saldo <= 0.005 then return; end if;
-  if pr.modalidad = 'nivelado' then
+  if pr.modalidad = 'nivelado' and p_cuota_fija is not null then
+    i := p_desde;
+    while v_saldo > 0.005 loop
+      v_fecha := _presta_siguiente_fecha(v_fecha, pr.frecuencia);
+      v_int := round(v_saldo * v_r, 2);
+      v_cap := p_cuota_fija - v_int;
+      if v_cap >= v_saldo or v_cap <= 0 or i >= pr.plazo then v_cap := v_saldo; end if;
+      v_saldo := round(v_saldo - v_cap, 2);
+      insert into prestamos_cuotas (prestamo_id, numero, fecha, capital, interes, cuota) values (pr.id, i, v_fecha, v_cap, v_int, v_cap + v_int);
+      i := i + 1;
+    end loop;
+  elsif pr.modalidad = 'nivelado' then
     v_cuota := round(v_saldo * v_r / (1 - power(1 + v_r, -n)), 2);
     for i in p_desde..pr.plazo loop
       v_fecha := _presta_siguiente_fecha(v_fecha, pr.frecuencia);
@@ -69,7 +82,8 @@ begin
         if v_ab > 0 then
           insert into prestamos_pagos (prestamo_id, abono_id, cuota_numero, fecha, recibo, banco, capital, interes, mora, total, dias_tarde, creado_por)
           values (pr.id, a.id, null, a.fecha, a.descripcion, a.banco, v_ab, 0, 0, v_ab, 0, a.creado_por);
-          perform _presta_generar(pr.id, q.numero + 1, v_saldo - v_ab, q.fecha);
+          perform _presta_generar(pr.id, q.numero + 1, v_saldo - v_ab, q.fecha,
+            case when pr.modalidad = 'nivelado' then (select cuota from prestamos_cuotas where prestamo_id = pr.id and numero = 1) end);
           v_rest := v_rest - v_ab;
         end if;
         exit;
@@ -85,7 +99,7 @@ begin
                   else 'cancelado' end
   where id = pr.id;
 end $$;
-revoke execute on function public._presta_generar(bigint, int, numeric, date), public._presta_recalcular(bigint) from public, anon, authenticated;
+revoke execute on function public._presta_generar(bigint, int, numeric, date, numeric), public._presta_recalcular(bigint) from public, anon, authenticated;
 
 -- ficha: abono a capital por pago y cuotas cubiertas sin contarlo
 create or replace function public.cliente_ficha(p_id bigint)
