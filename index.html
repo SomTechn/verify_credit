@@ -1315,6 +1315,7 @@ body.nav-min .sn-vt span{display:none}
       <label class="f">Correo</label><input id="lEmail" type="email" autocomplete="username" required>
       <label class="f">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required>
       <div class="btns"><button class="btn pri" type="submit">Entrar</button></div>
+      <p class="small muted" style="margin:10px 0 0;text-align:center">¿Olvidó su contraseña? Pida al administrador que se la restablezca.</p>
     </form>
   </div>
   <div style="text-align:center;margin-top:10px"><button class="btn ghost sm" id="btnInstallLogin" onclick="instalarApp()">📲 Instalar la app en este teléfono</button></div>
@@ -1343,6 +1344,7 @@ body.nav-min .sn-vt span{display:none}
       <button class="iconbtn hidden" id="btnVent" title="Abrir ventanita de Mi trabajo" aria-label="Abrir ventanita de Mi trabajo" aria-pressed="false"></button>
       <button class="iconbtn" id="btnNov" title="Novedades de la app">✨</button>
       <button class="iconbtn" id="btnBell" title="Notificaciones">🔔</button>
+      <button class="iconbtn" id="btnClave" title="Cambiar contraseña" aria-label="Cambiar contraseña">🔑</button>
       <button class="iconbtn" id="btnOut" title="Salir">⎋</button>
     </div>
     <nav class="tabs" id="tabs"></nav>
@@ -2179,6 +2181,7 @@ async function init(){
     if (!me) { toast('Sin señal y sin datos guardados en este teléfono. Conéctese para entrar la primera vez.', true); return mostrarLogin(); } }
   if (!me || !me.activo){ toast('Su usuario no tiene rol asignado o está inactivo', true); await sb.auth.signOut(); return mostrarLogin(); }
   S.me = me; localStorage.setItem('vc_ult_uid', me.id); KV.set(me.id + ':me', me);
+  if (!S.offline && await debeCambiarClave()) await dlgClave(true);
   S.detCache = (await KV.get(ck('det'))) || {}; S.cmCache = (await KV.get(ck('cm'))) || {};
   $('#netPill').onclick = verPendientes;
   $('#vLogin').classList.add('hidden'); $('#vApp').classList.remove('hidden');
@@ -2536,6 +2539,45 @@ $('#fBoot').onsubmit = async e => {
     $('#bootCard').classList.add('hidden'); $('#loginCard').classList.remove('hidden');
     toast('Administrador creado'); init();
   });
+};
+// ================== Contraseña ==================
+// El usuario cambia la suya con la contraseña actual (se comprueba en el servidor, función usuarios → cambiar_mia).
+// Si la olvidó, el administrador se la restablece en Usuarios → Editar; esa contraseña (y la de un usuario nuevo) es temporal:
+// al entrar, la app pide crear una propia antes de continuar. La marca vive en app_metadata (solo el servidor la escribe).
+async function debeCambiarClave(){
+  try { const { data, error } = await sb.auth.getUser(); return !error && !!data?.user?.app_metadata?.debe_cambiar_password; } catch(e){ return false; }
+}
+function dlgClave(obligatorio){
+  return new Promise(resolve => {
+    const html = `<h3>${obligatorio ? 'Cree su contraseña' : 'Cambiar contraseña'}</h3>
+      ${obligatorio ? '<div class="alert info">El administrador le asignó una contraseña temporal. Para continuar, cree una contraseña nueva que solo usted conozca.</div>' : ''}
+      <form id="fClave">
+        <label class="f">${obligatorio ? 'Contraseña temporal' : 'Contraseña actual'}</label><input id="cAct" type="password" autocomplete="current-password" required>
+        <label class="f">Nueva contraseña (mín. 8)</label><input id="cNue" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+        <label class="f">Repita la nueva contraseña</label><input id="cRep" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+        <div class="btns">${obligatorio ? '<button type="button" class="btn ghost" id="cSalir">Salir</button>' : '<button type="button" class="btn ghost" data-close>Cancelar</button>'}<button type="submit" class="btn pri" id="cOk">Guardar</button></div>
+      </form>`;
+    let w;
+    // Obligatoria: no se puede cerrar tocando afuera ni con "atrás"; solo guardar o salir
+    if (obligatorio){ w = document.createElement('div'); w.className = 'dlg-wrap'; w.innerHTML = `<div class="dlg">${html}</div>`; document.body.appendChild(w); }
+    else w = dialogo(html);
+    const q = s => w.querySelector(s);
+    if (obligatorio) q('#cSalir').onclick = async () => { localStorage.removeItem('vc_ult_uid'); try { await sb.auth.signOut(); } catch(e){} location.reload(); };
+    q('#fClave').onsubmit = e => { e.preventDefault(); run(q('#cOk'), async () => {
+      const nue = q('#cNue').value;
+      if (nue !== q('#cRep').value) throw new Error('Las dos contraseñas nuevas no coinciden');
+      await fnUsuarios({ accion:'cambiar_mia', actual: q('#cAct').value, nueva: nue });
+      try { await sb.auth.refreshSession(); } catch(e){}
+      toast('Contraseña actualizada');
+      if (obligatorio){ w.remove(); resolve(true); } else { cerrarDialogo(w); resolve(true); }
+    }); };
+    setTimeout(() => q('#cAct').focus(), 50);
+  });
+}
+$('#btnClave').onclick = () => {
+  if (S.verComo) return toast('Salga de "ver como" para cambiar su contraseña', true);
+  if (S.offline || !navigator.onLine) return toast('Necesita conexión para cambiar la contraseña', true);
+  dlgClave(false);
 };
 $('#btnOut').onclick = async () => {
   const n = outbox().length;
@@ -2946,7 +2988,7 @@ const ICO = {
   panel:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'
 };
 // Botones del encabezado (celular) con íconos SVG
-['btnInstall:phoneDl','btnAviso:megaphone','btnPanel:panel','btnNov:star','btnOut:out','btnBell:bell'].forEach(x => { const [id, n] = x.split(':'); const b = document.getElementById(id); if (b) b.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n] || ''}</svg>`; });
+['btnInstall:phoneDl','btnAviso:megaphone','btnPanel:panel','btnNov:star','btnClave:lock','btnOut:out','btnBell:bell'].forEach(x => { const [id, n] = x.split(':'); const b = document.getElementById(id); if (b) b.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n] || ''}</svg>`; });
 // Emojis que todavía quedan en textos de pantalla → íconos SVG (preferencia de diseño: sin emojis)
 Object.assign(ICO, {
   building:'<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4M8 7h2M14 7h2M8 11h2M14 11h2"/>',
@@ -3088,7 +3130,7 @@ function pintarNav(){
         + (cerr ? '' : g.tabs.map(t => item(t)).join('') + (g.panel ? navPanelBtn() : '')); }).join('')}
     ${typeof vtDisponible === 'function' && vtDisponible() && !esGestor() ? `<button class="sn-vt${VT && VT.win ? ' on' : ''}" data-vttog title="${VT && VT.win ? 'Cerrar ventanita' : 'Abrir ventanita de Mi trabajo (queda encima de cualquier programa)'}">${ico('ventana')}<span>${VT && VT.win ? 'Cerrar ventanita' : 'Abrir ventanita'}</span></button>` : ''}
     <div class="sn-me"><div class="sn-who"><div class="av" style="background:${avColor(S.me?.id || '')}">${esc(iniciales(yo))}</div><div class="t"><b>${esc(yo)}</b><small>${esc(rolTxt())}</small></div></div>
-      <div class="sn-ibs"><button class="sn-ib" data-hb="btnNov" title="Novedades">${ico('star')}<span>Novedades</span></button><button class="sn-ib" data-hb="btnBell" title="Notificaciones">${ico(typeof PUSH !== 'undefined' && PUSH.on ? 'bell' : 'bellOff')}<span>Avisos</span></button><button class="sn-ib" data-hb="btnOut" title="Salir">${ico('out')}<span>Salir</span></button></div></div>`;
+      <div class="sn-ibs"><button class="sn-ib" data-hb="btnNov" title="Novedades">${ico('star')}<span>Novedades</span></button><button class="sn-ib" data-hb="btnBell" title="Notificaciones">${ico(typeof PUSH !== 'undefined' && PUSH.on ? 'bell' : 'bellOff')}<span>Avisos</span></button><button class="sn-ib" data-hb="btnClave" title="Cambiar contraseña">${ico('lock')}<span>Clave</span></button><button class="sn-ib" data-hb="btnOut" title="Salir">${ico('out')}<span>Salir</span></button></div></div>`;
   $('#botNav').innerHTML = prin.map(k => item(tabs.find(t => t[0] === k), 'bn')).join('')
     + `<button class="bn${resto.some(t => t[0] === S.tab) ? ' on' : ''}" data-mas>${ico('menu')}<span>Más</span>${resto.some(t => navBadge(t[0], t[2])) ? '<span class="nb dot"></span>' : ''}</button>`;
   const ir = k => { S.tab = k; S.q = ''; pintarTabs(); pintar(); window.scrollTo(0, 0); };
@@ -3100,7 +3142,7 @@ function pintarNav(){
   document.querySelectorAll('[data-nueva]').forEach(b => b.onclick = () => nuevaSolicitudDlg());
   const mas = $('#botNav [data-mas]');
   if (mas) mas.onclick = () => {
-    const cuenta = [['btnNov', 'star', 'Novedades de la app'], ['btnInstall', 'phoneDl', 'Instalar la app'], ['btnAviso', 'megaphone', 'Enviar aviso al equipo'], ['btnOut', 'out', 'Salir']]
+    const cuenta = [['btnNov', 'star', 'Novedades de la app'], ['btnInstall', 'phoneDl', 'Instalar la app'], ['btnAviso', 'megaphone', 'Enviar aviso al equipo'], ['btnClave', 'lock', 'Cambiar contraseña'], ['btnOut', 'out', 'Salir']]
       .filter(([id]) => $('#' + id) && !$('#' + id).classList.contains('hidden'));
     const w = dialogo(`<h3 style="margin-top:0">Más opciones</h3><div class="mas-l">${navAgrupar(resto).map(g => `<div class="mas-sep">${esc(g.t)}</div>${g.tabs.map(t => item(t, 'nv')).join('')}${g.panel ? navPanelBtn() : ''}`).join('')}
       <div class="mas-sep">Cuenta · ${esc(nombre(S.me?.id))}</div>${cuenta.map(([id, i, tx]) => `<button class="nv" data-hb="${id}">${ico(i)}<span>${tx}</span></button>`).join('')}</div>
@@ -12948,7 +12990,7 @@ function pintarUsuarios(){
   $('#uNuevo').onclick = () => {
     const w = dialogo(`<h3>Nuevo usuario</h3>
       <label class="f">Nombre</label><input id="uN"><label class="f">Correo</label><input id="uE" type="email">
-      <label class="f">Contraseña (mín. 6)</label><input id="uP" type="text">
+      <label class="f">Contraseña temporal (mín. 6)</label><input id="uP" type="text"><div class="small muted">Al entrar por primera vez, el usuario deberá crear su propia contraseña.</div>
       <label class="f">Rol</label><select id="uR">${Object.entries(ROL).map(([k,v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       ${usrRolExtraHTML(null, 'u')}
       <label class="f">Notificaciones</label><select id="uAv"><option value="rol">Las de su rol</option><option value="transferencias">Solo transferencias por confirmar (gerente)</option></select>
@@ -12981,7 +13023,7 @@ function pintarUsuarios(){
       <label class="chk" id="eGpsF" style="margin-top:10px;align-items:flex-start${u.rol === 'admin' ? ';display:none' : ''}"><input type="checkbox" id="eGps" ${u.ver_gps?'checked':''}> <span><b>Ver horas y ubicación GPS de las verificaciones</b><br><span class="small muted">Registro de cada paso del verificador (en camino, llegó, completada) con la hora y el lugar donde marcó. El administrador siempre lo ve.</span></span></label>
       <label class="chk" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="eWa" ${u.ver_whatsapp?'checked':''}> <span><b>Ver los chats de WhatsApp del bot</b><br><span class="small muted">Sección WhatsApp: conversaciones, fotos y datos que mandan los clientes. Contiene información personal: désela solo a quien la necesite. También el administrador necesita este permiso.</span></span></label>
       <label class="chk" style="margin-top:10px"><input type="checkbox" id="eA" ${u.activo?'checked':''}> Activo</label>
-      <label class="f">Nueva contraseña (opcional)</label><input id="eP" type="text" placeholder="Dejar vacío para no cambiar">
+      <label class="f">Restablecer contraseña (opcional)</label><input id="eP" type="text" placeholder="Dejar vacío para no cambiar"><div class="small muted">Para cuando la olvidó: escriba una temporal y désela. Al entrar, deberá crear una propia.</div>
       <div class="row" style="margin-top:10px;gap:8px;align-items:center"><button class="btn sm ghost" id="ePin">${ico('lock', 'sm')} Restablecer PIN</button><span class="small muted">Al entrar creará un PIN nuevo.</span></div>
       <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="eOk">Guardar</button></div>`);
     w.querySelector('#ePin').onclick = e => run(e.target.closest('button'), async () => { if (!confirm(`¿Restablecer el PIN de ${u.nombre}? La próxima vez que abra la app tendrá que crear uno nuevo.`)) return; await rpc('pin_restablecer', { p_perfil: u.id }); toast('PIN restablecido'); });
