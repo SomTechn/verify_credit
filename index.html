@@ -1304,6 +1304,7 @@ body.nav-min .sn-vt span{display:none}
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
 <link rel="stylesheet" href="modulos/clientes.css?v=11">
 <link rel="stylesheet" href="modulos/caja.css?v=1">
+<link rel="stylesheet" href="modulos/calidad.css?v=1">
 </head>
 <body>
 
@@ -1366,6 +1367,7 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/comun/telefono.js?v=1"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
+<script src="modulos/calidad.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -12311,12 +12313,14 @@ async function pintarStats(){
     + (verGps() ? stCard('Mapa de verificaciones', '', '<div id="vMapStats" style="height:420px;border-radius:12px;overflow:hidden;background:var(--gray-bg)"></div><div class="small muted" id="vMapInfo" style="margin-top:6px">Cargando visitas…</div>') : '') : '';
 
   // ======== Pestañas: cada indicador aparece en un solo lugar ========
-  const TABS = [['resumen', 'Resumen'], ['colocacion', 'Colocación'], ['solicitudes', 'Solicitudes'], ['tiempos', 'Tiempos'], ['personas', 'Personas'], ['visitas', 'Visitas']];
+  const TABS = [['resumen', 'Resumen'], ['colocacion', 'Colocación'], ['calidad', 'Calidad'], ['solicitudes', 'Solicitudes'], ['tiempos', 'Tiempos'], ['personas', 'Personas'], ['visitas', 'Visitas']];
   if (sinMonto) TABS.splice(0, TABS.length, ...TABS.filter(t => !['colocacion','personas'].includes(t[0])));
+  if (sinMonto || !es('analista')) TABS.splice(0, TABS.length, ...TABS.filter(t => t[0] !== 'calidad'));   // la calidad de colocación la ven solo administrador y analista
   if (!TABS.some(t => t[0] === S.statsTab)) S.statsTab = 'resumen';
   const vistas = {
     resumen: () => heroHTML + tiempoHTML + notaCmp,
     colocacion: () => grafD + porTipo + ritmoC + tendencia + notaCmp,
+    calidad: () => calidadHTML(),
     solicitudes: () => solK + queP + motD + motC + embudo + enProc + (sinMonto ? '' : canalesHTML(d0, d1)) + notaCmp,
     tiempos: () => metaPasos + stDondeHTML(rd, fRango),
     personas: () => stCard('Rendimiento por persona', `${fRango} · toque a una persona para ver su ritmo`, '<div id="stRend"><div class="muted small">Cargando…</div></div>'),
@@ -12331,6 +12335,7 @@ async function pintarStats(){
     $('#chMes') && graficoBarras($('#chMes'), r.meses.map(m => ({ l: `${MESES_C[+m.mes.slice(5) - 1]}–${MESES_C[(+m.mes.slice(5)) % 12]}`, v: +m.capital, t: L(Math.round(m.capital)), tip: `Mes contable 9 ${MESES_C[+m.mes.slice(5) - 1]} – 8 ${MESES_C[(+m.mes.slice(5)) % 12]}<br>${L(m.capital)} · ${m.n} desembolso(s)` })));
     if (S.statsTab === 'visitas' && es('analista')) mapaVisitas(d0, d1);
     if (S.statsTab === 'personas') rendPintar(d0, d1, p0, p1);
+    if (S.statsTab === 'calidad') calidadPintar();
   };
   pintarTab();
 }
