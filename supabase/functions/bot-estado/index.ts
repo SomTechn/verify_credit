@@ -4,6 +4,14 @@
 // Al cambiarla hay que DESPLEGARLA (verify_jwt = false).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
+// Compara secretos sin filtrar por el tiempo de respuesta cuántos caracteres coinciden
+const iguales = (a: string, b: string) => {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return d === 0;
+};
+
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
 
@@ -12,7 +20,7 @@ Deno.serve(async (req: Request) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const { data: cfg } = await sb.from("bot_config").select("valor").eq("clave", "token").maybeSingle();
   const token = req.headers.get("x-bot-token") || "";
-  if (!cfg?.valor || token !== cfg.valor) return json({ ok: false, mensaje: "Token inválido" }, 401);
+  if (!cfg?.valor || !iguales(token, cfg.valor)) return json({ ok: false, mensaje: "Token inválido" }, 401);
   let b: Record<string, unknown> = {};
   try { b = await req.json(); } catch (_) { /* cuerpo vacío */ }
   const { data, error } = await sb.rpc("bot_estado", { p_tel: String(b.telefono ?? ""), p_dni: String(b.dni ?? "") });

@@ -1,15 +1,25 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+// CORS: solo las páginas de VerifyCredit en Vercel (producción, beta, el segundo proyecto y las vistas previas del equipo)
+const ORIGENES = new Set(["https://verifycredit.vercel.app", "https://verifycredit-beta.vercel.app", "https://verifycredit-82pt.vercel.app"]);
+const ORIGEN_PREVIA = /^https:\/\/verif[iy]credit-[a-z0-9-]+-somtecs-projects\.vercel\.app$/;
+const corsDe = (req: Request) => {
+  const o = req.headers.get("Origin") ?? "";
+  return {
+    "Access-Control-Allow-Origin": ORIGENES.has(o) || ORIGEN_PREVIA.test(o) ? o : "https://verifycredit.vercel.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
 };
-const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+// Errores pensados para mostrarse tal cual al usuario; cualquier otro se registra en el log y se responde con un mensaje genérico
+class Aviso extends Error {}
 const ROLES = ["asesor", "analista", "verificador", "admin"];
 
 Deno.serve(async (req) => {
+  const cors = corsDe(req);
+  const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -23,12 +33,16 @@ Deno.serve(async (req) => {
     // temporal = true: la contraseña la puso el administrador y el usuario debe cambiarla al entrar.
     // La marca va en app_metadata: solo el servidor la puede escribir y cada usuario solo ve la suya.
     const crear = async (email: string, password: string, nombre: string, rol: string, temporal = false) => {
-      if (!email || !password || password.length < 6 || !nombre) throw new Error("Email, nombre y contraseña (mín. 6) son requeridos");
-      if (!ROLES.includes(rol)) throw new Error("Rol inválido");
+      if (!email || !password || password.length < 6 || !nombre) throw new Aviso("Email, nombre y contraseña (mín. 6) son requeridos");
+      if (!ROLES.includes(rol)) throw new Aviso("Rol inválido");
       const { data, error } = await admin.auth.admin.createUser({ email: email.trim().toLowerCase(), password, email_confirm: true, user_metadata: { nombre }, app_metadata: { debe_cambiar_password: temporal } });
-      if (error) throw new Error(error.message);
+      if (error) {
+        if (/already|registered|exists/i.test(error.message)) throw new Aviso("Ya existe un usuario con ese correo");
+        if (/email/i.test(error.message) && /invalid/i.test(error.message)) throw new Aviso("El correo no es válido");
+        throw new Error("createUser: " + error.message);
+      }
       const { error: e2 } = await admin.from("perfiles").insert({ id: data.user.id, nombre: nombre.trim(), email: email.trim().toLowerCase(), rol });
-      if (e2) { await admin.auth.admin.deleteUser(data.user.id); throw new Error(e2.message); }
+      if (e2) { await admin.auth.admin.deleteUser(data.user.id); throw new Error("perfiles: " + e2.message); }
       return data.user.id;
     };
 
@@ -73,11 +87,13 @@ Deno.serve(async (req) => {
     if (accion === "password") {
       if (!body.user_id || !body.password || body.password.length < 6) return json({ error: "Contraseña mín. 6" }, 400);
       const { error } = await admin.auth.admin.updateUserById(body.user_id, { password: body.password, app_metadata: { debe_cambiar_password: true } });
-      if (error) return json({ error: error.message }, 400);
+      if (error) { console.error("password", error.message); return json({ error: "No se pudo restablecer la contraseña. Intente de nuevo." }, 400); }
       return json({ ok: true });
     }
     return json({ error: "Acción desconocida" }, 400);
   } catch (e) {
-    return json({ error: (e as Error).message }, 400);
+    if (e instanceof Aviso) return json({ error: e.message }, 400);
+    console.error("usuarios", (e as Error).message);
+    return json({ error: "No se pudo completar la operación. Intente de nuevo." }, 400);
   }
 });

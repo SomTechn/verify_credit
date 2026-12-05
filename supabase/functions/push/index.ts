@@ -6,8 +6,25 @@ import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
-const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+// CORS: solo las páginas de VerifyCredit en Vercel (producción, beta, el segundo proyecto y las vistas previas del equipo)
+const ORIGENES = new Set(["https://verifycredit.vercel.app", "https://verifycredit-beta.vercel.app", "https://verifycredit-82pt.vercel.app"]);
+const ORIGEN_PREVIA = /^https:\/\/verif[iy]credit-[a-z0-9-]+-somtecs-projects\.vercel\.app$/;
+const corsDe = (req: Request) => {
+  const o = req.headers.get("Origin") ?? "";
+  return {
+    "Access-Control-Allow-Origin": ORIGENES.has(o) || ORIGEN_PREVIA.test(o) ? o : "https://verifycredit.vercel.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+};
+// Compara secretos sin filtrar por el tiempo de respuesta cuántos caracteres coinciden
+const iguales = (a: string, b: string) => {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return d === 0;
+};
 
 const TIPO: Record<string, string> = { nuevo: 'Nuevo', reingreso: 'Reingreso', refinanciamiento: 'Refinanciamiento', reestructuracion: 'Reestructuración', cambio_modalidad: 'Cambio de modalidad' };
 const EST: Record<string, string> = { borrador: 'Borrador', en_analisis: 'En análisis', aprobada: 'Aprobada', denegada: 'Denegada',
@@ -122,6 +139,8 @@ async function evento(ev: Record<string, any>) {
 }
 
 Deno.serve(async (req) => {
+  const CORS = corsDe(req);
+  const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const eco = new URL(req.url).searchParams.get('eco');   // prueba interna de envío (responde como un servicio push)
   if (eco) return new Response(null, { status: eco === 'baja' ? 410 : 201 });
@@ -130,7 +149,7 @@ Deno.serve(async (req) => {
     const sec = req.headers.get('x-vc-secreto');
     if (sec) {
       const c = await config();
-      if (sec !== c.secreto) return json({ error: 'secreto inválido' }, 401);
+      if (!c.secreto || !iguales(sec, c.secreto)) return json({ error: 'secreto inválido' }, 401);
       return json({ enviados: await evento(body) });
     }
     if (body.clave) return json({ publica: (await config()).publica });
@@ -157,7 +176,7 @@ Deno.serve(async (req) => {
     }
     return json({ error: 'Solicitud no reconocida' }, 400);
   } catch (e) {
-    console.error(e);
-    return json({ error: (e as Error).message }, 500);
+    console.error(e);   // el detalle queda en el log; al navegador, un mensaje genérico
+    return json({ error: 'No se pudo enviar el aviso. Intente de nuevo.' }, 500);
   }
 });

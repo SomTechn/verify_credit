@@ -18,6 +18,38 @@ const EXT: Record<string, string> = {
   "audio/ogg": "ogg", "audio/mpeg": "mp3", "video/mp4": "mp4",
 };
 
+// Compara secretos sin filtrar por el tiempo de respuesta cuántos caracteres coinciden
+const iguales = (a: string, b: string) => {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return d === 0;
+};
+
+// Solo se descargan archivos cuya URL (la que llega dentro del evento) sea de BuilderBot o de los servidores de WhatsApp/Meta.
+// Si ese servidor redirige (p. ej. a su almacenamiento), se sigue solo hacia servidores públicos por https: nunca a una IP,
+// a un puerto distinto ni a nombres internos. Las redirecciones se siguen a mano para poder revisar cada salto.
+const HOSTS_MEDIA = [/^([a-z0-9-]+\.)*builderbot\.cloud$/, /^([a-z0-9-]+\.)*fbsbx\.com$/, /^([a-z0-9-]+\.)*whatsapp\.net$/, /^([a-z0-9-]+\.)*fbcdn\.net$/];
+const MAX_MEDIA = 25 * 1024 * 1024;   // 25 MB
+const urlPermitida = (u: string) => { try { const x = new URL(u); return x.protocol === "https:" && !x.port && HOSTS_MEDIA.some((r) => r.test(x.hostname)); } catch { return false; } };
+const saltoPermitido = (u: string) => {
+  try {
+    const x = new URL(u), h = x.hostname;
+    return x.protocol === "https:" && !x.port && h.includes(".") && !/^[\d.]+$/.test(h) && !h.includes(":") &&
+      !/(^|\.)(localhost|local|internal|supabase\.co|supabase\.in)$/.test(h);
+  } catch { return false; }
+};
+async function descargar(u: string): Promise<Response | null> {
+  for (let i = 0; i < 4; i++) {
+    const ok = i === 0 ? urlPermitida(u) : saltoPermitido(u);
+    if (!ok) { console.error("media: servidor no permitido", new URL(u).hostname); return null; }
+    const r = await fetch(u, { redirect: "manual" });
+    if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { u = new URL(r.headers.get("location")!, u).toString(); continue; }
+    return r;
+  }
+  return null;
+}
+
 let tokenCache: { valor: string; hasta: number } | null = null;
 
 async function tokenValido(): Promise<string | null> {
@@ -42,15 +74,19 @@ async function guardarMedia(id: number, tel: string, d: any) {
   const info = d.fileData ?? raw[d.type] ?? {};
   const mime: string = info.mime_type ?? "";
   const urls = [d.urlTempFile, ...(Array.isArray(d.urlsTempsFiles) ? d.urlsTempsFiles : []), d.url, info.url]
-    .filter((u) => typeof u === "string" && u.startsWith("https://"));
+    .filter((u) => typeof u === "string" && u.startsWith("https://"))
+    .filter((u) => urlPermitida(u) || (console.error("media: servidor no permitido", u.split("/")[2]), false));
   for (const u of [...new Set(urls)]) {
     try {
-      const r = await fetch(u);
+      const r = await descargar(u);
+      if (!r) continue;
       if (!r.ok) { console.error("media", r.status, u.split("?")[0]); continue; }
+      if (Number(r.headers.get("content-length") || 0) > MAX_MEDIA) { console.error("media: archivo muy grande", u.split("?")[0]); continue; }
       const tipo = mime || r.headers.get("content-type") || "application/octet-stream";
       const ext = EXT[tipo.split(";")[0]] ?? (String(d.attachment?.[0] ?? "").split(".").pop() || "bin");
       const ruta = `${tel}/${id}.${ext}`;
       const bytes = new Uint8Array(await r.arrayBuffer());
+      if (bytes.length > MAX_MEDIA) { console.error("media: archivo muy grande", u.split("?")[0]); continue; }
       const { error } = await sb.storage.from("wa-media").upload(ruta, bytes, { contentType: tipo, upsert: true });
       if (error) { console.error("upload", error.message); continue; }
       await sb.from("wa_mensajes").update({ media_path: ruta, media_mime: tipo, media_estado: "guardada" }).eq("id", id);
@@ -107,7 +143,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("ok", { status: 200 });
   const esperado = await tokenValido();
   const recibido = req.headers.get("x-webhook-token") ?? "";
-  if (!esperado || recibido !== esperado) {
+  if (!esperado || !iguales(recibido, esperado)) {
     return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
   }
   const texto = await req.text();
