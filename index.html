@@ -1359,7 +1359,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-05.1050';
+const APP_VER = '2026-12-05.1120';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -2174,7 +2174,7 @@ async function init(){
   if (me.rol === 'gestor'){ lkIniciar(); return initGestor(); }
   await Promise.all([cargarPerfiles(), cargarParams(), cargarCarteras(), cargarAlmuerzos()]);
   lkIniciar();
-  await cargarSolicitudes();
+  await cargarSolicitudes(true);
   S.tab = tabsRol()[0][0];
   // Si la app se recargó por una actualización, vuelve a donde estaba el usuario
   let vuelta = null; try { vuelta = JSON.parse(sessionStorage.getItem('vc_vuelta') || 'null'); sessionStorage.removeItem('vc_vuelta'); } catch(e){}
@@ -2768,8 +2768,36 @@ async function cargarParams(){
   S.paramsRows = r1.data || [];
   S.feriadosRows = r2.data || []; S.feriados = new Set(S.feriadosRows.map(f => f.fecha));
 }
-async function cargarSolicitudes(){
+// Para gastar poco tráfico: la lista completa (unos 4 MB) se baja al abrir la app y cada 15 minutos; el resto del tiempo
+// solo se piden las solicitudes que cambiaron (actualizado_en lo pone un trigger en cada UPDATE) y sus eventos.
+const SOL_COMPLETA_MS = 15 * 60000;
+async function cargarSolicitudesCambios(conComentarios){
+  try {
+    if (!navigator.onLine || outbox().length || !(S.sols || []).length) return false;
+    const mx = Math.max(...S.sols.map(x => +new Date(x.actualizado_en || 0)));
+    if (!(mx > 0)) return false;
+    const desde = new Date(mx - 120000).toISOString();   // 2 min de traslape por si una transacción confirma tarde
+    const { data, error } = await sb.from('solicitudes').select('*').gt('actualizado_en', desde).order('creado_en', { ascending:false }).limit(300);
+    if (error || !data || data.length >= 300) return false;
+    if (data.length){
+      const ids = data.map(x => x.id), desdeEv = new Date(Date.now() - 120 * 864e5).toISOString();
+      const { data: evr, error: e2 } = await sb.from('eventos').select('solicitud_id,de_estado,duracion_seg,duracion_habil_seg,almuerzo_seg,creado_en').in('solicitud_id', ids).gte('creado_en', desdeEv).order('creado_en');
+      if (e2) return false;
+      const mapa = new Map(S.sols.map(x => [x.id, x])); data.forEach(x => mapa.set(x.id, x));
+      S.sols = [...mapa.values()].sort((a, b) => String(b.creado_en).localeCompare(String(a.creado_en)));
+      S.evs = S.evs || {}; ids.forEach(id => { delete S.evs[id]; });
+      (evr || []).forEach(e => { if (e.de_estado) (S.evs[e.solicitud_id] = S.evs[e.solicitud_id] || []).push(e); });
+    }
+    if (conComentarios) await cargarComentariosMeta();
+    if (rol() === 'admin' && Date.now() - (S.posAt || 0) > 300000){ await cargarPosteos(); S.posAt = Date.now(); }
+    marcarConexion(true); KV.set(ck('syncAt'), S.syncAt);
+    aplicarPendientes(); if (data.length){ guardarCache(); precargarDetalles(); } indicadorRed();
+    return true;
+  } catch(e){ return false; }
+}
+async function cargarSolicitudes(completa, conComentarios){
   if (esGestor()) return;   // el gestor no lee la tabla: usa gestor_datos()
+  if (!completa && S.solFull && Date.now() - S.solFull < SOL_COMPLETA_MS && await cargarSolicitudesCambios(conComentarios || S.rtCaido)) return;
   const { data, error } = !navigator.onLine ? { error:{ message:'Failed to fetch' } } : await sb.from('solicitudes').select('*').order('creado_en', { ascending:false }).limit(5000);
   if (error){
     if (!esRed(error)) return toast(errMsg(error), true);
@@ -2779,12 +2807,12 @@ async function cargarSolicitudes(){
     S.syncAt = S.syncAt || (await KV.get(ck('syncAt'))) || null;
     aplicarPendientes(); indicadorRed(); return;
   }
-  S.sols = data || [];
+  S.sols = data || []; S.solFull = Date.now();
   const desdeEv = new Date(Date.now() - 120 * 864e5).toISOString();
   const { data: evr } = await sb.from('eventos').select('solicitud_id,de_estado,duracion_seg,duracion_habil_seg,almuerzo_seg,creado_en').gte('creado_en', desdeEv).order('creado_en');
   S.evs = {}; (evr || []).forEach(e => { if (e.de_estado) (S.evs[e.solicitud_id] = S.evs[e.solicitud_id] || []).push(e); });
   await cargarComentariosMeta();
-  if (rol() === 'admin') await cargarPosteos();
+  if (rol() === 'admin'){ await cargarPosteos(); S.posAt = Date.now(); }
   marcarConexion(true); KV.set(ck('syncAt'), S.syncAt);
   aplicarPendientes(); guardarCache(); indicadorRed();
   precargarDetalles();
@@ -14087,7 +14115,7 @@ function pintarWhatsapp(alFinal){
 }
 
 // ================== Tiempo real ==================
-let tRe = null, canal = null;
+let tRe = null, canal = null, reCom = false;
 function suscribir(){
   if (esGestor()) return;
   if (canal) sb.removeChannel(canal);
@@ -14100,7 +14128,7 @@ function suscribir(){
         const s = S.sols.find(x => x.id === p.new.solicitud_id);
         if (s) notificar(`Comentario de ${nombre(p.new.autor_id)} en ${s.nombre_cliente}`, p.new.texto.slice(0,80), s.id);
       }
-      programarRecarga();
+      programarRecarga(null, true);
     })
     .on('broadcast', { event:'aviso' }, ({ payload:a }) => { if (a && (a.ids || []).includes(S.me?.id)) avisoApp(a.title, a.body, null, { k:a.k, voz:a.voz }); })
     .on('postgres_changes', { event:'INSERT', schema:'public', table:'celebraciones' }, p => celebrarMeta(p.new))
@@ -14119,11 +14147,13 @@ function suscribir(){
       else if (st === 'SUBSCRIBED' && S.rtCaido){ S.rtCaido = false; recargarTodo(); }
     });
 }
-function programarRecarga(p){
+function programarRecarga(p, conCom){
+  if (p?.eventType === 'DELETE' && p.old?.id != null) S.sols = S.sols.filter(x => x.id !== p.old.id);
+  if (conCom) reCom = true;
   clearTimeout(tRe);
   tRe = setTimeout(async () => {
-    const antes = S.det ? S.sols.find(x => x.id === S.det) : null;
-    await cargarSolicitudes(); pintarTabs();
+    const antes = S.det ? S.sols.find(x => x.id === S.det) : null, cc = reCom; reCom = false;
+    await cargarSolicitudes(false, cc); pintarTabs();
     if ($('#sheet').classList.contains('hidden')) pintarSuave();
     else if (antes){
       const ahora = S.sols.find(x => x.id === S.det);
