@@ -35,6 +35,7 @@ const clDia = s => String(s || '').slice(0, 10);
 const clF = d => d ? fDate(String(d).length <= 10 ? d + 'T12:00:00' : d) : '—';
 const clEntre = (a, b) => Math.round((Date.parse(clDia(b) + 'T00:00:00Z') - Date.parse(clDia(a) + 'T00:00:00Z')) / 864e5);
 const clL2 = n => n == null || n === '' || isNaN(n) ? '—' : 'L ' + Number(n).toLocaleString('es-HN', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const clFc = d => { const x = clDia(d); return x ? `${x.slice(8, 10)}-${x.slice(5, 7)}-${x.slice(2, 4)}` : '—'; };
 const clIni = n => String(n || '?').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 const clMasAnio = d => { const x = new Date(clDia(d) + 'T12:00:00'); x.setFullYear(x.getFullYear() + 1); return x.toISOString().slice(0, 10); };
 function clMeses(desde, hasta){ const a = new Date(clDia(desde) + 'T12:00:00'), b = new Date(clDia(hasta || hoyHN()) + 'T12:00:00');
@@ -88,7 +89,7 @@ async function clBuscar(){
 function clPintarLista(){
   const box = $('#clRes'); if (!box) return;
   const ls = CL.lista || [];
-  if (!ls.length){ box.innerHTML = `<div class="card"><div class="empty">${CL.q.trim() ? 'No se encontró ningún cliente con esa búsqueda.' : 'Aún no hay clientes registrados.'}</div></div>`; return; }
+  if (!ls.length){ box.innerHTML = `<div class="card"><div class="empty">${CL.q.trim() ? 'Sin resultados.' : 'Sin clientes registrados.'}</div></div>`; return; }
   box.innerHTML = ls.map(c => { const u = clUrl(c.foto_path);
     return `<button class="cl-row" data-cl="${c.id}">
       <span class="cl-av">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : esc(clIni(c.nombre))}</span>
@@ -96,7 +97,7 @@ function clPintarLista(){
         <span class="s" style="display:block">${esc(c.dni || 'Sin DNI')} · ${esc(c.telefono || 'Sin teléfono')}</span></span>
       <span class="r">${c.activos ? `<b>${clL2(c.saldo)}</b>${c.activos} ${c.activos === 1 ? 'préstamo activo' : 'préstamos activos'}` : `<b>${L(c.limite_credito)}</b>Límite`}</span>
     </button>`; }).join('')
-    + (ls.length >= 60 ? '<div class="small muted" style="text-align:center;padding:6px">Se muestran los primeros 60. Escriba más del nombre, el DNI o el teléfono para afinar.</div>' : '');
+    + (ls.length >= 60 ? '<div class="small muted" style="text-align:center;padding:6px">Primeros 60 resultados. Afine la búsqueda.</div>' : '');
 }
 
 function dlgNuevoCliente(){
@@ -169,9 +170,9 @@ function clPlan(pr){
   if (pr.origen === 'importado_yit'){
     return { yit:true, filas: (pr.cuotas || []).map(q => ({ n:q.numero, fecha:q.fecha, cap:+(q.cap_pendiente || 0), int:+(q.int_pendiente || 0), mora:+(q.mora || 0), dias:Math.max(clEntre(q.fecha, hoy), 0) })) };
   }
-  let saldo = +pr.monto;
-  const filas = (pr.cuotas || []).map(q => {
-    saldo = Math.round((saldo - q.capital) * 100) / 100;
+  const cs = pr.cuotas || [];
+  const filas = cs.map((q, k) => {
+    const saldo = Math.round(cs.slice(k + 1).reduce((s, x) => s + +x.capital, 0) * 100) / 100;
     const pagCI = +(q.pagado_capital || 0) + +(q.pagado_interes || 0), d = clEntre(q.fecha, hoy);
     // mora: la cargada al registrar pagos; si aún no se cargó y la cuota pasa de 3 días vencida, la que corresponde hoy
     let mora = +(q.mora_cargo || 0);
@@ -191,8 +192,8 @@ function clResumen(pr, plan){
   const pagado = (pr.abonos || []).filter(a => !a.anulado).reduce((s, a) => s + +a.monto, 0);
   if (plan.yit) return { pagado, saldo:+(pr.saldo_capital || 0), cuotas:`${plan.filas.length} vencidas`, mora:+(pr.saldo_mora || 0) };
   return { pagado,
-    saldo: Math.max(+pr.monto - (pr.cuotas || []).reduce((s, q) => s + +(q.pagado_capital || 0), 0), 0),
-    cuotas:`${plan.filas.filter(f => f.pagada).length} de ${pr.plazo}`, mora: plan.filas.reduce((s, f) => s + f.moraPend, 0) };
+    saldo: Math.max((pr.cuotas || []).reduce((s, q) => s + +q.capital - +(q.pagado_capital || 0), 0), 0),
+    cuotas:`${plan.filas.filter(f => f.pagada).length} de ${(pr.cuotas || []).length}`, mora: plan.filas.reduce((s, f) => s + f.moraPend, 0) };
 }
 // lo que hace falta para quedar al día a una fecha (cuotas vencidas o que vencen ese día, con su mora)
 function clParaAlDia(pr, fecha){
@@ -200,14 +201,22 @@ function clParaAlDia(pr, fecha){
 }
 // misma repartición que hace la base al registrar el pago: mora, interés y capital, cuota por cuota
 function clRepartir(pr, fecha, monto){
-  let resto = Math.round(monto * 100) / 100; const out = [];
-  for (const q of (pr.cuotas || [])){
+  let resto = Math.round(monto * 100) / 100; const out = []; const cs = pr.cuotas || [];
+  for (const q of cs){
     if (q.pagada_en || resto <= 0) continue;
     let mc = +(q.mora_cargo || 0); if (!mc && clEntre(q.fecha, fecha) > 3) mc = clMora(+q.cuota, pr.frecuencia);
     const vm = Math.max(mc - +(q.pagado_mora || 0), 0), vi = Math.max(+q.interes - +(q.pagado_interes || 0), 0), vc = Math.max(+q.capital - +(q.pagado_capital || 0), 0);
     const am = Math.min(resto, vm); resto -= am; const ai = Math.min(resto, vi); resto -= ai; const ac = Math.min(resto, vc); resto -= ac;
     resto = Math.round(resto * 100) / 100;
-    if (am + ai + ac > 0) out.push({ n:q.numero, mora:am, interes:ai, capital:ac, completa: (vm - am) + (vi - ai) + (vc - ac) <= 0.005, dias:Math.max(clEntre(q.fecha, fecha), 0) });
+    const completa = (vm - am) + (vi - ai) + (vc - ac) <= 0.005;
+    if (am + ai + ac > 0) out.push({ n:q.numero, mora:am, interes:ai, capital:ac, completa, dias:Math.max(clEntre(q.fecha, fecha), 0) });
+    // a tiempo o antes y sobra: abono a capital (las cuotas siguientes se recalculan)
+    if (resto > 0.005 && completa && fecha <= q.fecha){
+      const saldo = cs.filter(x => x.numero > q.numero).reduce((s, x) => s + +x.capital - +(x.pagado_capital || 0), 0);
+      const ab = Math.min(resto, Math.round(saldo * 100) / 100);
+      if (ab > 0){ out.push({ n:null, mora:0, interes:0, capital:ab, completa:true, dias:0, abonoCapital:true }); resto = Math.round((resto - ab) * 100) / 100; }
+      break;
+    }
   }
   return { filas:out, sobra:resto };
 }
@@ -246,7 +255,7 @@ function clDatosHTML(st){
   const c = st.f.cliente;
   const v = (l, x) => `<div><div class="cl-lbl">${l}</div><div class="cl-val">${x}</div></div>`;
   return `<section class="cl-card">
-    <div class="cl-hd"><h3>Datos generales</h3>${puedeEditarCliente() ? '<div class="acc"><button class="cl-mini" data-a="completar" title="Llena lo que esté vacío con los datos de su solicitud en VerifyCredit">Traer de la solicitud</button><button class="cl-link" data-a="editar-datos">Editar</button></div>' : ''}</div>
+    <div class="cl-hd"><h3>Datos generales</h3>${puedeEditarCliente() ? '<div class="acc"><button class="cl-mini" data-a="completar" title="Completar con la solicitud">Completar</button><button class="cl-link" data-a="editar-datos">Editar</button></div>' : ''}</div>
     <div class="cl-datos">
       ${v('DNI', esc(c.dni || '—'))}
       ${v('Teléfonos', esc([c.telefono, c.telefono2].filter(Boolean).join(' · ') || '—'))}
@@ -264,7 +273,7 @@ function clRefsHTML(st){
         <div class="t"><b>${esc(r.nombre)}</b><span>${esc([r.parentesco, r.celular].filter(Boolean).join(' · ') || 'Sin datos')}</span></div>
         ${ed ? `<button class="cl-mini" data-a="ref" data-v="${r.id}">Editar</button>` : ''}
         ${r.celular ? `<a class="cl-ico-btn" href="tel:${esc(String(r.celular).replace(/[^\d+]/g, ''))}" aria-label="Llamar a ${esc(r.nombre)}">${CL_SVG.tel}</a>` : ''}
-      </div>`).join('')}</div>` : '<div class="small muted">Sin referencias registradas.</div>'}
+      </div>`).join('')}</div>` : '<div class="small muted">Sin referencias.</div>'}
   </section>`;
 }
 function clDocsHTML(st){
@@ -315,13 +324,13 @@ function clPrestamosHTML(st){
         <span class="num">${i + 1}</span>
         <span class="t"><b>${clCodigo(p)} · ${esc(clTipoPr(p))}</b><span>Desembolsado ${clF(p.fecha_desembolso)} · ${L(p.monto)}${plan.yit ? '' : ` · ${p.plazo} cuotas`}</span></span>
         <span class="ch">
-          ${+p.pagos_tardios ? `<span class="cl-chip am" title="Pagos realizados con más de 3 días de atraso">${p.pagos_tardios} ${+p.pagos_tardios === 1 ? 'pago tardío' : 'pagos tardíos'}</span>` : (p.abonos || []).some(a => !a.anulado) ? '<span class="cl-chip ve">Sin pagos tardíos</span>' : ''}
+          ${+p.pagos_tardios ? `<span class="cl-chip am" title="Más de 3 días de atraso">${p.pagos_tardios} ${+p.pagos_tardios === 1 ? 'pago tardío' : 'pagos tardíos'}</span>` : (p.abonos || []).some(a => !a.anulado) ? '<span class="cl-chip ve">Sin pagos tardíos</span>' : ''}
           ${p.estado === 'activo' && venc ? `<span class="cl-chip ro">${venc} ${venc === 1 ? 'vencida' : 'vencidas'}</span>` : ''}
           ${plan.yit ? '<span class="cl-chip gr">De YIT</span>' : ''}
         </span>
         <span class="sal"><b>${clL2(p.estado === 'activo' ? r.saldo : 0)}</b><span>Saldo capital</span></span>
         <span class="cl-chip ${e[0]}">${e[1]}</span>
-      </button>`; }).join('')}</div>` : '<div class="empty">Sin préstamos registrados todavía.</div>'}
+      </button>`; }).join('')}</div>` : '<div class="empty">Sin préstamos.</div>'}
   </section>`;
 }
 function clPlanHTML(st){
@@ -329,10 +338,10 @@ function clPlanHTML(st){
   const plan = clPlan(p), r = clResumen(p, plan);
   const bajar = k => `<div class="acc"><button class="cl-mini" data-a="bajar" data-v="${k}:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="${k}:img">${CL_SVG.bajar} Imagen</button></div>`;
   const tabla = plan.yit
-    ? `<div class="cl-nota">Préstamo importado de YIT el ${clF(p.saldo_en)}. El plan completo de cuotas está en YIT; aquí se muestran las cuotas que estaban vencidas en esa fecha. La mora se genera cuando una cuota pasa de 3 días vencida.</div>
+    ? `<div class="cl-nota">Importado de YIT el ${clF(p.saldo_en)}. Solo cuotas vencidas a esa fecha.</div>
        ${plan.filas.length ? `<div class="cl-tabla"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital pend.</th><th class="n">Interés pend.</th><th class="n">Mora</th><th>Días vencida</th></tr></thead><tbody>
         ${plan.filas.map((f, i) => `<tr><td class="muted">${i + 1}</td><td>${clF(f.fecha)}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td><span class="cl-chip ${f.dias > 3 ? 'ro' : 'am'}">${f.dias} ${f.dias === 1 ? 'día' : 'días'}</span></td></tr>`).join('')}
-       </tbody></table></div>` : '<div class="empty">Sin cuotas vencidas en esa fecha.</div>'}`
+       </tbody></table></div>` : '<div class="empty">Sin cuotas vencidas.</div>'}`
     : `<div class="cl-tabla"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Cuota</th><th class="n">Pendiente de la cuota</th><th class="n">Saldo capital</th><th>Estado</th></tr></thead><tbody>
         ${plan.filas.map(f => `<tr><td class="muted">${f.n}</td><td>${clF(f.fecha)}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td class="n fuerte">${clL2(f.cuota)}</td><td class="n" style="font-weight:600;color:${f.pend <= 0.005 ? 'var(--green)' : f.vencida ? 'var(--red)' : 'inherit'}">${f.pend <= 0.005 ? 'Sin saldo' : clL2(f.pend)}</td><td class="n muted">${clL2(f.saldo)}</td><td><span class="cl-chip ${f.cls}">${esc(f.est)}</span></td></tr>`).join('')}
        </tbody></table></div>`;
@@ -347,7 +356,7 @@ function clPlanHTML(st){
     ${tabla}
   </section>`;
 }
-const clCuotasTxt = a => { const c = [...new Set(a.cuotas || [])]; return !c.length ? '—' : c.length === 1 ? '#' + c[0] : `#${c[0]} a #${c[c.length - 1]}`; };
+const clCuotasTxt = a => { const c = [...new Set((a.cuotas || []).filter(x => x != null))]; return !c.length ? (+a.abono_capital ? 'Capital' : '—') : c.length === 1 ? '#' + c[0] : `#${c[0]} a #${c[c.length - 1]}`; };
 function clPagosHTML(st){
   const p = st.f.prestamos[st.sel]; if (!p) return '';
   const ab = p.abonos || [], vivos = ab.filter(a => !a.anulado), ed = puedeEditarCliente(), ger = !!st.f.gerencia;
@@ -359,12 +368,12 @@ function clPagosHTML(st){
         ${puedePagar ? '<button class="btn sm pri" data-a="pagar">Registrar pago</button>' : ''}
         ${vivos.length ? `<button class="cl-mini" data-a="bajar" data-v="pagos:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="pagos:img">${CL_SVG.bajar} Imagen</button>` : ''}
       </div></div>
-    ${exc > 0 ? `<div class="cl-aviso am">${CL_SVG.alerta}<span><b>Saldo a favor del cliente: ${clL2(exc)}.</b> Pagó más de lo que debía en total el préstamo.</span></div>` : ''}
+    ${exc > 0 ? `<div class="cl-aviso am">${CL_SVG.alerta}<span><b>Saldo a favor: ${clL2(exc)}</b></span></div>` : ''}
     ${ab.length ? `<div class="cl-tabla"><table><thead><tr><th>Fecha</th><th>Cuotas</th><th>Banco</th><th>Descripción</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Total</th><th>Días tarde</th><th></th></tr></thead><tbody>
       ${ab.map(a => { const puede = !a.anulado && ed && (!a.conciliado || ger);
         return `<tr style="${a.anulado ? 'opacity:.55;text-decoration:line-through' : ''}">
-        <td>${clF(a.fecha)}</td><td class="muted">${clCuotasTxt(a)}</td><td>${esc(a.banco || '—')}</td>
-        <td class="muted" style="white-space:normal;min-width:120px">${esc(a.descripcion || '—')}${a.anulado ? `<div class="small" style="color:var(--red)">Anulado${a.motivo_anulacion ? ': ' + esc(a.motivo_anulacion) : ''}</div>` : ''}${+a.excedente ? `<div class="small" style="color:var(--amber)">A favor: ${clL2(a.excedente)}</div>` : ''}</td>
+        <td>${clFc(a.fecha)}</td><td class="muted">${clCuotasTxt(a)}</td><td>${esc(a.banco || '—')}</td>
+        <td class="muted" style="white-space:normal;min-width:120px">${esc(a.descripcion || '—')}${a.anulado ? `<div class="small" style="color:var(--red)">Anulado${a.motivo_anulacion ? ': ' + esc(a.motivo_anulacion) : ''}</div>` : ''}${+a.abono_capital ? `<div class="small" style="color:var(--brand-dk)">Abono a capital: ${clL2(a.abono_capital)}</div>` : ''}${+a.excedente ? `<div class="small" style="color:var(--amber)">A favor: ${clL2(a.excedente)}</div>` : ''}</td>
         <td class="n">${clL2(a.capital)}</td><td class="n">${clL2(a.interes)}</td><td class="n">${+a.mora ? clL2(a.mora) : '—'}</td><td class="n fuerte">${clL2(a.monto)}</td>
         <td>${a.anulado ? '' : +a.dias_tarde > 0 ? `<span class="cl-chip ${+a.dias_tarde > 3 ? 'am' : 'gr'}">${a.dias_tarde} ${+a.dias_tarde === 1 ? 'día' : 'días'}</span>` : '<span class="cl-chip ve">A tiempo</span>'}</td>
         <td><div class="cl-acc-ico">
@@ -373,7 +382,7 @@ function clPagosHTML(st){
           ${!a.anulado && ger ? `<button data-a="abono-conciliar" data-v="${a.id}" aria-label="${a.conciliado ? 'Quitar marca de conciliado' : 'Marcar como conciliado'}" title="${a.conciliado ? 'Quitar marca de conciliado' : 'Marcar como conciliado'}">${ico(a.conciliado ? 'checksq' : 'check')}</button>` : ''}
         </div></td></tr>`; }).join('')}
     </tbody></table></div>`
-    : `<div class="empty">${p.origen === 'importado_yit' ? 'Los pagos de este préstamo están en YIT. Los que se registren en este sistema aparecerán aquí.' : 'Aún no hay pagos registrados.'}</div>`}
+    : `<div class="empty">${p.origen === 'importado_yit' ? 'Pagos registrados en YIT.' : 'Sin pagos.'}</div>`}
   </section>`;
 }
 function clDomHTML(st, tipo){
@@ -385,8 +394,8 @@ function clDomHTML(st, tipo){
   const hist = +d.n_historial || 0;
   const vu = d.ubicacion_en ? clVence(clMasAnio(d.ubicacion_en)) : null;
   const aviso = !d.ubicacion_en
-    ? `<div class="cl-aviso am">${CL_SVG.alerta}<span><b>Sin ubicación registrada.</b> Marque la ubicación en el mapa.</span></div>`
-    : `<div class="cl-aviso ${vu.cls}">${vu.cls === 've' ? CL_SVG.ok : CL_SVG.alerta}<span>${vu.dias < 0 ? '<b>Ubicación vencida:</b> ' : vu.cls === 'am' ? '<b>Ubicación por vencer:</b> ' : ''}actualizada ${clHace(d.ubicacion_en)} (${clF(d.ubicacion_en)}) · ${vu.dias < 0 ? 'debe actualizarse' : 'vence ' + clF(clMasAnio(d.ubicacion_en))}</span></div>`;
+    ? `<div class="cl-aviso am">${CL_SVG.alerta}<span><b>Sin ubicación</b></span></div>`
+    : `<div class="cl-aviso ${vu.cls}">${vu.cls === 've' ? CL_SVG.ok : CL_SVG.alerta}<span>${vu.dias < 0 ? '<b>Ubicación vencida</b> · ' : vu.cls === 'am' ? '<b>Por vencer</b> · ' : ''}Actualizada ${clF(d.ubicacion_en)} · vence ${clF(clMasAnio(d.ubicacion_en))}</span></div>`;
   const fotos = clArch(st, a => a.tipo === (esT ? 'foto_trabajo' : 'foto_domicilio') && a.domicilio_id === d.id);
   const lugar = [d.colonia, d.sector, d.ciudad, d.departamento].filter(Boolean).join(', ');
   const tieneMapa = d.lat != null && d.lng != null;
@@ -406,7 +415,7 @@ function clDomHTML(st, tipo){
       ${d.direccion || lugar ? `<div class="cl-dir-s">${esc([d.direccion, lugar].filter(Boolean).join(' · '))}</div>` : ''}`
     : `<div class="cl-dir">${esc(d.direccion || 'Sin dirección escrita')}</div><div class="cl-dir-s">${esc(lugar || '—')}</div>`}
     ${d.referencia ? `<div class="cl-dir-s">Referencia: ${esc(d.referencia)}</div>` : ''}
-    <div class="small muted" style="margin-top:4px">Registrado desde ${clF(d.desde)}</div>
+    <div class="small muted" style="margin-top:4px">Desde ${clF(d.desde)}</div>
     <div class="cl-fotos">
       ${fotos.map(a => { const u = clUrl(a.path); return `<button class="f" data-a="ver" data-v="${a.id}" aria-label="Ver foto">${u ? `<img src="${esc(u)}" alt="Foto del ${nombre}" loading="lazy">` : CL_SVG.foto}</button>`; }).join('')}
       ${ed ? `<button class="mas" data-a="subir" data-v="${esT ? 'foto_trabajo' : 'foto_domicilio'}">${ico('plus')}Agregar foto</button>` : ''}
@@ -418,8 +427,8 @@ function clComprobantesHTML(st, d){
   const cs = clComprobantes(st), ed = puedeEditarCliente(), ing = clIngreso(st);
   const prox = cs.map(a => a.vence_en).filter(Boolean).sort()[0], vc = clVence(prox);
   const aviso = !cs.length ? '' : vc && vc.dias < 0
-    ? `<div class="cl-aviso ro" style="margin-top:6px">${CL_SVG.alerta}<span><b>Comprobantes vencidos</b> desde ${clF(prox)}. Pida comprobantes nuevos para recalcular el ingreso y el límite.</span></div>`
-    : vc && vc.cls === 'am' ? `<div class="cl-aviso am" style="margin-top:6px">${CL_SVG.reloj}<span><b>Vencen en ${vc.dias} ${vc.dias === 1 ? 'día' : 'días'}</b> (${clF(prox)}). Cada comprobante vale un año; pida comprobantes nuevos.</span></div>` : '';
+    ? `<div class="cl-aviso ro" style="margin-top:6px">${CL_SVG.alerta}<span><b>Comprobantes vencidos</b> · ${clF(prox)}</span></div>`
+    : vc && vc.cls === 'am' ? `<div class="cl-aviso am" style="margin-top:6px">${CL_SVG.reloj}<span><b>Vencen en ${vc.dias} ${vc.dias === 1 ? 'día' : 'días'}</b> · ${clF(prox)}</span></div>` : '';
   return `<div class="cl-hd" style="margin:16px 0 0"><h3 style="font-size:13.5px">Comprobantes de ingreso</h3>${ed ? '<button class="cl-link" data-a="comprobante">Subir comprobante</button>' : ''}</div>
     ${aviso}
     ${cs.length ? `<div class="cl-comps">${cs.map(a => { const pdf = clEsPdf(a), v = clVence(a.vence_en);
@@ -427,11 +436,11 @@ function clComprobantesHTML(st, d){
         <button class="bd ${pdf ? 'pdf' : 'img'}" data-a="ver" data-v="${a.id}" aria-label="Abrir ${esc(a.nombre || 'comprobante')}">${pdf ? 'PDF' : 'IMG'}</button>
         <div class="t"><b>${esc(a.nombre || 'Comprobante')}</b><span>${esc(a.periodo || 'Sin período')} · <span style="${v && v.cls !== 've' ? `color:var(--${v.cls === 'ro' ? 'red' : 'amber'});font-weight:600` : ''}">${v && v.dias < 0 ? 'venció' : 'vence'} ${clF(a.vence_en)}</span></span></div>
         <label>L<input data-monto="${a.id}" inputmode="decimal" value="${a.monto != null ? esc(a.monto) : ''}" placeholder="0" aria-label="Monto del comprobante" ${ed ? '' : 'disabled'}></label>
-      </div>`; }).join('')}</div>` : '<div class="small muted" style="margin-top:6px">Sin comprobantes. Se suben en imagen o PDF, con el monto de cada uno.</div>'}
+      </div>`; }).join('')}</div>` : '<div class="small muted" style="margin-top:6px">Sin comprobantes.</div>'}
     <div class="cl-ingreso">
       <div><div class="cl-lbl">Ingreso promedio</div><b>${ing.prom != null ? L(Math.round(ing.prom)) : '—'}</b></div>
       <div><div class="cl-lbl">Antigüedad laboral</div><b style="font-size:15px">${d.fecha_ingreso ? clTiempo(clMeses(d.fecha_ingreso)) : '—'}</b></div>
-      <div style="grid-column:1/-1;font-size:11.5px;color:var(--brand-dk)">${ing.vencidos ? 'Calculado con comprobantes vencidos.' : 'Se calcula solo con los montos de los comprobantes vigentes.'}</div>
+      <div style="grid-column:1/-1;font-size:11.5px;color:var(--brand-dk)">${ing.vencidos ? 'Con comprobantes vencidos' : 'Comprobantes vigentes'}</div>
     </div>`;
 }
 
@@ -542,39 +551,49 @@ function clVerArchivo(st, id){
 }
 
 // Campo para elegir un archivo con vista previa (imagen o primera página del PDF) y opción de quitarlo
-function clCampoArchivo(box){
-  let file = null, url = null;
+function clCampoArchivo(box, actual){
+  let file = null, url = null, mostrarActual = !!(actual && actual.url);
   const limpiar = () => { if (url) URL.revokeObjectURL(url); url = null; };
+  const vista = (src, esPdf, nombre, sub, quitarTxt) => `<div class="cl-up-prev">
+      <button type="button" class="grande" aria-label="Ver en grande">${esPdf ? '<canvas></canvas><span class="pdf">PDF</span>' : `<img src="${esc(src)}" alt="Comprobante">`}</button>
+      <div class="pie"><div class="t"><b>${esc(nombre)}</b><span>${sub}</span></div>
+        <button type="button" class="quitar" aria-label="${quitarTxt}" title="${quitarTxt}">${CL_SVG.basura}</button></div>
+    </div>`;
+  const pdfPrimera = (src, cv, etq) => clPdfLib().then(lib => lib.getDocument(src).promise).then(doc => doc.getPage(1)).then(pg => {
+    const vp = pg.getViewport({ scale:1 }), k = (box.clientWidth || 320) / vp.width, v2 = pg.getViewport({ scale:k * (window.devicePixelRatio || 1) });
+    cv.width = v2.width; cv.height = v2.height; cv.style.width = '100%'; cv.style.height = 'auto'; if (etq) etq.style.display = 'none';
+    return pg.render({ canvasContext:cv.getContext('2d'), viewport:v2 }).promise;
+  }).catch(() => {});
+  const elegir = () => {
+    box.innerHTML = `<label class="cl-up">${ico('camera')}<span>Subir imagen o PDF</span><input type="file" accept="image/*,application/pdf" hidden></label>
+      ${actual && actual.url ? '<button type="button" class="cl-link" style="padding:6px 0 0" data-volver>Mantener el comprobante actual</button>' : ''}`;
+    box.querySelector('input').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const esPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+      if (!esPdf && !(f.type || '').startsWith('image/')) return toast('Solo se aceptan imágenes o PDF', true);
+      if (f.size > 15 * 1024 * 1024) return toast('El archivo pasa de 15 MB', true);
+      file = f; pintar();
+    };
+    const v = box.querySelector('[data-volver]'); if (v) v.onclick = () => { mostrarActual = true; pintar(); };
+  };
   const pintar = () => {
-    if (!file){
-      box.innerHTML = `<label class="cl-up">${ico('camera')}<span>Toque para tomar una foto o elegir una imagen o PDF</span><input type="file" accept="image/*,application/pdf" hidden></label>`;
-      box.querySelector('input').onchange = e => {
-        const f = e.target.files[0]; if (!f) return;
-        const esPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
-        if (!esPdf && !(f.type || '').startsWith('image/')) return toast('Solo se aceptan imágenes o PDF', true);
-        if (f.size > 15 * 1024 * 1024) return toast('El archivo pasa de 15 MB', true);
-        file = f; pintar();
-      };
+    if (file){
+      limpiar(); url = URL.createObjectURL(file);
+      const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      box.innerHTML = vista(url, esPdf, file.name, `${esPdf ? 'PDF' : 'Imagen'} · ${(file.size / 1048576).toFixed(1)} MB`, 'Quitar y elegir otro');
+      box.querySelector('.grande').onclick = () => clVisor([{ url, pdf:esPdf, titulo:file.name }]);
+      box.querySelector('.quitar').onclick = () => { limpiar(); file = null; pintar(); };
+      if (esPdf) pdfPrimera(url, box.querySelector('canvas'), box.querySelector('.pdf'));
       return;
     }
-    limpiar(); url = URL.createObjectURL(file);
-    const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-    box.innerHTML = `<div class="cl-up-prev">
-      <button type="button" class="mini" aria-label="Ver en grande">${esPdf ? '<canvas></canvas><span class="pdf">PDF</span>' : `<img src="${esc(url)}" alt="Vista previa del comprobante">`}</button>
-      <div class="t"><b>${esc(file.name)}</b><span>${esPdf ? 'PDF' : 'Imagen'} · ${(file.size / 1048576).toFixed(1)} MB · toque la vista para verla en grande</span></div>
-      <button type="button" class="quitar" aria-label="Quitar este archivo" title="Quitar y elegir otro">${CL_SVG.basura}</button>
-    </div>`;
-    box.querySelector('.mini').onclick = () => clVisor([{ url, pdf:esPdf, titulo:file.name, sub:'Vista previa antes de subir' }]);
-    box.querySelector('.quitar').onclick = () => { limpiar(); file = null; pintar(); };
-    if (esPdf){
-      const cv = box.querySelector('canvas');
-      clPdfLib().then(lib => lib.getDocument(url).promise).then(doc => doc.getPage(1)).then(pg => {
-        const vp = pg.getViewport({ scale:1 }), k = 160 / vp.height, v2 = pg.getViewport({ scale:k * 2 });
-        cv.width = v2.width; cv.height = v2.height; cv.style.height = '80px'; cv.style.width = 'auto';
-        box.querySelector('.pdf').style.display = 'none';
-        return pg.render({ canvasContext:cv.getContext('2d'), viewport:v2 }).promise;
-      }).catch(() => {});
+    if (mostrarActual){
+      box.innerHTML = vista(actual.url, actual.pdf, actual.nombre || 'Comprobante actual', 'Comprobante registrado', 'Reemplazar comprobante');
+      box.querySelector('.grande').onclick = () => clVisor([{ url:actual.url, pdf:actual.pdf, titulo:actual.nombre || 'Comprobante' }]);
+      box.querySelector('.quitar').onclick = () => { mostrarActual = false; pintar(); };
+      if (actual.pdf) pdfPrimera(actual.url, box.querySelector('canvas'), box.querySelector('.pdf'));
+      return;
     }
+    elegir();
   };
   pintar();
   return () => file;
@@ -706,7 +725,6 @@ function dlgPerfilCredito(st){
       <div><label class="f">Fechas de pago</label><input id="pFechas" placeholder="Ej.: 15 y 30" value="${esc(c.fechas_pago || '')}"></div>
     </div>
     <label class="f">Notas</label><textarea id="pNotas" rows="4">${esc(c.notas || '')}</textarea>
-    <div class="small muted">El límite se cambia con "Cambiar límite" para que quede en el historial.</div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="pOk">Guardar</button></div>`);
   w.querySelector('#pOk').onclick = b => run(b, async () => {
     await rpc('cliente_guardar', { p_id:st.id, p_campos:{ tasa_aprobada:w.querySelector('#pTasa').value.trim(), fechas_pago:w.querySelector('#pFechas').value.trim(), notas:w.querySelector('#pNotas').value.trim() } });
@@ -752,7 +770,7 @@ function dlgDomicilio(st, tipo, cambio){
   const nombre = esT ? 'trabajo' : 'domicilio';
   const titulo = cambio ? `Cambió de ${nombre}` : (clDom(st, tipo) ? `Editar ${nombre}` : `Agregar ${nombre}`);
   const w = dialogo(`<h3>${titulo}</h3>
-    ${cambio ? `<div class="alert info" style="margin-bottom:8px">El ${nombre} actual pasa al historial con sus fotos${esT ? ' y comprobantes' : ''}. Aquí se registra el nuevo; después actualice la ubicación y suba las fotos.</div>` : ''}
+    ${cambio ? `<div class="alert info" style="margin-bottom:8px">El ${nombre} actual pasará al historial.</div>` : ''}
     ${esT ? `<label class="f">Empresa</label><input id="oEmp" value="${esc(d.empresa || '')}">
       <div class="grid2"><div><label class="f">Cargo</label><input id="oCargo" value="${esc(d.cargo || '')}"></div>
       <div><label class="f">Fecha de ingreso</label><input id="oIng" type="date" value="${esc(d.fecha_ingreso || '')}"></div></div>` : ''}
@@ -778,7 +796,7 @@ function dlgDomicilio(st, tipo, cambio){
 async function dlgUbicacion(st, tipo){
   const d = clDom(st, tipo); if (!d) return toast('Primero registre la dirección', true);
   const w = dialogo(`<h3>Actualizar ubicación · ${tipo === 'trabajo' ? 'trabajo' : 'domicilio'}</h3>
-    <div class="small muted" style="margin-bottom:8px">Toque el mapa o arrastre el punto hasta el lugar exacto. Si está en el lugar, use su ubicación actual.</div>
+    <div class="small muted" style="margin-bottom:8px">Toque el mapa o arrastre el punto.</div>
     <div id="ubMap" style="height:320px;border-radius:12px;overflow:hidden;border:1px solid var(--line)"></div>
     <div class="small muted" id="ubTxt" style="margin-top:6px"></div>
     <div class="btns"><button class="btn" id="ubGps">${CL_SVG.mira} Usar mi ubicación</button><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="ubOk">Guardar ubicación</button></div>`);
@@ -826,7 +844,7 @@ async function dlgHistorial(st, tipo){
 function dlgComprobante(st){
   const tr = clDom(st, 'trabajo'); if (!tr) return toast('Primero registre el trabajo del cliente', true);
   const w = dialogo(`<h3>Subir comprobante de ingreso</h3>
-    <div class="small muted">Imagen o PDF. Vale un año desde que se sube; el ingreso promedio se calcula con el monto de cada comprobante.</div>
+    <div class="small muted">Vigencia de un año.</div>
     <label class="f">Archivo</label><div id="cpArch"></div>
     <div class="grid2">
       <div><label class="f">Período</label><input id="cpPer" placeholder="Ej.: Noviembre 2026"></div>
@@ -876,17 +894,15 @@ function dlgPago(st, abonoId){
   if (abonoId && !a) return;
   const hoy = hoyHN(), edit = !!a, pideMotivo = edit && a.conciliado;
   const w = dialogo(`<h3>${edit ? 'Editar pago' : 'Registrar pago'} · ${clCodigo(p)}</h3>
-    <div class="small muted">${esc(clTipoPr(p))}. Se aplica primero a la mora, luego al interés y al final al capital, cuota por cuota desde la más antigua.
-      Si paga de menos, la cuota queda parcial; si paga de más, lo que sobra abona a las cuotas siguientes.</div>
-    ${edit && a.conciliado ? '<div class="alert info" style="margin-top:8px">Este pago ya está conciliado. El cambio queda en el historial con su motivo.</div>' : ''}
+    <div class="small muted">${esc(clTipoPr(p))} · Orden: mora, interés, capital</div>
+    ${edit && a.conciliado ? '<div class="alert info" style="margin-top:8px">Pago conciliado: el motivo es obligatorio.</div>' : ''}
     <div class="grid2">
       <div><label class="f">Fecha del pago</label><input id="pgF" type="date" max="${hoy}" min="${esc(p.fecha_desembolso)}" value="${edit ? esc(a.fecha) : hoy}"></div>
       <div><label class="f">Monto que pagó el cliente</label><input id="pgM" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Escriba el monto" value="${edit ? esc(a.monto) : ''}"></div>
       <div><label class="f">Banco o caja</label><select id="pgB"><option value="">Elija…</option>${CL_BANCOS.map(b => `<option${edit && a.banco === b ? ' selected' : ''}>${b}</option>`).join('')}</select></div>
       <div><label class="f">Descripción</label><input id="pgD" placeholder="Referencia, número de depósito…" value="${edit ? esc(a.descripcion || '') : ''}"></div>
     </div>
-    <label class="f">Comprobante del pago${edit ? ' · opcional, para reemplazar el actual' : ''}</label>
-    ${edit && a.comprobante_path ? `<button type="button" class="cl-link" style="padding:0 0 6px" id="pgVerAct">Ver comprobante actual</button>` : ''}
+    <label class="f">Comprobante</label>
     <div id="pgC"></div>
     ${pideMotivo ? '<label class="f">Motivo del cambio</label><input id="pgMot" placeholder="Obligatorio en pagos conciliados">' : edit ? '<label class="f">Motivo del cambio (opcional)</label><input id="pgMot">' : ''}
     <div class="small" id="pgSug" style="margin-top:8px"></div>
@@ -899,16 +915,15 @@ function dlgPago(st, abonoId){
     const f = q('#pgF').value || hoy, m = +q('#pgM').value || 0;
     if (!edit){ const ad = clParaAlDia(p, f), prox = clPlan(p).filas.find(x => !x.pagada);
       q('#pgSug').innerHTML = ad > 0 ? `A esa fecha debe <b>${clL2(ad)}</b> para quedar al día.` : prox ? `Está al día. Próxima cuota: ${clF(prox.fecha)} por ${clL2(prox.pend)}.` : ''; }
-    if (!base || !(m > 0)){ q('#pgPrev').innerHTML = edit ? '<div class="small muted">Al guardar se recalculan todas las cuotas con el pago corregido.</div>' : ''; return; }
+    if (!base || !(m > 0)){ q('#pgPrev').innerHTML = edit ? '' : ''; return; }
     const r = clRepartir(base, f, m);
     q('#pgPrev').innerHTML = `<div class="cl-lbl" style="margin-bottom:4px">Así se aplicaría</div><div class="cl-tabla"><table style="min-width:420px"><thead><tr><th>Cuota</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th>Queda</th></tr></thead><tbody>
-      ${r.filas.map(x => `<tr><td>#${x.n}${x.dias ? ` <span class="small muted">(${x.dias} d)</span>` : ''}</td><td class="n">${clL2(x.capital)}</td><td class="n">${clL2(x.interes)}</td><td class="n">${x.mora ? clL2(x.mora) : '—'}</td><td><span class="cl-chip ${x.completa ? 've' : 'am'}">${x.completa ? 'Pagada' : 'Parcial'}</span></td></tr>`).join('')}
-      </tbody></table></div>${r.sobra > 0 ? `<div class="cl-aviso am" style="margin-top:6px">${CL_SVG.alerta}<span>Paga ${clL2(r.sobra)} más de lo que debe en total el préstamo: quedará como saldo a favor.</span></div>` : ''}
-      ${f < (p.abonos || []).filter(x => !x.anulado).map(x => x.fecha).sort().pop() ? '<div class="small muted" style="margin-top:4px">Hay pagos con fecha posterior: al guardar se reacomodan todos en orden de fecha.</div>' : ''}`;
+      ${r.filas.map(x => x.abonoCapital ? `<tr><td><b>Abono a capital</b></td><td class="n fuerte">${clL2(x.capital)}</td><td class="n">—</td><td class="n">—</td><td><span class="small muted">Recalcula cuotas</span></td></tr>` : `<tr><td>#${x.n}${x.dias ? ` <span class="small muted">(${x.dias} d)</span>` : ''}</td><td class="n">${clL2(x.capital)}</td><td class="n">${clL2(x.interes)}</td><td class="n">${x.mora ? clL2(x.mora) : '—'}</td><td><span class="cl-chip ${x.completa ? 've' : 'am'}">${x.completa ? 'Pagada' : 'Parcial'}</span></td></tr>`).join('')}
+      </tbody></table></div>${r.sobra > 0 ? `<div class="cl-aviso am" style="margin-top:6px">${CL_SVG.alerta}<span>Saldo a favor: ${clL2(r.sobra)}</span></div>` : ''}
+      ${f < (p.abonos || []).filter(x => !x.anulado).map(x => x.fecha).sort().pop() ? '' : ''}`;
   };
   ['#pgF', '#pgM'].forEach(s => q(s).addEventListener('input', previa)); previa();
-  const archivo = clCampoArchivo(q('#pgC'));
-  if (q('#pgVerAct')) q('#pgVerAct').onclick = () => clVerAbono(st, a.id);
+  const archivo = clCampoArchivo(q('#pgC'), edit && a.comprobante_path ? { url:clUrl(a.comprobante_path), pdf:(a.comprobante_mime || '').includes('pdf') || /\.pdf$/i.test(a.comprobante_path), nombre:'Comprobante actual' } : null);
   q('#pgOk').onclick = b => run(b, async () => {
     const m = +q('#pgM').value, f = q('#pgF').value, banco = q('#pgB').value, file = archivo();
     if (!f) return toast('Escriba la fecha del pago', true);
@@ -930,8 +945,8 @@ function dlgAnularAbono(st, id){
   const p = st.f.prestamos[st.sel], a = (p?.abonos || []).find(x => x.id === id); if (!a) return;
   const w = dialogo(`<h3>Anular pago</h3>
     <div>Pago del ${clF(a.fecha)} por <b>${clL2(a.monto)}</b> (${esc(a.banco || '—')}${a.descripcion ? ', ' + esc(a.descripcion) : ''}), aplicado a ${clCuotasTxt(a)}.</div>
-    <div class="small muted" style="margin-top:6px">No se borra: queda en la lista como anulado con su motivo. Las cuotas se recalculan sin este pago${(p.abonos || []).some(x => !x.anulado && x.fecha > a.fecha) ? ', y los pagos posteriores se vuelven a aplicar en orden' : ''}.</div>
-    ${a.conciliado ? '<div class="alert info" style="margin-top:8px">Este pago ya está conciliado.</div>' : ''}
+    <div class="small muted" style="margin-top:6px">Quedará registrado como anulado.</div>
+    ${a.conciliado ? '<div class="alert info" style="margin-top:8px">Pago conciliado.</div>' : ''}
     <label class="f">Motivo</label><input id="anM" placeholder="Ej.: el depósito nunca llegó al banco">
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn bad" id="anOk">Anular pago</button></div>`);
   w.querySelector('#anOk').onclick = b => run(b, async () => {
@@ -971,7 +986,7 @@ async function clExportar(st, kind, fmt){
   } else {
     titulo = 'Pagos realizados';
     cab = ['Fecha', 'Cuotas', 'Banco', 'Descripción', 'Capital', 'Interés', 'Mora', 'Total', 'Días tarde'];
-    filas = (p.abonos || []).filter(a => !a.anulado).map(a => [clF(a.fecha), clCuotasTxt(a), a.banco || '—', a.descripcion || '—', clL2(a.capital), clL2(a.interes), +a.mora ? clL2(a.mora) : '—', clL2(a.monto), +a.dias_tarde > 0 ? a.dias_tarde : 'A tiempo']);
+    filas = (p.abonos || []).filter(a => !a.anulado).map(a => [clFc(a.fecha), clCuotasTxt(a), a.banco || '—', a.descripcion || '—', clL2(a.capital), clL2(a.interes), +a.mora ? clL2(a.mora) : '—', clL2(a.monto), +a.dias_tarde > 0 ? a.dias_tarde : 'A tiempo']);
   }
   if (!filas.length) return toast('No hay filas para descargar', true);
   const num = h => /Capital|Interés|Mora|Cuota|Saldo|Total|Pendiente/.test(h);
