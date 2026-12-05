@@ -1,0 +1,828 @@
+// =====================================================================================================
+// VerifyCredit · Módulo Clientes (núcleo financiero que reemplaza a YIT)
+// Archivo propio del módulo: lista de clientes y ficha completa (perfil, documentos, referencias,
+// perfil de crédito, préstamos con plan y pagos, domicilio y trabajo con mapa, fotos, comprobantes e historial).
+// Usa las funciones comunes del index (se resuelven al momento de usarse): S, sb, $, rpc, run, toast, esc, L,
+// fDate, hoyHN, ico, es, errMsg, dialogo, cerrarDialogo, cargarScript, rtLeaflet, LOGO_MP.
+// =====================================================================================================
+
+const CL = { lista:null, listaQ:null, q:'', busq:0, prod:null, urls:{} };
+const puedeEditarCliente = () => es('analista');   // en la base, por ahora, solo el administrador
+
+// ---------------------------------------------------------------- utilidades
+const CL_SVG = {
+  menos:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/></svg>',
+  mas:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6M11 8v6"/></svg>',
+  x:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  bajar:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  izq:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  der:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+  ok:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>',
+  alerta:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>',
+  reloj:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  mira:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
+  foto:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>',
+  tel:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>'
+};
+const CL_BANCOS = ['Caja', 'BAC', 'Ficohsa', 'Atlántida', 'Banpaís', 'Banrural', 'BAC Recuperación'];
+const CL_DOCS = [
+  { tipo:'dni_frente', t:'DNI frontal' }, { tipo:'dni_reverso', t:'DNI trasero' },
+  { tipo:'contrato', t:'Contrato' }, { tipo:'autorizacion_terceros', t:'Autorización a terceros', sub:'Solo cuando aplique' }
+];
+
+const clDia = s => String(s || '').slice(0, 10);
+const clF = d => d ? fDate(String(d).length <= 10 ? d + 'T12:00:00' : d) : '—';
+const clEntre = (a, b) => Math.round((Date.parse(clDia(b) + 'T00:00:00Z') - Date.parse(clDia(a) + 'T00:00:00Z')) / 864e5);
+const clL2 = n => n == null || n === '' || isNaN(n) ? '—' : 'L ' + Number(n).toLocaleString('es-HN', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const clIni = n => String(n || '?').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+const clMasAnio = d => { const x = new Date(clDia(d) + 'T12:00:00'); x.setFullYear(x.getFullYear() + 1); return x.toISOString().slice(0, 10); };
+function clMeses(desde, hasta){ const a = new Date(clDia(desde) + 'T12:00:00'), b = new Date(clDia(hasta || hoyHN()) + 'T12:00:00');
+  let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()); if (b.getDate() < a.getDate()) m--; return Math.max(m, 0); }
+function clTiempo(m){ const a = Math.floor(m / 12), r = m % 12;
+  if (!a) return r ? `${r} ${r === 1 ? 'mes' : 'meses'}` : 'menos de un mes';
+  return `${a} ${a === 1 ? 'año' : 'años'}${r ? ` ${r} ${r === 1 ? 'mes' : 'meses'}` : ''}`; }
+function clHace(d){ const n = clEntre(d, hoyHN()); if (n <= 0) return 'hoy'; if (n === 1) return 'ayer'; if (n < 31) return `hace ${n} días`; return 'hace ' + clTiempo(clMeses(d)); }
+const clEsPdf = a => (a.mime || '').includes('pdf') || /\.pdf$/i.test(a.path || '');
+const clSk = (w = '100%', h = 14, r = 6, b) => `<span class="sk${b ? ' sk-b' : ''}" style="width:${w};height:${h}px;border-radius:${r}px"></span>`;
+
+// Enlaces firmados de los archivos (privados): se piden en lote y se guardan 50 minutos
+async function clFirmar(paths){
+  const falta = [...new Set((paths || []).filter(p => p && !(CL.urls[p] && CL.urls[p].exp > Date.now())))];
+  for (let i = 0; i < falta.length; i += 100){
+    const { data } = await sb.storage.from('clientes').createSignedUrls(falta.slice(i, i + 100), 3600);
+    (data || []).forEach(d => { if (d.signedUrl && d.path) CL.urls[d.path] = { url:d.signedUrl, exp:Date.now() + 50 * 60e3 }; });
+  }
+}
+const clUrl = p => p && CL.urls[p] ? CL.urls[p].url : null;
+
+// ---------------------------------------------------------------- lista
+function pintarClientes(){
+  const m = $('#main');
+  m.innerHTML = `<div class="card"><div class="cl-busca">
+      <label class="cl-q">${ico('search')}<input id="clQ" placeholder="Buscar por nombre, DNI o teléfono" aria-label="Buscar cliente" autocomplete="off" value="${esc(CL.q)}"></label>
+      ${puedeEditarCliente() ? `<button class="btn pri" id="clNuevo">${ico('plus', 'sm')}Nuevo cliente</button>` : ''}
+    </div></div>
+    <div id="clRes" class="cl-lista"></div>`;
+  let t = null;
+  $('#clQ').oninput = e => { CL.q = e.target.value; clearTimeout(t); t = setTimeout(clBuscar, 320); };
+  const bn = $('#clNuevo'); if (bn) bn.onclick = () => dlgNuevoCliente();
+  $('#clRes').onclick = e => { const r = e.target.closest('[data-cl]'); if (r) abrirFichaCliente(+r.dataset.cl); };
+  if (CL.lista && CL.listaQ === CL.q) clPintarLista(); else clBuscar();
+}
+function clSkLista(n = 7){
+  return Array.from({ length:n }, () => `<div class="cl-row" aria-hidden="true">${clSk('44px', 44, 12)}
+    <span>${clSk('55%', 14, 6, 1)}<span style="display:block;height:6px"></span>${clSk('35%', 11, 6, 1)}</span>${clSk('70px', 26, 8)}</div>`).join('');
+}
+async function clBuscar(){
+  const t = ++CL.busq, box = $('#clRes'); if (!box) return;
+  box.innerHTML = clSkLista();
+  try {
+    const r = await rpc('clientes_buscar', { p_q:CL.q.trim() || null }) || [];
+    if (t !== CL.busq) return;
+    await clFirmar(r.map(c => c.foto_path)).catch(() => {});
+    if (t !== CL.busq) return;
+    CL.lista = r; CL.listaQ = CL.q; clPintarLista();
+  } catch(e){ if (t === CL.busq && $('#clRes')) $('#clRes').innerHTML = `<div class="card"><div class="alert err">${esc(errMsg(e))}</div></div>`; }
+}
+function clPintarLista(){
+  const box = $('#clRes'); if (!box) return;
+  const ls = CL.lista || [];
+  if (!ls.length){ box.innerHTML = `<div class="card"><div class="empty">${CL.q.trim() ? 'No se encontró ningún cliente con esa búsqueda.' : 'Aún no hay clientes registrados.'}</div></div>`; return; }
+  box.innerHTML = ls.map(c => { const u = clUrl(c.foto_path);
+    return `<button class="cl-row" data-cl="${c.id}">
+      <span class="cl-av">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : esc(clIni(c.nombre))}</span>
+      <span><span class="n" style="display:block">${esc(c.nombre)}${c.activo === false ? ' <span class="cl-chip gr">Inactivo</span>' : ''}</span>
+        <span class="s" style="display:block">${esc(c.dni || 'Sin DNI')} · ${esc(c.telefono || 'Sin teléfono')}</span></span>
+      <span class="r">${c.activos ? `<b>${clL2(c.saldo)}</b>${c.activos} ${c.activos === 1 ? 'préstamo activo' : 'préstamos activos'}` : `<b>${L(c.limite_credito)}</b>Límite`}</span>
+    </button>`; }).join('')
+    + (ls.length >= 60 ? '<div class="small muted" style="text-align:center;padding:6px">Se muestran los primeros 60. Escriba más del nombre, el DNI o el teléfono para afinar.</div>' : '');
+}
+
+function dlgNuevoCliente(){
+  const w = dialogo(`<h3>Nuevo cliente</h3>
+    <label class="f">Nombre completo</label><input id="ncNom" placeholder="Nombre y apellidos">
+    <label class="f">DNI</label><input id="ncDni" placeholder="Identidad" inputmode="numeric">
+    <label class="f">Teléfono</label><input id="ncTel" placeholder="Teléfono" inputmode="tel">
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="ncOk">Crear</button></div>`);
+  w.querySelector('#ncNom').focus();
+  w.querySelector('#ncOk').onclick = b => run(b, async () => {
+    const nombre = w.querySelector('#ncNom').value.trim();
+    if (!nombre) return toast('Escriba el nombre del cliente', true);
+    const id = await rpc('cliente_crear', { p_nombre:nombre, p_dni:w.querySelector('#ncDni').value.trim() || null, p_telefono:w.querySelector('#ncTel').value.trim() || null });
+    await cerrarDialogo(w); CL.lista = null; if (S.tab === 'clientes') pintarClientes(); toast('Cliente creado');
+    abrirFichaCliente(id);
+  });
+}
+
+// ---------------------------------------------------------------- ficha
+async function abrirFichaCliente(id){
+  const w = dialogo(clSkFicha(), { pantalla:'Cliente' });
+  w.classList.add('cl-ficha');
+  const st = { id, w, sel:0 };
+  w.querySelector('.dlg-in').addEventListener('click', e => clAccion(st, e));
+  w.querySelector('.dlg-in').addEventListener('change', e => clCambio(st, e));
+  await clCargar(st);
+}
+async function clCargar(st){
+  try {
+    const f = await rpc('cliente_ficha', { p_id:st.id });
+    await clFirmar([f.cliente.foto_path, ...f.archivos.map(a => a.path)]).catch(() => {});
+    st.f = f; if (st.sel >= f.prestamos.length) st.sel = 0;
+    clPintar(st);
+  } catch(e){ if (st.w.isConnected) st.w.querySelector('.dlg-in').innerHTML = `<div class="cl-card"><div class="alert err">${esc(errMsg(e))}</div></div>`; }
+}
+async function clRefrescar(st){ await clCargar(st); CL.lista = null; }
+function clPintar(st){
+  if (!st.w.isConnected) return;
+  const t = st.w.querySelector('.dlg-top b'); if (t) t.textContent = st.f.cliente.nombre;
+  st.w.querySelector('.dlg-in').innerHTML = clFichaHTML(st);
+  clMapas(st);
+}
+
+function clSkFicha(){
+  const card = inner => `<div class="cl-card" aria-hidden="true">${inner}</div>`;
+  const lineas = n => Array.from({ length:n }, (_, i) => `<div style="margin-top:10px">${clSk('35%', 10, 5, 1)}<div style="height:5px"></div>${clSk(i % 2 ? '60%' : '80%', 14, 6, 1)}</div>`).join('');
+  return `<div class="cl-grid">
+    <div class="cl-izq">${card(`${clSk('100%', 220, 14, 1)}<div style="height:12px"></div>${clSk('80%', 18, 6, 1)}<div style="height:8px"></div>${clSk('50%', 12, 6, 1)}`)}${card(clSk('45%', 15, 6, 1) + lineas(5))}${card(clSk('45%', 15, 6, 1) + `<div class="cl-docs" style="margin-top:12px">${clSk('100%', 140, 12, 1).repeat(4)}</div>`)}</div>
+    <div class="cl-centro">${card(clSk('40%', 16, 6, 1) + `<div class="cl-kpis" style="margin-top:12px">${clSk('100%', 78, 14, 1).repeat(4)}</div>`)}${card(clSk('30%', 16, 6, 1) + `<div class="cl-prs" style="margin-top:12px">${clSk('100%', 58, 12, 1).repeat(3)}</div>`)}${card(clSk('35%', 16, 6, 1) + Array.from({ length:7 }, () => `<div style="margin-top:10px">${clSk('100%', 16, 6, 1)}</div>`).join(''))}</div>
+    <div class="cl-der">${card(clSk('45%', 15, 6, 1) + `<div style="height:12px"></div>${clSk('100%', 34, 10, 1)}<div style="height:10px"></div>${clSk('100%', 160, 12, 1)}<div class="cl-fotos">${clSk('100%', 150, 12, 1)}</div>`)}${card(clSk('35%', 15, 6, 1) + `<div style="height:12px"></div>${clSk('100%', 160, 12, 1)}` + lineas(3))}</div>
+  </div>`;
+}
+
+// ---- cálculos de la ficha
+function clDom(st, tipo){ return (st.f.domicilios || []).find(d => d.tipo === tipo) || null; }
+function clArch(st, filtro){ return (st.f.archivos || []).filter(filtro); }
+function clComprobantes(st){ const tr = clDom(st, 'trabajo'); return clArch(st, a => a.tipo === 'comprobante' && (!tr || a.domicilio_id === tr.id || a.domicilio_id == null)); }
+function clIngreso(st){
+  const cs = clComprobantes(st).filter(a => +a.monto > 0), hoy = hoyHN();
+  const vig = cs.filter(a => !a.vence_en || a.vence_en >= hoy), base = vig.length ? vig : cs;
+  return { prom: base.length ? base.reduce((s, a) => s + +a.monto, 0) / base.length : null, n:base.length, vencidos: !vig.length && cs.length > 0 };
+}
+function clVence(fechaVence){
+  if (!fechaVence) return null;
+  const d = clEntre(hoyHN(), fechaVence);
+  return { dias:d, cls: d < 0 ? 'ro' : d <= 30 ? 'am' : 've' };
+}
+function clPlan(pr){
+  const hoy = hoyHN();
+  if (pr.origen === 'importado_yit'){
+    return { yit:true, filas: (pr.cuotas || []).map(q => ({ n:q.numero, fecha:q.fecha, cap:+(q.cap_pendiente || 0), int:+(q.int_pendiente || 0), mora:+(q.mora || 0), dias:Math.max(clEntre(q.fecha, hoy), 0) })) };
+  }
+  const pag = {}; (pr.pagos || []).forEach(g => { if (g.cuota_numero != null) pag[g.cuota_numero] = (pag[g.cuota_numero] || 0) + (+g.capital) + (+g.interes); });
+  let saldo = +pr.monto;
+  const filas = (pr.cuotas || []).map(q => {
+    saldo = Math.round((saldo - q.capital) * 100) / 100;
+    const p = pag[q.numero] || 0; let est, cls;
+    if (p >= q.cuota - 0.01){ est = 'Pagada'; cls = 've'; }
+    else { const d = clEntre(q.fecha, hoy);
+      if (d > 0){ est = (p > 0 ? 'Parcial' : 'Vencida') + ` · ${d} ${d === 1 ? 'día' : 'días'}`; cls = d > 3 ? 'ro' : 'am'; }
+      else { est = p > 0 ? 'Parcial' : 'Pendiente'; cls = 'gr'; } }
+    return { n:q.numero, fecha:q.fecha, cap:+q.capital, int:+q.interes, mora:+(q.mora || 0), cuota:+q.cuota, saldo:Math.max(saldo, 0), est, cls };
+  });
+  return { yit:false, filas };
+}
+function clResumen(pr, plan){
+  const pagos = pr.pagos || [];
+  if (plan.yit) return { pagado: pagos.reduce((s, g) => s + +g.total, 0), saldo:+(pr.saldo_capital || 0), cuotas:`${plan.filas.length} vencidas`, mora:+(pr.saldo_mora || 0) };
+  const pagadas = plan.filas.filter(f => f.cls === 've').length;
+  return { pagado: pagos.reduce((s, g) => s + +g.total, 0), saldo: Math.max(+pr.monto - pagos.reduce((s, g) => s + +g.capital, 0), 0),
+    cuotas:`${pagadas} de ${pr.plazo}`, mora: plan.filas.filter(f => f.cls !== 've').reduce((s, f) => s + f.mora, 0) };
+}
+const clCodigo = pr => 'PR-' + String(pr.id).padStart(5, '0');
+const clTipoPr = pr => (pr.modalidad === 'nivelado' ? 'Nivelado' : 'Solo interés') + ' ' + pr.frecuencia;
+const CL_EST = { activo:['az', 'Activo'], cancelado:['gr', 'Cancelado'], refinanciado:['vi', 'Refinanciado'] };
+
+// ---- HTML de la ficha
+function clFichaHTML(st){
+  return `<div class="cl-grid">
+    <div class="cl-izq">${clPerfilHTML(st)}${clDatosHTML(st)}${clRefsHTML(st)}${clDocsHTML(st)}</div>
+    <div class="cl-centro">${clCreditoHTML(st)}${clPrestamosHTML(st)}<div id="clPlan">${clPlanHTML(st)}</div><div id="clPagos">${clPagosHTML(st)}</div></div>
+    <div class="cl-der">${clDomHTML(st, 'casa')}${clDomHTML(st, 'trabajo')}</div>
+  </div>`;
+}
+function clPerfilHTML(st){
+  const c = st.f.cliente, u = clUrl(c.foto_path), ed = puedeEditarCliente();
+  const venc = st.f.prestamos.filter(p => p.estado === 'activo').reduce((s, p) => s + clPlan(p).filas.filter(f => f.dias > 0 || f.cls === 'ro' || f.cls === 'am').length, 0);
+  const chips = [];
+  if (venc) chips.push(`<span class="cl-chip ro">${venc} ${venc === 1 ? 'cuota vencida' : 'cuotas vencidas'}</span>`);
+  if (st.f.prestamos.some(p => p.estado === 'activo')) chips.push('<span class="cl-chip az">Con préstamo activo</span>');
+  if (c.activo === false) chips.push('<span class="cl-chip gr">Inactivo</span>');
+  if (/bloqueado/i.test(c.notas || '')) chips.push('<span class="cl-chip am">Bloqueado en YIT</span>');
+  return `<section class="cl-card">
+    <div class="cl-foto">
+      <button class="ver" data-a="ver-perfil" aria-label="Ver foto de perfil">${u ? `<img src="${esc(u)}" alt="Foto de ${esc(c.nombre)}">` : `<span>${esc(clIni(c.nombre))}</span>`}</button>
+      ${ed ? `<button class="cam" data-a="subir" data-v="foto_perfil" aria-label="Cambiar foto de perfil">${ico('camera')}</button>` : ''}
+    </div>
+    <h2 class="cl-nombre">${esc(c.nombre)}</h2>
+    <div class="small muted">${c.cod_yit ? 'Código YIT · ' + esc(c.cod_yit) : 'Registrado ' + clF(c.creado_en)}</div>
+    ${chips.length ? `<div class="cl-chips">${chips.join('')}</div>` : ''}
+  </section>`;
+}
+function clDatosHTML(st){
+  const c = st.f.cliente;
+  const v = (l, x) => `<div><div class="cl-lbl">${l}</div><div class="cl-val">${x}</div></div>`;
+  return `<section class="cl-card">
+    <div class="cl-hd"><h3>Datos generales</h3>${puedeEditarCliente() ? '<button class="cl-link" data-a="editar-datos">Editar</button>' : ''}</div>
+    <div class="cl-datos">
+      ${v('DNI', esc(c.dni || '—'))}
+      ${v('Teléfonos', esc([c.telefono, c.telefono2].filter(Boolean).join(' · ') || '—'))}
+      <div class="cl-2">${v('Nacimiento', c.fecha_nacimiento ? clF(c.fecha_nacimiento) : '—')}${v('Sexo', c.sexo === 'M' ? 'Masculino' : c.sexo === 'F' ? 'Femenino' : '—')}</div>
+      ${v('Correo', esc(c.correo || '—'))}
+      ${v('Referente', c.referente_nombre ? esc(c.referente_nombre) + (c.referente_telefono ? ` · ${esc(c.referente_telefono)}` : '') : '—')}
+    </div>
+  </section>`;
+}
+function clRefsHTML(st){
+  const rs = st.f.referencias || [], ed = puedeEditarCliente();
+  return `<section class="cl-card">
+    <div class="cl-hd"><h3>Referencias</h3>${ed ? '<button class="cl-link" data-a="ref">Agregar</button>' : ''}</div>
+    ${rs.length ? `<div class="cl-datos">${rs.map(r => `<div class="cl-ref">
+        <div class="t"><b>${esc(r.nombre)}</b><span>${esc([r.parentesco, r.celular].filter(Boolean).join(' · ') || 'Sin datos')}</span></div>
+        ${ed ? `<button class="cl-mini" data-a="ref" data-v="${r.id}">Editar</button>` : ''}
+        ${r.celular ? `<a class="cl-ico-btn" href="tel:${esc(String(r.celular).replace(/[^\d+]/g, ''))}" aria-label="Llamar a ${esc(r.nombre)}">${CL_SVG.tel}</a>` : ''}
+      </div>`).join('')}</div>` : '<div class="small muted">Sin referencias registradas.</div>'}
+  </section>`;
+}
+function clDocsHTML(st){
+  const ed = puedeEditarCliente();
+  const tiles = CL_DOCS.map(d => {
+    const a = clArch(st, x => x.tipo === d.tipo).pop();
+    if (!a) return ed ? `<button class="cl-doc vacio" data-a="subir" data-v="${d.tipo}"><span class="th">${ico('plus')}</span><span class="pie"><b>${d.t}</b><span>${d.sub || 'Subir imagen o PDF'}</span></span></button>`
+                      : `<div class="cl-doc vacio"><span class="th">—</span><span class="pie"><b>${d.t}</b><span>Sin cargar</span></span></div>`;
+    const u = clUrl(a.path), pdf = clEsPdf(a);
+    return `<div style="display:flex;flex-direction:column;gap:4px">
+      <button class="cl-doc" data-a="ver" data-v="${a.id}"><span class="th${pdf ? ' pdf' : ''}">${pdf ? 'PDF' : u ? `<img src="${esc(u)}" alt="${esc(d.t)}" loading="lazy">` : ico('file')}</span>
+        <span class="pie"><b>${d.t}</b><span>${pdf ? 'PDF' : 'Imagen'} · ${clF(a.subido_en)}</span></span></button>
+      ${ed ? `<button class="cl-link" style="padding:2px;align-self:flex-start;font-size:12px" data-a="subir" data-v="${d.tipo}">Reemplazar</button>` : ''}
+    </div>`;
+  }).join('');
+  const n = CL_DOCS.slice(0, 3).filter(d => clArch(st, x => x.tipo === d.tipo).length).length;
+  return `<section class="cl-card">
+    <div class="cl-hd"><h3>Documentos</h3><span class="cl-chip ${n === 3 ? 've' : 'am'}">${n} de 3</span></div>
+    <div class="cl-docs">${tiles}</div>
+  </section>`;
+}
+function clCreditoHTML(st){
+  const c = st.f.cliente, ed = puedeEditarCliente();
+  const usado = st.f.prestamos.filter(p => p.estado === 'activo').reduce((s, p) => s + clResumen(p, clPlan(p)).saldo, 0);
+  const ing = clIngreso(st), cs = clComprobantes(st), prox = cs.map(a => a.vence_en).filter(Boolean).sort()[0], vc = clVence(prox);
+  const lh = st.f.limite_historial || [];
+  return `<section class="cl-card">
+    <div class="cl-hd"><h3>Perfil de crédito</h3>${ed ? '<div class="acc"><button class="cl-mini" data-a="perfil">Editar perfil</button><button class="cl-mini" data-a="limite">Cambiar límite</button></div>' : ''}</div>
+    <div class="cl-kpis">
+      <div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito</div><div class="v">${L(c.limite_credito)}</div><div class="s">Disponible ${L(Math.max(+c.limite_credito - usado, 0))}</div></div>
+      <div class="cl-kpi"><div class="cl-lbl">Ingreso promedio</div><div class="v">${ing.prom != null ? L(Math.round(ing.prom)) : '—'}</div>
+        <div class="s" style="${vc && vc.cls !== 've' ? `color:var(--${vc.cls === 'ro' ? 'red' : 'amber'});font-weight:600` : ''}">${!ing.n ? 'Sin comprobantes' : vc && vc.dias < 0 ? 'Comprobantes vencidos' : vc && vc.cls === 'am' ? `Comprobantes vencen en ${vc.dias} ${vc.dias === 1 ? 'día' : 'días'}` : `De ${ing.n} ${ing.n === 1 ? 'comprobante' : 'comprobantes'}`}</div></div>
+      <div class="cl-kpi"><div class="cl-lbl">Tasa aprobada</div><div class="v">${c.tasa_aprobada != null ? (+c.tasa_aprobada).toLocaleString('es-HN') + '%' : '—'}</div><div class="s">Por cuota</div></div>
+      <div class="cl-kpi"><div class="cl-lbl">Fechas de pago</div><div class="v" style="font-size:${(c.fechas_pago || '').length > 10 ? 15 : 21}px">${esc(c.fechas_pago || '—')}</div><div class="s">De cada mes</div></div>
+    </div>
+    ${c.notas ? `<div class="cl-notas"><div class="cl-lbl" style="margin-bottom:3px">Notas</div>${esc(c.notas)}</div>` : ''}
+    ${lh.length ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer;color:var(--ink2)">Historial de cambios de límite (${lh.length})</summary>
+      <div class="cl-tabla" style="margin-top:6px"><table style="min-width:420px"><tbody>${lh.map(h => `<tr><td>${clF(h.en)}</td><td>${L(h.limite_anterior)} → ${L(h.limite_nuevo)}</td><td class="small muted">${esc([h.motivo, h.por].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+  </section>`;
+}
+function clPrestamosHTML(st){
+  const ps = st.f.prestamos;
+  return `<section class="cl-card">
+    <div class="cl-hd"><h3>Préstamos</h3><div class="acc"><span class="small muted" style="align-self:center">${ps.length} ${ps.length === 1 ? 'registrado' : 'registrados'}</span>${puedeEditarCliente() ? '<button class="btn sm pri" data-a="nuevo-prestamo">Nuevo préstamo</button>' : ''}</div></div>
+    ${ps.length ? `<div class="cl-prs">${ps.map((p, i) => { const plan = clPlan(p), r = clResumen(p, plan), e = CL_EST[p.estado] || ['gr', p.estado];
+      const venc = plan.yit ? plan.filas.length : plan.filas.filter(f => f.cls === 'ro' || f.cls === 'am').length;
+      return `<button class="cl-pr${i === st.sel ? ' on' : ''}" data-a="sel-prestamo" data-v="${i}" aria-pressed="${i === st.sel}">
+        <span class="num">${i + 1}</span>
+        <span class="t"><b>${clCodigo(p)} · ${esc(clTipoPr(p))}</b><span>Desembolsado ${clF(p.fecha_desembolso)} · ${L(p.monto)}${plan.yit ? '' : ` · ${p.plazo} cuotas`}</span></span>
+        <span class="ch">
+          ${+p.pagos_tardios ? `<span class="cl-chip am" title="Pagos realizados con más de 3 días de atraso">${p.pagos_tardios} ${+p.pagos_tardios === 1 ? 'pago tardío' : 'pagos tardíos'}</span>` : (p.pagos || []).length ? '<span class="cl-chip ve">Sin pagos tardíos</span>' : ''}
+          ${p.estado === 'activo' && venc ? `<span class="cl-chip ro">${venc} ${venc === 1 ? 'vencida' : 'vencidas'}</span>` : ''}
+          ${plan.yit ? '<span class="cl-chip gr">De YIT</span>' : ''}
+        </span>
+        <span class="sal"><b>${clL2(p.estado === 'activo' ? r.saldo : 0)}</b><span>Saldo capital</span></span>
+        <span class="cl-chip ${e[0]}">${e[1]}</span>
+      </button>`; }).join('')}</div>` : '<div class="empty">Sin préstamos registrados todavía.</div>'}
+  </section>`;
+}
+function clPlanHTML(st){
+  const p = st.f.prestamos[st.sel]; if (!p) return '';
+  const plan = clPlan(p), r = clResumen(p, plan);
+  const bajar = k => `<div class="acc"><button class="cl-mini" data-a="bajar" data-v="${k}:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="${k}:img">${CL_SVG.bajar} Imagen</button></div>`;
+  const tabla = plan.yit
+    ? `<div class="cl-nota">Préstamo importado de YIT el ${clF(p.saldo_en)}. El plan completo de cuotas está en YIT; aquí se muestran las cuotas que estaban vencidas en esa fecha. La mora se genera cuando una cuota pasa de 3 días vencida.</div>
+       ${plan.filas.length ? `<div class="cl-tabla"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital pend.</th><th class="n">Interés pend.</th><th class="n">Mora</th><th>Días vencida</th></tr></thead><tbody>
+        ${plan.filas.map((f, i) => `<tr><td class="muted">${i + 1}</td><td>${clF(f.fecha)}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td><span class="cl-chip ${f.dias > 3 ? 'ro' : 'am'}">${f.dias} ${f.dias === 1 ? 'día' : 'días'}</span></td></tr>`).join('')}
+       </tbody></table></div>` : '<div class="empty">Sin cuotas vencidas en esa fecha.</div>'}`
+    : `<div class="cl-tabla"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Cuota</th><th class="n">Saldo</th><th>Estado</th></tr></thead><tbody>
+        ${plan.filas.map(f => `<tr><td class="muted">${f.n}</td><td>${clF(f.fecha)}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td class="n fuerte">${clL2(f.cuota)}</td><td class="n muted">${clL2(f.saldo)}</td><td><span class="cl-chip ${f.cls}">${esc(f.est)}</span></td></tr>`).join('')}
+       </tbody></table></div>`;
+  return `<section class="cl-card">
+    <div class="cl-hd"><div><h3>Plan de pago · ${clCodigo(p)}</h3><div class="small muted">${esc(clTipoPr(p))} · ${L(p.monto)}${plan.yit ? '' : ` · tasa ${(+p.tasa).toLocaleString('es-HN')}% · cuota ${clL2(plan.filas[0]?.cuota)}`}</div></div>${bajar('plan')}</div>
+    <div class="cl-res">
+      <div><span class="cl-lbl">Pagado</span><b>${clL2(r.pagado)}</b></div>
+      <div><span class="cl-lbl">Saldo capital</span><b>${clL2(p.estado === 'activo' ? r.saldo : 0)}</b></div>
+      <div><span class="cl-lbl">Cuotas</span><b>${esc(r.cuotas)}</b></div>
+      <div><span class="cl-lbl">Mora</span><b style="${r.mora > 0 ? 'color:var(--red)' : ''}">${clL2(r.mora)}</b></div>
+    </div>
+    ${tabla}
+  </section>`;
+}
+function clPagosHTML(st){
+  const p = st.f.prestamos[st.sel]; if (!p) return '';
+  const gs = p.pagos || [];
+  return `<section class="cl-card">
+    <div class="cl-hd"><div><h3>Pagos realizados · ${clCodigo(p)}</h3><div class="small muted">${gs.length} ${gs.length === 1 ? 'pago' : 'pagos'}${+p.pagos_tardios ? ` · ${p.pagos_tardios} con más de 3 días de atraso` : ''}</div></div>
+      ${gs.length ? `<div class="acc"><button class="cl-mini" data-a="bajar" data-v="pagos:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="pagos:img">${CL_SVG.bajar} Imagen</button></div>` : ''}</div>
+    ${gs.length ? `<div class="cl-tabla"><table><thead><tr><th>Fecha</th><th>Recibo</th><th>Banco</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Total</th><th>Días tarde</th></tr></thead><tbody>
+      ${gs.map(g => `<tr><td>${clF(g.fecha)}</td><td class="muted">${esc(g.recibo || '—')}</td><td>${esc(g.banco || '—')}</td><td class="n">${clL2(g.capital)}</td><td class="n">${clL2(g.interes)}</td><td class="n">${+g.mora ? clL2(g.mora) : '—'}</td><td class="n fuerte">${clL2(g.total)}</td>
+        <td>${+g.dias_tarde > 0 ? `<span class="cl-chip ${+g.dias_tarde > 3 ? 'am' : 'gr'}">${g.dias_tarde} ${+g.dias_tarde === 1 ? 'día' : 'días'}</span>` : '<span class="cl-chip ve">A tiempo</span>'}</td></tr>`).join('')}
+    </tbody></table></div>`
+    : `<div class="empty">${p.origen === 'importado_yit' ? 'Los pagos de este préstamo están en YIT. Los que se registren en este sistema aparecerán aquí.' : 'Aún no hay pagos registrados.'}</div>`}
+  </section>`;
+}
+function clDomHTML(st, tipo){
+  const d = clDom(st, tipo), ed = puedeEditarCliente(), esT = tipo === 'trabajo';
+  const titulo = esT ? 'Trabajo' : 'Domicilio actual', nombre = esT ? 'trabajo' : 'domicilio';
+  if (!d) return `<section class="cl-card"><div class="cl-hd"><h3>${titulo}</h3></div>
+    <div class="empty" style="padding:18px 8px">Sin ${nombre} registrado.</div>
+    ${ed ? `<button class="btn pri" style="width:100%;justify-content:center" data-a="dom-editar" data-v="${tipo}">Agregar ${nombre}</button>` : ''}</section>`;
+  const hist = +d.n_historial || 0;
+  const vu = d.ubicacion_en ? clVence(clMasAnio(d.ubicacion_en)) : null;
+  const aviso = !d.ubicacion_en
+    ? `<div class="cl-aviso am">${CL_SVG.alerta}<span><b>Sin ubicación registrada.</b> Marque la ubicación en el mapa.</span></div>`
+    : `<div class="cl-aviso ${vu.cls}">${vu.cls === 've' ? CL_SVG.ok : CL_SVG.alerta}<span>${vu.dias < 0 ? '<b>Ubicación vencida:</b> ' : vu.cls === 'am' ? '<b>Ubicación por vencer:</b> ' : ''}actualizada ${clHace(d.ubicacion_en)} (${clF(d.ubicacion_en)}) · ${vu.dias < 0 ? 'debe actualizarse' : 'vence ' + clF(clMasAnio(d.ubicacion_en))}</span></div>`;
+  const fotos = clArch(st, a => a.tipo === (esT ? 'foto_trabajo' : 'foto_domicilio') && a.domicilio_id === d.id);
+  const lugar = [d.colonia, d.sector, d.ciudad, d.departamento].filter(Boolean).join(', ');
+  const tieneMapa = d.lat != null && d.lng != null;
+  return `<section class="cl-card">
+    <div class="cl-hd"><h3>${titulo}</h3><div class="acc">
+      <button class="cl-mini" data-a="historial" data-v="${tipo}">Historial${hist ? ` (${hist})` : ''}</button>
+      ${ed ? `<button class="cl-mini" data-a="dom-editar" data-v="${tipo}">Editar</button><button class="cl-mini" data-a="dom-cambio" data-v="${tipo}">Cambió de ${nombre}</button>` : ''}
+    </div></div>
+    ${aviso}
+    ${tieneMapa ? `<div class="cl-mapa" data-lat="${d.lat}" data-lng="${d.lng}" data-color="${esT ? '#E4630B' : '#1877F2'}" role="img" aria-label="Mapa del ${nombre}"></div>` : `<div class="cl-mapa sin">Sin ubicación en el mapa</div>`}
+    <div class="cl-dom-acc">
+      ${ed ? `<button class="btn pri sm" data-a="ubicacion" data-v="${tipo}">${CL_SVG.mira} Actualizar ubicación</button>` : ''}
+      ${tieneMapa ? `<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${d.lat},${d.lng}">${ico('map', 'sm')} Abrir mapa</a>` : ''}
+    </div>
+    ${esT ? `<div class="cl-dir">${esc(d.empresa || 'Empresa sin nombre')}</div>
+      <div class="cl-dir-s">${esc([d.cargo, d.fecha_ingreso ? `desde ${clF(d.fecha_ingreso)} (${clTiempo(clMeses(d.fecha_ingreso))})` : ''].filter(Boolean).join(' · ') || 'Sin cargo ni fecha de ingreso')}</div>
+      ${d.direccion || lugar ? `<div class="cl-dir-s">${esc([d.direccion, lugar].filter(Boolean).join(' · '))}</div>` : ''}`
+    : `<div class="cl-dir">${esc(d.direccion || 'Sin dirección escrita')}</div><div class="cl-dir-s">${esc(lugar || '—')}</div>`}
+    ${d.referencia ? `<div class="cl-dir-s">Referencia: ${esc(d.referencia)}</div>` : ''}
+    <div class="small muted" style="margin-top:4px">Registrado desde ${clF(d.desde)}</div>
+    <div class="cl-fotos">
+      ${fotos.map(a => { const u = clUrl(a.path); return `<button class="f" data-a="ver" data-v="${a.id}" aria-label="Ver foto">${u ? `<img src="${esc(u)}" alt="Foto del ${nombre}" loading="lazy">` : CL_SVG.foto}</button>`; }).join('')}
+      ${ed ? `<button class="mas" data-a="subir" data-v="${esT ? 'foto_trabajo' : 'foto_domicilio'}">${ico('plus')}Agregar foto</button>` : ''}
+    </div>
+    ${esT ? clComprobantesHTML(st, d) : ''}
+  </section>`;
+}
+function clComprobantesHTML(st, d){
+  const cs = clComprobantes(st), ed = puedeEditarCliente(), ing = clIngreso(st);
+  const prox = cs.map(a => a.vence_en).filter(Boolean).sort()[0], vc = clVence(prox);
+  const aviso = !cs.length ? '' : vc && vc.dias < 0
+    ? `<div class="cl-aviso ro" style="margin-top:6px">${CL_SVG.alerta}<span><b>Comprobantes vencidos</b> desde ${clF(prox)}. Pida comprobantes nuevos para recalcular el ingreso y el límite.</span></div>`
+    : vc && vc.cls === 'am' ? `<div class="cl-aviso am" style="margin-top:6px">${CL_SVG.reloj}<span><b>Vencen en ${vc.dias} ${vc.dias === 1 ? 'día' : 'días'}</b> (${clF(prox)}). Cada comprobante vale un año; pida comprobantes nuevos.</span></div>` : '';
+  return `<div class="cl-hd" style="margin:16px 0 0"><h3 style="font-size:13.5px">Comprobantes de ingreso</h3>${ed ? '<button class="cl-link" data-a="comprobante">Subir comprobante</button>' : ''}</div>
+    ${aviso}
+    ${cs.length ? `<div class="cl-comps">${cs.map(a => { const pdf = clEsPdf(a), v = clVence(a.vence_en);
+      return `<div class="cl-comp">
+        <button class="bd ${pdf ? 'pdf' : 'img'}" data-a="ver" data-v="${a.id}" aria-label="Abrir ${esc(a.nombre || 'comprobante')}">${pdf ? 'PDF' : 'IMG'}</button>
+        <div class="t"><b>${esc(a.nombre || 'Comprobante')}</b><span>${esc(a.periodo || 'Sin período')} · <span style="${v && v.cls !== 've' ? `color:var(--${v.cls === 'ro' ? 'red' : 'amber'});font-weight:600` : ''}">${v && v.dias < 0 ? 'venció' : 'vence'} ${clF(a.vence_en)}</span></span></div>
+        <label>L<input data-monto="${a.id}" inputmode="decimal" value="${a.monto != null ? esc(a.monto) : ''}" placeholder="0" aria-label="Monto del comprobante" ${ed ? '' : 'disabled'}></label>
+      </div>`; }).join('')}</div>` : '<div class="small muted" style="margin-top:6px">Sin comprobantes. Se suben en imagen o PDF, con el monto de cada uno.</div>'}
+    <div class="cl-ingreso">
+      <div><div class="cl-lbl">Ingreso promedio</div><b>${ing.prom != null ? L(Math.round(ing.prom)) : '—'}</b></div>
+      <div><div class="cl-lbl">Antigüedad laboral</div><b style="font-size:15px">${d.fecha_ingreso ? clTiempo(clMeses(d.fecha_ingreso)) : '—'}</b></div>
+      <div style="grid-column:1/-1;font-size:11.5px;color:var(--brand-dk)">${ing.vencidos ? 'Calculado con comprobantes vencidos.' : 'Se calcula solo con los montos de los comprobantes vigentes.'}</div>
+    </div>`;
+}
+
+// ---- acciones (un solo manejador por ficha)
+function clAccion(st, e){
+  const b = e.target.closest('[data-a]'); if (!b || !st.f) return;
+  const a = b.dataset.a, v = b.dataset.v;
+  if (a === 'sel-prestamo'){ st.sel = +v; st.w.querySelectorAll('.cl-pr').forEach((x, i) => { x.classList.toggle('on', i === st.sel); x.setAttribute('aria-pressed', i === st.sel); });
+    st.w.querySelector('#clPlan').innerHTML = clPlanHTML(st); st.w.querySelector('#clPagos').innerHTML = clPagosHTML(st); return; }
+  if (a === 'ver') return clVerArchivo(st, +v);
+  if (a === 'ver-perfil'){ const u = clUrl(st.f.cliente.foto_path); if (u) clVisor([{ url:u, titulo:'Foto de perfil', sub:st.f.cliente.nombre }]); else if (puedeEditarCliente()) clSubir(st, 'foto_perfil'); return; }
+  if (a === 'subir') return clSubir(st, v);
+  if (a === 'comprobante') return dlgComprobante(st);
+  if (a === 'editar-datos') return dlgDatosCliente(st);
+  if (a === 'perfil') return dlgPerfilCredito(st);
+  if (a === 'limite') return dlgLimiteCliente(st);
+  if (a === 'ref') return dlgReferencia(st, v ? +v : null);
+  if (a === 'dom-editar') return dlgDomicilio(st, v, false);
+  if (a === 'dom-cambio') return dlgDomicilio(st, v, true);
+  if (a === 'ubicacion') return dlgUbicacion(st, v);
+  if (a === 'historial') return dlgHistorial(st, v);
+  if (a === 'nuevo-prestamo') return dlgNuevoPrestamo(st.id, () => clRefrescar(st));
+  if (a === 'bajar'){ const [k, fmt] = v.split(':'); return run(b, () => clExportar(st, k, fmt)); }
+}
+async function clCambio(st, e){
+  const i = e.target.closest('[data-monto]'); if (!i) return;
+  const a = (st.f.archivos || []).find(x => x.id === +i.dataset.monto); if (!a) return;
+  const n = i.value.trim() === '' ? null : +String(i.value).replace(/[^\d.]/g, '');
+  if (n != null && !(n >= 0)) return toast('Monto no válido', true);
+  try { await rpc('cliente_archivo_actualizar', { p_id:a.id, p_monto:n, p_periodo:a.periodo || null }); a.monto = n;
+    st.w.querySelector('.cl-centro .cl-card').outerHTML = clCreditoHTML(st);
+    const box = st.w.querySelector('.cl-ingreso'); if (box){ const ing = clIngreso(st); box.querySelector('b').textContent = ing.prom != null ? L(Math.round(ing.prom)) : '—'; }
+    toast('Monto guardado');
+  } catch(err){ toast(errMsg(err), true); }
+}
+
+// ---- archivos: elegir, comprimir, subir
+function clElegir(accept, multiple){
+  return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = !!multiple;
+    i.onchange = () => res([...i.files]); i.click(); });
+}
+async function clComprimir(file){
+  if (!/^image\/(jpeg|png|webp|heic|heif)/.test(file.type)) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type:'image/jpeg' }) : file;
+  } catch(e){ return file; }
+}
+async function clSubirArchivo(clienteId, tipo, file, extra = {}){
+  const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (!esPdf && !(file.type || '').startsWith('image/')) throw new Error(`"${file.name}": solo se aceptan imágenes o PDF`);
+  if (file.size > 15 * 1024 * 1024) throw new Error(`"${file.name}" pasa de 15 MB`);
+  const f = esPdf ? file : await clComprimir(file);
+  const mime = esPdf ? 'application/pdf' : (f.type || 'image/jpeg');
+  const ext = esPdf ? 'pdf' : (mime.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+  const path = `${clienteId}/${tipo}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await sb.storage.from('clientes').upload(path, f, { contentType:mime });
+  if (error) throw error;
+  await rpc('cliente_archivo_registrar', { p_cliente_id:clienteId, p_tipo:tipo, p_path:path, p_nombre:file.name, p_mime:mime,
+    p_domicilio_id:extra.domId ?? null, p_monto:extra.monto ?? null, p_periodo:extra.periodo ?? null });
+}
+async function clSubir(st, tipo){
+  const foto = tipo === 'foto_perfil' || tipo === 'foto_domicilio' || tipo === 'foto_trabajo';
+  let domId = null;
+  if (tipo === 'foto_domicilio' || tipo === 'foto_trabajo'){
+    const d = clDom(st, tipo === 'foto_trabajo' ? 'trabajo' : 'casa');
+    if (!d) return toast(`Primero registre el ${tipo === 'foto_trabajo' ? 'trabajo' : 'domicilio'}`, true);
+    domId = d.id;
+  }
+  const files = await clElegir(foto ? 'image/*' : 'image/*,application/pdf', tipo === 'foto_domicilio' || tipo === 'foto_trabajo');
+  if (!files.length) return;
+  toast(files.length > 1 ? `Subiendo ${files.length} archivos…` : 'Subiendo…');
+  try { for (const f of files) await clSubirArchivo(st.id, tipo, f, { domId }); toast(files.length > 1 ? 'Archivos guardados' : 'Archivo guardado'); }
+  catch(e){ toast(errMsg(e), true); }
+  await clRefrescar(st);
+}
+function clVerArchivo(st, id){
+  const a = (st.f.archivos || []).find(x => x.id === id); if (!a) return;
+  const NOM = { dni_frente:'DNI frontal', dni_reverso:'DNI trasero', contrato:'Contrato', autorizacion_terceros:'Autorización a terceros', foto_domicilio:'Foto del domicilio', foto_trabajo:'Foto del trabajo', comprobante:'Comprobante de ingreso', foto_perfil:'Foto de perfil' };
+  // las fotos del mismo lugar se recorren con las flechas
+  const grupo = (a.tipo === 'foto_domicilio' || a.tipo === 'foto_trabajo') ? st.f.archivos.filter(x => x.tipo === a.tipo && x.domicilio_id === a.domicilio_id)
+              : a.tipo === 'comprobante' ? clComprobantes(st) : [a];
+  const items = grupo.map(x => ({ url:clUrl(x.path), pdf:clEsPdf(x), titulo:x.tipo === 'comprobante' ? (x.nombre || NOM.comprobante) : NOM[x.tipo],
+    sub:[x.periodo, x.monto != null ? L(x.monto) : '', x.vence_en ? 'vence ' + clF(x.vence_en) : '', 'subido ' + clF(x.subido_en)].filter(Boolean).join(' · '), nombre:x.nombre }));
+  clVisor(items, Math.max(grupo.indexOf(a), 0));
+}
+
+// ---------------------------------------------------------------- visor (fotos y PDF) con zoom
+async function clPdfLib(){
+  if (window.pdfjsLib) return window.pdfjsLib;
+  await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  return window.pdfjsLib;
+}
+function clVisor(items, inicio = 0){
+  let i = inicio, z = 1, pdf = null, tRender = null, natW = 0, natH = 0;
+  const v = document.createElement('div'); v.className = 'cl-visor'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
+  v.innerHTML = `<div class="bar">
+      <div class="tt"><b></b><span></span></div>
+      <div class="zg"><button class="vb" data-z="-" aria-label="Alejar">${CL_SVG.menos}</button><button class="pct" data-z="0" aria-label="Volver al tamaño normal">100%</button><button class="vb" data-z="+" aria-label="Acercar">${CL_SVG.mas}</button></div>
+      <a class="vb" data-dl target="_blank" rel="noopener" aria-label="Descargar" style="color:#fff">${CL_SVG.bajar}</a>
+      <button class="cerrar" data-x aria-label="Cerrar">${CL_SVG.x}</button>
+    </div>
+    <div class="lienzo"></div>
+    ${items.length > 1 ? `<button class="nav izq" data-n="-1" aria-label="Anterior">${CL_SVG.izq}</button><button class="nav der" data-n="1" aria-label="Siguiente">${CL_SVG.der}</button>` : ''}`;
+  // entra a la pila de ventanas de la app: el botón "atrás" del teléfono cierra el visor y no la ficha
+  document.body.appendChild(v); history.pushState({ dlg:1 }, ''); v._hist = true; S.dlgs = (S.dlgs || []).concat(v);
+  const lz = v.querySelector('.lienzo'), pct = v.querySelector('.pct');
+  const cerrar = () => { document.removeEventListener('keydown', tecla, true); cerrarDialogo(v); };
+  const tecla = e => { if (!v.isConnected){ document.removeEventListener('keydown', tecla, true); return; }
+    if (e.key === 'Escape'){ e.stopPropagation(); e.preventDefault(); cerrar(); }
+    else if (e.key === 'ArrowRight' && items.length > 1) ir(1); else if (e.key === 'ArrowLeft' && items.length > 1) ir(-1);
+    else if (e.key === '+' || e.key === '=') zoom(z * 1.25); else if (e.key === '-') zoom(z / 1.25); };
+  document.addEventListener('keydown', tecla, true);
+  const ajustarImg = () => { const img = lz.querySelector('img'); if (!img || !natW) return;
+    const base = Math.min((lz.clientWidth - 32) / natW, (lz.clientHeight - 32) / natH, 1);
+    img.style.width = Math.round(natW * base * z) + 'px'; };
+  async function pintarPdf(){
+    if (!pdf) return;
+    const box = document.createElement('div'); box.className = 'pdfp';
+    const n = Math.min(pdf.numPages, 30), dpr = window.devicePixelRatio || 1;
+    for (let p = 1; p <= n; p++){
+      const pg = await pdf.getPage(p), vp1 = pg.getViewport({ scale:1 });
+      const base = Math.min((lz.clientWidth - 32) / vp1.width, 1.6), vp = pg.getViewport({ scale:base * z * dpr });
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+      c.style.width = Math.round(vp.width / dpr) + 'px'; c.style.height = Math.round(vp.height / dpr) + 'px';
+      box.appendChild(c); if (p === 1){ lz.innerHTML = ''; lz.appendChild(box); }
+      await pg.render({ canvasContext:c.getContext('2d'), viewport:vp }).promise;
+    }
+    if (pdf.numPages > n){ const m = document.createElement('div'); m.className = 'msg'; m.textContent = `Se muestran ${n} de ${pdf.numPages} páginas. Descárguelo para ver el resto.`; box.appendChild(m); }
+  }
+  function zoom(nz){ z = Math.min(4, Math.max(0.5, Math.round(nz * 100) / 100)); pct.textContent = Math.round(z * 100) + '%';
+    if (pdf){ clearTimeout(tRender); tRender = setTimeout(pintarPdf, 180); } else ajustarImg(); }
+  async function mostrar(){
+    const it = items[i]; z = 1; pct.textContent = '100%'; pdf = null; natW = 0;
+    v.querySelector('.tt b').textContent = it.titulo || 'Archivo';
+    v.querySelector('.tt span').textContent = (items.length > 1 ? `${i + 1} de ${items.length} · ` : '') + (it.sub || '');
+    const dl = v.querySelector('[data-dl]'); dl.href = it.url || '#'; dl.setAttribute('download', it.nombre || '');
+    if (!it.url){ lz.innerHTML = '<div class="msg">No se pudo abrir el archivo. Revise su conexión.</div>'; return; }
+    if (it.pdf){
+      lz.innerHTML = '<div class="msg">Abriendo PDF…</div>';
+      try { const lib = await clPdfLib(); pdf = await lib.getDocument(it.url).promise; if (items[i] === it) await pintarPdf(); }
+      catch(e){ lz.innerHTML = `<div class="msg">No se pudo mostrar el PDF aquí.<br><a href="${esc(it.url)}" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">Abrirlo en otra pestaña</a></div>`; }
+    } else {
+      lz.innerHTML = `<img alt="${esc(it.titulo || 'Imagen')}" src="${esc(it.url)}">`;
+      const img = lz.querySelector('img');
+      img.onload = () => { natW = img.naturalWidth; natH = img.naturalHeight; ajustarImg(); };
+      img.ondblclick = () => zoom(z > 1 ? 1 : 2);
+    }
+  }
+  const ir = d => { i = (i + d + items.length) % items.length; mostrar(); };
+  v.addEventListener('click', e => {
+    if (e.target.closest('[data-x]')) return cerrar();
+    const zb = e.target.closest('[data-z]'); if (zb) return zoom(zb.dataset.z === '+' ? z * 1.25 : zb.dataset.z === '-' ? z / 1.25 : 1);
+    const nb = e.target.closest('[data-n]'); if (nb) return ir(+nb.dataset.n);
+  });
+  lz.addEventListener('wheel', e => { if (e.ctrlKey){ e.preventDefault(); zoom(e.deltaY < 0 ? z * 1.12 : z / 1.12); } }, { passive:false });
+  // pellizco con dos dedos en el teléfono
+  let d0 = 0, z0 = 1;
+  lz.addEventListener('touchstart', e => { if (e.touches.length === 2){ d0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); z0 = z; } }, { passive:true });
+  lz.addEventListener('touchmove', e => { if (e.touches.length === 2 && d0){ e.preventDefault(); const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); zoom(z0 * d / d0); } }, { passive:false });
+  lz.addEventListener('touchend', () => { d0 = 0; });
+  v.querySelector('[data-x]').focus();
+  mostrar();
+}
+
+// ---------------------------------------------------------------- mapas
+async function clMapas(st){
+  const els = [...st.w.querySelectorAll('.cl-mapa[data-lat]')]; if (!els.length) return;
+  let LF; try { LF = await rtLeaflet(); } catch(e){ els.forEach(el => { el.classList.add('sin'); el.textContent = 'No se pudo cargar el mapa'; }); return; }
+  els.forEach(el => {
+    if (!el.isConnected || el._mapa) return;
+    const ll = [+el.dataset.lat, +el.dataset.lng];
+    const m = LF.map(el, { zoomControl:false, dragging:false, scrollWheelZoom:false, doubleClickZoom:false, touchZoom:false, boxZoom:false, keyboard:false, tap:false }).setView(ll, 16);
+    m.attributionControl.setPrefix(false);
+    LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(m);
+    LF.circleMarker(ll, { radius:9, color:'#fff', weight:3, fillColor:el.dataset.color || '#1877F2', fillOpacity:1 }).addTo(m);
+    el._mapa = m; setTimeout(() => m.invalidateSize(), 250);
+  });
+}
+
+// ---------------------------------------------------------------- diálogos
+function dlgDatosCliente(st){
+  const c = st.f.cliente;
+  const w = dialogo(`<h3>Datos generales</h3>
+    <label class="f">Nombre completo</label><input id="dNom" value="${esc(c.nombre || '')}">
+    <div class="grid2">
+      <div><label class="f">DNI</label><input id="dDni" value="${esc(c.dni || '')}" inputmode="numeric"></div>
+      <div><label class="f">Fecha de nacimiento</label><input id="dNac" type="date" value="${esc(c.fecha_nacimiento || '')}"></div>
+      <div><label class="f">Teléfono</label><input id="dTel" value="${esc(c.telefono || '')}" inputmode="tel"></div>
+      <div><label class="f">Teléfono 2</label><input id="dTel2" value="${esc(c.telefono2 || '')}" inputmode="tel"></div>
+      <div><label class="f">Sexo</label><select id="dSexo"><option value="">—</option><option value="F" ${c.sexo === 'F' ? 'selected' : ''}>Femenino</option><option value="M" ${c.sexo === 'M' ? 'selected' : ''}>Masculino</option></select></div>
+      <div><label class="f">Correo</label><input id="dCorreo" type="email" value="${esc(c.correo || '')}"></div>
+      <div><label class="f">Referente (quien lo refirió)</label><input id="dRefN" value="${esc(c.referente_nombre || '')}"></div>
+      <div><label class="f">Teléfono del referente</label><input id="dRefT" value="${esc(c.referente_telefono || '')}" inputmode="tel"></div>
+    </div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="dOk">Guardar</button></div>`);
+  const g = s => w.querySelector(s).value.trim();
+  w.querySelector('#dOk').onclick = b => run(b, async () => {
+    if (!g('#dNom')) return toast('El nombre no puede quedar vacío', true);
+    await rpc('cliente_guardar', { p_id:st.id, p_campos:{ nombre:g('#dNom'), dni:g('#dDni'), fecha_nacimiento:g('#dNac'), telefono:g('#dTel'), telefono2:g('#dTel2'),
+      sexo:g('#dSexo'), correo:g('#dCorreo'), referente_nombre:g('#dRefN'), referente_telefono:g('#dRefT') } });
+    await cerrarDialogo(w); toast('Datos guardados'); await clRefrescar(st);
+  });
+}
+function dlgPerfilCredito(st){
+  const c = st.f.cliente;
+  const w = dialogo(`<h3>Perfil de crédito</h3>
+    <div class="grid2">
+      <div><label class="f">Tasa aprobada por cuota (%)</label><input id="pTasa" type="number" step="0.01" min="0" value="${c.tasa_aprobada ?? ''}"></div>
+      <div><label class="f">Fechas de pago</label><input id="pFechas" placeholder="Ej.: 15 y 30" value="${esc(c.fechas_pago || '')}"></div>
+    </div>
+    <label class="f">Notas</label><textarea id="pNotas" rows="4">${esc(c.notas || '')}</textarea>
+    <div class="small muted">El límite se cambia con "Cambiar límite" para que quede en el historial.</div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="pOk">Guardar</button></div>`);
+  w.querySelector('#pOk').onclick = b => run(b, async () => {
+    await rpc('cliente_guardar', { p_id:st.id, p_campos:{ tasa_aprobada:w.querySelector('#pTasa').value.trim(), fechas_pago:w.querySelector('#pFechas').value.trim(), notas:w.querySelector('#pNotas').value.trim() } });
+    await cerrarDialogo(w); toast('Perfil guardado'); await clRefrescar(st);
+  });
+}
+function dlgLimiteCliente(st){
+  const w = dialogo(`<h3>Cambiar límite de crédito</h3>
+    <div class="small muted">Límite actual: ${L(st.f.cliente.limite_credito)}</div>
+    <label class="f">Nuevo límite</label><input id="lNuevo" type="number" step="100" min="0" value="${st.f.cliente.limite_credito || ''}">
+    <label class="f">Motivo</label><input id="lMot" placeholder="Ej.: aumento por buen historial">
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="lOk">Guardar</button></div>`);
+  w.querySelector('#lOk').onclick = b => run(b, async () => {
+    const n = +w.querySelector('#lNuevo').value, mot = w.querySelector('#lMot').value.trim();
+    if (!(n >= 0)) return toast('Escriba el nuevo límite', true);
+    if (!mot) return toast('Escriba el motivo del cambio', true);
+    await rpc('cliente_limite_guardar', { p_cliente_id:st.id, p_nuevo:n, p_motivo:mot });
+    await cerrarDialogo(w); toast('Límite actualizado'); await clRefrescar(st);
+  });
+}
+function dlgReferencia(st, id){
+  const r = id ? (st.f.referencias || []).find(x => x.id === id) || {} : {};
+  const w = dialogo(`<h3>${id ? 'Editar referencia' : 'Nueva referencia'}</h3>
+    <label class="f">Nombre</label><input id="rNom" value="${esc(r.nombre || '')}">
+    <div class="grid2">
+      <div><label class="f">Parentesco</label><input id="rPar" list="clParentescos" value="${esc(r.parentesco || '')}" placeholder="Ej.: Hermana"></div>
+      <div><label class="f">Celular</label><input id="rCel" value="${esc(r.celular || '')}" inputmode="tel"></div>
+    </div>
+    <datalist id="clParentescos">${['Esposo', 'Esposa', 'Padre', 'Madre', 'Hermano', 'Hermana', 'Hijo', 'Hija', 'Tío', 'Tía', 'Primo', 'Prima', 'Amigo', 'Amiga', 'Compañero de trabajo', 'Vecino'].map(x => `<option value="${x}">`).join('')}</datalist>
+    <div class="btns">${id ? '<button class="btn bad ghost" id="rDel" style="margin-right:auto">Borrar</button>' : ''}<button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="rOk">Guardar</button></div>`);
+  w.querySelector('#rOk').onclick = b => run(b, async () => {
+    const nom = w.querySelector('#rNom').value.trim(); if (!nom) return toast('Escriba el nombre', true);
+    await rpc('cliente_referencia_guardar', { p_cliente_id:st.id, p_id:id, p_nombre:nom, p_parentesco:w.querySelector('#rPar').value.trim(), p_celular:w.querySelector('#rCel').value.trim() });
+    await cerrarDialogo(w); toast('Referencia guardada'); await clRefrescar(st);
+  });
+  const del = w.querySelector('#rDel'); if (del) del.onclick = b => run(b, async () => {
+    if (!confirm('¿Borrar esta referencia?')) return;
+    await rpc('cliente_referencia_borrar', { p_id:id }); await cerrarDialogo(w); toast('Referencia borrada'); await clRefrescar(st);
+  });
+}
+function dlgDomicilio(st, tipo, cambio){
+  const esT = tipo === 'trabajo', d = cambio ? {} : (clDom(st, tipo) || {});
+  const nombre = esT ? 'trabajo' : 'domicilio';
+  const titulo = cambio ? `Cambió de ${nombre}` : (clDom(st, tipo) ? `Editar ${nombre}` : `Agregar ${nombre}`);
+  const w = dialogo(`<h3>${titulo}</h3>
+    ${cambio ? `<div class="alert info" style="margin-bottom:8px">El ${nombre} actual pasa al historial con sus fotos${esT ? ' y comprobantes' : ''}. Aquí se registra el nuevo; después actualice la ubicación y suba las fotos.</div>` : ''}
+    ${esT ? `<label class="f">Empresa</label><input id="oEmp" value="${esc(d.empresa || '')}">
+      <div class="grid2"><div><label class="f">Cargo</label><input id="oCargo" value="${esc(d.cargo || '')}"></div>
+      <div><label class="f">Fecha de ingreso</label><input id="oIng" type="date" value="${esc(d.fecha_ingreso || '')}"></div></div>` : ''}
+    <label class="f">Dirección</label><input id="oDir" value="${esc(d.direccion || '')}" placeholder="Colonia, bloque, casa / nave">
+    <div class="grid2">
+      <div><label class="f">Colonia</label><input id="oCol" value="${esc(d.colonia || '')}"></div>
+      <div><label class="f">Sector</label><input id="oSec" value="${esc(d.sector || '')}"></div>
+      <div><label class="f">Ciudad</label><input id="oCiu" value="${esc(d.ciudad || '')}"></div>
+      <div><label class="f">Departamento</label><input id="oDep" value="${esc(d.departamento || 'Cortés')}"></div>
+    </div>
+    <label class="f">Referencia para llegar</label><input id="oRef" value="${esc(d.referencia || '')}">
+    ${cambio ? '<label class="f">Motivo del cambio</label><input id="oMot" placeholder="Ej.: se mudó / cambió de empleo">' : ''}
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="oOk">Guardar</button></div>`);
+  const g = s => { const x = w.querySelector(s); return x ? x.value.trim() : ''; };
+  w.querySelector('#oOk').onclick = b => run(b, async () => {
+    if (esT && !g('#oEmp')) return toast('Escriba el nombre de la empresa', true);
+    if (!esT && !g('#oDir') && !g('#oCol')) return toast('Escriba la dirección', true);
+    await rpc('cliente_domicilio_guardar', { p_cliente_id:st.id, p_tipo:tipo, p_cambio:!!cambio, p_datos:{ empresa:g('#oEmp'), cargo:g('#oCargo'), fecha_ingreso:g('#oIng'),
+      direccion:g('#oDir'), colonia:g('#oCol'), sector:g('#oSec'), ciudad:g('#oCiu'), departamento:g('#oDep'), referencia:g('#oRef'), motivo:g('#oMot') } });
+    await cerrarDialogo(w); toast(cambio ? 'Cambio registrado; el anterior quedó en el historial' : 'Guardado'); await clRefrescar(st);
+  });
+}
+async function dlgUbicacion(st, tipo){
+  const d = clDom(st, tipo); if (!d) return toast('Primero registre la dirección', true);
+  const w = dialogo(`<h3>Actualizar ubicación · ${tipo === 'trabajo' ? 'trabajo' : 'domicilio'}</h3>
+    <div class="small muted" style="margin-bottom:8px">Toque el mapa o arrastre el punto hasta el lugar exacto. Si está en el lugar, use su ubicación actual.</div>
+    <div id="ubMap" style="height:320px;border-radius:12px;overflow:hidden;border:1px solid var(--line)"></div>
+    <div class="small muted" id="ubTxt" style="margin-top:6px"></div>
+    <div class="btns"><button class="btn" id="ubGps">${CL_SVG.mira} Usar mi ubicación</button><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="ubOk">Guardar ubicación</button></div>`);
+  let LF; try { LF = await rtLeaflet(); } catch(e){ w.querySelector('#ubMap').innerHTML = `<div class="empty">${esc(errMsg(e))}</div>`; return; }
+  let pos = d.lat != null ? [+d.lat, +d.lng] : null;
+  const m = LF.map(w.querySelector('#ubMap')).setView(pos || [15.5042, -88.025], pos ? 17 : 12);
+  m.attributionControl.setPrefix(false);
+  LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(m);
+  let mk = null;
+  const poner = ll => { pos = [ll[0], ll[1]];
+    if (!mk){ mk = LF.marker(pos, { draggable:true }).addTo(m); mk.on('dragend', () => { const p = mk.getLatLng(); poner([p.lat, p.lng]); }); } else mk.setLatLng(pos);
+    w.querySelector('#ubTxt').textContent = `Punto: ${pos[0].toFixed(6)}, ${pos[1].toFixed(6)}`; };
+  if (pos) poner(pos);
+  m.on('click', e => poner([e.latlng.lat, e.latlng.lng]));
+  setTimeout(() => m.invalidateSize(), 250);
+  w.querySelector('#ubGps').onclick = b => {
+    if (!navigator.geolocation) return toast('Este teléfono no da la ubicación', true);
+    b.disabled = true;
+    navigator.geolocation.getCurrentPosition(p => { b.disabled = false; poner([p.coords.latitude, p.coords.longitude]); m.setView(pos, 18); },
+      () => { b.disabled = false; toast('No se pudo obtener la ubicación. Revise el permiso del navegador.', true); }, { enableHighAccuracy:true, timeout:15000 });
+  };
+  w.querySelector('#ubOk').onclick = b => run(b, async () => {
+    if (!pos) return toast('Marque el punto en el mapa', true);
+    await rpc('cliente_ubicacion_actualizar', { p_domicilio_id:d.id, p_lat:pos[0], p_lng:pos[1] });
+    await cerrarDialogo(w); toast('Ubicación actualizada'); await clRefrescar(st);
+  });
+}
+async function dlgHistorial(st, tipo){
+  const esT = tipo === 'trabajo';
+  const w = dialogo(`<h3>Historial de ${esT ? 'trabajos' : 'domicilios'}</h3><div id="hBox" class="cl-hist">${Array.from({ length:2 }, () => `<div class="it">${clSk('12px', 12, 6)}<span style="flex:1">${clSk('70%', 14, 6, 1)}<div style="height:6px"></div>${clSk('50%', 11, 6, 1)}</span></div>`).join('')}</div>
+    <div class="btns"><button class="btn pri" data-close>Cerrar</button></div>`);
+  try {
+    const hs = await rpc('cliente_domicilio_historial', { p_cliente_id:st.id, p_tipo:tipo }) || [];
+    const box = w.querySelector('#hBox'); if (!box) return;
+    box.innerHTML = hs.length ? hs.map(h => {
+      const lugar = [h.direccion, h.colonia, h.sector, h.ciudad].filter(Boolean).join(', ');
+      return `<div class="it"><span class="pt${h.vigente ? ' act' : ''}"></span><div style="flex:1;min-width:0">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(esT ? (h.empresa || 'Empresa sin nombre') : (lugar || 'Sin dirección'))}</b><span class="cl-chip ${h.vigente ? 've' : 'gr'}">${h.vigente ? 'Actual' : 'Anterior'}</span></div>
+        ${esT ? `<div class="small muted">${esc([h.cargo, lugar].filter(Boolean).join(' · ') || '—')}</div>` : h.referencia ? `<div class="small muted">${esc(h.referencia)}</div>` : ''}
+        <div class="small muted" style="margin-top:4px">${h.vigente ? 'Desde ' + clF(h.desde) : `${clF(h.desde)} a ${clF(h.hasta)}`}${h.motivo_cambio ? ' · ' + esc(h.motivo_cambio) : ''}</div>
+        <div class="small muted">${h.n_fotos} ${+h.n_fotos === 1 ? 'foto' : 'fotos'}${esT ? ` · ${h.n_comprobantes} ${+h.n_comprobantes === 1 ? 'comprobante' : 'comprobantes'}` : ''}${h.ubicacion_en ? ' · ubicación del ' + clF(h.ubicacion_en) : ''}</div>
+      </div></div>`; }).join('') : '<div class="empty">Sin registros.</div>';
+  } catch(e){ const box = w.querySelector('#hBox'); if (box) box.innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; }
+}
+function dlgComprobante(st){
+  const tr = clDom(st, 'trabajo'); if (!tr) return toast('Primero registre el trabajo del cliente', true);
+  const w = dialogo(`<h3>Subir comprobante de ingreso</h3>
+    <div class="small muted">Imagen o PDF. Vale un año desde que se sube; el ingreso promedio se calcula con el monto de cada comprobante.</div>
+    <label class="f">Archivo</label><input id="cpArch" type="file" accept="image/*,application/pdf">
+    <div class="grid2">
+      <div><label class="f">Período</label><input id="cpPer" placeholder="Ej.: Noviembre 2026"></div>
+      <div><label class="f">Monto del ingreso</label><input id="cpMon" type="number" step="0.01" min="0" inputmode="decimal"></div>
+    </div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="cpOk">Subir</button></div>`);
+  w.querySelector('#cpOk').onclick = b => run(b, async () => {
+    const f = w.querySelector('#cpArch').files[0], monto = +w.querySelector('#cpMon').value;
+    if (!f) return toast('Elija el archivo', true);
+    if (!(monto > 0)) return toast('Escriba el monto del comprobante', true);
+    await clSubirArchivo(st.id, 'comprobante', f, { domId:tr.id, monto, periodo:w.querySelector('#cpPer').value.trim() });
+    await cerrarDialogo(w); toast('Comprobante guardado'); await clRefrescar(st);
+  });
+}
+async function dlgNuevoPrestamo(clienteId, onOk){
+  if (!CL.prod) CL.prod = await rpc('productos_credito_listar', {}).catch(() => []);
+  const prod = CL.prod || [];
+  const w = dialogo(`<h3>Nuevo préstamo</h3>
+    <label class="f">Producto</label><select id="npProd">${prod.map(p => `<option value="${p.id}" data-mod="${p.modalidad}" data-frec="${p.frecuencia}" data-tasa="${p.tasa}">${esc(p.nombre)}</option>`).join('')}<option value="">Personalizado</option></select>
+    <div class="grid2">
+      <div><label class="f">Modalidad</label><select id="npMod"><option value="nivelado">Nivelado</option><option value="solo_interes">Solo interés</option></select></div>
+      <div><label class="f">Frecuencia</label><select id="npFrec"><option value="semanal">Semanal</option><option value="quincenal">Quincenal</option><option value="mensual">Mensual</option></select></div>
+      <div><label class="f">Monto</label><input id="npMonto" type="number" step="0.01" min="0"></div>
+      <div><label class="f">Tasa por cuota (%)</label><input id="npTasa" type="number" step="0.01" min="0"></div>
+      <div><label class="f">Plazo (número de cuotas)</label><input id="npPlazo" type="number" step="1" min="1"></div>
+      <div><label class="f">Fecha de desembolso</label><input id="npFecha" type="date" value="${hoyHN()}"></div>
+    </div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="npOk">Crear préstamo</button></div>`);
+  const aplicarProd = () => { const o = w.querySelector('#npProd').selectedOptions[0]; if (!o || !o.value) return;
+    w.querySelector('#npMod').value = o.dataset.mod; w.querySelector('#npFrec').value = o.dataset.frec; w.querySelector('#npTasa').value = o.dataset.tasa; };
+  w.querySelector('#npProd').onchange = aplicarProd; aplicarProd();
+  w.querySelector('#npOk').onclick = b => run(b, async () => {
+    const monto = +w.querySelector('#npMonto').value, tasa = +w.querySelector('#npTasa').value, plazo = +w.querySelector('#npPlazo').value;
+    if (!(monto > 0) || !(tasa > 0) || !(plazo > 0)) return toast('Revise monto, tasa y plazo', true);
+    const prodId = w.querySelector('#npProd').value || null;
+    await rpc('prestamo_crear', { p_cliente_id:clienteId, p_modalidad:w.querySelector('#npMod').value, p_frecuencia:w.querySelector('#npFrec').value,
+      p_monto:monto, p_tasa:tasa, p_plazo:plazo, p_fecha_desembolso:w.querySelector('#npFecha').value, p_producto_id:prodId });
+    await cerrarDialogo(w); toast('Préstamo creado'); await onOk();
+  });
+}
+
+// ---------------------------------------------------------------- descargar plan de pago y pagos (PDF / imagen, sin totales)
+async function clExportar(st, kind, fmt){
+  const p = st.f.prestamos[st.sel], c = st.f.cliente; if (!p) return;
+  const plan = clPlan(p);
+  let titulo, cab, filas;
+  if (kind === 'plan'){
+    titulo = 'Plan de pago';
+    if (plan.yit){ cab = ['#', 'Fecha', 'Capital pend.', 'Interés pend.', 'Mora', 'Días vencida'];
+      filas = plan.filas.map((f, i) => [i + 1, clF(f.fecha), clL2(f.cap), clL2(f.int), f.mora ? clL2(f.mora) : '—', f.dias]); }
+    else { cab = ['#', 'Fecha', 'Capital', 'Interés', 'Mora', 'Cuota', 'Saldo', 'Estado'];
+      filas = plan.filas.map(f => [f.n, clF(f.fecha), clL2(f.cap), clL2(f.int), f.mora ? clL2(f.mora) : '—', clL2(f.cuota), clL2(f.saldo), f.est]); }
+  } else {
+    titulo = 'Pagos realizados';
+    cab = ['Fecha', 'Recibo', 'Banco', 'Capital', 'Interés', 'Mora', 'Total', 'Días tarde'];
+    filas = (p.pagos || []).map(g => [clF(g.fecha), g.recibo || '—', g.banco || '—', clL2(g.capital), clL2(g.interes), +g.mora ? clL2(g.mora) : '—', clL2(g.total), +g.dias_tarde > 0 ? g.dias_tarde : 'A tiempo']);
+  }
+  if (!filas.length) return toast('No hay filas para descargar', true);
+  const num = h => /Capital|Interés|Mora|Cuota|Saldo|Total/.test(h);
+  const hoja = document.createElement('div'); hoja.className = 'cl-hoja';
+  hoja.innerHTML = `<div class="enc"><div><h1>${titulo}</h1><div style="color:#5B6B82;margin-top:2px">${clCodigo(p)} · ${esc(clTipoPr(p))}</div></div>
+      ${typeof LOGO_MP !== 'undefined' ? `<img src="${LOGO_MP}" alt="">` : ''}</div>
+    <div class="meta">
+      <div><span>Cliente</span>${esc(c.nombre)}</div><div><span>DNI</span>${esc(c.dni || '—')}</div><div><span>Teléfono</span>${esc(c.telefono || '—')}</div>
+      <div><span>Monto</span>${L(p.monto)}</div><div><span>Desembolso</span>${clF(p.fecha_desembolso)}</div>
+      <div><span>${plan.yit ? 'Saldo capital' : 'Tasa / plazo'}</span>${plan.yit ? clL2(p.saldo_capital) : `${(+p.tasa).toLocaleString('es-HN')}% · ${p.plazo} cuotas`}</div>
+    </div>
+    <table><thead><tr>${cab.map(h => `<th${num(h) ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead>
+      <tbody>${filas.map(r => `<tr>${r.map((x, i) => `<td${num(cab[i]) ? ' class="n"' : ''}>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <div class="pie">${plan.yit && kind === 'plan' ? 'Préstamo importado de YIT: se listan las cuotas vencidas a la fecha de importación. ' : ''}Generado el ${clF(hoyHN())} desde VerifyCredit.</div>`;
+  document.body.appendChild(hoja);
+  try {
+    await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    const canvas = await html2canvas(hoja, { scale:2, backgroundColor:'#ffffff', useCORS:true });
+    const nombre = `${titulo} ${clCodigo(p)} - ${c.nombre}`.replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
+    if (fmt === 'img'){
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      clBajar(blob, nombre + '.png');
+    } else {
+      await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      const pdf = new jspdf.jsPDF({ unit:'pt', format:'letter', orientation:'portrait' });
+      const W = 612, H = 792, k = W / canvas.width, altoPag = Math.floor(H / k);
+      for (let y = 0, n = 0; y < canvas.height; y += altoPag, n++){
+        const h = Math.min(altoPag, canvas.height - y), pc = document.createElement('canvas');
+        pc.width = canvas.width; pc.height = h; pc.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+        if (n) pdf.addPage();
+        pdf.addImage(pc.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, h * k);
+      }
+      clBajar(pdf.output('blob'), nombre + '.pdf');
+    }
+  } finally { hoja.remove(); }
+}
+function clBajar(blob, nombre){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+}
