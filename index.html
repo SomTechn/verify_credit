@@ -265,6 +265,7 @@ label.f{display:block;font-size:12px;color:var(--ink2);margin:10px 0 4px;font-we
 .crz-b{font-size:11.5px;font-weight:700;color:#fff;background:var(--red);border-radius:6px;padding:1px 6px}.crz-ok{font-size:11.5px;font-weight:650;color:var(--green)}.crz-t{font-variant-numeric:tabular-nums;white-space:nowrap}
 .coin-nm{font-size:13px;color:var(--ink2);margin-top:2px}.coin-n{font-size:13.5px;margin-top:3px;overflow-wrap:anywhere}.coin-n>span{font-weight:650}
 .coin-s{font-size:12px;color:var(--ink2);margin-top:3px}
+.ns-res{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg,#f5f6f8)}.ns-res a{display:inline-block;margin-top:4px}
 /* Históricos de otros sistemas */
 .hs-det{margin-top:6px}.hs-det>summary{cursor:pointer;font-size:12.5px;font-weight:650;color:var(--ink2)}.hs-ape>summary{margin-top:6px}
 .hs-p{border-top:1px dashed var(--line);padding:6px 0 2px;font-size:13px}.hs-p.arr b{color:var(--red)}
@@ -1350,7 +1351,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-04.2215';
+const APP_VER = '2026-12-04.2240';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1361,6 +1362,9 @@ const APP_AVISO = 'admin,asesor,analista';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-04.2240', f:'4 de diciembre de 2026', items:[
+    { i:'•', t:'Nueva solicitud más rápida para clientes existentes', r:['asesor','analista'],
+      d:'Al escribir la identidad de un cliente que ya existe, el nombre, el teléfono, la antigüedad y la última cartera se llenan solos y quedan en un resumen: solo escoja si es refinanciamiento, reingreso, cambio de modalidad o reestructuración y toque Crear. Si falta algún dato, el formulario lo pide. Con "Ver o cambiar datos" se pueden revisar.' } ] },
   { v:'2026-12-04.2215', f:'4 de diciembre de 2026', items:[
     { i:'•', t:'Arreglos de la migración a YIT', r:['asesor','analista'], pop:false,
       d:'En YIT, un préstamo tipo ARREGLO no cuenta como arreglo de pago si el cliente tiene un préstamo normal con la misma fecha o posterior: son los intereses pendientes que se cargaron como arreglo al pasar de Jarsoft a YIT. En la tarjeta Sistema anterior salen como "Arreglo de migración, no cuenta".' } ] },
@@ -4002,6 +4006,8 @@ function nuevaSolicitudDlg(pre = {}){
     <div id="nResto" class="hidden">
       <label class="f">Tipo</label>
       <div class="seg" id="nTipo">${tipos.map(([k, t], i) => `<button type="button" data-v="${k}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div>
+      <div id="nResumen" class="ns-res hidden"></div>
+      <div id="nDatos">
       <div id="nCartF"><label class="f">Cartera</label>
         <div class="cart-op" id="nCart">${misCart.map(c => `<button type="button" class="cart-b" data-c="${c.id}">${ico('briefcase', 'sm')}${esc(c.nombre)}</button>`).join('')}</div>
         <div class="small muted" id="nCartHelp"></div></div>
@@ -4011,6 +4017,7 @@ function nuevaSolicitudDlg(pre = {}){
       ${rol() === 'admin' ? `<label class="f">Asesor responsable</label><select id="nAsesor">${Object.values(S.perfiles).filter(p => p.activo && ['asesor','admin'].includes(p.rol)).map(p => `<option value="${p.id}" ${p.id === S.me.id ? 'selected' : ''}>${esc(p.nombre)}${p.rol === 'admin' ? ' (admin)' : ''}</option>`).join('')}</select>` : ''}
       <label class="f">Teléfono${gestor ? '' : ' (opcional)'}</label><input id="nTel" inputmode="tel" autocomplete="off">
       <div id="nIngF" class="hidden"><label class="f">Fecha de ingreso del cliente (antigüedad)</label><input id="nIng" type="date" max="${hoyHN()}"></div>
+      </div>
       ${gestor ? '' : `<div id="nOrigen">${origenCampos()}</div>`}
       ${gestor ? `<label class="f">Nota para el asesor (opcional)</label><textarea id="nNota" rows="2" placeholder="Ej. el cliente pide L 15,000, prefiere que lo llamen en la tarde"></textarea>` : ''}
       <div id="nHelp" class="alert info small"></div>
@@ -4021,23 +4028,38 @@ function nuevaSolicitudDlg(pre = {}){
   const q = s => w.querySelector(s);
   let tipo = tipos[0][0], cart = null, enc = null, buscado = '', existe = false;   // existe: ya es cliente (YIT o préstamo desembolsado): no puede ser préstamo nuevo
   const pintarTipo = () => {
-    if (existe && tipo === 'nuevo'){ const alt = tipos.find(t => t[0] !== 'nuevo'); if (alt) tipo = alt[0]; }
+    if (existe && tipo === 'nuevo') tipo = '';   // cliente existente: el asesor escoge el tipo
     const nuevo = tipo === 'nuevo';
     w.querySelectorAll('#nTipo button').forEach(x => { x.classList.toggle('on', x.dataset.v === tipo); x.classList.toggle('hidden', existe && x.dataset.v === 'nuevo'); });
     const cm = tipo === 'cambio_modalidad' && !gestor;
     q('#nIngF').classList.toggle('hidden', nuevo || cm);
     q('#nOk').textContent = cm ? 'Continuar a la negociación' : 'Crear';
+    q('#nOk').disabled = !tipo || (q('#nOk').dataset.bloq === '1');
+    nsCompacto();
     q('#nNacF')?.classList.toggle('hidden', !nuevo);
     q('#nOrigen')?.classList.toggle('hidden', !nuevo);
     q('#nCartF').classList.toggle('hidden', nuevo);
     q('#nCartNueva').innerHTML = !nuevo ? '' : carteraNuevas() ? `${ico('briefcase', 'sm')} Cartera: <b>${esc(carteraNombre(carteraNuevas()))}</b> (predeterminada para nuevas en Parámetros)` : '';
-    q('#nHelp').textContent = cm ? 'Al continuar se abre la negociación: el préstamo solo interés del cliente, la condonación, las cuotas y el contrato. Ahí sube el contrato firmado y la envía a análisis. No lleva ingresos ni hoja de solicitud.'
+    q('#nHelp').textContent = !tipo ? 'Escoja el tipo: refinanciamiento, reingreso, cambio de modalidad o reestructuración.' : cm ? 'Al continuar se abre la negociación: el préstamo solo interés del cliente, la condonación, las cuotas y el contrato. Ahí sube el contrato firmado y la envía a análisis. No lleva ingresos ni hoja de solicitud.'
       : tipo === 'reestructuracion' ? 'Se crea con el nombre. No lleva ingresos ni hoja de solicitud: ponga los datos negociados con el cliente y suba el contrato firmado para enviarla a análisis.'
       : gestor ? 'La solicitud le llega al asesor para que la revise y la envíe a análisis. Usted verá aquí en qué paso va.'
       : nuevo ? 'Se crea con el nombre; luego agrega los ingresos y, cuando esté lista, la envía a análisis.'
       : 'Se crea con el nombre y puede enviarla a análisis de una vez: en refinanciamientos y reingresos los ingresos los puede agregar el analista.';
   };
-  const elegirCart = id => { cart = id ? +id : null; w.querySelectorAll('#nCart [data-c]').forEach(x => x.classList.toggle('on', +x.dataset.c === cart)); };
+  // Cliente existente con datos completos: los datos se muestran en un resumen y solo se escoge el tipo
+  let verDatos = false;
+  const nsCompacto = () => {
+    const box = q('#nResumen'), datos = q('#nDatos'); if (!box || !datos) return;
+    const nom = q('#nNombre').value.trim(), falta = [nom.length < 3 && 'nombre', tipo && tipo !== 'nuevo' && !cart && 'cartera'].filter(Boolean);
+    const compacto = existe && !verDatos && !falta.length && !gestor;
+    datos.classList.toggle('hidden', compacto); box.classList.toggle('hidden', !existe || verDatos || gestor);
+    if (!existe || verDatos || gestor) return;
+    const ing = q('#nIng').value, tel = q('#nTel').value.trim();
+    box.innerHTML = `<div><b>${esc(nom || 'Sin nombre')}</b></div><div class="small">${[tel && 'Tel. ' + esc(tel), cart && 'Cartera ' + esc(carteraNombre(cart) || ''), ing && 'Cliente desde ' + esc(fDate(ing))].filter(Boolean).join(' · ') || 'Sin datos'}</div>
+      ${falta.length ? `<div class="small" style="color:var(--red);margin-top:4px">Falta: ${falta.join(', ')}. Complételo abajo.</div>` : ''}<a href="#" id="nVerDatos" class="small">Ver o cambiar datos</a>`;
+    box.querySelector('#nVerDatos').onclick = ev => { ev.preventDefault(); verDatos = true; nsCompacto(); };
+  };
+  const elegirCart = id => { cart = id ? +id : null; w.querySelectorAll('#nCart [data-c]').forEach(x => x.classList.toggle('on', +x.dataset.c === cart)); nsCompacto(); };
   w.querySelectorAll('#nTipo button').forEach(b => b.onclick = () => { tipo = b.dataset.v; pintarTipo(); });
   w.querySelectorAll('#nCart [data-c]').forEach(b => b.onclick = () => { elegirCart(b.dataset.c); q('#nCartHelp').textContent = ''; });
   if (gestor && misCart.length === 1) elegirCart(misCart[0].id);
@@ -4060,9 +4082,10 @@ function nuevaSolicitudDlg(pre = {}){
         if (ac.nombre && !q('#nNombre').value.trim()){ q('#nNombre').value = ac.nombre; llenos.push('nombre'); }
         if (ac.tels?.length && !q('#nTel').value.trim()){ q('#nTel').value = telFmt(ac.tels[0].t); llenos.push('teléfono principal'); }
         if (enc.fecha_ingreso && !q('#nIng').value){ q('#nIng').value = enc.fecha_ingreso; llenos.push(nsIngTxt(enc)); }
-        if (!pre.tipo && tipos.some(t => t[0] === 'refinanciamiento')) tipo = 'refinanciamiento';
+        if (!pre.tipo) tipo = gestor && tipos.some(t => t[0] === 'refinanciamiento') ? 'refinanciamiento' : '';
+        if (enc.cartera_sugerida && (!gestor || (G.mias || []).includes(+enc.cartera_sugerida))){ elegirCart(enc.cartera_sugerida); q('#nCartHelp').textContent = 'Última cartera del cliente en YIT. Cámbiela si corresponde.'; }
         pintarTipo();
-        q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('user', 'sm')}<div><b>Sin solicitudes en VerifyCredit, pero ya es cliente en YIT</b><div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}No puede ser préstamo nuevo: elija refinanciamiento, reingreso u otro tipo.</div></div></div>${nsActualHTML(ac)}`;
+        q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('user', 'sm')}<div><b>Sin solicitudes en VerifyCredit, pero ya es cliente en YIT</b><div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}No puede ser préstamo nuevo.</div></div></div>${nsActualHTML(ac)}`;
         q('#nNombre').focus(); coin(); return;
       }
       q('#nEnc').innerHTML = `<div class="ns-enc no">${ico('user', 'sm')}<div><b>Cliente sin solicitudes anteriores</b><div class="small muted">Ingrese los datos del cliente.</div></div></div>`;
@@ -4076,20 +4099,22 @@ function nuevaSolicitudDlg(pre = {}){
     if (enc.fecha_ingreso && !q('#nIng').value){ q('#nIng').value = enc.fecha_ingreso; llenos.push(nsIngTxt(enc)); }
     const copia = [enc.tiene_domicilio ? 'domicilio' : '', enc.tiene_trabajo ? 'trabajo' : ''].filter(Boolean);
     // Tipo sugerido: con préstamo en la última lista, refinanciamiento; si ya se le desembolsó antes, reingreso
-    if (!pre.tipo){ const sug = enc.cartera_sugerida && u.desembolsada ? 'refinanciamiento' : u.desembolsada ? 'reingreso' : (gestor ? 'refinanciamiento' : null);
-      if (sug && tipos.some(t => t[0] === sug)){ tipo = sug; pintarTipo(); } }
+    if (!pre.tipo){
+      if (existe && !gestor) tipo = '';   // el asesor escoge: refinanciamiento, reingreso, cambio de modalidad o reestructuración
+      else { const sug = enc.cartera_sugerida && u.desembolsada ? 'refinanciamiento' : u.desembolsada ? 'reingreso' : (gestor ? 'refinanciamiento' : null);
+        if (sug && tipos.some(t => t[0] === sug)){ tipo = sug; pintarTipo(); } } }
     pintarTipo();   // si ya es cliente, quita la opción Nuevo
-    if (enc.cartera_sugerida && (!gestor || (G.mias || []).includes(+enc.cartera_sugerida))){ elegirCart(enc.cartera_sugerida); q('#nCartHelp').textContent = 'Sugerida según la última lista de préstamos. Cámbiela si corresponde.'; }
+    if (enc.cartera_sugerida && (!gestor || (G.mias || []).includes(+enc.cartera_sugerida))){ elegirCart(enc.cartera_sugerida); q('#nCartHelp').textContent = 'Última cartera del cliente. Cámbiela si corresponde.'; }
     q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('checksq', 'sm')}<div><b>Cliente encontrado</b> · ${enc.n} solicitud${enc.n > 1 ? 'es' : ''} anterior${enc.n > 1 ? 'es' : ''}
         <div class="small">Última: ${esc(u.codigo || '')} · ${esc(TIPO[u.tipo] || u.tipo || '')} · ${esc(EST[u.estado]?.t || u.estado || '')} · ${fDate(u.fecha)}${u.desembolsada ? ` · último desembolso ${fDate(u.desembolsada)}` : ''}</div>
         <div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}${copia.length ? 'Al crear se copian ' + copia.join(' y ') + ' de la solicitud anterior.' : ''}</div></div></div>
       ${ab ? `<div class="alert ${gestor ? 'err' : 'warn'} small" style="margin-top:8px">Este cliente ya tiene la solicitud <b>${esc(ab.codigo)}</b> en proceso (${esc(EST[ab.estado]?.t || ab.estado)}).
         ${gestor ? 'No se puede registrar otra mientras esa siga abierta.' : ab.id ? `<a href="#" data-verab="${ab.id}">Ver esa solicitud</a>` : ''}</div>` : ''}${gestor ? '' : nsActualHTML(enc.actual)}`;
-    q('#nOk').disabled = !!(ab && gestor);
+    q('#nOk').dataset.bloq = ab && gestor ? '1' : ''; q('#nOk').disabled = !tipo || !!(ab && gestor);
     const va = q('[data-verab]'); if (va) va.onclick = async ev => { ev.preventDefault(); await cerrarDialogo(w); abrirDetalle(+va.dataset.verab); };
     coin();
   }
-  q('#nDni').oninput = () => { q('#nDni').value = RD.fmtId(q('#nDni').value); if (q('#nDni').value.replace(/\D/g, '').length === 13) buscar(); else { buscado = ''; if (existe){ existe = false; if (!q('#nResto').classList.contains('hidden')) pintarTipo(); } coin(); } };
+  q('#nDni').oninput = () => { q('#nDni').value = RD.fmtId(q('#nDni').value); if (q('#nDni').value.replace(/\D/g, '').length === 13) buscar(); else { buscado = ''; if (existe){ existe = false; verDatos = false; if (!tipo) tipo = tipos[0][0]; if (!q('#nResto').classList.contains('hidden')) pintarTipo(); } coin(); } };
   q('#nDni').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); buscar(); } };
   q('#nBuscar').onclick = () => { buscado = ''; buscar(); };
   q('#nDni').focus();
@@ -4116,6 +4141,7 @@ function nuevaSolicitudDlg(pre = {}){
   q('#nOk').onclick = e => run(e.target, async () => {
     if (q('#nDni').value.replace(/\D/g,'').length !== 13) throw new Error('Ingrese el número de identidad (13 dígitos)');
     if (q('#nNombre').value.trim().length < 3) throw new Error('Escriba el nombre completo del cliente');
+    if (!tipo) throw new Error('Escoja el tipo de solicitud');
     if (tipo === 'nuevo' && existe) throw new Error('Este cliente ya existe: elija refinanciamiento, reingreso u otro tipo');
     if (tipo !== 'nuevo' && !cart) throw new Error('Seleccione la cartera');
     if (tipo === 'cambio_modalidad' && !gestor){
