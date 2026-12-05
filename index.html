@@ -589,6 +589,13 @@ body.arrastrando-kc{cursor:grabbing}
 .nov-i{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:7px;background:var(--card)}
 .nov-e{font-size:20px;line-height:1.2;flex:none;width:26px;text-align:center}
 .nov-d{font-size:13.5px;color:var(--ink2);margin-top:2px;line-height:1.4}
+.nov-env{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.nov-env-t{font-size:12px;color:var(--ink2);margin-bottom:6px}
+.nov-env-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nov-chk{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;background:var(--bg)}
+.nov-chk.sug{border-color:var(--brand)}
+.nov-chk input{margin:0}
+.nov-env-r .btn{margin-left:auto}
 /* Vista del verificador (admin) */
 #vcBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#FFD400;color:#0A2A66;font-size:13.5px;padding:7px 14px}
 #vcBar .btn{margin-left:auto;background:#0A2A66;color:#fff;border:0}
@@ -1359,17 +1366,24 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-05.1135';
+const APP_VER = '2026-12-05.1200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
 const APP_AVISO = 'admin';
-// Novedades que ve cada usuario al abrir una versión nueva (la más reciente primero).
-// Al publicar cambios: subir APP_VER y agregar aquí una entrada con la misma versión.
-// r = roles que la ven (sin r = todos; el admin ve todo).
+// Novedades (la más reciente primero). Al publicar cambios: subir APP_VER y agregar aquí una entrada con la misma versión.
+// Desde NOV_CORTE solo el admin las ve; él decide en la ventana de Novedades a quién enviar cada una.
+// r = roles sugeridos para enviarla (en entradas anteriores a NOV_CORTE: roles que la ven). APP_AVISO se deja en 'admin'.
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-05.1200', f:'5 de diciembre de 2026', items:[
+    { i:'•', t:'Novedades: usted decide a quién enviarlas', r:['admin'],
+      d:'Desde ahora las novedades de cada actualización solo le aparecen a usted. En cada una puede marcar a qué roles enviarla (asesor, analista, verificador o gestor de cobro) y tocar Enviar; ellos la verán al abrir la app o en unos minutos si ya la tienen abierta. Puede cambiar o quitar el envío después. Las que no envíe, los demás no las ven.' },
+    { i:'•', t:'Clientes: cancelación total del préstamo', r:['admin'],
+      d:'Al registrar un pago aparece el botón Cancelación total con el monto a la fecha del pago: saldo de capital, mora, intereses de cuotas vencidas y el interés de los días corridos del período. Con ese pago el préstamo queda cancelado y en la tabla de pagos se marca como Cancelación total.' },
+    { i:'•', t:'Perfil del cliente: más ancho, cartera y documentos grandes', r:['admin'],
+      d:'La ficha aprovecha toda la pantalla y se adapta a cada tamaño. La columna de la foto y los datos es más ancha, los documentos se ven uno sobre otro y completos, debajo del nombre sale la cartera del cliente, el monto de un comprobante ya escrito se muestra como texto (tóquelo para corregirlo) y en los pagos el banco va al final.' } ] },
   { v:'2026-12-05.0120', f:'5 de diciembre de 2026', items:[
     { i:'•', t:'Clientes: varios teléfonos y números de otros países', r:['admin'],
       d:'Un cliente puede tener varios números. Uno es el principal y es el que se muestra; los demás se consultan con el botón de lista junto al teléfono, donde también se puede cambiar el principal, editar o quitar. Cuando el cliente ya tiene un número, al agregar otro se elige el país (con su código de área) y la app valida que el número esté completo antes de guardarlo.' } ] },
@@ -2492,7 +2506,8 @@ function intentarActualizar(forzar){
 function vigilarVersion(){
   if (UPD.iniciado) return; UPD.iniciado = true;
   revisarVersion();
-  setInterval(revisarVersion, 120000);
+  setInterval(() => { revisarVersion(); novRevisar(); }, 120000);
+  setTimeout(novRevisar, 4000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarVersion(); else if (UPD.nueva && momentoSeguro()) intentarActualizar(); });
   window.addEventListener('online', revisarVersion);
   window.addEventListener('focus', revisarVersion);
@@ -11684,20 +11699,76 @@ function salirVerComo(){
 }
 
 // ================== Novedades de la app ==================
-function mostrarNovedades(todas){
-  if (S.verComo || !S.me) return;
-  const k = 'vc_nov_' + (S.user?.id || S.me.id), visto = localStorage.getItem(k);
-  const ve = it => !it.r || rol() === 'admin' || it.r.includes(rol());
-  let l = todas ? NOVEDADES.slice(0, 5) : visto ? NOVEDADES.filter(n => n.v > visto) : NOVEDADES.slice(0, 2);
-  l = l.map(n => ({ ...n, items:n.items.filter(ve) })).filter(n => n.items.length);
-  try { localStorage.setItem(k, NOVEDADES[0].v); } catch(e){}
-  if (!l.length){ if (todas) toast('No hay novedades por ahora'); return; }
-  // Al actualizarse, la ventana sale solo si hay algo relevante para el rol; lo marcado pop:false queda solo en la sección Novedades
-  if (!todas && !l.some(n => n.items.some(it => it.pop !== false))) return;
-  dialogo(`<div class="nov"><h3 style="margin:0 0 2px">✨ Novedades de VerifyCredit</h3>
-    <div class="small muted">${todas ? 'Últimas actualizaciones de la app' : 'La app se actualizó. Esto es lo nuevo:'}</div>
-    ${l.map(n => `<div class="nov-v"><div class="nov-f">${esc(n.f)}</div>${n.items.map(it => `<div class="nov-i"><span class="nov-e">${it.i || '•'}</span><div><b>${esc(it.t)}</b><div class="nov-d">${esc(it.d)}</div></div></div>`).join('')}</div>`).join('')}
+// Desde NOV_CORTE (5-dic-2026, a pedido de Somar) las novedades las ve solo el administrador; él decide cuáles enviar
+// a los demás roles (tabla novedades_envios). En esas entradas, r es solo la sugerencia de a quién enviarla.
+// Las anteriores a NOV_CORTE siguen con su regla vieja (r = roles que la ven).
+const NOV_CORTE = '2026-12-05.1200';
+const NOV_ROLES = [['asesor','Asesor'],['analista','Analista'],['verificador','Verificador'],['gestor','Gestor de cobro']];
+const NOV = { env:{}, cargado:false };
+const novClave = (n, it) => n.v + ' · ' + it.t;
+async function novCargarEnvios(){
+  try { const { data, error } = await sb.from('novedades_envios').select('clave,roles,enviado_en'); if (error) throw error;
+    NOV.env = {}; (data || []).forEach(e => { NOV.env[e.clave] = e; }); NOV.cargado = true; } catch(e){}
+}
+function novVe(n, it){
+  if (rol() === 'admin') return true;
+  if (n.v < NOV_CORTE) return !it.r || it.r.includes(rol());
+  const e = NOV.env[novClave(n, it)]; return !!e && (e.roles || []).includes(rol());
+}
+const novVistasK = () => 'vc_nov_env_' + (S.user?.id || S.me?.id);
+function novVistas(){ try { return new Set(JSON.parse(localStorage.getItem(novVistasK()) || '[]')); } catch(e){ return new Set(); } }
+function novMarcarVistas(claves){ const v = novVistas(); claves.forEach(c => v.add(c)); try { localStorage.setItem(novVistasK(), JSON.stringify([...v].slice(-300))); } catch(e){} }
+// Para los demás usuarios: busca novedades que el admin les envió y aún no han visto (al entrar y cada vez que la app revisa versión)
+async function novRevisar(){
+  if (!S.me || S.verComo || rol() === 'admin') return;
+  await novCargarEnvios(); if (!NOV.cargado) return;
+  if ((S.dlgs || []).some(w => w.isConnected) || LK?.on || $('#vDia')) return;
+  const vistas = novVistas(), nuevas = [];
+  NOVEDADES.filter(n => n.v >= NOV_CORTE).forEach(n => { const its = n.items.filter(it => novVe(n, it) && !vistas.has(novClave(n, it))); if (its.length) nuevas.push({ ...n, items:its }); });
+  if (!nuevas.length) return;
+  novMarcarVistas(nuevas.flatMap(n => n.items.map(it => novClave(n, it))));
+  novDialogo(nuevas, 'Esto es lo nuevo en VerifyCredit:');
+}
+function novDialogo(l, sub){
+  const adm = rol() === 'admin';
+  const w = dialogo(`<div class="nov"><h3 style="margin:0 0 2px">Novedades de VerifyCredit</h3>
+    <div class="small muted">${sub}</div>
+    ${adm ? '<div class="small" style="margin-top:6px;color:var(--brand-dk)">Solo usted ve estas novedades. Elija en cada una a quién enviarla; los demás la verán al abrir la app.</div>' : ''}
+    ${l.map(n => `<div class="nov-v"><div class="nov-f">${esc(n.f)}</div>${n.items.map(it => `<div class="nov-i"><span class="nov-e">${it.i || '•'}</span><div style="flex:1;min-width:0"><b>${esc(it.t)}</b><div class="nov-d">${esc(it.d)}</div>
+      ${adm && n.v >= NOV_CORTE ? `<div class="nov-env" data-k="${esc(novClave(n, it))}" data-t="${esc(it.t)}" data-sug="${esc((it.r || NOV_ROLES.map(r => r[0])).join(','))}"></div>` : ''}</div></div>`).join('')}</div>`).join('')}
     <div class="btns"><button class="btn pri" data-close>Entendido</button></div></div>`);
+  if (adm) w.querySelectorAll('.nov-env').forEach(novPintarEnvio);
+  return w;
+}
+function novPintarEnvio(box){
+  const k = box.dataset.k, e = NOV.env[k], sug = box.dataset.sug.split(',');
+  const sel = new Set(e ? e.roles : []);
+  box.innerHTML = `<div class="nov-env-t">${e ? `Enviada a ${e.roles.map(r => (NOV_ROLES.find(x => x[0] === r) || [r, r])[1]).join(', ')} · ${esc(fDT(e.enviado_en))}` : 'Solo la ve usted'}</div>
+    <div class="nov-env-r">${NOV_ROLES.map(([r, t]) => `<label class="nov-chk${!e && sug.includes(r) ? ' sug' : ''}"><input type="checkbox" value="${r}" ${sel.has(r) ? 'checked' : ''}>${t}</label>`).join('')}
+    <button class="btn sm ${e ? 'ghost' : 'pri'}" data-a="env">${e ? 'Guardar cambio' : 'Enviar'}</button></div>`;
+  box.querySelector('[data-a="env"]').onclick = b => run(b.currentTarget || b.target, async () => {
+    const roles = [...box.querySelectorAll('input:checked')].map(i => i.value);
+    if (!roles.length && !e) return toast('Marque al menos un rol', true);
+    const r = await rpc('novedad_enviar', { p_clave:k, p_titulo:box.dataset.t, p_roles:roles });
+    if (r) NOV.env[k] = r; else delete NOV.env[k];
+    novPintarEnvio(box);
+    toast(r ? `Novedad enviada a ${roles.length === 1 ? (NOV_ROLES.find(x => x[0] === roles[0]) || [0, roles[0]])[1] : roles.length + ' roles'}` : 'Envío quitado: ahora solo la ve usted');
+  });
+}
+async function mostrarNovedades(todas){
+  if (S.verComo || !S.me) return;
+  const adm = rol() === 'admin';
+  if (adm || todas) await novCargarEnvios();
+  const k = 'vc_nov_' + (S.user?.id || S.me.id), visto = localStorage.getItem(k);
+  let l = todas ? NOVEDADES.slice(0, adm ? 10 : 8) : visto ? NOVEDADES.filter(n => n.v > visto) : NOVEDADES.slice(0, 2);
+  if (!adm && !todas) l = l.filter(n => n.v < NOV_CORTE);   // lo nuevo les llega solo cuando el admin lo envía (novRevisar)
+  l = l.map(n => ({ ...n, items:n.items.filter(it => novVe(n, it)) })).filter(n => n.items.length);
+  try { localStorage.setItem(k, NOVEDADES[0].v); } catch(e){}
+  if (!adm && !todas) return novRevisar();
+  if (!l.length){ if (todas) toast('No hay novedades por ahora'); return; }
+  if (!todas && !adm && !l.some(n => n.items.some(it => it.pop !== false))) return;
+  if (!adm) novMarcarVistas(l.flatMap(n => n.items.map(it => novClave(n, it))));
+  novDialogo(l, todas ? 'Últimas actualizaciones de la app' : 'La app se actualizó. Esto es lo nuevo:');
 }
 $('#btnNov').onclick = () => mostrarNovedades(true);
 $('#btnVent').innerHTML = ico('ventana'); $('#btnVent').onclick = () => vtAlternar();
