@@ -91,7 +91,7 @@ function clPintarLista(){
   box.innerHTML = ls.map(c => { const u = clUrl(c.foto_path);
     return `<button class="cl-row" data-cl="${c.id}">
       <span class="cl-av">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : esc(clIni(c.nombre))}</span>
-      <span><span class="n" style="display:block">${esc(c.nombre)}${c.activo === false ? ' <span class="cl-chip gr">Inactivo</span>' : ''}</span>
+      <span><span class="n" style="display:block">${esc(c.nombre)}${c.activo === false ? ' <span class="cl-chip gr">Inactivo</span>' : ''}${c.es_prueba ? ' <span class="cl-chip vi">Prueba</span>' : ''}</span>
         <span class="s" style="display:block">${esc(c.dni || 'Sin DNI')} · ${esc(c.telefono || 'Sin teléfono')}</span></span>
       <span class="r">${c.activos ? `<b>${clL2(c.saldo)}</b>${c.activos} ${c.activos === 1 ? 'préstamo activo' : 'préstamos activos'}` : `<b>${L(c.limite_credito)}</b>Límite`}</span>
     </button>`; }).join('')
@@ -168,25 +168,47 @@ function clPlan(pr){
   if (pr.origen === 'importado_yit'){
     return { yit:true, filas: (pr.cuotas || []).map(q => ({ n:q.numero, fecha:q.fecha, cap:+(q.cap_pendiente || 0), int:+(q.int_pendiente || 0), mora:+(q.mora || 0), dias:Math.max(clEntre(q.fecha, hoy), 0) })) };
   }
-  const pag = {}; (pr.pagos || []).forEach(g => { if (g.cuota_numero != null) pag[g.cuota_numero] = (pag[g.cuota_numero] || 0) + (+g.capital) + (+g.interes); });
   let saldo = +pr.monto;
   const filas = (pr.cuotas || []).map(q => {
     saldo = Math.round((saldo - q.capital) * 100) / 100;
-    const p = pag[q.numero] || 0; let est, cls;
-    if (p >= q.cuota - 0.01){ est = 'Pagada'; cls = 've'; }
-    else { const d = clEntre(q.fecha, hoy);
-      if (d > 0){ est = (p > 0 ? 'Parcial' : 'Vencida') + ` · ${d} ${d === 1 ? 'día' : 'días'}`; cls = d > 3 ? 'ro' : 'am'; }
-      else { est = p > 0 ? 'Parcial' : 'Pendiente'; cls = 'gr'; } }
-    return { n:q.numero, fecha:q.fecha, cap:+q.capital, int:+q.interes, mora:+(q.mora || 0), cuota:+q.cuota, saldo:Math.max(saldo, 0), est, cls };
+    const pagCI = +(q.pagado_capital || 0) + +(q.pagado_interes || 0), d = clEntre(q.fecha, hoy);
+    // mora: la cargada al registrar pagos; si aún no se cargó y la cuota pasa de 3 días vencida, la que corresponde hoy
+    let mora = +(q.mora_cargo || 0);
+    if (!mora && !q.pagada_en && d > 3) mora = clMora(+q.cuota, pr.frecuencia);
+    const pend = q.pagada_en ? 0 : Math.max(+q.cuota - pagCI, 0) + Math.max(mora - +(q.pagado_mora || 0), 0);
+    let est, cls, vencida = false;
+    if (q.pagada_en){ const t = clEntre(q.fecha, q.pagada_en); est = t > 0 ? `Pagada · ${t} ${t === 1 ? 'día' : 'días'} tarde` : 'Pagada'; cls = t > 3 ? 'am' : 've'; }
+    else if (d > 0){ est = (pagCI > 0 ? 'Parcial' : 'Vencida') + ` · ${d} ${d === 1 ? 'día' : 'días'}`; cls = d > 3 ? 'ro' : 'am'; vencida = true; }
+    else { est = pagCI > 0 ? 'Parcial' : 'Pendiente'; cls = 'gr'; }
+    return { n:q.numero, fecha:q.fecha, cap:+q.capital, int:+q.interes, mora, moraPend:Math.max(mora - +(q.pagado_mora || 0), 0), cuota:+q.cuota,
+      saldo:Math.max(saldo, 0), est, cls, vencida, pagada:!!q.pagada_en, pend };
   });
   return { yit:false, filas };
 }
+const clMora = (cuota, frecuencia) => Math.round(Math.min(cuota * 0.15, frecuencia === 'mensual' ? 400 : 200) * 100) / 100;
 function clResumen(pr, plan){
   const pagos = pr.pagos || [];
   if (plan.yit) return { pagado: pagos.reduce((s, g) => s + +g.total, 0), saldo:+(pr.saldo_capital || 0), cuotas:`${plan.filas.length} vencidas`, mora:+(pr.saldo_mora || 0) };
-  const pagadas = plan.filas.filter(f => f.cls === 've').length;
-  return { pagado: pagos.reduce((s, g) => s + +g.total, 0), saldo: Math.max(+pr.monto - pagos.reduce((s, g) => s + +g.capital, 0), 0),
-    cuotas:`${pagadas} de ${pr.plazo}`, mora: plan.filas.filter(f => f.cls !== 've').reduce((s, f) => s + f.mora, 0) };
+  return { pagado: pagos.reduce((s, g) => s + +g.total, 0),
+    saldo: Math.max(+pr.monto - (pr.cuotas || []).reduce((s, q) => s + +(q.pagado_capital || 0), 0), 0),
+    cuotas:`${plan.filas.filter(f => f.pagada).length} de ${pr.plazo}`, mora: plan.filas.reduce((s, f) => s + f.moraPend, 0) };
+}
+// lo que hace falta para quedar al día a una fecha (cuotas vencidas o que vencen ese día, con su mora)
+function clParaAlDia(pr, fecha){
+  return clPlan(pr).filas.filter(f => !f.pagada && f.fecha <= fecha).reduce((s, f) => s + f.pend, 0);
+}
+// misma repartición que hace la base al registrar el pago: mora, interés y capital, cuota por cuota
+function clRepartir(pr, fecha, monto){
+  let resto = Math.round(monto * 100) / 100; const out = [];
+  for (const q of (pr.cuotas || [])){
+    if (q.pagada_en || resto <= 0) continue;
+    let mc = +(q.mora_cargo || 0); if (!mc && clEntre(q.fecha, fecha) > 3) mc = clMora(+q.cuota, pr.frecuencia);
+    const vm = Math.max(mc - +(q.pagado_mora || 0), 0), vi = Math.max(+q.interes - +(q.pagado_interes || 0), 0), vc = Math.max(+q.capital - +(q.pagado_capital || 0), 0);
+    const am = Math.min(resto, vm); resto -= am; const ai = Math.min(resto, vi); resto -= ai; const ac = Math.min(resto, vc); resto -= ac;
+    resto = Math.round(resto * 100) / 100;
+    if (am + ai + ac > 0) out.push({ n:q.numero, mora:am, interes:ai, capital:ac, completa: (vm - am) + (vi - ai) + (vc - ac) <= 0.005, dias:Math.max(clEntre(q.fecha, fecha), 0) });
+  }
+  return { filas:out, sobra:resto };
 }
 const clCodigo = pr => 'PR-' + String(pr.id).padStart(5, '0');
 const clTipoPr = pr => (pr.modalidad === 'nivelado' ? 'Nivelado' : 'Solo interés') + ' ' + pr.frecuencia;
@@ -202,12 +224,13 @@ function clFichaHTML(st){
 }
 function clPerfilHTML(st){
   const c = st.f.cliente, u = clUrl(c.foto_path), ed = puedeEditarCliente();
-  const venc = st.f.prestamos.filter(p => p.estado === 'activo').reduce((s, p) => s + clPlan(p).filas.filter(f => f.dias > 0 || f.cls === 'ro' || f.cls === 'am').length, 0);
+  const venc = st.f.prestamos.filter(p => p.estado === 'activo').reduce((s, p) => s + clPlan(p).filas.filter(f => f.dias > 0 || f.vencida).length, 0);
   const chips = [];
   if (venc) chips.push(`<span class="cl-chip ro">${venc} ${venc === 1 ? 'cuota vencida' : 'cuotas vencidas'}</span>`);
   if (st.f.prestamos.some(p => p.estado === 'activo')) chips.push('<span class="cl-chip az">Con préstamo activo</span>');
   if (c.activo === false) chips.push('<span class="cl-chip gr">Inactivo</span>');
   if (/bloqueado/i.test(c.notas || '')) chips.push('<span class="cl-chip am">Bloqueado en YIT</span>');
+  if (c.es_prueba) chips.unshift('<span class="cl-chip vi">Perfil de prueba</span>');
   return `<section class="cl-card">
     <div class="cl-foto">
       <button class="ver" data-a="ver-perfil" aria-label="Ver foto de perfil">${u ? `<img src="${esc(u)}" alt="Foto de ${esc(c.nombre)}">` : `<span>${esc(clIni(c.nombre))}</span>`}</button>
@@ -222,7 +245,7 @@ function clDatosHTML(st){
   const c = st.f.cliente;
   const v = (l, x) => `<div><div class="cl-lbl">${l}</div><div class="cl-val">${x}</div></div>`;
   return `<section class="cl-card">
-    <div class="cl-hd"><h3>Datos generales</h3>${puedeEditarCliente() ? '<button class="cl-link" data-a="editar-datos">Editar</button>' : ''}</div>
+    <div class="cl-hd"><h3>Datos generales</h3>${puedeEditarCliente() ? '<div class="acc"><button class="cl-mini" data-a="completar" title="Llena lo que esté vacío con los datos de su solicitud en VerifyCredit">Traer de la solicitud</button><button class="cl-link" data-a="editar-datos">Editar</button></div>' : ''}</div>
     <div class="cl-datos">
       ${v('DNI', esc(c.dni || '—'))}
       ${v('Teléfonos', esc([c.telefono, c.telefono2].filter(Boolean).join(' · ') || '—'))}
@@ -286,7 +309,7 @@ function clPrestamosHTML(st){
   return `<section class="cl-card">
     <div class="cl-hd"><h3>Préstamos</h3><div class="acc"><span class="small muted" style="align-self:center">${ps.length} ${ps.length === 1 ? 'registrado' : 'registrados'}</span>${puedeEditarCliente() ? '<button class="btn sm pri" data-a="nuevo-prestamo">Nuevo préstamo</button>' : ''}</div></div>
     ${ps.length ? `<div class="cl-prs">${ps.map((p, i) => { const plan = clPlan(p), r = clResumen(p, plan), e = CL_EST[p.estado] || ['gr', p.estado];
-      const venc = plan.yit ? plan.filas.length : plan.filas.filter(f => f.cls === 'ro' || f.cls === 'am').length;
+      const venc = plan.yit ? plan.filas.length : plan.filas.filter(f => f.vencida).length;
       return `<button class="cl-pr${i === st.sel ? ' on' : ''}" data-a="sel-prestamo" data-v="${i}" aria-pressed="${i === st.sel}">
         <span class="num">${i + 1}</span>
         <span class="t"><b>${clCodigo(p)} · ${esc(clTipoPr(p))}</b><span>Desembolsado ${clF(p.fecha_desembolso)} · ${L(p.monto)}${plan.yit ? '' : ` · ${p.plazo} cuotas`}</span></span>
@@ -325,14 +348,20 @@ function clPlanHTML(st){
 }
 function clPagosHTML(st){
   const p = st.f.prestamos[st.sel]; if (!p) return '';
-  const gs = p.pagos || [];
+  const gs = p.pagos || [], ed = puedeEditarCliente();
+  const puedePagar = ed && p.origen !== 'importado_yit' && p.estado === 'activo';
+  const lotes = new Set(gs.map(g => g.lote)).size;
   return `<section class="cl-card">
-    <div class="cl-hd"><div><h3>Pagos realizados · ${clCodigo(p)}</h3><div class="small muted">${gs.length} ${gs.length === 1 ? 'pago' : 'pagos'}${+p.pagos_tardios ? ` · ${p.pagos_tardios} con más de 3 días de atraso` : ''}</div></div>
-      ${gs.length ? `<div class="acc"><button class="cl-mini" data-a="bajar" data-v="pagos:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="pagos:img">${CL_SVG.bajar} Imagen</button></div>` : ''}</div>
-    ${gs.length ? `<div class="cl-tabla"><table><thead><tr><th>Fecha</th><th>Recibo</th><th>Banco</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Total</th><th>Días tarde</th></tr></thead><tbody>
-      ${gs.map(g => `<tr><td>${clF(g.fecha)}</td><td class="muted">${esc(g.recibo || '—')}</td><td>${esc(g.banco || '—')}</td><td class="n">${clL2(g.capital)}</td><td class="n">${clL2(g.interes)}</td><td class="n">${+g.mora ? clL2(g.mora) : '—'}</td><td class="n fuerte">${clL2(g.total)}</td>
+    <div class="cl-hd"><div><h3>Pagos realizados · ${clCodigo(p)}</h3><div class="small muted">${lotes} ${lotes === 1 ? 'pago' : 'pagos'}${+p.pagos_tardios ? ` · ${p.pagos_tardios} ${+p.pagos_tardios === 1 ? 'cuota pagada' : 'cuotas pagadas'} con más de 3 días de atraso` : ''}</div></div>
+      <div class="acc">
+        ${puedePagar ? '<button class="btn sm pri" data-a="pagar">Registrar pago</button>' : ''}
+        ${gs.length ? `<button class="cl-mini" data-a="bajar" data-v="pagos:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="pagos:img">${CL_SVG.bajar} Imagen</button>` : ''}
+      </div></div>
+    ${gs.length ? `<div class="cl-tabla"><table><thead><tr><th>Fecha</th><th>Cuota</th><th>Recibo</th><th>Banco</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Total</th><th>Días tarde</th></tr></thead><tbody>
+      ${gs.map(g => `<tr><td>${clF(g.fecha)}</td><td class="muted">${g.cuota_numero ?? '—'}</td><td class="muted">${esc(g.recibo || '—')}</td><td>${esc(g.banco || '—')}</td><td class="n">${clL2(g.capital)}</td><td class="n">${clL2(g.interes)}</td><td class="n">${+g.mora ? clL2(g.mora) : '—'}</td><td class="n fuerte">${clL2(g.total)}</td>
         <td>${+g.dias_tarde > 0 ? `<span class="cl-chip ${+g.dias_tarde > 3 ? 'am' : 'gr'}">${g.dias_tarde} ${+g.dias_tarde === 1 ? 'día' : 'días'}</span>` : '<span class="cl-chip ve">A tiempo</span>'}</td></tr>`).join('')}
-    </tbody></table></div>`
+    </tbody></table></div>
+    ${ed && p.origen !== 'importado_yit' ? '<div style="margin-top:8px;text-align:right"><button class="cl-link" style="color:var(--red)" data-a="anular">Anular último pago</button></div>' : ''}`
     : `<div class="empty">${p.origen === 'importado_yit' ? 'Los pagos de este préstamo están en YIT. Los que se registren en este sistema aparecerán aquí.' : 'Aún no hay pagos registrados.'}</div>`}
   </section>`;
 }
@@ -406,6 +435,9 @@ function clAccion(st, e){
   if (a === 'subir') return clSubir(st, v);
   if (a === 'comprobante') return dlgComprobante(st);
   if (a === 'editar-datos') return dlgDatosCliente(st);
+  if (a === 'completar') return run(b, () => clCompletar(st));
+  if (a === 'pagar') return dlgPago(st);
+  if (a === 'anular') return dlgAnularPago(st);
   if (a === 'perfil') return dlgPerfilCredito(st);
   if (a === 'limite') return dlgLimiteCliente(st);
   if (a === 'ref') return dlgReferencia(st, v ? +v : null);
@@ -771,6 +803,63 @@ async function dlgNuevoPrestamo(clienteId, onOk){
   });
 }
 
+// ---------------------------------------------------------------- pagos
+function dlgPago(st){
+  const p = st.f.prestamos[st.sel]; if (!p) return;
+  const hoy = hoyHN(), sug = Math.round(clParaAlDia(p, hoy) * 100) / 100;
+  const prox = clPlan(p).filas.find(f => !f.pagada);
+  const w = dialogo(`<h3>Registrar pago · ${clCodigo(p)}</h3>
+    <div class="small muted">${esc(clTipoPr(p))}. El pago se aplica primero a la mora, luego al interés y al final al capital, cuota por cuota desde la más antigua.
+      La mora es el 15 % de la cuota cuando pasa de 3 días vencida (máximo ${p.frecuencia === 'mensual' ? 'L 400' : 'L 200'} por cuota).</div>
+    <div class="grid2">
+      <div><label class="f">Fecha del pago</label><input id="pgF" type="date" max="${hoy}" min="${esc(p.fecha_desembolso)}" value="${hoy}"></div>
+      <div><label class="f">Monto</label><input id="pgM" type="number" step="0.01" min="0" inputmode="decimal" value="${(sug || prox?.pend || 0).toFixed(2)}"></div>
+      <div><label class="f">Banco o caja</label><select id="pgB">${CL_BANCOS.map(b => `<option>${b}</option>`).join('')}</select></div>
+      <div><label class="f">Número de recibo o referencia</label><input id="pgR" placeholder="Opcional"></div>
+    </div>
+    <div class="small" id="pgSug" style="margin-top:6px"></div>
+    <div id="pgPrev" style="margin-top:8px"></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="pgOk">Registrar pago</button></div>`);
+  const q = s => w.querySelector(s);
+  const previa = () => {
+    const f = q('#pgF').value || hoy, m = +q('#pgM').value || 0, ad = clParaAlDia(p, f);
+    q('#pgSug').innerHTML = ad > 0 ? `Para quedar al día a esa fecha: <b>${clL2(ad)}</b> <button class="cl-link" style="padding:0 4px" id="pgUsar">Usar este monto</button>`
+      : prox ? `Está al día. Próxima cuota: ${clF(prox.fecha)} por ${clL2(prox.pend)}.` : '';
+    const u = q('#pgUsar'); if (u) u.onclick = () => { q('#pgM').value = ad.toFixed(2); previa(); };
+    if (!(m > 0)){ q('#pgPrev').innerHTML = ''; return; }
+    const r = clRepartir(p, f, m);
+    q('#pgPrev').innerHTML = `<div class="cl-tabla"><table style="min-width:420px"><thead><tr><th>Cuota</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th>Queda</th></tr></thead><tbody>
+      ${r.filas.map(x => `<tr><td>#${x.n}${x.dias ? ` <span class="small muted">(${x.dias} d)</span>` : ''}</td><td class="n">${clL2(x.capital)}</td><td class="n">${clL2(x.interes)}</td><td class="n">${x.mora ? clL2(x.mora) : '—'}</td><td><span class="cl-chip ${x.completa ? 've' : 'am'}">${x.completa ? 'Pagada' : 'Parcial'}</span></td></tr>`).join('')}
+      </tbody></table></div>${r.sobra > 0 ? `<div class="alert err" style="margin-top:6px">El monto pasa por ${clL2(r.sobra)} del saldo pendiente.</div>` : ''}`;
+  };
+  ['#pgF', '#pgM'].forEach(s => q(s).addEventListener('input', previa)); previa();
+  q('#pgOk').onclick = b => run(b, async () => {
+    const m = +q('#pgM').value; if (!(m > 0)) return toast('Escriba el monto del pago', true);
+    await rpc('prestamo_pago_registrar', { p_prestamo_id:p.id, p_fecha:q('#pgF').value, p_monto:m, p_banco:q('#pgB').value, p_recibo:q('#pgR').value.trim() || null });
+    await cerrarDialogo(w); toast('Pago registrado'); await clRefrescar(st);
+  });
+}
+function dlgAnularPago(st){
+  const p = st.f.prestamos[st.sel], g = (p?.pagos || [])[0]; if (!g) return;
+  const filas = p.pagos.filter(x => x.lote === g.lote), total = filas.reduce((s, x) => s + +x.total, 0);
+  const w = dialogo(`<h3>Anular último pago</h3>
+    <div>Pago del ${clF(g.fecha)} por <b>${clL2(total)}</b> (${esc(g.banco || '—')}${g.recibo ? ', recibo ' + esc(g.recibo) : ''}), aplicado a ${filas.length === 1 ? 'la cuota' : 'las cuotas'} ${filas.map(x => '#' + x.cuota_numero).join(', ')}.</div>
+    <div class="small muted" style="margin-top:6px">Las cuotas vuelven a quedar pendientes. El pago no se borra: queda anulado con el motivo.</div>
+    <label class="f">Motivo</label><input id="anM" placeholder="Ej.: monto digitado mal">
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn bad" id="anOk">Anular pago</button></div>`);
+  w.querySelector('#anOk').onclick = b => run(b, async () => {
+    const m = w.querySelector('#anM').value.trim(); if (!m) return toast('Escriba el motivo', true);
+    await rpc('prestamo_pago_anular', { p_pago_id:g.id, p_motivo:m });
+    await cerrarDialogo(w); toast('Pago anulado'); await clRefrescar(st);
+  });
+}
+async function clCompletar(st){
+  const r = await rpc('cliente_completar_desde_solicitud', { p_cliente_id:st.id });
+  if (!r || !r.encontrada) return toast('No se encontró una solicitud de este cliente en VerifyCredit', true);
+  toast('Se completó lo que estaba vacío con los datos de su solicitud');
+  await clRefrescar(st);
+}
+
 // ---------------------------------------------------------------- descargar plan de pago y pagos (PDF / imagen, sin totales)
 async function clExportar(st, kind, fmt){
   const p = st.f.prestamos[st.sel], c = st.f.cliente; if (!p) return;
@@ -784,8 +873,8 @@ async function clExportar(st, kind, fmt){
       filas = plan.filas.map(f => [f.n, clF(f.fecha), clL2(f.cap), clL2(f.int), f.mora ? clL2(f.mora) : '—', clL2(f.cuota), clL2(f.saldo), f.est]); }
   } else {
     titulo = 'Pagos realizados';
-    cab = ['Fecha', 'Recibo', 'Banco', 'Capital', 'Interés', 'Mora', 'Total', 'Días tarde'];
-    filas = (p.pagos || []).map(g => [clF(g.fecha), g.recibo || '—', g.banco || '—', clL2(g.capital), clL2(g.interes), +g.mora ? clL2(g.mora) : '—', clL2(g.total), +g.dias_tarde > 0 ? g.dias_tarde : 'A tiempo']);
+    cab = ['Fecha', 'Cuota', 'Recibo', 'Banco', 'Capital', 'Interés', 'Mora', 'Total', 'Días tarde'];
+    filas = (p.pagos || []).map(g => [clF(g.fecha), g.cuota_numero ?? '—', g.recibo || '—', g.banco || '—', clL2(g.capital), clL2(g.interes), +g.mora ? clL2(g.mora) : '—', clL2(g.total), +g.dias_tarde > 0 ? g.dias_tarde : 'A tiempo']);
   }
   if (!filas.length) return toast('No hay filas para descargar', true);
   const num = h => /Capital|Interés|Mora|Cuota|Saldo|Total/.test(h);
