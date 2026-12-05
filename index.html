@@ -1359,7 +1359,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-05.1120';
+const APP_VER = '2026-12-05.1135';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -2780,7 +2780,7 @@ async function cargarSolicitudesCambios(conComentarios){
     const { data, error } = await sb.from('solicitudes').select('*').gt('actualizado_en', desde).order('creado_en', { ascending:false }).limit(300);
     if (error || !data || data.length >= 300) return false;
     if (data.length){
-      const ids = data.map(x => x.id), desdeEv = new Date(Date.now() - 120 * 864e5).toISOString();
+      const ids = data.map(x => x.id), desdeEv = new Date(Math.floor((Date.now() - 120 * 864e5) / 864e5) * 864e5).toISOString();
       const { data: evr, error: e2 } = await sb.from('eventos').select('solicitud_id,de_estado,duracion_seg,duracion_habil_seg,almuerzo_seg,creado_en').in('solicitud_id', ids).gte('creado_en', desdeEv).order('creado_en');
       if (e2) return false;
       const mapa = new Map(S.sols.map(x => [x.id, x])); data.forEach(x => mapa.set(x.id, x));
@@ -2808,7 +2808,7 @@ async function cargarSolicitudes(completa, conComentarios){
     aplicarPendientes(); indicadorRed(); return;
   }
   S.sols = data || []; S.solFull = Date.now();
-  const desdeEv = new Date(Date.now() - 120 * 864e5).toISOString();
+  const desdeEv = new Date(Math.floor((Date.now() - 120 * 864e5) / 864e5) * 864e5).toISOString();
   const { data: evr } = await sb.from('eventos').select('solicitud_id,de_estado,duracion_seg,duracion_habil_seg,almuerzo_seg,creado_en').gte('creado_en', desdeEv).order('creado_en');
   S.evs = {}; (evr || []).forEach(e => { if (e.de_estado) (S.evs[e.solicitud_id] = S.evs[e.solicitud_id] || []).push(e); });
   await cargarComentariosMeta();
