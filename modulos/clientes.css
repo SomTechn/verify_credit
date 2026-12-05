@@ -45,12 +45,15 @@
 .cl-op.on{background:var(--brand2);color:var(--brand-dk);font-weight:600}
 
 /* ---------- Ficha: pantalla ancha en 3 columnas ---------- */
-.dlg-wrap.full.cl-ficha .dlg-in{max-width:1560px;background:var(--bg);border:0;padding:16px}
+/* Se adapta al tamaño de pantalla: la columna izquierda crece con el monitor (hasta 520px) */
+.dlg-wrap.full.cl-ficha .dlg-in{max-width:2200px;background:var(--bg);border:0;padding:16px}
 .cl-grid{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
-.cl-izq{flex:0 1 300px;min-width:260px;display:flex;flex-direction:column;gap:16px}
-.cl-centro{flex:2 1 520px;min-width:0;display:flex;flex-direction:column;gap:16px}
-.cl-der{flex:1 1 340px;min-width:0;max-width:460px;display:flex;flex-direction:column;gap:16px}
-@media (max-width:900px){.cl-izq,.cl-der{flex:1 1 100%;max-width:none}}
+.cl-izq{flex:1 1 340px;min-width:280px;max-width:520px;display:flex;flex-direction:column;gap:16px}
+.cl-centro{flex:2.4 1 540px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.cl-der{flex:1.2 1 340px;min-width:0;max-width:560px;display:flex;flex-direction:column;gap:16px}
+/* pantallas medianas: domicilio y trabajo pasan abajo, uno al lado del otro */
+@media (min-width:901px) and (max-width:1320px){.cl-der{flex:1 1 100%;max-width:none;flex-direction:row;align-items:flex-start}.cl-der > .cl-card{flex:1 1 0;min-width:0}}
+@media (max-width:900px){.cl-izq,.cl-der{flex:1 1 100%;max-width:none;min-width:0}}
 .cl-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-sizing:border-box}
 .cl-card h3{margin:0;font-size:15px;font-weight:700}
 .cl-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
@@ -65,7 +68,7 @@
 
 /* perfil */
 .cl-foto{position:relative}
-.cl-foto .ver{width:100%;aspect-ratio:1/1;max-height:250px;border:0;border-radius:14px;background:var(--brand2);display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden;cursor:pointer}
+.cl-foto .ver{width:100%;aspect-ratio:1/1;max-height:340px;border:0;border-radius:14px;background:var(--brand2);display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden;cursor:pointer}
 .cl-foto .ver img{width:100%;height:100%;object-fit:cover}
 .cl-foto .ver span{font:700 60px/1 Poppins,Inter,sans-serif;color:var(--brand)}
 .cl-foto .cam{position:absolute;right:10px;bottom:10px;width:42px;height:42px;border-radius:12px;border:0;background:var(--card);box-shadow:0 2px 8px rgba(10,42,102,.18);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink)}
@@ -82,6 +85,8 @@
 .cl-chip.ro{background:var(--red-bg);color:var(--red)}
 .cl-chip.gr{background:var(--gray-bg);color:var(--gray)}
 .cl-chip.vi{background:var(--violet-bg);color:var(--violet)}
+.cl-cartera{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:12.5px;color:var(--ink2)}
+.cl-cartera b{font-size:13.5px;color:var(--ink)}
 
 /* referencias */
 .cl-ref{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:9px 10px}
@@ -91,6 +96,12 @@
 
 /* documentos */
 .cl-docs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* columna izquierda: documentos uno sobre otro y grandes (DNI completo, sin recortar) */
+.cl-izq .cl-docs{grid-template-columns:minmax(0,1fr)}
+.cl-izq .cl-doc .th{height:auto;aspect-ratio:1.58/1;background:var(--bg)}
+.cl-izq .cl-doc .th img{object-fit:contain}
+.cl-izq .cl-doc.vacio .th,.cl-izq .cl-doc .th.pdf{aspect-ratio:auto;height:64px}
+.cl-izq .cl-doc .th.pdf{background:var(--amber-bg)}
 .cl-doc{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0;text-align:left;overflow:hidden;cursor:pointer;color:var(--ink);font:inherit;display:flex;flex-direction:column}
 .cl-doc:hover{border-color:var(--brand)}
 .cl-doc .th{height:96px;display:flex;align-items:center;justify-content:center;background:var(--brand2);overflow:hidden}
@@ -161,6 +172,9 @@
 .cl-comp .t b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cl-comp .t span{display:block;font-size:11.5px;color:var(--ink2)}
 .cl-comp label{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:3px 8px;background:var(--bg);font-size:12px;color:var(--ink2)}
+.cl-comp .monto{flex:none;border:0;background:transparent;font:700 14px Poppins,Inter,sans-serif;color:var(--ink);padding:4px 2px;white-space:nowrap;border-radius:6px}
+.cl-comp button.monto{cursor:pointer}
+.cl-comp button.monto:hover{background:var(--bg);text-decoration:underline dotted}
 .cl-comp input{width:72px;border:0;background:transparent;font:600 13px Poppins,Inter,sans-serif;color:var(--ink);text-align:right;outline:none;padding:2px 0}
 .cl-ingreso{margin-top:12px;background:var(--brand2);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .cl-ingreso .cl-lbl{color:var(--brand-dk);font-weight:600}

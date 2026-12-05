@@ -347,7 +347,12 @@ function clPerfilHTML(st){
     ${c.cod_yit ? `<div class="small muted">Código YIT · ${esc(c.cod_yit)}</div>` : ''}
     <div class="cl-antig"><span>Registrado ${clF(c.creado_en)}</span>${c.creado_en ? `<span class="cl-chip az">${clAntiguedad(c.creado_en)} de antigüedad</span>` : ''}</div>
     ${chips.length ? `<div class="cl-chips">${chips.join('')}</div>` : ''}
+    ${clCarteraHTML(st)}
   </section>`;
+}
+function clCarteraHTML(st){
+  const k = st.ex && st.ex.cartera;
+  return `<div class="cl-cartera"><span>Cartera</span>${k && k.nombre ? `<b>${esc(k.nombre)}</b>${k.de ? `<span class="small muted">· según ${esc(k.de === 'YIT' ? 'YIT' : k.de.toLowerCase())}</span>` : ''}` : '<b>Sin cartera</b>'}</div>`;
 }
 function clDatosHTML(st){
   const c = st.f.cliente;
@@ -471,13 +476,14 @@ function clPagosHTML(st){
         ${vivos.length ? `<button class="cl-mini" data-a="bajar" data-v="pagos:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="pagos:img">${CL_SVG.bajar} Imagen</button>` : ''}
       </div></div>
     ${exc > 0 ? `<div class="cl-aviso am">${CL_SVG.alerta}<span><b>Saldo a favor: ${clL2(exc)}</b></span></div>` : ''}
-    ${ab.length ? `<div class="cl-tabla"><table><thead><tr><th>Fecha</th><th>Cuotas</th><th>Banco</th><th>Descripción</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Total</th><th>Días tarde</th><th></th></tr></thead><tbody>
+    ${ab.length ? `<div class="cl-tabla"><table><thead><tr><th>Fecha</th><th>Cuotas</th><th>Descripción</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Total</th><th>Días tarde</th><th>Banco</th><th></th></tr></thead><tbody>
       ${ab.map(a => { const puede = !a.anulado && ed && (!a.conciliado || ger);
         return `<tr class="cl-fila" data-a="abono-detalle" data-v="${a.id}" title="Ver detalle del pago" style="${a.anulado ? 'opacity:.55;text-decoration:line-through' : ''}">
-        <td>${clFc(a.fecha)}</td><td class="muted">${clCuotasTxt(a)}</td><td>${esc(a.banco || '—')}</td>
+        <td>${clFc(a.fecha)}</td><td class="muted">${clCuotasTxt(a)}</td>
         <td class="muted" style="white-space:normal;min-width:120px">${esc(a.descripcion || '—')}${a.anulado ? `<div class="small" style="color:var(--red)">Anulado${a.motivo_anulacion ? ': ' + esc(a.motivo_anulacion) : ''}</div>` : ''}${+a.abono_capital ? `<div class="small" style="color:var(--brand-dk)">Abono a capital: ${clL2(a.abono_capital)}</div>` : ''}${+a.excedente ? `<div class="small" style="color:var(--amber)">A favor: ${clL2(a.excedente)}</div>` : ''}</td>
         <td class="n">${clL2(a.capital)}</td><td class="n">${clL2(a.interes)}</td><td class="n">${+a.mora ? clL2(a.mora) : '—'}</td><td class="n fuerte">${clL2(a.monto)}</td>
         <td>${a.anulado ? '' : +a.dias_tarde > 0 ? `<span class="cl-chip ${+a.dias_tarde > 3 ? 'am' : 'gr'}">${a.dias_tarde} ${+a.dias_tarde === 1 ? 'día' : 'días'}</span>` : '<span class="cl-chip ve">A tiempo</span>'}</td>
+        <td>${esc(a.banco || '—')}</td>
         <td><div class="cl-acc-ico">
           ${a.comprobante_path ? `<button data-a="abono-ver" data-v="${a.id}" aria-label="Ver comprobante" title="Ver comprobante">${ico('file')}</button>` : ''}
           ${puede ? `<button data-a="abono-editar" data-v="${a.id}" aria-label="Editar pago" title="Editar pago">${ico('edit')}</button><button class="rojo" data-a="abono-anular" data-v="${a.id}" aria-label="Anular pago" title="Anular pago">${CL_SVG.basura}</button>` : ''}
@@ -525,6 +531,13 @@ function clDomHTML(st, tipo){
     ${esT ? clComprobantesHTML(st, d) : ''}
   </section>`;
 }
+function clMontoComp(a, ed, editar){
+  if (a.monto != null && !editar) return ed
+    ? `<button class="monto" data-a="monto-editar" data-v="${a.id}" title="Toque para corregir el monto">${L(a.monto)}</button>`
+    : `<span class="monto">${L(a.monto)}</span>`;
+  if (!ed) return '<span class="monto muted">—</span>';
+  return `<label>L<input data-monto="${a.id}" inputmode="decimal" value="${a.monto != null ? esc(a.monto) : ''}" placeholder="0" aria-label="Monto del comprobante"></label>`;
+}
 function clComprobantesHTML(st, d){
   const cs = clComprobantes(st), ed = puedeEditarCliente(), ing = clIngreso(st);
   const prox = cs.map(a => a.vence_en).filter(Boolean).sort()[0], vc = clVence(prox);
@@ -537,7 +550,7 @@ function clComprobantesHTML(st, d){
       return `<div class="cl-comp">
         <button class="bd ${pdf ? 'pdf' : 'img'}" data-a="ver" data-v="${a.id}" aria-label="Abrir ${esc(a.nombre || 'comprobante')}">${pdf ? 'PDF' : 'IMG'}</button>
         <div class="t"><b>${esc(a.nombre || 'Comprobante')}</b><span>${esc(a.periodo || 'Sin período')} · <span style="${v && v.cls !== 've' ? `color:var(--${v.cls === 'ro' ? 'red' : 'amber'});font-weight:600` : ''}">${v && v.dias < 0 ? 'venció' : 'vence'} ${clF(a.vence_en)}</span></span></div>
-        <label>L<input data-monto="${a.id}" inputmode="decimal" value="${a.monto != null ? esc(a.monto) : ''}" placeholder="0" aria-label="Monto del comprobante" ${ed ? '' : 'disabled'}></label>
+        ${clMontoComp(a, ed)}
       </div>`; }).join('')}</div>` : '<div class="small muted" style="margin-top:6px">Sin comprobantes.</div>'}
     <div class="cl-ingreso">
       <div><div class="cl-lbl">Ingreso promedio</div><b>${ing.prom != null ? L(Math.round(ing.prom)) : '—'}</b></div>
@@ -555,6 +568,12 @@ function clAccion(st, e){
   if (a === 'ver') return clVerArchivo(st, +v);
   if (a === 'ver-perfil'){ const u = clUrl(st.f.cliente.foto_path); if (u) clVisor([{ url:u, titulo:'Foto de perfil', sub:st.f.cliente.nombre }]); else if (puedeEditarCliente()) clSubir(st, 'foto_perfil'); return; }
   if (a === 'subir') return clSubir(st, v);
+  if (a === 'monto-editar'){ const ar = (st.f.archivos || []).find(x => x.id === +v); if (!ar) return;
+    const t = document.createElement('template'); t.innerHTML = clMontoComp(ar, true, true); const lb = t.content.firstElementChild; b.replaceWith(lb);
+    const i = lb.querySelector('input'); i.focus(); i.select();
+    i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); if (ev.key === 'Escape'){ i.value = ar.monto; i.blur(); } });
+    i.addEventListener('blur', () => { if (lb.isConnected && String(+String(i.value).replace(/[^\d.]/g, '')) === String(+ar.monto)) clMontoPintar(st, lb, ar); });
+    return; }
   if (a === 'comprobante') return dlgComprobante(st);
   if (a === 'editar-datos') return dlgDatosCliente(st);
   if (a === 'telefonos') return dlgTelefonos(st);
@@ -576,12 +595,17 @@ function clAccion(st, e){
   if (a === 'nuevo-prestamo') return dlgNuevoPrestamo(st.id, () => clRefrescar(st));
   if (a === 'bajar'){ const [k, fmt] = v.split(':'); return run(b, () => clExportar(st, k, fmt)); }
 }
+function clMontoPintar(st, nodo, a){
+  if (!nodo || !nodo.isConnected) return;
+  const t = document.createElement('template'); t.innerHTML = clMontoComp(a, puedeEditarCliente()); nodo.replaceWith(t.content.firstElementChild);
+}
 async function clCambio(st, e){
   const i = e.target.closest('[data-monto]'); if (!i) return;
   const a = (st.f.archivos || []).find(x => x.id === +i.dataset.monto); if (!a) return;
   const n = i.value.trim() === '' ? null : +String(i.value).replace(/[^\d.]/g, '');
   if (n != null && !(n >= 0)) return toast('Monto no válido', true);
   try { await rpc('cliente_archivo_actualizar', { p_id:a.id, p_monto:n, p_periodo:a.periodo || null }); a.monto = n;
+    clMontoPintar(st, i.closest('label'), a);
     st.w.querySelector('.cl-centro .cl-card').outerHTML = clCreditoHTML(st);
     const box = st.w.querySelector('.cl-ingreso'); if (box){ const ing = clIngreso(st); box.querySelector('b').textContent = ing.prom != null ? L(Math.round(ing.prom)) : '—'; }
     toast('Monto guardado');
@@ -1180,8 +1204,8 @@ async function clExportar(st, kind, fmt){
       filas = plan.filas.map(f => [f.n, clF(f.fecha), clL2(f.cap), clL2(f.int), f.mora ? clL2(f.mora) : '—', clL2(f.cuota), f.pend <= 0.005 ? 'Sin saldo' : clL2(f.pend), clL2(f.saldo), f.est]); }
   } else {
     titulo = 'Pagos realizados';
-    cab = ['Fecha', 'Cuotas', 'Banco', 'Descripción', 'Capital', 'Interés', 'Mora', 'Total', 'Días tarde'];
-    filas = (p.abonos || []).filter(a => !a.anulado).map(a => [clFc(a.fecha), clCuotasTxt(a), a.banco || '—', a.descripcion || '—', clL2(a.capital), clL2(a.interes), +a.mora ? clL2(a.mora) : '—', clL2(a.monto), +a.dias_tarde > 0 ? a.dias_tarde : 'A tiempo']);
+    cab = ['Fecha', 'Cuotas', 'Descripción', 'Capital', 'Interés', 'Mora', 'Total', 'Días tarde', 'Banco'];
+    filas = (p.abonos || []).filter(a => !a.anulado).map(a => [clFc(a.fecha), clCuotasTxt(a), a.descripcion || '—', clL2(a.capital), clL2(a.interes), +a.mora ? clL2(a.mora) : '—', clL2(a.monto), +a.dias_tarde > 0 ? a.dias_tarde : 'A tiempo', a.banco || '—']);
   }
   if (!filas.length) return toast('No hay filas para descargar', true);
   const num = h => /Capital|Interés|Mora|Cuota|Saldo|Total|Pendiente/.test(h);
