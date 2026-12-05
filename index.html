@@ -14298,9 +14298,19 @@ function fichaHTML(f){
             <b>${pr.modalidad === 'nivelado' ? 'Nivelado' : 'Solo interés'} · ${esc(pr.frecuencia)}</b>
             <span class="chip ${pr.estado === 'activo' ? 'c-green' : 'c-gray'}">${esc(pr.estado)}</span>
           </div>
-          <div class="small muted">${L(pr.monto)} · tasa ${pr.tasa}% · ${pr.plazo} cuotas · desembolsado ${fDate(pr.fecha_desembolso)}</div>
+          <div class="small muted">${L(pr.monto)} desembolsado ${fDate(pr.fecha_desembolso)}${pr.origen === 'importado_yit' ? '' : ` · tasa ${pr.tasa}% · ${pr.plazo} cuotas`}</div>
+          ${pr.origen === 'importado_yit' ? `
+          <div class="grid2" style="margin-top:8px">
+            <div><div class="small muted">Saldo de capital</div><div style="font-weight:600">${L(pr.saldo_capital)}</div></div>
+            <div><div class="small muted">Mora</div><div style="font-weight:600;color:${pr.saldo_mora > 0 ? 'var(--red)' : 'inherit'}">${L(pr.saldo_mora)}</div></div>
+          </div>
+          <div class="small muted" style="margin-top:6px">Dato real importado de YIT el ${fDate(pr.saldo_en)}. No incluye el plan de cuotas futuras (no existe fuera de YIT); abajo solo se muestran las cuotas que estaban vencidas en esa fecha.</div>
+          ${pr.cuotas.length ? `<table class="t" style="margin-top:6px"><thead><tr><th>Fecha</th><th>Capital pend.</th><th>Interés pend.</th><th>Mora</th></tr></thead>
+            <tbody>${pr.cuotas.map(q => `<tr><td>${fDate(q.fecha)}</td><td class="num">${L(q.cap_pendiente)}</td><td class="num">${L(q.int_pendiente)}</td><td class="num">${L(q.mora)}</td></tr>`).join('')}</tbody></table>`
+            : '<div class="small muted" style="margin-top:6px">Sin cuotas vencidas en esa fecha.</div>'}
+          ` : `
           <table class="t" style="margin-top:6px"><thead><tr><th>#</th><th>Fecha</th><th>Capital</th><th>Interés</th><th>Cuota</th></tr></thead>
-            <tbody>${pr.cuotas.map(q => `<tr><td>${q.numero}</td><td>${fDate(q.fecha)}</td><td>${L(q.capital)}</td><td>${L(q.interes)}</td><td>${L(q.cuota)}</td></tr>`).join('')}</tbody></table>
+            <tbody>${pr.cuotas.map(q => `<tr><td>${q.numero}</td><td>${fDate(q.fecha)}</td><td>${L(q.capital)}</td><td>${L(q.interes)}</td><td>${L(q.cuota)}</td></tr>`).join('')}</tbody></table>`}
         </div>`).join('') : '<div class="empty">Sin préstamos registrados todavía.</div>'}
     </div>
     ${f.solicitudes.length ? `<div class="card"><h4 class="sec">Solicitudes relacionadas</h4>
