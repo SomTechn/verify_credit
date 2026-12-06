@@ -1,0 +1,6 @@
+/* VerifyCredit · Mi ruta: punto de salida, distancias por calle y clientes cercanos (modulos/ruta-calles.js) */
+.rc-sal{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:2px 0 12px}
+.rc-seg button{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.rc-seg button:disabled{opacity:.45;cursor:not-allowed}
+.rc-chk{display:flex;align-items:center;gap:6px;cursor:pointer}.rc-chk input{width:17px;height:17px}
+.rc-om{height:300px;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:#e9eef5}
