@@ -1305,6 +1305,7 @@ body.nav-min .sn-vt span{display:none}
 <link rel="stylesheet" href="modulos/clientes.css?v=11">
 <link rel="stylesheet" href="modulos/caja.css?v=1">
 <link rel="stylesheet" href="modulos/calidad.css?v=1">
+<link rel="stylesheet" href="modulos/ruta-zonas.css?v=1">
 </head>
 <body>
 
@@ -1368,11 +1369,12 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
 <script src="modulos/calidad.js?v=1"></script>
+<script src="modulos/ruta-zonas.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-05.1500';
+const APP_VER = '2026-12-06.1800';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1383,6 +1385,11 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-06.1800', f:'6 de diciembre de 2026', items:[
+    { i:'•', t:'Mi ruta: agregar clientes por zona', r:['gestor','analista'],
+      d:'En Mi ruta está el botón "Agregar por zona". Elija uno o varios sectores (o una ciudad completa) y todos sus clientes quedan marcados; desmarque los que no va a visitar hoy, en la lista o tocando su punto en el mapa. Puede filtrar por días de atraso y dejar fuera a los visitados en los últimos días. Al tocar "Agregar y ordenar", las paradas quedan ordenadas por cercanía: después de la última parada de su ruta o reordenando toda la ruta desde su ubicación. Los clientes sin coordenadas cuyo sector coincide también salen, van al final y se les puede agregar la ubicación ahí mismo.' },
+    { i:'•', t:'Cada parada nueva entra en el lugar más cercano', r:['gestor','analista'],
+      d:'Al agregar un cliente desde su ficha, desde "Sugerir paradas" o desde Zonas, la parada ya no queda al final: entra en el punto del recorrido donde menos lo alarga, sin mover el orden de las demás. En Zonas, al elegir un sector ahora hay "Agregar todos a mi ruta" y "Elegir clientes".' }]},
   { v:'2026-12-05.1500', f:'5 de diciembre de 2026', items:[
     { i:'•', t:'Nuevo módulo Caja y bancos', r:['admin'],
       d:'En el menú Crédito está "Caja y bancos" (por ahora solo para el administrador). Arriba salen los saldos de Caja y de cada banco. En la vista Día, cada cuenta muestra sus movimientos con el código del documento, ingreso, egreso y saldo, como el reporte de caja de YIT, y su botón de Cierre diario. En Período se filtra por cuenta, documento o texto, con un resumen por documento. Los movimientos se registran con los documentos contables de YIT; los traslados entre cuentas crean los dos lados solos. Los pagos de clientes y los desembolsos de préstamos entran automáticamente. Nada se borra: se anula con motivo y queda en el historial.' } ] },
@@ -6298,10 +6305,11 @@ async function rtUbicCard(w, c){
     toast('Ubicación guardada'); repintar();
   }));
   box().querySelectorAll('[data-rtadd]').forEach(b => b.onclick = () => run(b, async () => {
-    const t = b.dataset.rtadd, n = await rpc('cobro_ruta_agregar', { p_paradas:[{ k:c.k, tipo:t }] });
+    const t = b.dataset.rtadd, antes = new Set((RT.d?.ruta?.paradas || []).map(p => p.id)), n = await rpc('cobro_ruta_agregar', { p_paradas:[{ k:c.k, tipo:t }] });
     if (!rtPunto(c.k, t)) toast(n ? 'Agregado a su ruta. Falta la ubicación: agréguela para verlo en el mapa.' : 'Ya estaba en su ruta');
-    else toast(n ? 'Agregado a su ruta de hoy' : 'Ya estaba en su ruta');
-    RT.gestor = null; await rtCargar(null); repintar();
+    else toast(n ? 'Agregado a su ruta de hoy, en el lugar más cercano del recorrido' : 'Ya estaba en su ruta');
+    if (RT.gestor){ RT.gestor = null; await rtCargar(null); }
+    await rtAutoInsertar(antes); repintar();
   }));
 }
 async function rtGuardarUbic(k, t, x){
@@ -6420,23 +6428,24 @@ async function pintarRuta(recargar){
       ${mia && abierta ? `<div class="rt-ord"><button data-rtmv="-1" title="Subir" aria-label="Subir">${ico('chevU', 'sm')}</button><button data-rtmv="1" title="Bajar" aria-label="Bajar">${ico('chevD', 'sm')}</button></div>` : ''}</div>`;
   };
   m.innerHTML = `<div class="mt-hdr"><div><h2>${quien}</h2><div class="muted small">${rfFd(d.fecha)}${activo ? ` · recorrido activo desde las ${horaC(d.ruta.iniciada)}` : RT_REC && d.ruta?.terminada ? ` · recorrido terminado a las ${horaC(d.ruta.terminada)}` : ''}</div></div>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="mt-b gh" id="rtZon">${ico('layers')}Zonas</button>${mia ? `<button class="mt-b" id="rtSug">${ico('plus')}Sugerir paradas</button>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="mt-b gh" id="rtZon">${ico('layers')}Zonas</button>${mia ? `<button class="mt-b" id="rtZad">${ico('map')}Agregar por zona</button><button class="mt-b gh" id="rtSug">${ico('plus')}Sugerir paradas</button>
         ${pend.length > 1 ? `<button class="mt-b gh" id="rtOpt">${ico('route')}Ordenar por cercanía</button>` : ''}
         ${conPt.length ? `<button class="mt-b gh" id="rtGm">${ico('nav')}Abrir en Google Maps</button>` : ''}
         ${ps.length && RT_REC ? activo ? `<button class="mt-b gh" id="rtFin">${ico('pause')}Terminar recorrido</button>` : `<button class="mt-b ok" id="rtIni">${ico('play')}Iniciar recorrido</button>` : ''}` : `<button class="mt-b gh" id="rtMia">${ico('route')}Ver mi ruta</button>`}</div></div>
     ${sup ? `<div class="card rt-sup"><div class="mt-sec" style="margin:0 0 8px">Rutas de hoy <small>paradas visitadas de las programadas</small></div><div class="rt-supl">${(d.rutas_hoy || []).map(r => `<button class="rt-gs ${r.gestor === d.quien ? 'on' : ''}" data-rtg="${r.gestor}"><b>${esc(r.nombre)}</b><span>${r.total ? `${r.visitadas} de ${r.total} visitadas${r.no_encontrados ? ` · ${r.no_encontrados} no encontrados` : ''}` : 'sin ruta hoy'}</span><span class="small muted">${!RT_REC ? '' : r.iniciada ? (r.terminada ? 'terminó ' + horaC(r.terminada) : 'en recorrido desde ' + horaC(r.iniciada)) : r.total ? 'recorrido sin iniciar' : ''}</span></button>`).join('')}</div></div>` : ''}
     ${activo && mia ? `<div class="alert info small">El recorrido se registra mientras VerifyCredit esté abierto en el teléfono. Si cierra la app o apaga la pantalla por mucho tiempo, se pausa hasta que vuelva a abrirla.${RT.rec.watch == null ? ' <a href="#" id="rtRean">Reanudar ahora</a>' : ''}</div>` : ''}
-    <div class="mt-kpis">${k('Paradas', ps.length, ps.length ? `${pend.length} pendiente${pend.length === 1 ? '' : 's'}` : 'agregue clientes desde la ficha o con "Sugerir paradas"')}
+    <div class="mt-kpis">${k('Paradas', ps.length, ps.length ? `${pend.length} pendiente${pend.length === 1 ? '' : 's'}` : 'agregue clientes por zona, desde la ficha o con "Sugerir paradas"')}
       ${k('Visitadas', `${vis} <small class="muted">de ${ps.length}</small>`, noe ? `${noe} no encontrado${noe === 1 ? '' : 's'}` : 'con gestión de visita registrada', vis && vis === ps.length ? 'g' : '', ps.length ? vis / ps.length * 100 : null)}
       ${k('Interés pendiente en la ruta', rfL0(ipRuta), `${clientes.length} cliente${clientes.length === 1 ? '' : 's'}`)}
       ${k('Distancia por recorrer', conPt.length ? fKm(km) : '—', conPt.length ? `línea recta entre ${conPt.length} parada${conPt.length === 1 ? '' : 's'} pendiente${conPt.length === 1 ? '' : 's'}${origen ? ', desde su ubicación' : ''}` : 'no hay paradas pendientes con coordenadas')}
       ${sinPt ? k('Sin coordenadas', sinPt, 'paradas que no salen en el mapa', 'cb-alerta') : ''}</div>
-    <div class="rt-gr"><div class="rt-lista">${ps.length ? ps.map(item).join('') : `<div class="card empty">${mia ? 'Su ruta de hoy está vacía. Toque "Sugerir paradas" o abra la ficha de un cliente y use "Agregar a mi ruta".' : 'Este gestor no tiene ruta hoy.'}</div>`}</div>
+    <div class="rt-gr"><div class="rt-lista">${ps.length ? ps.map(item).join('') : `<div class="card empty">${mia ? 'Su ruta de hoy está vacía. Toque "Agregar por zona" para elegir un sector y agregar sus clientes, use "Sugerir paradas" o abra la ficha de un cliente y toque "Agregar a mi ruta".' : 'Este gestor no tiene ruta hoy.'}</div>`}</div>
       <div class="rt-mapc"><div id="rtMap" class="rt-mapa"></div><div class="rt-ley small muted"><span><i style="background:#B42318"></i>más de 90 días</span><span><i style="background:#E4630B"></i>31 a 90</span><span><i style="background:#1877F2"></i>hasta 30</span><span><i style="background:#1F9D57"></i>visitado</span>${RT_REC && d.gps && d.recorrido?.length ? '<span><i style="background:#7C3AED"></i>recorrido GPS</span>' : ''}</div></div></div>`;
   const q = s => m.querySelector(s);
   if (q('#rtMia')) q('#rtMia').onclick = () => { RT.gestor = null; pintarRuta(true); };
   m.querySelectorAll('[data-rtg]').forEach(b => b.onclick = () => { RT.gestor = b.dataset.rtg === S.me?.id ? null : b.dataset.rtg; pintarRuta(true); });
   if (q('#rtSug')) q('#rtSug').onclick = () => rtSugerirDlg();
+  if (q('#rtZad')) q('#rtZad').onclick = e => run(e.target.closest('button'), () => rtZonaAgregarDlg([]));
   q('#rtZon').onclick = e => run(e.target.closest('button'), () => rtZonasDlg());
   if (q('#rtIni')) q('#rtIni').onclick = e => run(e.target.closest('button'), async () => { await rtRecIniciar(); pintarRuta(true); });
   if (q('#rtFin')) q('#rtFin').onclick = e => run(e.target.closest('button'), async () => { await rtRecTerminar(); toast('Recorrido terminado'); pintarRuta(true); });
@@ -6569,10 +6578,11 @@ async function rtSugerirDlg(){
     w.querySelectorAll('[data-sgub]').forEach(b => b.onclick = e => { e.preventDefault(); const x = base.find(y => y.c.k === b.dataset.sgub);
       rtUbicDlg(x.c.k, 'dom', x.c.nombre, () => { x.t = 'dom'; x.pt = rtPunto(x.c.k, 'dom'); x.sec = rtZonaNombre(x.pt) || rtSector(x.c.k, 'dom') || 'Sin sector'; pinta(); }); });
     if (q('#sgOk')) q('#sgOk').onclick = e => run(e.target.closest('button'), async () => {
-      const pars = con.filter(x => S2.sel.has(x.c.k)).map(x => ({ k:x.c.k, tipo:x.t }));
+      const pars = con.filter(x => S2.sel.has(x.c.k)).map(x => ({ k:x.c.k, tipo:x.t })), antes = new Set((d.ruta?.paradas || []).map(p => p.id));
       const n = await rpc('cobro_ruta_agregar', { p_paradas:pars });
-      toast(`${n} parada${n === 1 ? '' : 's'} agregada${n === 1 ? '' : 's'} a su ruta`);
-      cerrarDialogo(w); RT.gestor = null; pintarRuta(true);
+      RT.gestor = null; await rtAutoInsertar(antes);
+      toast(`${n} parada${n === 1 ? '' : 's'} agregada${n === 1 ? '' : 's'} a su ruta, cada una en el lugar más cercano del recorrido`);
+      cerrarDialogo(w); pintarRuta();
     });
   };
   pinta();
@@ -6662,7 +6672,7 @@ function rtZonasPintar(){
       ${editar ? `<button class="mt-b" id="znNueva" style="margin-bottom:10px">${ico('plus')}Nueva zona</button>` : ''}
       <div class="zn-lista">${ciud.map(c => fila(c) + sect(c.id).map(s => fila(s, true)).join('') + (st('f' + c.id).n && sect(c.id).length ? `<div class="zn-f sub fuera"><i></i><div class="zn-fb"><b>Fuera de los sectores</b><span>${linea(st('f' + c.id))}</span></div></div>` : '')).join('')}</div>
       ${sel ? `<div class="card zn-det"><div class="mt-sec" style="margin:0 0 8px">${esc(sel.nombre)} <small>clientes en mora con ubicación dentro de la zona</small></div>
-        ${sS.n ? `<div class="rt-ub" style="margin:0 0 8px">${sS.d30 ? `<button class="mt-b" id="znRuta">${ico('route', 'sm')}Agregar a mi ruta los de ${S3.minD}+ días (${sS.d30})</button>` : ''}</div>
+        ${sS.n ? `<div class="rt-ub" style="margin:0 0 8px"><button class="mt-b" id="znTodos">${ico('route', 'sm')}Agregar todos a mi ruta (${sS.n})</button><button class="mt-b gh" id="znElegir">${ico('checksq', 'sm')}Elegir clientes</button>${sS.d30 ? `<button class="mt-b gh" id="znRuta">Solo los de ${S3.minD}+ días (${sS.d30})</button>` : ''}</div>
           <div class="zn-cl">${sS.cl.slice().sort((a, b) => b.dias - a.dias).map(c => `<button class="zn-c" data-znf="${esc(c.k)}"><b>${esc(cbTitulo(c.nombre))}</b><span class="chip ${c.dias > 90 ? 'c-red' : c.dias > 30 ? 'c-amber' : 'c-blue'}">${c.dias} días</span><span class="small muted">${cbL(c.ip)}</span></button>`).join('')}</div>` : '<div class="small muted">No hay clientes en mora con ubicación dentro de esta zona.</div>'}
         ${sel.por ? `<div class="small muted" style="margin-top:8px">Dibujada por ${esc(sel.por)} · ${hace(sel.en)}</div>` : ''}</div>` : ''}`;
   }
@@ -6684,12 +6694,17 @@ function rtZonasPintar(){
     box.querySelectorAll('[data-zned]').forEach(b => b.onclick = () => { const z = zs.find(x => x.id === +b.dataset.zned);
       ZN.ed = { id:z.id, tipo:z.tipo, nombre:z.nombre, padre:z.padre, color:rtZonaColor(z), pts:z.pol.map(p => [+p[0], +p[1]]), vsel:null }; ZN.sel = z.id; rtZonasPintar(); });
     box.querySelectorAll('[data-znf]').forEach(b => b.onclick = () => cbDetalle(b.dataset.znf));
-    if (q('#znRuta')) q('#znRuta').onclick = e => run(e.target.closest('button'), async () => {
-      const pars = sS.cl.filter(c => c.dias >= S3.minD).map(c => ({ k:c.k, tipo:rtPunto(c.k, 'dom') ? 'dom' : 'trab' }));
-      const n = await rpc('cobro_ruta_agregar', { p_paradas:pars });
-      toast(n ? `${n} parada${n === 1 ? '' : 's'} agregada${n === 1 ? '' : 's'} a su ruta de hoy` : 'Ya estaban en su ruta');
-      RT.gestor = null; await rtCargar(null);
-    });
+    const znAgregar = async cl => {
+      if (RT.gestor){ RT.gestor = null; await rtCargar(null); }
+      const antes = new Set((RT.d?.ruta?.paradas || []).map(p => p.id));
+      const n = await rpc('cobro_ruta_agregar', { p_paradas:cl.map(c => ({ k:c.k, tipo:rtPunto(c.k, 'dom') ? 'dom' : 'trab' })) });
+      await rtAutoInsertar(antes);
+      toast(n ? `${n} parada${n === 1 ? '' : 's'} agregada${n === 1 ? '' : 's'} a su ruta de hoy, ordenadas por cercanía` : 'Ya estaban en su ruta');
+      if (S.tab === 'ruta') pintarRuta();
+    };
+    if (q('#znTodos')) q('#znTodos').onclick = e => run(e.target.closest('button'), () => znAgregar(sS.cl));
+    if (q('#znRuta')) q('#znRuta').onclick = e => run(e.target.closest('button'), () => znAgregar(sS.cl.filter(c => c.dias >= S3.minD)));
+    if (q('#znElegir')) q('#znElegir').onclick = e => run(e.target.closest('button'), async () => { const id = ZN.sel; await cerrarDialogo(w); rtZonaAgregarDlg([String(id).startsWith('f') ? id : String(id)]); });
   } else {
     box.querySelectorAll('[data-zntipo]').forEach(b => b.onclick = () => { E.tipo = b.dataset.zntipo; if (E.tipo === 'sector' && !E.padre) E.padre = ciud[0]?.id || null; rtZonasPintar(); });
     if (q('#znP')) q('#znP').onchange = e => { E.padre = +e.target.value; E.nombre = q('#znN').value; rtZonasPintar(); };
