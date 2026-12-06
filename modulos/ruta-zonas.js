@@ -51,11 +51,11 @@ async function rtAutoInsertar(antes){
     const { cerr, llegue, pend } = rzPartes();
     const nuevas = pend.filter(p => !antes.has(p.id)); if (!nuevas.length) return;
     const viejas = pend.filter(p => antes.has(p.id));
-    const o0 = [...llegue].reverse().map(rzPt).find(Boolean) || RT.rec?.ult || S.miPos || null;
+    const o0 = [...llegue].reverse().map(rzPt).find(Boolean) || rcOrigenYa(true);
     const vCon = viejas.filter(rzPt), nCon = nuevas.filter(rzPt), sin = pend.filter(p => !rzPt(p));
     if (!nCon.length) return;
     let orden;
-    if (!vCon.length) orden = rtOptimizar(o0, nCon.map(p => ({ p, ...rzPt(p) }))).map(x => x.p);
+    if (!vCon.length) orden = (await rtOrdenarCalles(o0, nCon.map(p => ({ p, ...rzPt(p) })))).map(x => x.p);
     else {
       orden = vCon.slice();
       for (const p of nCon){ const seq = orden.map(rzPt); orden.splice(rzMejorLugar(seq, o0, rzPt(p)), 0, p); }
@@ -112,7 +112,7 @@ async function rtZonaAgregarDlg(ids){
   if (!RT.d || RT.gestor) { RT.gestor = null; await rtCargar(null); }
   if (!RT.zn) await rtZonasCargar();
   RZ.sel = new Set((ids || []).map(String)); RZ.excl = new Set(); RZ.q = ''; RZ.encuadre = '';
-  RZ.o = RT.rec?.ult || S.miPos || null;
+  RZ.o = rcOrigenYa(true);
   const { pend } = rzPartes();
   RZ.desde = pend.some(rzPt) ? 'ult' : 'yo';
   const w = dialogo(`<div id="rzTop"></div><div class="rz-mapc"><div id="rzMap" class="rz-mapa"></div><div class="rz-ley small muted"><span><i style="background:#1877F2"></i>marcado</span><span><i style="background:#98A2B3"></i>sin marcar</span><span><i style="background:#7C3AED"></i>ya en su ruta</span><span>toque un punto para marcarlo o desmarcarlo</span></div></div><div id="rzList"></div>`, { pantalla: 'Agregar por zona' });
@@ -174,7 +174,7 @@ function rzPintar(){
       ${elegibles.length ? `<div class="row" style="gap:6px;flex-wrap:wrap"><button class="mt-b gh" id="rzTodos">Marcar todos</button><button class="mt-b gh" id="rzNing">Desmarcar todos</button></div>` : ''}</div>
     <div class="rt-sgl">${lista.length ? lista.slice(0, 300).map(fila).join('') : '<div class="empty">No hay clientes en estas zonas con el filtro elegido.</div>'}${lista.length > 300 ? `<div class="small muted">Se muestran 300 de ${lista.length}. Los marcados se agregan todos.</div>` : ''}</div>
     <div class="rt-sgf rz-pie"><div class="rz-pi"><div><b>${marcados.length}</b> marcado${marcados.length === 1 ? '' : 's'} · interés pendiente ${rfL0(cbSum(marcados, x => x.c.ip || 0))}${sinCoord ? ` · <span class="cb-err">${sinCoord} sin coordenadas (van al final)</span>` : ''}</div>
-        <div class="seg rz-seg rz-desde"><button data-rzd="ult" class="${RZ.desde === 'ult' ? 'on' : ''}" ${tieneUlt ? '' : 'disabled'}>Después de la última parada</button><button data-rzd="yo" class="${RZ.desde === 'yo' ? 'on' : ''}">Reordenar todo desde mi ubicación</button></div></div>
+        <div class="seg rz-seg rz-desde"><button data-rzd="ult" class="${RZ.desde === 'ult' ? 'on' : ''}" ${tieneUlt ? '' : 'disabled'}>Después de la última parada</button><button data-rzd="yo" class="${RZ.desde === 'yo' ? 'on' : ''}">Reordenar todo desde ${RZ.o?.oficina ? 'la oficina' : 'mi ubicación'}</button></div></div>
       <button class="btn pri" id="rzOk" ${marcados.length ? '' : 'disabled'}>${ico('route', 'sm')} Agregar ${marcados.length || ''} y ordenar</button></div>`;
 
   // Eventos
@@ -188,7 +188,7 @@ function rzPintar(){
   if ($w('#rzNing')) $w('#rzNing').onclick = () => { elegibles.forEach(x => RZ.excl.add(x.c.k)); rzPintar(); };
   w.querySelectorAll('[data-rzd]').forEach(b => b.onclick = () => run(b, async () => {
     RZ.desde = b.dataset.rzd;
-    if (RZ.desde === 'yo' && !RZ.o){ try { RZ.o = await miUbicacion(); } catch(e){ toast(errMsg(e) + '. Se ordenará desde la primera parada.', true); } }
+    if (RZ.desde === 'yo' && !RZ.o){ RZ.o = await rcOrigen(); if (!RZ.o) toast('No se pudo obtener su ubicación. Se ordenará desde la primera parada.', true); }
     rzPintar();
   }));
   w.querySelectorAll('[data-rzub]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation();
@@ -199,7 +199,7 @@ function rzPintar(){
 }
 async function rzAgregar(){
   const marc = RZ.marcados || []; if (!marc.length) return;
-  if (RZ.desde === 'yo' && !RZ.o){ try { RZ.o = await miUbicacion(); } catch(e){ RZ.o = null; } }
+  if (RZ.desde === 'yo' && !RZ.o) RZ.o = await rcOrigen();
   const antes = new Set((RT.d?.ruta?.paradas || []).map(p => p.id));
   const n = await rpc('cobro_ruta_agregar', { p_paradas: marc.map(x => ({ k: x.c.k, tipo: x.t })) });
   await rtCargar(null);
@@ -211,9 +211,9 @@ async function rzAgregar(){
   if (RZ.desde === 'ult' && viejas.length){
     // Se respeta el orden que ya tenía la ruta; las nuevas se ordenan desde la última parada pendiente
     const ult = rzPt(viejas[viejas.length - 1]);
-    orden = [...viejas, ...rtOptimizar(ult, aPts(nuevas)).map(x => x.p)];
+    orden = [...viejas, ...(await rtOrdenarCalles(ult, aPts(nuevas))).map(x => x.p)];
   } else {
-    orden = rtOptimizar(o0 || RZ.o, aPts([...viejas, ...nuevas])).map(x => x.p);
+    orden = (await rtOrdenarCalles(o0 || RZ.o, aPts([...viejas, ...nuevas]))).map(x => x.p);
   }
   km = rtLargo(o0 || RZ.o, orden.map(rzPt));
   await rzGuardarOrden(cerr, llegue, orden, sin);

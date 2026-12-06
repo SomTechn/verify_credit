@@ -1305,7 +1305,8 @@ body.nav-min .sn-vt span{display:none}
 <link rel="stylesheet" href="modulos/clientes.css?v=11">
 <link rel="stylesheet" href="modulos/caja.css?v=1">
 <link rel="stylesheet" href="modulos/calidad.css?v=1">
-<link rel="stylesheet" href="modulos/ruta-zonas.css?v=1">
+<link rel="stylesheet" href="modulos/ruta-zonas.css?v=2">
+<link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 </head>
 <body>
 
@@ -1369,12 +1370,13 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
 <script src="modulos/calidad.js?v=1"></script>
-<script src="modulos/ruta-zonas.js?v=1"></script>
+<script src="modulos/ruta-zonas.js?v=2"></script>
+<script src="modulos/ruta-calles.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-06.1800';
+const APP_VER = '2026-12-06.1900';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1385,6 +1387,15 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-06.1900', f:'6 de diciembre de 2026', items:[
+    { i:'•', t:'Mi ruta: distancia y tiempo por calle', r:['gestor','analista'],
+      d:'La distancia de la ruta ahora se calcula por las calles, con los minutos de manejo, y el mapa dibuja el camino. Hay un nuevo indicador "Tiempo estimado" que suma el manejo y unos minutos por cada visita, y dice a qué hora terminaría. "Ordenar por cercanía" y "Agregar por zona" ordenan las paradas según la distancia por calle.' },
+    { i:'•', t:'Salir desde la oficina o desde su ubicación', r:['gestor','analista'],
+      d:'Debajo de los indicadores de Mi ruta puede elegir desde dónde sale: su ubicación o la oficina. La ruta se ordena y se mide desde ese punto, y Google Maps abre el recorrido desde ahí.' },
+    { i:'•', t:'Agregar clientes desde el mapa', r:['gestor','analista'],
+      d:'Marque "Mostrar clientes cercanos en el mapa" para ver en el mapa de Mi ruta a los clientes en mora que no están en su ruta. Toque uno y use "Agregar a mi ruta": entra en el lugar más cercano del recorrido.' },
+    { i:'•', t:'Oficina y minutos por visita', r:['admin'],
+      d:'En Mi ruta, el botón "Fijar la oficina" guarda el punto de salida que pueden elegir los gestores (con su ubicación o tocando el mapa). Los minutos por visita del tiempo estimado se cambian en Parámetros, Cobro y rutas (10 por ahora).' }]},
   { v:'2026-12-06.1800', f:'6 de diciembre de 2026', items:[
     { i:'•', t:'Mi ruta: agregar clientes por zona', r:['gestor','analista'],
       d:'En Mi ruta está el botón "Agregar por zona". Elija uno o varios sectores (o una ciudad completa) y todos sus clientes quedan marcados; desmarque los que no va a visitar hoy, en la lista o tocando su punto en el mapa. Puede filtrar por días de atraso y dejar fuera a los visitados en los últimos días. Al tocar "Agregar y ordenar", las paradas quedan ordenadas por cercanía: después de la última parada de su ruta o reordenando toda la ruta desde su ubicación. Los clientes sin coordenadas cuyo sector coincide también salen, van al final y se les puede agregar la ubicación ahí mismo.' },
@@ -6401,7 +6412,7 @@ async function pintarRuta(recargar){
   const ps = d.ruta?.paradas || [], pend = ps.filter(p => p.estado === 'pendiente' || p.estado === 'llegue');
   const vis = ps.filter(p => p.estado === 'visitado').length, noe = ps.filter(p => p.estado === 'no_encontrado').length;
   const conPt = pend.map(p => rtPunto(p.k, p.tipo)).filter(Boolean), sinPt = ps.filter(p => !rtPunto(p.k, p.tipo)).length;
-  const origen = mia && RT.rec.ult ? RT.rec.ult : mia && S.miPos ? S.miPos : null;
+  const origen = rcOrigenYa(mia);
   const km = rtLargo(origen, conPt);
   const clientes = [...new Set(ps.map(p => p.k))].map(cli).filter(Boolean);
   const ipRuta = cbSum(clientes, c => c.ip), activo = RT_REC && !!(d.ruta?.iniciada && !d.ruta?.terminada);
@@ -6437,14 +6448,17 @@ async function pintarRuta(recargar){
     <div class="mt-kpis">${k('Paradas', ps.length, ps.length ? `${pend.length} pendiente${pend.length === 1 ? '' : 's'}` : 'agregue clientes por zona, desde la ficha o con "Sugerir paradas"')}
       ${k('Visitadas', `${vis} <small class="muted">de ${ps.length}</small>`, noe ? `${noe} no encontrado${noe === 1 ? '' : 's'}` : 'con gestión de visita registrada', vis && vis === ps.length ? 'g' : '', ps.length ? vis / ps.length * 100 : null)}
       ${k('Interés pendiente en la ruta', rfL0(ipRuta), `${clientes.length} cliente${clientes.length === 1 ? '' : 's'}`)}
-      ${k('Distancia por recorrer', conPt.length ? fKm(km) : '—', conPt.length ? `línea recta entre ${conPt.length} parada${conPt.length === 1 ? '' : 's'} pendiente${conPt.length === 1 ? '' : 's'}${origen ? ', desde su ubicación' : ''}` : 'no hay paradas pendientes con coordenadas')}
+      <div class="mt-kpi"><span>Distancia por recorrer</span><b id="rtKmV">${conPt.length ? fKm(km) : '—'}</b><span class="small" id="rtKmS">${conPt.length ? `línea recta entre ${conPt.length} parada${conPt.length === 1 ? '' : 's'} pendiente${conPt.length === 1 ? '' : 's'}${origen ? (origen.oficina ? ', desde la oficina' : ', desde su ubicación') : ''}` : 'no hay paradas pendientes con coordenadas'}</span></div>
+      <div class="mt-kpi" id="rtTpo"></div>
       ${sinPt ? k('Sin coordenadas', sinPt, 'paradas que no salen en el mapa', 'cb-alerta') : ''}</div>
+    ${mia ? rcSalidaHTML() : ''}
     <div class="rt-gr"><div class="rt-lista">${ps.length ? ps.map(item).join('') : `<div class="card empty">${mia ? 'Su ruta de hoy está vacía. Toque "Agregar por zona" para elegir un sector y agregar sus clientes, use "Sugerir paradas" o abra la ficha de un cliente y toque "Agregar a mi ruta".' : 'Este gestor no tiene ruta hoy.'}</div>`}</div>
       <div class="rt-mapc"><div id="rtMap" class="rt-mapa"></div><div class="rt-ley small muted"><span><i style="background:#B42318"></i>más de 90 días</span><span><i style="background:#E4630B"></i>31 a 90</span><span><i style="background:#1877F2"></i>hasta 30</span><span><i style="background:#1F9D57"></i>visitado</span>${RT_REC && d.gps && d.recorrido?.length ? '<span><i style="background:#7C3AED"></i>recorrido GPS</span>' : ''}</div></div></div>`;
   const q = s => m.querySelector(s);
   if (q('#rtMia')) q('#rtMia').onclick = () => { RT.gestor = null; pintarRuta(true); };
   m.querySelectorAll('[data-rtg]').forEach(b => b.onclick = () => { RT.gestor = b.dataset.rtg === S.me?.id ? null : b.dataset.rtg; pintarRuta(true); });
   if (q('#rtSug')) q('#rtSug').onclick = () => rtSugerirDlg();
+  rcSalidaEnlazar(m);
   if (q('#rtZad')) q('#rtZad').onclick = e => run(e.target.closest('button'), () => rtZonaAgregarDlg([]));
   q('#rtZon').onclick = e => run(e.target.closest('button'), () => rtZonasDlg());
   if (q('#rtIni')) q('#rtIni').onclick = e => run(e.target.closest('button'), async () => { await rtRecIniciar(); pintarRuta(true); });
@@ -6457,13 +6471,13 @@ async function pintarRuta(recargar){
     window.open(url, '_blank', 'noopener');
   };
   if (q('#rtOpt')) q('#rtOpt').onclick = e => run(e.target.closest('button'), async () => {
-    let o = null; try { o = await miUbicacion(); } catch(err){ o = null; }
+    const o = await rcOrigen();
     const cerr = ps.filter(p => !(p.estado === 'pendiente' || p.estado === 'llegue'));
     const ab = pend.map(p => ({ p, ...(rtPunto(p.k, p.tipo) || {}) })), con = ab.filter(x => x.lat != null), sin = ab.filter(x => x.lat == null);
-    const orden = rtOptimizar(o, con), antes = rtLargo(o, con), desp = rtLargo(o, orden);
+    const orden = await rtOrdenarCalles(o, con);
     const ids = [...cerr, ...orden.map(x => x.p), ...sin.map(x => x.p)].map(p => p.id);
     await rpc('cobro_ruta_ordenar', { p_ids:ids });
-    toast(antes - desp > 0.05 ? `Ruta ordenada: ${fKm(desp)} en lugar de ${fKm(antes)}` : `Ruta ordenada por cercanía${o ? ' desde su ubicación' : ''}`);
+    toast(`Ruta ordenada por cercanía${o ? (o.oficina ? ' desde la oficina' : ' desde su ubicación') : ''}`);
     pintarRuta(true);
   });
   m.querySelectorAll('[data-rtficha]').forEach(b => b.onclick = () => {
@@ -6495,7 +6509,8 @@ async function pintarRuta(recargar){
     }));
     const ub = el.querySelector('[data-rtub]'); if (ub) ub.onclick = () => rtUbicDlg(p.k, p.tipo, p.nombre, () => pintarRuta());
   });
-  rtMapa(ps, origen);
+  RT.mapaListo = rtMapa(ps, origen).catch(() => {});
+  rcCalles(origen, pend);
 }
 // Al llegar a un cliente sin coordenadas confirmadas: guardar el GPS como su ubicación
 function rtOfrecerGuardar(p, pos){
@@ -6529,7 +6544,8 @@ async function rtMapa(ps, origen){
       <span class="small">${esc(rtLugar(p.k, p.tipo) || 'Sin dirección')}${pt.ok ? '' : ' (coordenadas sugeridas)'}</span>${c ? `<br>Interés pendiente <b>${cbL(c.ip)}</b>` : ''}
       <div style="margin-top:6px"><a href="${linkRuta(pt.lat, pt.lng)}" target="_blank" rel="noopener">Cómo llegar</a>${c ? ` · <a href="#" data-rtmf="${esc(p.k)}">Abrir ficha</a>` : ''}</div></div>`);
   });
-  if (linea.length > 1) LF.polyline(linea, { color:'#1877F2', weight:3, opacity:.6, dashArray:'6 6' }).addTo(map);
+  RT.lineaRecta = linea.length > 1 ? LF.polyline(linea, { color:'#1877F2', weight:3, opacity:.6, dashArray:'6 6' }).addTo(map) : null;
+  rcMapaExtra(LF, map, ps);
   const rec = RT_REC && RT.d?.gps ? (RT.d.recorrido || []) : [];
   if (rec.length){ const pl = rec.map(r => [r[0], r[1]]); LF.polyline(pl, { color:'#7C3AED', weight:4, opacity:.75 }).addTo(map); b.push(...pl);
     const u = rec[rec.length - 1]; if (!rtMia()) LF.circleMarker([u[0], u[1]], { radius:8, color:'#7C3AED', weight:3, fillColor:'#fff', fillOpacity:1 }).addTo(map).bindPopup('Última ubicación: ' + horaC(u[2])); }
@@ -13569,7 +13585,8 @@ const PRM_CAT = [
     ['cobro_prest_pct','Solo interés: % mínimo del interés','pct','La cuota cuenta como mora solo si su balance es al menos este % del interés.'],
     ['cobro_niv_min','Nivelado: saldo mínimo en mora','L','La cuota cuenta como mora solo si su balance es de al menos este monto.'],
     ['cobro_ruta_dias_atraso','Rutas: sugerir desde','dias','Días de atraso desde los que se sugiere visitar.'],
-    ['cobro_ruta_dias_sin_visita','Rutas: sin visita reciente','dias','No sugerir clientes visitados en estos últimos días.'] ] },
+    ['cobro_ruta_dias_sin_visita','Rutas: sin visita reciente','dias','No sugerir clientes visitados en estos últimos días.'],
+    ['cobro_ruta_min_visita','Rutas: minutos por visita','min','Tiempo que se estima por cada visita para calcular el tiempo total de la ruta.'] ] },
   { k:'nivelado', t:'Cámbiate a nivelado', ico:'nivel', d:'Qué préstamos solo interés aplican a la campaña.', ps:[
     ['nivelado_meses_sin_abono','Sin abono a capital','meses','Meses desde el desembolso para que aplique si no ha abonado a capital.'],
     ['nivelado_meses_antiguedad','Con abono a capital','meses','Meses desde el desembolso para que aplique aunque haya abonado.'],
@@ -13629,7 +13646,7 @@ function pintarParams(){
   const verifC = (S.paramsRows || []).filter(p => /^meta_verif_.+_min$/.test(p.clave)).map(p => [p.clave, 'Verificación en ' + ((p.descripcion || '').split(' en ').pop() || p.clave), 'min', 'Domicilio y trabajo. Si están en ciudades distintas se usa la meta más alta.'])
     .sort((a, b) => a[1].localeCompare(b[1], 'es'));
   const conocidas = new Set(PRM_CAT.flatMap(c => (c.ps || []).map(p => p[0])).concat(verifC.map(p => p[0])));
-  const otras = (S.paramsRows || []).filter(p => !conocidas.has(p.clave)).map(p => [p.clave, PRM_NOUSO[p.clave] ? p.descripcion || p.clave : (p.descripcion || p.clave), 'n', PRM_NOUSO[p.clave] || '']);
+  const otras = (S.paramsRows || []).filter(p => !conocidas.has(p.clave) && !/^cobro_ruta_oficina_/.test(p.clave)).map(p => [p.clave, PRM_NOUSO[p.clave] ? p.descripcion || p.clave : (p.descripcion || p.clave), 'n', PRM_NOUSO[p.clave] || '']);
   const PRM_CAT2 = PRM_CAT.map(c => c.k !== 'metas' ? c : { ...c, ps: c.ps.flatMap(p => p[0] === 'meta_paso_por_verificar_min' ? [...verifC, p] : [p]), verifAdd: true });
   const cats = [...PRM_CAT2, ...(otras.length ? [{ k:'otras', t:'Otros parámetros', ico:'more', d:'Valores que no están en otra categoría.', ps:otras }] : [])];
   const valor = p => p[0] === '@asesor_gestores' ? (PRM.asesorG === undefined ? 'Cargando…' : PRM.asesorG ? nombre(PRM.asesorG) : 'Automático') : prmFmt(p[2], S.params[p[0]], p[0]);
