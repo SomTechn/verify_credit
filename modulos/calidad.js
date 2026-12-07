@@ -41,8 +41,7 @@ function calNombre(dim, k, op){
 // Celda de porcentaje con su detalle (a de b). "ocultar" = la cosecha no tiene datos completos para ese indicador.
 function calCel(a, b, ocultar, sep, dinero){
   const c = sep ? ' cal-sep' : '';
-  if (ocultar) return `<td class="num cal-na${c}" title="Sin datos completos: el registro diario empezó antes que este grupo de préstamos">—</td>`;
-  if (!b) return `<td class="num cal-na${c}" title="Todavía no pasa el tiempo necesario para medirlo">—</td>`;
+  if (!b) return `<td class="num cal-na${c}" title="${ocultar ? 'Ningún préstamo de este grupo se puede medir todavía: o se desembolsó antes de empezar el registro diario, o aún no pasa el tiempo necesario' : 'Todavía no pasa el tiempo necesario para medirlo'}">—</td>`;
   const p = a / b * 100;
   if (dinero) return `<td class="num${c}" style="${calHeat(p)}" title="${L(Math.round(a))} de ${L(Math.round(b))}"><b>${calTxt(p)}</b></td>`;
   return `<td class="num${c}" style="${calHeat(p)}" title="${a} de ${b}"><b>${calTxt(p)}</b><small>${a}/${b}</small></td>`;
@@ -116,12 +115,10 @@ function calRender(){
   if (r.vacio){ el.innerHTML = '<div class="empty">Todavía no hay cargas de Cobro guardadas para medir.</div>'; return; }
   const op = r.opciones || {}, meta = r.meta || {}, ag = meta.agrupar || CAL.f.agrupar;
   const cos = (r.filas || []).filter(x => x.dim === 'cosecha'), tot = (r.filas || []).find(x => x.dim === 'total');
-  const completas = cos.filter(x => !x.parcial);
-  const suma = (arr, k) => arr.reduce((a, x) => a + (+x[k] || 0), 0);
-  const ind = (a, b) => { const A = suma(completas, a), B = suma(completas, b); return B ? { p: A / B * 100, A, B } : null; };
+  const ind = (a, b) => { const A = +tot?.[a] || 0, B = +tot?.[b] || 0; return B ? { p: A / B * 100, A, B } : null; };
   const p1 = ind('p1', 'p1_n'), t3 = ind('t3', 't3_n'), a90 = ind('a90', 'a90_n');
   const kp = (ic, t, x, pie) => stKp(ic, t, x ? `${calTxt(x.p)}` : '—', x ? `${calNum(x.A)} de ${calNum(x.B)} préstamos` : pie);
-  const sinCompletas = 'Aparece cuando haya cosechas completas';
+  const sinCompletas = 'Aparece cuando los primeros préstamos con registro completo cumplan el plazo';
   let h = calControles(op);
   if (!tot || !tot.n){
     el.innerHTML = h + '<div class="empty">No hay préstamos con esos filtros en el rango elegido.</div>' + calNota(meta);
@@ -138,7 +135,7 @@ function calRender(){
     '<div class="chart" id="calGraf"></div>');
 
   // Tabla por cosecha
-  const filas = cos.map(f => calFila(f, `${esc(calEtiqueta(f.k, ag))}${f.parcial ? '<small>datos parciales</small>' : ''}`)).join('');
+  const filas = cos.map(f => calFila(f, `${esc(calEtiqueta(f.k, ag))}${f.parcial ? `<small>${f.okc_n ? `${calNum(f.okc_n)} con registro completo` : 'datos parciales'}</small>` : ''}`)).join('');
   h += stCard('Cosechas', `${ag === 'mes' ? 'Mes calendario' : 'Ciclo contable del 9 al 8'} de desembolso. Toque o deje el cursor sobre un porcentaje para ver el número de préstamos.`,
     `<div class="cal-tab"><table class="t"><thead>${calTH.replace('{et}', ag === 'mes' ? 'Mes' : 'Ciclo')}</thead><tbody>${filas}${calFila(tot, 'Total del rango', 'cal-tot')}</tbody></table></div>`);
 
@@ -165,7 +162,7 @@ function calNota(meta){
     <dt>Primera cuota tardía</dt><dd>La cuota más antigua sin pagar es la primera del préstamo y lleva más de 3 días vencida. Solo cuenta préstamos que ya tuvieron tiempo de que esa cuota se venza.</dd>
     <dt>Tardío en las 3 primeras</dt><dd>Alguna de las 3 primeras cuotas pasó de 3 días vencida.</dd>
     <dt>30+ días en 60, 90 y 120</dt><dd>El préstamo llegó a 30 días o más de atraso antes de cumplir 60, 90 o 120 días de desembolsado. Solo cuenta préstamos que ya cumplieron ese tiempo.</dd>
-    <dt>Datos parciales</dt><dd>Las cosechas con préstamos anteriores al inicio del registro no pueden medir los indicadores por cuota (se muestran con un guion), porque un atraso que ya se pagó antes de empezar el registro no quedó guardado.</dd>
+    <dt>Registro completo</dt><dd>Los indicadores por cuota (primera cuota, 3 primeras y 30+ en 60, 90 y 120 días) solo cuentan préstamos desembolsados desde que empezó el registro diario, porque un atraso que ya se pagó antes no quedó guardado. Los préstamos más viejos sí cuentan para "Pararon en Presencial".</dd>
     <dt>Atraso por préstamo</dt><dd>El sistema reporta el atraso por cliente. Cada cuota vencida se asigna al préstamo más reciente del cliente que ya existía cuando esa cuota venció.</dd></dl></details>`;
 }
 function calEventos(el){
