@@ -10,7 +10,8 @@
 
 const CAL = {
   f: { agrupar: 'ciclo', meses: 12, frecuencia: '', modalidad: '', tipo: '', monto: '', asesor: '', analista: '', verificador: '' },
-  dim: 'frecuencia', abierto: false, datos: null, seq: 0
+  dim: 'frecuencia', abierto: false, datos: null, seq: 0,
+  sec: 'colocacion', seg: null, res: null, segDim: 'canal'
 };
 const CAL_MONTO = { b1: [null, 4999.99, 'Menos de L 5,000'], b2: [5000, 9999.99, 'L 5,000 a 9,999'], b3: [10000, 19999.99, 'L 10,000 a 19,999'], b4: [20000, null, 'L 20,000 o más'] };
 const CAL_TIPO = { nuevo: 'Nuevo', reingreso: 'Reingreso', refinanciamiento: 'Refinanciamiento', cambio_modalidad: 'Cambio de modalidad', reestructuracion: 'Reestructuración', sin_solicitud: 'Sin solicitud en VerifyCredit' };
@@ -74,18 +75,24 @@ function calEsqueleto(){
   return `<div class="cal-kps">${'<span class="sk sk-b" style="height:92px;border-radius:18px"></span>'.repeat(4)}</div>${fila.repeat(6)}`;
 }
 // Tarjeta de la pestaña (se pinta al abrir "Calidad" en Estadísticas)
+const CAL_SECS = [['colocacion', 'Colocación'], ['segmentos', 'Análisis y origen'], ['resultado', 'Resultado del negocio']];
 function calidadHTML(){
   return stCard('Calidad de colocación', 'Cómo les va a los préstamos de cada cosecha: cuántos se atrasan en las primeras cuotas y cuántos terminan en Presencial. No depende del período elegido arriba.',
-    '<div id="stCal">' + calEsqueleto() + '</div>');
+    `<div class="cal-dims" id="calSecs">${CAL_SECS.map(([k, t]) => `<button data-csec="${k}" class="${CAL.sec === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="stCal">` + calEsqueleto() + '</div>');
 }
 async function calidadPintar(){
   const el = $('#stCal'); if (!el) return;
+  document.querySelectorAll('#calSecs [data-csec]').forEach(b => b.onclick = () => { CAL.sec = b.dataset.csec;
+    document.querySelectorAll('#calSecs [data-csec]').forEach(x => x.classList.toggle('on', x === b)); calidadPintar(); });
+  if (CAL.sec === 'segmentos') return calSegPintar();
+  if (CAL.sec === 'resultado') return calResPintar();
   const mi = ++CAL.seq;
   if (!CAL.datos) el.innerHTML = calEsqueleto();
+  else calRender();
   let r;
   try { r = await rpc('calidad_colocacion', calArgs()); }
   catch(e){ if (mi !== CAL.seq || !$('#stCal')) return; return $('#stCal').innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; }
-  if (mi !== CAL.seq || !$('#stCal')) return;
+  if (mi !== CAL.seq || !$('#stCal') || CAL.sec !== 'colocacion') return;
   CAL.datos = r; calRender();
 }
 
@@ -171,4 +178,99 @@ function calEventos(el){
   el.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { CAL.dim = b.dataset.cd; calRender(); });
   $('#calMas') && ($('#calMas').onclick = () => { CAL.abierto = !CAL.abierto; calRender(); });
   $('#calLimpiar') && ($('#calLimpiar').onclick = () => { Object.assign(CAL.f, { frecuencia: '', modalidad: '', tipo: '', monto: '', asesor: '', analista: '', verificador: '' }); calidadPintar(); });
+}
+
+
+// ---------------------------------------------------------------- Análisis y origen (segmentos)
+const CAL_SEGS = [
+  ['canal', 'Canal de llegada', 'De dónde llegó el cliente'],
+  ['verificacion', 'Tipo de verificación', 'Si se verificó solo el domicilio o también el trabajo'],
+  ['nivel', 'Nivel de límite', 'Peldaño del análisis con el que se aprobó'],
+  ['ingreso', 'Ingreso del cliente', 'Ingreso con el que se analizó'],
+  ['monto_ingreso', 'Monto sobre ingreso', 'Cuánto pesa el préstamo frente al ingreso'],
+  ['zona', 'Zona (ciudad)', 'Ciudad del domicilio'],
+  ['velocidad', 'Velocidad de aprobación', 'Horas hábiles desde que se creó la solicitud hasta cerrarse'],
+  ['excepcion', 'Excepciones', 'Política B, monto manual o tasa preferencial']];
+const CAL_SEGN = { sin_dato: 'Sin dato', sin_solicitud: 'Sin solicitud en VerifyCredit', solo_domicilio: 'Solo domicilio', domicilio_y_trabajo: 'Domicilio y trabajo',
+  facebook: 'Facebook', referido_cliente: 'Referido por cliente', referido_empleado: 'Referido por empleado', otro: 'Otro' };
+async function calSegPintar(){
+  const el = $('#stCal'); if (!el) return;
+  const mi = ++CAL.seq;
+  if (CAL.seg) calSegRender(); else el.innerHTML = calEsqueleto();
+  let r;
+  try { r = await rpc('calidad_segmentos', { p_desde: calArgs().p_desde, p_hasta: null }); }
+  catch(e){ if (mi !== CAL.seq || !$('#stCal')) return; return $('#stCal').innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; }
+  if (mi !== CAL.seq || !$('#stCal') || CAL.sec !== 'segmentos') return;
+  CAL.seg = r; calSegRender();
+}
+function calSegRender(){
+  const el = $('#stCal'), r = CAL.seg; if (!el || !r) return;
+  if (r.vacio){ el.innerHTML = '<div class="empty">Todavía no hay cargas de Cobro guardadas para medir.</div>'; return; }
+  const meta = r.meta || {}, def = CAL_SEGS.find(x => x[0] === CAL.segDim) || CAL_SEGS[0];
+  const filas = (r.filas || []).filter(x => x.dim === CAL.segDim);
+  const tot = filas.reduce((a, f) => a + f.n, 0);
+  const bt = CAL_SEGS.map(([k, t]) => `<button data-cg="${k}" class="${CAL.segDim === k ? 'on' : ''}">${t}</button>`).join('');
+  const fila = f => { const p = f.n ? f.paro / f.n * 100 : 0, pc = f.cap ? f.paro_cap / f.cap * 100 : 0;
+    return `<tr><td class="cal-et">${esc(CAL_SEGN[f.k] || f.k)}${f.n < 30 ? '<small>muestra pequeña</small>' : ''}</td><td class="num">${calNum(f.n)}</td><td class="num">${L(Math.round(f.cap || 0))}</td>
+      ${calCel(f.paro, f.n, false, true)}<td class="num" style="${calHeat(pc)}" title="${L(Math.round(f.paro_cap))} de ${L(Math.round(f.cap || 0))}"><b>${calTxt(pc)}</b></td></tr>`; };
+  el.innerHTML = `<div class="st-nota">${ico('alert')}Mide los préstamos desembolsados desde que empezó el registro diario (${calFecha(meta.primera_foto)}), porque son los únicos con la historia completa de atraso. Hoy son ${calNum(tot)} préstamos: con tan pocos, los porcentajes todavía no son concluyentes. Se irán afinando solos cada día.</div>
+    <div class="cal-dims">${bt}</div>
+    ${stCard(def[1], def[2] + '. Porcentaje que paró en Presencial dentro de cada grupo.',
+      `<div class="cal-tab"><table class="t"><thead><tr><th>${def[1]}</th><th class="num">Colocados</th><th class="num">Capital</th><th class="num cal-sep">Pararon en Presencial</th><th class="num">% del capital</th></tr></thead><tbody>${
+        filas.length ? filas.map(fila).join('') : '<tr><td colspan="5" class="muted small">Sin datos para esta separación.</td></tr>'}</tbody></table></div>`)}
+    ${stCard('Indicadores que se activarán con más datos', 'Estos indicadores necesitan información que hoy no se está guardando o que aún no existe.',
+      `<ul class="cal-pend">
+        <li><b>Referencias que contestaron:</b> requiere registrar el resultado de cada llamada a referencias en la verificación.</li>
+        <li><b>Cruce de teléfonos:</b> requiere guardar si el teléfono del cliente coincidía con otros clientes en el momento de la solicitud.</li>
+        <li><b>Fecha de pago contra día de planilla:</b> requiere la fecha de pago de cada cuota, que YIT no permite exportar.</li></ul>`)}`;
+  el.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { CAL.segDim = b.dataset.cg; calSegRender(); });
+}
+
+// ---------------------------------------------------------------- Resultado del negocio
+async function calResPintar(){
+  const el = $('#stCal'); if (!el) return;
+  const mi = ++CAL.seq;
+  if (CAL.res) calResRender(); else el.innerHTML = calEsqueleto();
+  const a = calArgs();
+  let r;
+  try { r = await rpc('calidad_resultado', { p_desde: a.p_desde, p_hasta: null, p_agrupar: a.p_agrupar }); }
+  catch(e){ if (mi !== CAL.seq || !$('#stCal')) return; return $('#stCal').innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; }
+  if (mi !== CAL.seq || !$('#stCal') || CAL.sec !== 'resultado') return;
+  CAL.res = r; calResRender();
+}
+function calResRender(){
+  const el = $('#stCal'), r = CAL.res; if (!el || !r) return;
+  if (r.vacio){ el.innerHTML = '<div class="empty">Todavía no hay préstamos cargados desde Históricos.</div>'; return; }
+  const meta = r.meta || {}, ag = meta.agrupar || CAL.f.agrupar, fs = r.filas || [];
+  const S_ = k => fs.reduce((a, f) => a + (+f[k] || 0), 0);
+  const n = S_('n'), cap = S_('cap'), mala = S_('mala_n'), malac = S_('mala_cap'), inc = S_('incob_cap'), saldo = S_('saldo'), saldom = S_('saldo_mala');
+  const pc = (a, b) => b ? calTxt(a / b * 100) : '—';
+  const fila = (f, et, cls) => { const p = f.n ? f.mala_n / f.n * 100 : 0, pcap = f.cap ? f.mala_cap / f.cap * 100 : 0;
+    return `<tr${cls ? ` class="${cls}"` : ''}><td class="cal-et">${esc(et ?? calEtiqueta(f.k, ag))}</td><td class="num">${calNum(f.n)}</td><td class="num">${L(Math.round(f.cap))}</td>
+      <td class="num cal-sep" style="${calHeat(p)}" title="${f.mala_n} de ${f.n}"><b>${calTxt(p)}</b><small>${f.mala_n}/${f.n}</small></td>
+      <td class="num" style="${calHeat(pcap)}" title="${L(Math.round(f.mala_cap))} de ${L(Math.round(f.cap))}"><b>${calTxt(pcap)}</b></td>
+      <td class="num">${calNum(f.presencial)}</td><td class="num">${calNum(f.recup)}</td><td class="num">${calNum(f.incob)}</td>
+      <td class="num cal-sep">${L(Math.round(f.saldo))}</td><td class="num">${L(Math.round(f.saldo_mala))}</td><td class="num">${calNum(f.cancelados)}</td></tr>`; };
+  const tot = { k: '', n, cap, mala_n: mala, mala_cap: malac, presencial: S_('presencial'), recup: S_('recup'), incob: S_('incob'), saldo, saldo_mala: saldom, cancelados: S_('cancelados') };
+  el.innerHTML = `<div class="st-nota">${ico('cal')}Sale del listado de préstamos de YIT cargado en Históricos (última carga ${calFecha(meta.carga)}). Incluye también los préstamos ya cancelados, así que no tiene el sesgo de las cosechas viejas. La cartera que se muestra es la que tiene cada préstamo hoy.</div>
+    ${calControlesRes()}
+    <div class="cal-kps">
+      ${stKp('alert', 'Colocado que cayó en mora', pc(mala, n), `${calNum(mala)} de ${calNum(n)} préstamos en Presencial, Recuperación, Investigación o Incobrables`)}
+      ${stKp('bars', 'Capital colocado en mora', pc(malac, cap), `${L(Math.round(malac))} de ${L(Math.round(cap))}`)}
+      ${stKp('users', 'Capital ya incobrable', pc(inc, cap), `${L(Math.round(inc))} en carteras de Incobrables`)}
+      ${stKp('clock', 'Saldo pendiente en mora', pc(saldom, saldo), `${L(Math.round(saldom))} de ${L(Math.round(saldo))} de saldo`)}</div>
+    ${stCard('Resultado por cosecha', `Cartera actual de los préstamos desembolsados en cada ${ag === 'mes' ? 'mes' : 'ciclo contable'}. "En mora" suma Presencial, Recuperación, Investigación e Incobrables.`,
+      `<div class="cal-tab"><table class="t"><thead><tr><th>${ag === 'mes' ? 'Mes' : 'Ciclo'}</th><th class="num">Colocados</th><th class="num">Capital</th><th class="num cal-sep">En mora</th><th class="num">% del capital</th><th class="num">Presencial</th><th class="num">Recup. / Invest.</th><th class="num">Incobrables</th><th class="num cal-sep">Saldo pendiente</th><th class="num">Saldo en mora</th><th class="num">Cancelados</th></tr></thead><tbody>${
+        fs.map(f => fila(f)).join('')}${fs.length ? fila(tot, 'Total del rango', 'cal-tot') : '<tr><td colspan="11" class="muted small">Sin datos.</td></tr>'}</tbody></table></div>`)}
+    ${stCard('Todavía no se pueden medir', 'Se activarán cuando se acumulen los datos.',
+      `<ul class="cal-pend">
+        <li><b>Recuperación tras el primer atraso:</b> cuánto se recupera de lo que se atrasó. Hay registro diario desde el ${calFecha('2026-11-28')}; los primeros atrasos reales de préstamos nuevos aparecen desde finales de diciembre.</li>
+        <li><b>Intereses cobrados contra pérdida:</b> el listado actual no separa interés de capital por cohorte; se habilitará con el registro de pagos.</li>
+        <li><b>Refinanciamientos:</b> el listado no marca el origen del refinanciamiento; se medirá desde las solicitudes de VerifyCredit.</li></ul>`)}`;
+}
+function calControlesRes(){
+  const f = CAL.f, chip = (k, v, t) => `<button data-cr="${k}" data-v="${v}" class="${String(f[k]) === String(v) ? 'on' : ''}">${t}</button>`;
+  setTimeout(() => document.querySelectorAll('#stCal [data-cr]').forEach(b => b.onclick = () => { const k = b.dataset.cr; CAL.f[k] = k === 'meses' ? +b.dataset.v : b.dataset.v; CAL.res = null; calResPintar(); }), 0);
+  return `<div class="cal-ctl"><div class="cal-g"><span class="cal-l">Agrupar</span><div class="st-chips">${chip('agrupar', 'ciclo', 'Ciclo contable (9 al 8)')}${chip('agrupar', 'mes', 'Mes calendario')}</div></div>
+    <div class="cal-g"><span class="cal-l">Rango</span><div class="st-chips">${chip('meses', 6, '6 meses')}${chip('meses', 12, '12 meses')}${chip('meses', 0, 'Todo')}</div></div></div>`;
 }
