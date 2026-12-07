@@ -1305,6 +1305,7 @@ body.nav-min .sn-vt span{display:none}
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
 <link rel="stylesheet" href="modulos/clientes.css?v=11">
 <link rel="stylesheet" href="modulos/caja.css?v=1">
+<link rel="stylesheet" href="modulos/incobrables.css?v=1">
 <link rel="stylesheet" href="modulos/calidad.css?v=2">
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=2">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
@@ -1371,14 +1372,15 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
-<script src="modulos/calidad.js?v=8"></script>
+<script src="modulos/incobrables.js?v=1"></script>
+<script src="modulos/calidad.js?v=9"></script>
 <script src="modulos/ruta-zonas.js?v=2"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-07.1445';
+const APP_VER = '2026-12-07.1530';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -2943,13 +2945,13 @@ function tabsRol(){
     tutoriales:['tutoriales','Tutoriales'],
     recver:['recver','Recorrido verificadores'], historicos:['historicos','Históricos'],
     stats:['stats','Estadísticas'], referidos:['referidos','Referidos'], usuarios:['usuarios','Usuarios'], params:['params','Parámetros'], pagos:['pagos','Pago verificadores'], vercomo:['vercomo','Vista verificador'], notifs:['notifs','Notificaciones'],
-    clientes:['clientes','Clientes'], caja:['caja','Caja y bancos']
+    clientes:['clientes','Clientes'], caja:['caja','Caja y bancos'], incobrables:['incobrables','Incobrables']
   };
   const m = { asesor:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','proceso','verificar',...(asesorDesembolsa() ? ['desembolsos'] : []),'todas','refi','nivelado','historial','stats'],
-    analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrohoy','cobrosup','ruta','cobrohist','nivelado','referidos','historial','stats'],
+    analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrohoy','cobrosup','ruta','cobrohist','nivelado','incobrables','referidos','historial','stats'],
     verificador:['trabajo','verificar','tablero','verificadas','historial','stats'],
     gestor:['cobro','cobrohoy','ruta','cobrohist','gestor','nivelado'],
-    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','cobro','cobrohoy','cobrosup','ruta','cobrohist','nivelado','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
+    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','cobro','cobrohoy','cobrosup','ruta','cobrohist','nivelado','incobrables','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
   let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : m[rol()];
   if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
   if (['asesor','analista','gestor','admin'].includes(rol()) && !lista.includes('tutoriales')) lista = [...lista, 'tutoriales'];   // videos de entrenamiento
@@ -3063,7 +3065,7 @@ const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hi
 // Ícono de cada pestaña
 const TAB_ICO = { trabajo:'home', tablero:'board', todas:'list', refi:'refresh', desembolsos:'bank', posteo:'receipt', verificar:'pin', verificadas:'checksq',
   historial:'clock', stats:'bars', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
-  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrosup:'eye', ruta:'route', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell', clientes:'idcard', caja:'cash' };
+  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrosup:'eye', ruta:'route', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell', clientes:'idcard', caja:'cash', incobrables:'alert' };
 // Accesos principales por rol (el resto queda en "Más")
 const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','todas','refi'],
   verificador:['trabajo','verificar','verificadas','historial'], admin:['trabajo','tablero','posteo','todas'],
@@ -3071,7 +3073,7 @@ const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['traba
 // Grupos del menú (en PC y en "Más opciones" del celular), en el orden en que se muestran
 const NAV_GRUPOS = [
   ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','clientes','caja','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','posteo','todas','refi','referidos','historial','stats']],
-  ['cobro', 'Cobro', ['cobro','cobrohoy','cobrosup','ruta','cobrohist','gestor','nivelado']],
+  ['cobro', 'Cobro', ['cobro','cobrohoy','cobrosup','ruta','cobrohist','gestor','nivelado','incobrables']],
   ['admin', 'Administración', ['recver','historicos','usuarios','params','notifs','pagos','vercomo']],
   ['ayuda', 'Ayuda', ['tutoriales']] ];
 // Listas que ya se ven en Tablero y Mi trabajo: no salen en el menú (siguen funcionando si se llega a ellas por un aviso)
@@ -3700,7 +3702,8 @@ const rolTxt = (u = S.me) => (ROL[u?.rol] || u?.rol || '') + (esGerente(u) ? ' �
 const esGestor = () => rol() === 'gestor';
 const puedeCrear = () => es('asesor') || esGestor();
 const CARTERAS_DEF = [{ id:2, nombre:'Gestión Telefónica' }, { id:3, nombre:'Gestión Presencial' }, { id:4, nombre:'Gestión Telefónica #2' }, { id:6, nombre:'Mora Temprana' }];
-const carterasLista = () => (S.carteras && S.carteras.length ? S.carteras : CARTERAS_DEF).filter(c => c.activa !== false);
+// Solo las carteras de Cobro (las de Recuperación, Investigación e Incobrables van en su módulo aparte)
+const carterasLista = () => (S.carteras && S.carteras.length ? S.carteras : CARTERAS_DEF).filter(c => c.activa !== false && (c.grupo || 'cobro') === 'cobro');
 const carteraNombre = id => (S.carteras || CARTERAS_DEF).find(c => c.id === +id)?.nombre || null;
 const carteraNuevas = () => { const v = +(S.params?.cartera_nuevas ?? 0) || 0; return carterasLista().some(c => c.id === v) ? v : 0; };
 async function cargarCarteras(){
@@ -6052,7 +6055,7 @@ function cbCargaDlg(){
   let st = [];
   const w = dialogo(`<h3 style="margin-top:0">Cargar archivos del día</h3>
     <div class="small muted">Suba los 3 archivos del sistema (el tipo se detecta solo):<br>
-      1. <b>Reporte de cuotas pendientes</b> desde el 1 de enero hasta hoy.<br>2. <b>Lista de préstamos</b> de todas las carteras.<br>3. <b>Reporte de cuotas del ciclo</b> (desde el 9) para la meta: trae cuotas pagadas y pendientes.<br>
+      1. <b>Reporte de cuotas pendientes</b> desde el 1 de enero hasta hoy.<br>2. <b>Lista de préstamos</b> de todas las carteras.<br>Puede incluir Recuperación, Investigación e Incobrables: se separan solas, van al módulo Incobrables y no cuentan en Cobro.<br>3. <b>Reporte de cuotas del ciclo</b> (desde el 9) para la meta: trae cuotas pagadas y pendientes.<br>
       Si vuelve a subir el mismo día se reemplaza lo de ese día. Los pagos se detectan comparando con el reporte de cuotas del día anterior.</div>
     <label class="btn ghost" style="display:block;text-align:center;margin-top:10px">${ico('file', 'sm')} Elegir archivos<input id="cbFiles" type="file" accept=".xlsx,.xls,.csv" multiple hidden></label>
     <div id="cbSt" style="margin-top:8px"></div>
@@ -6113,7 +6116,8 @@ function cbCargaDlg(){
     await cerrarDialogo(w); await cbCargar(true); if (S.tab === 'cobro') pintarCobro();
     // Refinanciar toma el corte de esta carga
     rpc('refi_corte_sync').then(x => { if (x?.creado && RF.cargado) rfCargar(true).then(() => { if (S.tab === 'refi') rfPintar(); }); }).catch(() => {});
-    toast(`Cargado el ${rfFd(r.fecha)}: ${r.clientes} clientes con cuotas pendientes${r.pagos ? `, ${r.pagos} pago(s) detectado(s)` : ''}`);
+    toast(`Cargado el ${rfFd(r.fecha)}: ${r.clientes} clientes con cuotas pendientes${r.pagos ? `, ${r.pagos} pago(s) detectado(s)` : ''}${r.fuera_prestamos ? `. ${r.fuera_prestamos} préstamo(s) de otras carteras pasaron a Incobrables` : ''}`);
+    if (typeof INC !== 'undefined') INC.d = null;
   });
 }
 
@@ -7762,7 +7766,7 @@ function pintarSuave(){
   if ((S.dlgs || []).some(w => w.isConnected)) return;
   if (document.body.classList.contains('arrastrando-kc')) return;   // no repintar mientras se arrastra una tarjeta
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'q') return;
-  if (['stats','pagos','params','usuarios','refi','referidos','vercomo','gestor','nivelado','tutoriales','notifs','clientes','caja'].includes(S.tab)) return;   // pantallas pesadas: se actualizan al entrar
+  if (['stats','pagos','params','usuarios','refi','referidos','vercomo','gestor','nivelado','tutoriales','notifs','clientes','caja','incobrables'].includes(S.tab)) return;   // pantallas pesadas: se actualizan al entrar
   pintarConservando();
 }
 function pintar(){
@@ -7776,7 +7780,7 @@ function pintar(){
   // Si la pestaña actual ya no está disponible para este usuario (p. ej. cambió un permiso), vuelve a la primera
   if (!tabsRol().some(t => t[0] === S.tab) && !['tutoriales'].includes(S.tab)){ S.tab = tabsRol()[0][0]; pintarTabs(); }
   const tab = tabsRol().find(t => t[0] === S.tab);
-  $('#main').classList.toggle('wide', ['tablero','historial','referidos','whatsapp','caja'].includes(S.tab));
+  $('#main').classList.toggle('wide', ['tablero','historial','referidos','whatsapp','caja','incobrables'].includes(S.tab));
   $('#main').classList.toggle('board-wide', S.tab === 'tablero' || S.tab === 'recver');
   if (S.tab === 'gestor') return pintarGestor();
   if (S.tab === 'nivelado') return pintarNivelado();
@@ -7803,6 +7807,7 @@ function pintar(){
   if (S.tab === 'historicos') return pintarHistoricos();
   if (S.tab === 'clientes') return pintarClientes();
   if (S.tab === 'caja') return pintarCaja();
+  if (S.tab === 'incobrables') return pintarIncobrables();
   if (S.tab === 'vercomo') return pintarVerComo();
   let lista = S.sols.filter(tab[2]);
   let extra = '';

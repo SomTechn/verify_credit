@@ -253,7 +253,7 @@ function calResRender(){
       <td class="num">${calNum(f.presencial)}</td><td class="num">${calNum(f.recup)}</td><td class="num">${calNum(f.incob)}</td>
       <td class="num cal-sep">${L(Math.round(f.saldo))}</td><td class="num">${L(Math.round(f.saldo_mala))}</td><td class="num">${calNum(f.cancelados)}</td></tr>`; };
   const tot = { k: '', n, cap, mala_n: mala, mala_cap: malac, presencial: S_('presencial'), recup: S_('recup'), incob: S_('incob'), saldo, saldo_mala: saldom, cancelados: S_('cancelados') };
-  el.innerHTML = `<div class="st-nota">${ico('cal')}Sale del listado de préstamos de YIT cargado en Históricos (última carga ${calFecha(meta.carga)}). Incluye también los préstamos ya cancelados, así que no tiene el sesgo de las cosechas viejas. La cartera que se muestra es la que tiene cada préstamo hoy.</div>
+  el.innerHTML = `<div class="st-nota">${ico('cal')}Parte del listado de préstamos de YIT cargado en Históricos (${calFecha(meta.base)}) y se actualiza solo con cada carga de Cobro (última: ${calFecha(meta.cobro)}): cada préstamo toma su cartera de hoy y, si ya no viene en la lista, cuenta como cancelado. ${meta.completa ? 'La última carga trae todas las carteras, incluidas Recuperación, Investigación e Incobrables.' : 'La última carga solo trae las carteras de Cobro: para que Recuperación, Investigación e Incobrables también se actualicen, suba la lista de préstamos con todas las carteras.'} Incluye los préstamos ya cancelados, así que no tiene el sesgo de las cosechas viejas.</div>
     ${calControlesRes()}
     <div class="cal-kps">
       ${stKp('alert', 'Colocado que cayó en mora', pc(mala, n), `${calNum(mala)} de ${calNum(n)} préstamos en Presencial, Recuperación, Investigación o Incobrables`)}

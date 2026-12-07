@@ -1,0 +1,9 @@
+/* VerifyCredit · Módulo Incobrables */
+.inc-top h2{margin:0 0 4px}
+.inc-kps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+@media (max-width:900px){.inc-kps{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:480px){.inc-kps{grid-template-columns:1fr}}
+.inc-fil{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.inc-fil input{flex:1 1 200px;min-width:0}
+.inc-fil select{flex:0 1 auto;width:auto}
+.inc-pag{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px}
