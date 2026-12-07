@@ -139,7 +139,7 @@ svg text{font-family:inherit}
 /* ---------- Adaptación a pantallas pequeñas ---------- */
 @media (max-width:1100px){.g-hero,.g-2{grid-template-columns:1fr}.g-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.g-3{grid-template-columns:1fr 1fr}.etapas{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){main{padding:14px 12px 50px}.top .in{padding:10px 12px;gap:10px}.g-kpi,.g-3,.g-eq{grid-template-columns:1fr 1fr}.g-3{grid-template-columns:1fr}.g-eq{grid-template-columns:1fr}.card{padding:14px 14px}.kpi .v{font-size:23px}.cifras{grid-template-columns:1fr 1fr}.usr{display:none}.minis{gap:4px}.hero{gap:16px}}
-@media (max-width:640px){.ch{overflow-x:auto;-webkit-overflow-scrolling:touch}.ch svg{min-width:620px}.ch.s svg{min-width:0}td,th{white-space:nowrap;padding:10px 8px}.logro{min-width:96px}.kpi .spark{display:none}.nobar .logro .tr{display:none}.nobar .logro{min-width:0}.mini svg{max-width:100%;height:auto}.mini .s{font-size:11px}.titulo h1{font-size:19px}}
+@media (max-width:640px){.ch{overflow-x:auto;-webkit-overflow-scrolling:touch}.ch svg{min-width:760px}.ch.s svg{min-width:540px}td,th{white-space:nowrap;padding:10px 8px}.logro{min-width:96px}.kpi .spark{display:none}.nobar .logro .tr{display:none}.nobar .logro{min-width:0}.mini svg{max-width:100%;height:auto}.mini .s{font-size:11px}.titulo h1{font-size:19px}}
 @media (max-width:640px){.minis.m4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 4px}}
 @media print{.top .btn,.top .sel{display:none}body{background:#fff}}
 /* ---------- Pestañas por área ---------- */
@@ -342,7 +342,7 @@ function graficoAcumulado(dias, real, meta, prev, hoy){
   const x = i => pl + (W - pl - pr) * (n > 1 ? i / (n - 1) : 0.5), y = v => pt + (H - pt - pb) * (1 - v / top);
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Colocación acumulada contra la meta"><defs><linearGradient id="gA" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1d5fe0" stop-opacity=".28"/><stop offset="1" stop-color="#1d5fe0" stop-opacity="0"/></linearGradient></defs>`;
   for (let v = 0; v <= top + 1; v += ax.p) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f6"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#98a2b3">${Lc(v).replace('L ', '')}</text>`;
-  const cada = n > 16 ? Math.ceil(n / 12) : 1;
+  const cada = Math.max(1, Math.ceil(18 / ((W - pl - pr) / Math.max(1, n - 1))));   // todas las fechas mientras quepan
   dias.forEach((d, i) => { if (i % cada === 0 || i === n - 1) s += `<text x="${x(i)}" y="${H - 9}" text-anchor="middle" font-size="11" fill="#98a2b3">${+d.slice(8)}</text>`; });
   const lin = arr => arr.map((v, i) => v == null ? null : (i && arr[i - 1] != null ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).filter(Boolean).join(' ');
   s += `<path d="${lin(meta)}" fill="none" stroke="#101828" stroke-width="1.6" stroke-dasharray="5 4" opacity=".55"/>`;
@@ -361,7 +361,7 @@ function graficoDiario(filas, ancho){
   const mx = Math.max(...filas.map(f => Math.max(f.c, f.m)), 1), ax = ejeY(mx, 4), top = ax.top, step = (W - pl - pr) / n, bw = Math.min(30, step * 0.62), y = v => pt + (H - pt - pb) * (1 - v / top);
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Colocado por día contra la meta diaria">`;
   for (let v = 0; v <= top + 1; v += ax.p) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f6"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#98a2b3">${Lc(v).replace('L ', '')}</text>`;
-  const cada = n > 16 ? Math.ceil(n / 14) : 1;
+  const cada = Math.max(1, Math.ceil(18 / step));   // todas las fechas mientras quepan
   filas.forEach((f, i) => { const cx = pl + step * i + step / 2, lg = f.m ? f.c / f.m * 100 : null, col = f.m ? sem(lg) : 'var(--brand)';
     s += `<rect x="${cx - bw / 2}" y="${y(f.c)}" width="${bw}" height="${Math.max(0, y(0) - y(f.c))}" rx="4" fill="${col}" ${tip(fDL(f.d), `<br>Colocado: ${L(f.c)}<br>Meta: ${f.m ? L(f.m) : 'sin meta'}${f.m ? `<br>Logro: ${Math.round(lg)}%` : ''}`)}/>`;
     if (f.m) s += `<line x1="${cx - bw / 2 - 3}" x2="${cx + bw / 2 + 3}" y1="${y(f.m)}" y2="${y(f.m)}" stroke="#101828" stroke-width="2.2" stroke-linecap="round"/>`;

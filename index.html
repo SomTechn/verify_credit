@@ -494,7 +494,8 @@ table.ht td.nota{max-width:220px;overflow:hidden;text-overflow:ellipsis;color:va
 .chart svg{display:block;width:100%;height:auto}
 .legend{display:flex;gap:14px;font-size:12.5px;color:var(--ink2);margin-bottom:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-100%);z-index:3}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;line-height:1.4;padding:7px 10px;border-radius:9px;white-space:normal;width:max-content;max-width:min(260px,80vw);text-align:left;transform:translate(-50%,-100%);z-index:3;box-shadow:0 6px 18px rgba(16,24,40,.18)}
+.chart{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.chart svg.gr{display:block;overflow:visible}
 .hbar{display:grid;grid-template-columns:minmax(110px,190px) 1fr auto;gap:8px;align-items:center;font-size:13px;margin:6px 0}
 .hbar .tr{background:var(--gray-bg);border-radius:4px;height:14px;overflow:hidden}
 .hbar .fl{height:100%;background:var(--s1);border-radius:0 4px 4px 0}
@@ -1367,16 +1368,17 @@ body.nav-min .sn-vt span{display:none}
 </div>
 
 <script src="modulos/comun/telefono.js?v=1"></script>
+<script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
-<script src="modulos/calidad.js?v=5"></script>
+<script src="modulos/calidad.js?v=6"></script>
 <script src="modulos/ruta-zonas.js?v=2"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-07.1400';
+const APP_VER = '2026-12-07.1500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -12236,25 +12238,6 @@ const stCard = (titulo, sub, cuerpo, o = {}) => `<section class="st-c${o.cls ? '
 const stKp = (ic, t, v, pie) => `<div class="st-kp"><span class="st-ic">${ico(ic)}</span><div style="min-width:0"><div class="st-kl">${t}</div><div class="st-kv">${v}</div><div class="st-ks">${pie || ''}</div></div></div>`;
 // Barra horizontal con marca opcional (meta)
 const stBarra = (pct, col, marca) => `<div class="st-bar-t sm"><i style="width:${Math.max(0, Math.min(100, pct || 0))}%;background:${col}"></i>${marca != null ? `<u style="left:${Math.max(0, Math.min(100, marca))}%"></u>` : ''}</div>`;
-// Gráfica de colocado por día con la meta de cada día (marca) y color por logro
-function stGrafMeta(el, filas){
-  if (!el) return;
-  if (!filas.length) return el.innerHTML = '<div class="muted small">Sin días en el período</div>';
-  const n = filas.length, W = Math.max(320, n * 40), H = 210, pb = 24, pt = 16, max = Math.max(...filas.map(f => Math.max(f.c, f.m)), 1);
-  const step = W / n, bw = Math.min(26, step * 0.6), y = v => pt + (H - pt - pb) * (1 - v / max), every = n > 16 ? Math.ceil(n / 16) : 1;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Colocado por día contra la meta" style="min-width:${Math.round(W * 0.75)}px">`;
-  [0.25, 0.5, 0.75, 1].forEach(t => { svg += `<line x1="0" x2="${W}" y1="${y(max * t)}" y2="${y(max * t)}" stroke="var(--line)" stroke-dasharray="3 4"/>`; });
-  filas.forEach((f, i) => {
-    const cx = step * i + step / 2, lg = f.m ? f.c / f.m * 100 : null, col = f.m ? stSem(lg) : 'var(--s1)', top = y(f.c), h = y(0) - top, r = Math.min(5, h / 2);
-    if (f.c) svg += `<path d="M${cx - bw / 2},${y(0)} v${-(h - r)} q0,${-r} ${r},${-r} h${bw - 2 * r} q${r},0 ${r},${r} v${h - r} z" fill="${col}" opacity="${f.hoy ? .55 : 1}"/>`;
-    if (f.m) svg += `<line x1="${cx - bw / 2 - 4}" x2="${cx + bw / 2 + 4}" y1="${y(f.m)}" y2="${y(f.m)}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>`;
-    if (i % every === 0) svg += `<text x="${cx}" y="${H - 6}" font-size="11" text-anchor="middle" fill="var(--muted)">${+f.d.slice(8)}/${+f.d.slice(5, 7)}</text>`;
-    svg += `<rect data-i="${i}" x="${step * i}" y="0" width="${step}" height="${H - pb}" fill="transparent"/>`;
-  });
-  svg += `<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/></svg><div class="tip hidden"></div>`;
-  el.innerHTML = svg;
-  tipChart(el, el.querySelectorAll('rect[data-i]'), filas.map(f => ({ tip: `${fDate(f.d + 'T12:00')}${f.hoy ? ' · hoy' : ''}<br>Colocado ${L(Math.round(f.c))} · ${f.n} desembolso(s)<br>Meta ${f.m ? L(f.m) : 'sin meta'}${f.m ? ' · ' + Math.round(f.c / f.m * 100) + '%' : ''}` })));
-}
 async function pintarStats(){
   const opts = [['hoy','Hoy'],['7d','7 días'],['30d','30 días']];
   const d = new Date(hoyHN() + 'T12:00');
@@ -12695,46 +12678,6 @@ function metaHTML(r, d0, d1, dFin){
   </div>`;
 }
 // Gráficos simples: una serie, etiqueta de valor encima (como el dashboard de Excel), tooltip al pasar/tocar
-function tipChart(el, rects, data){
-  const tip = el.querySelector('.tip');
-  rects.forEach(rc => {
-    const show = () => { const d = data[+rc.dataset.i], b = rc.getBoundingClientRect(), p = el.getBoundingClientRect();
-      tip.innerHTML = d.tip; tip.style.left = Math.min(Math.max(b.left - p.left + b.width / 2, 70), p.width - 70) + 'px'; tip.style.top = '28px'; tip.classList.remove('hidden'); };
-    rc.addEventListener('mouseenter', show); rc.addEventListener('click', show); rc.addEventListener('mouseleave', () => tip.classList.add('hidden'));
-  });
-}
-function graficoBarras(el, data){
-  if (!data.length || data.every(d => !d.v)) return el.innerHTML = '<div class="muted small">Sin datos en el período</div>';
-  const W = Math.max(320, data.length * 58), H = 180, pb = 22, pt = 22, n = data.length, max = Math.max(...data.map(d => d.v), 1);
-  const step = W / n, bw = Math.min(34, step * 0.5), y = v => pt + (H - pt - pb) * (1 - v / max);
-  const every = n > 14 ? Math.ceil(n / 14) : 1;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" style="min-width:${Math.round(W * 0.7)}px">`;
-  data.forEach((d, i) => {
-    const cx = step * i + step / 2, top = y(d.v), h = y(0) - top, r = Math.min(4, h / 2);
-    if (d.v) svg += `<path d="M${cx - bw/2},${y(0)} v${-(h - r)} q0,${-r} ${r},${-r} h${bw - 2*r} q${r},0 ${r},${r} v${h - r} z" fill="var(--s1)"/>`;
-    if (d.v && (i % every === 0 || d.v === max)) svg += `<text x="${cx}" y="${top - 6}" font-size="11" text-anchor="middle" fill="var(--ink)">${esc(d.t)}</text>`;
-    if (i % every === 0) svg += `<text x="${cx}" y="${H - 6}" font-size="11" text-anchor="middle" fill="var(--muted)">${esc(d.l)}</text>`;
-    svg += `<rect data-i="${i}" x="${step * i}" y="0" width="${step}" height="${H - pb}" fill="transparent"/>`;
-  });
-  svg += `<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/></svg><div class="tip hidden"></div>`;
-  el.innerHTML = svg; tipChart(el, el.querySelectorAll('rect[data-i]'), data);
-}
-function graficoLinea(el, data){
-  if (!data.length) return el.innerHTML = '<div class="muted small">Sin desembolsos en el período</div>';
-  const W = Math.max(360, data.length * 64), H = 170, pb = 22, pt = 26, n = data.length, max = Math.max(...data.map(d => d.v), 1);
-  const step = W / n, x = i => step * i + step / 2, y = v => pt + (H - pt - pb - 8) * (1 - v / max);
-  const every = n > 14 ? Math.ceil(n / 14) : 1;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" style="min-width:${Math.round(W * 0.7)}px">`;
-  svg += `<path d="${data.map((d, i) => (i ? 'L' : 'M') + x(i) + ',' + y(d.v)).join(' ')}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>`;
-  data.forEach((d, i) => {
-    svg += `<circle cx="${x(i)}" cy="${y(d.v)}" r="4" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/>`;
-    if (i % every === 0 || d.v === max) svg += `<text x="${x(i)}" y="${y(d.v) - 9}" font-size="11" text-anchor="middle" fill="var(--ink)">${esc(d.t)}</text>`;
-    if (i % every === 0) svg += `<text x="${x(i)}" y="${H - 6}" font-size="11" text-anchor="middle" fill="var(--muted)">${esc(d.l)}</text>`;
-    svg += `<rect data-i="${i}" x="${step * i}" y="0" width="${step}" height="${H - pb}" fill="transparent"/>`;
-  });
-  svg += `</svg><div class="tip hidden"></div>`;
-  el.innerHTML = svg; tipChart(el, el.querySelectorAll('rect[data-i]'), data);
-}
 // ----- Estadística: qué canal atrae más clientes y más capital -----
 function canalesHTML(d0, d1){
   const nv = S.sols.filter(s => s.tipo === 'nuevo' && s.id > 0 && diaHN(s.creado_en) >= d0 && diaHN(s.creado_en) <= d1);
@@ -12948,35 +12891,6 @@ async function pintarCAC(d0, d1, admin){
 function barras(rows){
   const max = Math.max(1, ...rows.map(r => r[1]));
   return rows.map(([l, v, t, col]) => `<div class="hbar"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(l)}">${esc(l)}</span><div class="tr"><div class="fl" style="width:${v/max*100}%;${col ? 'background:' + col : ''}"></div></div><b>${esc(t)}</b></div>`).join('');
-}
-function graficoDias(el, data){
-  if (!data.length) return el.innerHTML = '<div class="muted small">Sin datos</div>';
-  const W = 640, H = 200, pl = 28, pb = 22, pt = 8, n = data.length;
-  const max = Math.max(1, ...data.flatMap(d => [d.creadas, d.desembolsadas]));
-  const step = (W - pl) / n, bw = Math.max(2, Math.min(14, step / 2 - 3));
-  const y = v => pt + (H - pt - pb) * (1 - v / max);
-  const ticks = [...new Set([0, Math.round(max/2), max])];
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Solicitudes creadas y desembolsadas por día">`;
-  ticks.forEach(t => svg += `<line x1="${pl}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(t)+4}" font-size="11" text-anchor="end" fill="var(--muted)">${t}</text>`);
-  const r = (x, v, c) => { if (!v) return ''; const top = y(v), h = y(0) - top; const rr = Math.min(4, h, bw/2);
-    return `<path d="M${x},${y(0)} v${-(h-rr)} q0,${-rr} ${rr},${-rr} h${bw-2*rr} q${rr},0 ${rr},${rr} v${h-rr} z" fill="${c}"/>`; };
-  const every = Math.ceil(n / 8);
-  data.forEach((d, i) => {
-    const cx = pl + step * i + step / 2;
-    svg += r(cx - bw - 1, d.creadas, 'var(--s1)') + r(cx + 1, d.desembolsadas, 'var(--s2)');
-    if (i % every === 0) svg += `<text x="${cx}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--muted)">${d.dia.slice(8)}/${d.dia.slice(5,7)}</text>`;
-    svg += `<rect data-i="${i}" x="${pl + step*i}" y="0" width="${step}" height="${H-pb}" fill="transparent"/>`;
-  });
-  svg += `<line x1="${pl}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)"/></svg><div class="tip hidden"></div>`;
-  el.innerHTML = svg;
-  const tip = el.querySelector('.tip');
-  el.querySelectorAll('rect[data-i]').forEach(rc => {
-    const show = () => { const d = data[+rc.dataset.i]; const b = rc.getBoundingClientRect(), p = el.getBoundingClientRect();
-      tip.innerHTML = `<b>${fDate(d.dia+'T12:00')}</b><br>Creadas: ${d.creadas}<br>Desembolsadas: ${d.desembolsadas}`;
-      tip.style.left = Math.min(Math.max(b.left - p.left + b.width/2, 60), p.width - 60) + 'px'; tip.style.top = '40px'; tip.classList.remove('hidden'); };
-    rc.addEventListener('mouseenter', show); rc.addEventListener('click', show);
-    rc.addEventListener('mouseleave', () => tip.classList.add('hidden'));
-  });
 }
 
 // ================== Admin: usuarios y parámetros ==================
