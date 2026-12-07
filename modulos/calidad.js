@@ -288,6 +288,12 @@ async function calIngPintar(){
   if (mi !== CAL.seq || !$('#stCal') || CAL.sec !== 'ingreso') return;
   CAL.ing = r; calIngRender();
 }
+// Celda verde: porcentaje al día sobre los buenos (entre más alto, más intenso)
+function calBueno(a, b){
+  if (!b) return '<td class="num cal-sep cal-na">—</td>';
+  const p = a / b * 100;
+  return `<td class="num cal-sep" style="background:color-mix(in srgb,var(--green) ${Math.min(30, Math.max(4, Math.round(p * 0.3)))}%,transparent)" title="${a} de ${b} buenos clientes"><b>${calTxt(p)}</b><small>${a}/${b}</small></td>`;
+}
 function calIngRango(f){ return f.desde == null ? `Menos de ${L(f.hasta)}` : `${L(f.desde)} a ${L(f.hasta - 1)}`; }
 function calIngRender(){
   const el = $('#stCal'), r = CAL.ing; if (!el || !r) return;
@@ -314,7 +320,13 @@ function calIngRender(){
     ${stCard('Pasaron a Presencial por rango de ingreso', mad ? 'Solo clientes cuyo último préstamo ya cumplió 30 días: los recientes todavía no tuvieron tiempo de atrasarse.' : 'Todos los clientes, incluidos los desembolsados hace menos de 30 días (bajan el porcentaje porque aún no pueden caer).', '<div class="chart" id="calIngGraf"></div>')}
     ${stCard('Tabla por rango', 'Los rangos sin clientes no se muestran. Toque o deje el cursor sobre un porcentaje para ver el número de clientes.',
       `<div class="cal-tab"><table class="t"><thead><tr><th>Ingreso promedio</th><th class="num">Clientes</th><th class="num">Con 30+ días</th><th class="num cal-sep">Pasaron a Presencial</th><th class="num">En Presencial hoy</th><th class="num cal-sep">Ingreso prom.</th><th class="num">Monto prom.</th></tr></thead><tbody>${
-        fs.map(fila).join('')}<tr class="cal-tot"><td class="cal-et">Total</td><td class="num">${calNum(n)}</td><td class="num">${calNum(n30)}</td>${calCel(mad ? p30 : pres, mad ? n30 : n, false, true)}<td class="num">${calNum(hoy)}</td><td class="num cal-sep"></td><td class="num"></td></tr></tbody></table></div>`)}`;
+        fs.map(fila).join('')}<tr class="cal-tot"><td class="cal-et">Total</td><td class="num">${calNum(n)}</td><td class="num">${calNum(n30)}</td>${calCel(mad ? p30 : pres, mad ? n30 : n, false, true)}<td class="num">${calNum(hoy)}</td><td class="num cal-sep"></td><td class="num"></td></tr></tbody></table></div>`)}
+    ${stCard('Buenos clientes por rango de ingreso', `Clientes desembolsados en VerifyCredit (desde el ${calFecha(meta.desde_vc)}) cuyo préstamo sigue vigente y no están en Presencial, Recuperación, Investigación ni Incobrables. "Al día" = sin cuotas vencidas en la última carga de Cobro (${calFecha(meta.ultima_foto)}).`,
+      `<div class="cal-tab"><table class="t"><thead><tr><th>Ingreso promedio</th><th class="num">Clientes</th><th class="num">Buenos</th><th class="num cal-sep">Al día</th><th class="num">Con atraso (1 a 29 días)</th><th class="num cal-sep">Cancelaron sin caer</th></tr></thead><tbody>${
+        fs.map(f => `<tr><td class="cal-et">${esc(calIngRango(f))}${(f.buenos || 0) < 30 ? '<small>muestra pequeña</small>' : ''}</td><td class="num">${calNum(f.n)}</td>
+          <td class="num" title="${f.buenos || 0} de ${f.n} clientes">${calNum(f.buenos)}<small>${calTxt(f.n ? (f.buenos || 0) / f.n * 100 : 0)}</small></td>
+          ${calBueno(f.al_dia, f.buenos)}<td class="num">${calNum(f.atraso)}</td><td class="num cal-sep">${calNum(f.cancel)}</td></tr>`).join('')}
+        <tr class="cal-tot"><td class="cal-et">Total</td><td class="num">${calNum(n)}</td><td class="num">${calNum(S_('buenos'))}<small>${pc(S_('buenos'), n)}</small></td>${calBueno(S_('al_dia'), S_('buenos'))}<td class="num">${calNum(S_('atraso'))}</td><td class="num cal-sep">${calNum(S_('cancel'))}</td></tr></tbody></table></div>`)}`;
   el.querySelectorAll('[data-ciw]').forEach(b => b.onclick = () => { CAL.ingVista = b.dataset.ciw; calIngRender(); });
   const g = $('#calIngGraf');
   if (g) graficoBarras(g, fs.filter(f => base(f) > 0).map(f => { const p = cae(f) / base(f) * 100;
