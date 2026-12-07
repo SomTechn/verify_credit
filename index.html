@@ -1376,7 +1376,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-06.1900';
+const APP_VER = '2026-12-07.1200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1387,6 +1387,15 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-07.1200', f:'7 de diciembre de 2026', items:[
+    { i:'•', t:'El verificador se asigna al enviar a análisis', r:['asesor','analista','verificador'],
+      d:'Al enviar a análisis una solicitud de cliente nuevo, el asesor elige al verificador (viene sugerido el que tiene menos visitas pendientes). El verificador recibe el aviso, ve la solicitud en Mi trabajo como "Próxima visita" y puede llamar, escribir por WhatsApp y registrar el contacto (por ejemplo, la visita agendada con día y hora). La visita se hace cuando la solicitud se aprueba y pasa a verificación. Si se deniega o el cliente desiste, se le avisa que ya no visite.' },
+    { i:'•', t:'El detalle se cierra al cambiar de vista', r:['asesor','analista','verificador'], pop:false,
+      d:'Si tiene una solicitud abierta y cambia de pestaña, el detalle se cierra solo; ya no hace falta tocar regresar.' },
+    { i:'•', t:'Estadísticas · Calidad: análisis, origen y resultado', r:['admin','analista'], pop:false,
+      d:'La pestaña Calidad tiene dos secciones nuevas: Análisis y origen (atrasos por canal, verificación, nivel, ingreso, zona, velocidad y excepciones) y Resultado del negocio (mora y saldo en mora por cosecha, incluyendo préstamos ya cancelados).' },
+    { i:'•', t:'Cobro: interés vencido en mora', r:['admin','gestor'], pop:false,
+      d:'La casilla "Interés pendiente" ahora se llama "Interés vencido en mora" (interés de las cuotas que cuentan como mora, nivelado y solo interés). Se quitó "Capital pendiente".' }]},
   { v:'2026-12-06.1900', f:'6 de diciembre de 2026', items:[
     { i:'•', t:'Mi ruta: distancia y tiempo por calle', r:['gestor','analista'],
       d:'La distancia de la ruta ahora se calcula por las calles, con los minutos de manejo, y el mapa dibuja el camino. Hay un nuevo indicador "Tiempo estimado" que suma el manejo y unos minutos por cada visita, y dice a qué hora terminaría. "Ordenar por cercanía" y "Agregar por zona" ordenan las paradas según la distancia por calle.' },
