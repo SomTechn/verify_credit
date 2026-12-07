@@ -5350,7 +5350,7 @@ async function pintarCobro(){
       ${k('Mi semana', `${yo.sem} <small class="muted">de ${yo.metaSem}</small>`, yo.prev ? 'gestiones; meta = semana pasada + 5%' : 'gestiones de lunes a hoy', '', yo.sem / Math.max(1, yo.metaSem) * 100)}
       ${k('Promesas para hoy', proms.length, proms.length ? rfL0(cbSum(proms, c => c.pr.monto)) + ' prometidos' : 'sin promesas que confirmar')}
       ${(() => { const r = cbReportado(); return k('Pagos reportados hoy', rfL0(r.monto), r.n ? `${r.n} pago(s) · mora e intereses ${rfL0(r.mora + r.interes)}` : 'marque "Ya pagó" en la gestión', r.n ? 'g' : ''); })()}</div>`;
-  const kpisMora = `<div class="mt-kpis">${k('Clientes en mora', mora.length, `${cbSum(mora, c => c.nq)} cuotas que cuentan`)}${(() => { const ini = d.ciclo?.ini || '', cu = mora.flatMap(c => (c.cuotas || []).filter(x => x.cuenta)), act = cbSum(cu.filter(x => x.f >= ini), x => x.ip), tot = cbSum(cu, x => x.ip); return k('Interés vencido en mora', rfL0(tot), `de cuotas en mora · ${rfL0(act)} del ciclo actual · ${rfL0(tot - act)} de ciclos anteriores`); })()}${k('Sin gestionar hoy', sinHoy, 'clientes en mora')}${(() => { const mh = cbMetaHoy(ids); return `<div class="mt-kpi cb-kl" data-irhoy title="Abrir Gestiones de hoy"><span>Meta del día</span><b>${mh.hechas} <small class="muted">de ${mh.meta}</small></b><div class="cb-kbar"><i style="width:${mh.meta ? Math.min(100, mh.hechas / mh.meta * 100) : 0}%"></i></div><span class="small">cuotas y promesas de hoy gestionadas${mh.pagados.length ? ` · ${mh.pagados.length} ya pagaron` : ''}</span></div>`; })()}${k('Al día', todos.filter(c => c.aldia).length, `sin cuotas pendientes · ${todos.filter(c => c.residual && !c.aldia).length} con saldo residual`)}</div>`;
+  const kpisMora = `<div class="mt-kpis">${k('Clientes en mora', mora.length, `${cbSum(mora, c => c.nq)} cuotas que cuentan`)}${k('Interés vencido en mora', rfL0(cbSum(mora, c => c.ip)), 'interés pendiente de las cuotas que cuentan como mora')}${k('Sin gestionar hoy', sinHoy, 'clientes en mora')}${(() => { const mh = cbMetaHoy(ids); return `<div class="mt-kpi cb-kl" data-irhoy title="Abrir Gestiones de hoy"><span>Meta del día</span><b>${mh.hechas} <small class="muted">de ${mh.meta}</small></b><div class="cb-kbar"><i style="width:${mh.meta ? Math.min(100, mh.hechas / mh.meta * 100) : 0}%"></i></div><span class="small">cuotas y promesas de hoy gestionadas${mh.pagados.length ? ` · ${mh.pagados.length} ya pagaron` : ''}</span></div>`; })()}${k('Al día', todos.filter(c => c.aldia).length, `sin cuotas pendientes · ${todos.filter(c => c.residual && !c.aldia).length} con saldo residual`)}</div>`;
   m.innerHTML = `<div class="mt-hdr"><div><h2>${gestor ? `Hola, ${esc(nombreYo)}` : 'Cobro'}</h2><div class="muted small">${d.todos ? 'Todas las carteras' : mias.length ? esc(mias.map(c => c.nombre).join(' · ')) : 'Sin carteras asignadas'}${fq ? ` · reporte de cuotas del ${rfFd(fq)}` : ''}</div></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">${sig ? `<button class="mt-b cb-sig" id="cbSig">${ico('play')}Siguiente sin gestionar</button>` : ''}
         ${d.carga ? `<button class="mt-b gh" id="cbCargarB">${ico('file')}Cargar archivos del día</button>` : ''}${d.carga ? `<button class="mt-b gh" id="cbCobB">${ico('cash')}Cobrado del sistema</button><button class="mt-b gh" id="cbMetaB">${ico('chart')}Meta del sistema</button>` : ''}${d.todos && d.carga ? `<button class="mt-b gh" id="cbPlant">${ico('msg')}Plantillas</button>` : ''}${d.admin ? `<button class="mt-b gh" id="cbResB">${ico('sliders')}Resultados de gestión</button>` : ''}</div>
@@ -7745,6 +7745,12 @@ function pintarSuave(){
   pintarConservando();
 }
 function pintar(){
+  // Si cambió de vista con una solicitud abierta, el detalle se cierra (antes se quedaba encima y había que retroceder)
+  if (!$('#sheet').classList.contains('hidden') && S.tabDet && S.tab !== S.tabDet){
+    const nueva = S.tab; S.detPila = []; cerrarDetalle();
+    if (!$('#sheet').classList.contains('hidden')){ S.tab = S.tabDet; pintarTabs(); return; }   // eligió quedarse (datos sin enviar)
+    if (S.tab !== nueva){ S.tab = nueva; pintarTabs(); }
+  }
   vtPintar();
   // Si la pestaña actual ya no está disponible para este usuario (p. ej. cambió un permiso), vuelve a la primera
   if (!tabsRol().some(t => t[0] === S.tab) && !['tutoriales'].includes(S.tab)){ S.tab = tabsRol()[0][0]; pintarTabs(); }
@@ -8987,7 +8993,7 @@ async function abrirDetalle(id, keepScroll){
   if (S.admEdit && S.admEdit === id && !$('#sheet').classList.contains('hidden')) return;   // edición del administrador abierta: no se recarga encima
   const s = S.sols.find(x => x.id === id); if (!s) return;
   S.det = id; S.replyTo = null; S.dirty = false;
-  if ($('#sheet').classList.contains('hidden')){ S.detPila = []; S.yAntesDet = window.scrollY; $('#sheet').classList.remove('hidden'); history.pushState({ sheet:1 }, ''); document.body.style.overflow = 'hidden'; }
+  if ($('#sheet').classList.contains('hidden')){ S.detPila = []; S.tabDet = S.tab; S.yAntesDet = window.scrollY; $('#sheet').classList.remove('hidden'); history.pushState({ sheet:1 }, ''); document.body.style.overflow = 'hidden'; }
   S.ultDet = id;
   $('#sheetTitle').textContent = s.nombre_cliente; $('#sheetCopy').dataset.cpy = s.nombre_cliente; $('#sheetCopy').innerHTML = ICO_COPIAR; $('#sheetChip').innerHTML = chipS(s);
   if (!keepScroll){ $('#sheetBody').innerHTML = '<div class="empty">Cargando…</div>'; $('#sheet').scrollTop = 0; }
