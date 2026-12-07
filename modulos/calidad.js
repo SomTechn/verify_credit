@@ -11,7 +11,7 @@
 const CAL = {
   f: { agrupar: 'ciclo', meses: 12, frecuencia: '', modalidad: '', tipo: '', monto: '', asesor: '', analista: '', verificador: '' },
   dim: 'frecuencia', abierto: false, datos: null, seq: 0,
-  sec: 'colocacion', seg: null, res: null, segDim: 'canal'
+  sec: 'colocacion', seg: null, res: null, segDim: 'canal', ing: null, ingVista: 'maduros'
 };
 const CAL_MONTO = { b1: [null, 4999.99, 'Menos de L 5,000'], b2: [5000, 9999.99, 'L 5,000 a 9,999'], b3: [10000, 19999.99, 'L 10,000 a 19,999'], b4: [20000, null, 'L 20,000 o más'] };
 const CAL_TIPO = { nuevo: 'Nuevo', reingreso: 'Reingreso', refinanciamiento: 'Refinanciamiento', cambio_modalidad: 'Cambio de modalidad', reestructuracion: 'Reestructuración', sin_solicitud: 'Sin solicitud en VerifyCredit' };
@@ -75,7 +75,7 @@ function calEsqueleto(){
   return `<div class="cal-kps">${'<span class="sk sk-b" style="height:92px;border-radius:18px"></span>'.repeat(4)}</div>${fila.repeat(6)}`;
 }
 // Tarjeta de la pestaña (se pinta al abrir "Calidad" en Estadísticas)
-const CAL_SECS = [['colocacion', 'Colocación'], ['segmentos', 'Análisis y origen'], ['resultado', 'Resultado del negocio']];
+const CAL_SECS = [['colocacion', 'Colocación'], ['segmentos', 'Análisis y origen'], ['ingreso', 'Por ingreso'], ['resultado', 'Resultado del negocio']];
 function calidadHTML(){
   return stCard('Calidad de colocación', 'Cómo les va a los préstamos de cada cosecha: cuántos se atrasan en las primeras cuotas y cuántos terminan en Presencial. No depende del período elegido arriba.',
     `<div class="cal-dims" id="calSecs">${CAL_SECS.map(([k, t]) => `<button data-csec="${k}" class="${CAL.sec === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="stCal">` + calEsqueleto() + '</div>');
@@ -86,6 +86,7 @@ async function calidadPintar(){
     document.querySelectorAll('#calSecs [data-csec]').forEach(x => x.classList.toggle('on', x === b)); calidadPintar(); });
   if (CAL.sec === 'segmentos') return calSegPintar();
   if (CAL.sec === 'resultado') return calResPintar();
+  if (CAL.sec === 'ingreso') return calIngPintar();
   const mi = ++CAL.seq;
   if (!CAL.datos) el.innerHTML = calEsqueleto();
   else calRender();
@@ -273,4 +274,50 @@ function calControlesRes(){
   setTimeout(() => document.querySelectorAll('#stCal [data-cr]').forEach(b => b.onclick = () => { const k = b.dataset.cr; CAL.f[k] = k === 'meses' ? +b.dataset.v : b.dataset.v; CAL.res = null; calResPintar(); }), 0);
   return `<div class="cal-ctl"><div class="cal-g"><span class="cal-l">Agrupar</span><div class="st-chips">${chip('agrupar', 'ciclo', 'Ciclo contable (9 al 8)')}${chip('agrupar', 'mes', 'Mes calendario')}</div></div>
     <div class="cal-g"><span class="cal-l">Rango</span><div class="st-chips">${chip('meses', 6, '6 meses')}${chip('meses', 12, '12 meses')}${chip('meses', 0, 'Todo')}</div></div></div>`;
+}
+
+// ---------------------------------------------------------------- Por ingreso (rangos de L 3,000)
+// Clientes con préstamo desembolsado en VerifyCredit, según el ingreso promedio con el que se analizó su última solicitud.
+async function calIngPintar(){
+  const el = $('#stCal'); if (!el) return;
+  const mi = ++CAL.seq;
+  if (CAL.ing) calIngRender(); else el.innerHTML = calEsqueleto();
+  let r;
+  try { r = await rpc('calidad_ingreso', { p_paso: 3000, p_inicio: 10000 }); }
+  catch(e){ if (mi !== CAL.seq || !$('#stCal')) return; return $('#stCal').innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; }
+  if (mi !== CAL.seq || !$('#stCal') || CAL.sec !== 'ingreso') return;
+  CAL.ing = r; calIngRender();
+}
+function calIngRango(f){ return f.desde == null ? `Menos de ${L(f.hasta)}` : `${L(f.desde)} a ${L(f.hasta - 1)}`; }
+function calIngRender(){
+  const el = $('#stCal'), r = CAL.ing; if (!el || !r) return;
+  const fs = r.filas || [], meta = r.meta || {}, mad = CAL.ingVista === 'maduros';
+  if (!fs.length){ el.innerHTML = '<div class="empty">Todavía no hay préstamos desembolsados con ingreso promedio registrado.</div>'; return; }
+  const S_ = k => fs.reduce((a, f) => a + (+f[k] || 0), 0);
+  const n = S_('n'), pres = S_('pres'), hoy = S_('hoy'), n30 = S_('n30'), p30 = S_('pres30');
+  const base = f => mad ? f.n30 : f.n, cae = f => mad ? f.pres30 : f.pres;
+  const pc = (a, b) => b ? calTxt(a / b * 100) : '—';
+  // Rango con más caída (solo grupos de 10 o más para no exagerar con muestras mínimas)
+  const peor = fs.filter(f => base(f) >= 10).sort((a, b) => cae(b) / base(b) - cae(a) / base(a))[0];
+  const chip = (v, t) => `<button data-ciw="${v}" class="${CAL.ingVista === v ? 'on' : ''}">${t}</button>`;
+  const fila = f => { const b = base(f), a = cae(f);
+    return `<tr><td class="cal-et">${esc(calIngRango(f))}${b < 30 ? '<small>muestra pequeña</small>' : ''}</td><td class="num">${calNum(f.n)}</td><td class="num">${calNum(f.n30)}</td>
+      ${calCel(a, b, false, true)}<td class="num">${calNum(f.hoy)}</td>
+      <td class="num cal-sep">${L(Math.round(f.ing))}</td><td class="num">${L(Math.round(f.monto))}</td></tr>`; };
+  el.innerHTML = `<div class="st-nota">${ico('alert')}Cada cliente cuenta una vez, con el ingreso promedio de su última solicitud desembolsada en VerifyCredit (nuevos, reingresos y refinanciamientos). Un cliente "pasó a Presencial" si estuvo en Gestión Presencial, llegó a 30 días o más de atraso en el registro diario (desde el ${calFecha(meta.primera_foto)}) o hoy está en Presencial, Recuperación, Investigación o Incobrables según el listado de YIT (carga del ${calFecha(meta.carga_hist)}).</div>
+    <div class="cal-ctl"><div class="cal-g"><span class="cal-l">Medir sobre</span><div class="st-chips">${chip('maduros', 'Préstamos con 30 días o más')}${chip('todos', 'Todos los préstamos')}</div></div></div>
+    <div class="cal-kps">
+      ${stKp('alert', 'Pasaron a Presencial', pc(mad ? p30 : pres, mad ? n30 : n), `${calNum(mad ? p30 : pres)} de ${calNum(mad ? n30 : n)} clientes`)}
+      ${stKp('users', 'En Presencial hoy', pc(hoy, n), `${calNum(hoy)} de ${calNum(n)} clientes`)}
+      ${stKp('bars', 'Rango con más caída', peor ? pc(cae(peor), base(peor)) : '—', peor ? `${calIngRango(peor)} · ${cae(peor)} de ${base(peor)}` : 'Sin grupos de 10 o más')}
+      ${stKp('cal', 'Ingreso más alto registrado', L(Math.round(meta.max || 0)), `Rangos de ${L(meta.paso || 3000)} desde ${L(meta.inicio || 10000)}`)}</div>
+    ${stCard('Pasaron a Presencial por rango de ingreso', mad ? 'Solo clientes cuyo último préstamo ya cumplió 30 días: los recientes todavía no tuvieron tiempo de atrasarse.' : 'Todos los clientes, incluidos los desembolsados hace menos de 30 días (bajan el porcentaje porque aún no pueden caer).', '<div class="chart" id="calIngGraf"></div>')}
+    ${stCard('Tabla por rango', 'Los rangos sin clientes no se muestran. Toque o deje el cursor sobre un porcentaje para ver el número de clientes.',
+      `<div class="cal-tab"><table class="t"><thead><tr><th>Ingreso promedio</th><th class="num">Clientes</th><th class="num">Con 30+ días</th><th class="num cal-sep">Pasaron a Presencial</th><th class="num">En Presencial hoy</th><th class="num cal-sep">Ingreso prom.</th><th class="num">Monto prom.</th></tr></thead><tbody>${
+        fs.map(fila).join('')}<tr class="cal-tot"><td class="cal-et">Total</td><td class="num">${calNum(n)}</td><td class="num">${calNum(n30)}</td>${calCel(mad ? p30 : pres, mad ? n30 : n, false, true)}<td class="num">${calNum(hoy)}</td><td class="num cal-sep"></td><td class="num"></td></tr></tbody></table></div>`)}`;
+  el.querySelectorAll('[data-ciw]').forEach(b => b.onclick = () => { CAL.ingVista = b.dataset.ciw; calIngRender(); });
+  const g = $('#calIngGraf');
+  if (g) graficoBarras(g, fs.filter(f => base(f) > 0).map(f => { const p = cae(f) / base(f) * 100;
+    return { l: f.desde == null ? '<10k' : `${Math.round(f.desde / 1000)}-${Math.round(f.hasta / 1000)}k`, v: p, t: calTxt(p),
+      tip: `${esc(calIngRango(f))}<br>${cae(f)} de ${base(f)} clientes pasaron a Presencial${base(f) < 30 ? '<br>Muestra pequeña' : ''}` }; }));
 }
