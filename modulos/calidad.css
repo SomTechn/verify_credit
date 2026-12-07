@@ -33,3 +33,7 @@
 .cal-def dt{font-weight:700;color:var(--ink2)}
 .cal-def dd{margin:0;color:var(--muted)}
 @media (max-width:560px){.cal-def dl{grid-template-columns:1fr}.cal-def dt{margin-top:6px}}
+
+.cal-pend{margin:0;padding-left:18px;display:grid;gap:8px;font-size:13px;line-height:1.45;color:var(--muted,inherit)}
+.cal-pend b{color:var(--text,inherit)}
+#calSecs{margin-bottom:12px}
