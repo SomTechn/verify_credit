@@ -1371,14 +1371,14 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
-<script src="modulos/calidad.js?v=7"></script>
+<script src="modulos/calidad.js?v=8"></script>
 <script src="modulos/ruta-zonas.js?v=2"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-07.1430';
+const APP_VER = '2026-12-07.1445';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
