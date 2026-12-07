@@ -1833,7 +1833,7 @@ const ACC = { analisis_tomado:'Tomó el análisis', analisis_reasignado:'Tomó e
   dictamen_aprobada:'Aprobó', dictamen_denegada:'Denegó', enviada_verificacion:'Envió a verificación',
   enviada_desembolso:'Envió a desembolso por transferencia', verificacion_ok:'Verificación exitosa',
   verificacion_rechazada:'Rechazó en verificación', desembolsada:'Marcó como desembolsada', desistida:'Cliente desistió',
-  regresada_revisadas:'Regresó a revisadas', reasignada:'Reasignó la solicitud', ajuste_monto:'Ajustó el monto aprobado', ajuste_tasa:'Ajustó la tasa', reconocimiento_deuda:'Generó el documento para firma (contrato / reconocimiento de deuda', edicion_admin:'Editó la solicitud', cambio_estado_admin:'Cambió el estado (administrador)', en_espera:'Puso en espera', reanudada:'Reanudó la solicitud', ubicacion_domicilio:'Guardó la ubicación del domicilio', ubicacion_trabajo:'Guardó la ubicación del trabajo', verificador_asignado:'Asignó verificador', visita_corregida:'Corrigió una visita (pago a verificadores)', duplicada:'Creó una solicitud nueva a partir de esta', contrato_firmado:'Subió la foto del contrato firmado', politica_b_aplicada:'Aplicó política tipo B', politica_b_quitada:'Quitó política tipo B', fecha_colocacion:'Cambió el día en que cuenta la colocación', paso_revertido:'Regresó la solicitud a un paso anterior (administrador)' };
+  regresada_revisadas:'Regresó a revisadas', reasignada:'Reasignó la solicitud', ajuste_monto:'Ajustó el monto aprobado', ajuste_tasa:'Ajustó la tasa', reconocimiento_deuda:'Generó el documento para firma (contrato / reconocimiento de deuda', edicion_admin:'Editó la solicitud', cambio_estado_admin:'Cambió el estado (administrador)', en_espera:'Puso en espera', reanudada:'Reanudó la solicitud', ubicacion_domicilio:'Guardó la ubicación del domicilio', ubicacion_trabajo:'Guardó la ubicación del trabajo', verificador_asignado:'Asignó verificador', precontacto:'Verificador contactó al cliente', visita_corregida:'Corrigió una visita (pago a verificadores)', duplicada:'Creó una solicitud nueva a partir de esta', contrato_firmado:'Subió la foto del contrato firmado', politica_b_aplicada:'Aplicó política tipo B', politica_b_quitada:'Quitó política tipo B', fecha_colocacion:'Cambió el día en que cuenta la colocación', paso_revertido:'Regresó la solicitud a un paso anterior (administrador)' };
 const CERRADAS = ['desembolsada','denegada','rechazada_verificacion','desistida'];
 
 const S = { user:null, me:null, perfiles:{}, params:{}, sols:[], com:{}, tab:null, q:'', filtroTodas:'abiertas',
@@ -1974,7 +1974,8 @@ function aplicarOp(op, nuevo){
       return; }
     case 'enviar_analisis':
       if (nuevo && s?.tipo === 'nuevo' && !det(s.id).ing.some(i => i.categoria === 'salario')) throw new Error('Agregue al menos un ingreso (salario) antes de enviar a análisis');
-      evento(a.p_id, 'enviada_analisis', s?.estado, 'en_analisis'); est(s, 'en_analisis'); return;
+      if (nuevo && s?.tipo === 'nuevo' && !a.p_verificador && !s.verificador_id) throw new Error('Elija el verificador que contactará al cliente');
+      evento(a.p_id, 'enviada_analisis', s?.estado, 'en_analisis'); est(s, 'en_analisis', a.p_verificador ? { verificador_id:a.p_verificador } : {}); return;
     case 'dictaminar': {
       const d = a.p_dictamen === 'devolver' ? 'borrador' : a.p_dictamen;
       if (nuevo && a.p_dictamen === 'aprobada' && !a.p_monto) throw new Error('Indique el monto aprobado');
@@ -3241,9 +3242,15 @@ function trabajoDatos(){
   if (r === 'verificador'){
     abiertas.filter(s => s.estado === 'por_verificar' && (s.verificador_id === yo || s.verificador_trabajo_id === yo)).sort((a, b) => new Date(a.estado_desde) - new Date(b.estado_desde)).forEach(s => {
       const lugar = dirLinea(s, 'dom') || dirLinea(s, 'trab');
-      add(s, s.en_espera ? 'am' : 'bl', `${lugar ? esc(lugar) : 'Sin ubicación registrada'}${s.forma_desembolso === 'efectivo' ? ` · entregar <b>${L(montoLibre(s))}</b> en efectivo` : ''}`,
+      add(s, s.en_espera ? 'am' : 'bl', `${lugar ? esc(lugar) : 'Sin ubicación registrada'}${s.forma_desembolso === 'efectivo' ? ` · entregar <b>${L(montoLibre(s))}</b> en efectivo` : ''}${s.precontacto_en ? ` · ${esc(precontactoTxt(s))}` : ''}`,
         [['abrir', 'Abrir visita', 'arrow'], ...(s.dom_lat ? [['navegar', 'Navegar', 'pin', 1]] : []), ['tel', '', 'phone', 1]],
         s.verificador_trabajo_id === yo && s.verificador_id !== yo ? '<span class="chip c-violet">Trabajo</span>' : '');
+    });
+    // Próximas visitas: asignadas desde el análisis, para contactar y agendar
+    abiertas.filter(s => PRE_EN_CURSO.includes(s.estado) && s.enviado_analisis_en && s.verificador_id === yo).sort((a, b) => new Date(a.enviado_analisis_en) - new Date(b.enviado_analisis_en)).forEach(s => {
+      const et = s.estado === 'aprobada' ? 'Aprobada · falta que el asesor la complete' : s.estado === 'borrador' ? 'Devuelta al asesor' : 'En análisis · aún no aprobada';
+      add(s, 'gy', `<b>Próxima visita:</b> ${et} · ${s.precontacto_en ? esc(precontactoTxt(s)) : '<b>Contacte al cliente y agende</b>'}`,
+        [['precon', s.precontacto_en ? 'Actualizar contacto' : 'Registrar contacto', 'phone'], ['wa', '', 'msg', 1], ['tel', '', 'phone', 1]]);
     });
     const libres = abiertas.filter(s => s.estado === 'por_verificar' && !s.verificador_id).length;
     if (libres) esperaMap.libres = { t:'Visitas sin asignar (puede tomarlas)', i:'pin', n:libres, tab:'verificar' };
@@ -3506,10 +3513,13 @@ function pintarTrabajo(){
     if (k === 'abrir') return abrirDetalle(id);
     if (k === 'com') return abrirDetalle(id).then(() => setTimeout(() => document.querySelector('[data-ircom]')?.click(), 400));
     if (k === 'asignar'){ S.tab = 'verificar'; S.vVerif = 'sin'; pintarTabs(); pintar(); return; }
+    if (k === 'precon') return precontactoDlg(s);
     if (k === 'enviar'){
       if (!hojaListaParaEnviar(s)) return;
+      const fin = async () => { toast('Enviada a análisis'); S.rendAt = 0; await cargarSolicitudes(); pintarTabs(); pintar(); };
+      if (s.tipo === 'nuevo') return enviarConVerificador(s, 'El analista podrá agregar o corregir los ingresos.', fin);
       if (!confirm(`¿Enviar a análisis la solicitud de ${s.nombre_cliente}?\n\nEl analista podrá agregar o corregir los ingresos.`)) return;
-      return run(b, async () => { await rpc('enviar_analisis', { p_id: id }); toast('Enviada a análisis'); S.rendAt = 0; await cargarSolicitudes(); pintarTabs(); pintar(); });
+      return run(b, async () => { await rpc('enviar_analisis', { p_id: id }); await fin(); });
     }
     if (k === 'tomar') return run(b, async () => {
       if (!navigator.onLine) throw new Error('Se necesita conexión para tomar el análisis');
@@ -8098,6 +8108,47 @@ function origenLeer(w, obligatorio){
   if (c === 'otro') a.p_referido_nombre = q('#oOtroN').value.trim() || null;
   return a;
 }
+// ================== Verificador desde el análisis ==================
+// El asesor elige al verificador al enviar a análisis (cliente nuevo, obligatorio); el verificador contacta y agenda mientras se analiza.
+const PRE_EN_CURSO = ['borrador','en_analisis','aprobada'];
+const PRE_RES = { agendado:'Visita agendada', contactado:'Cliente contactado', no_contesta:'No contesta', numero_malo:'Número equivocado' };
+// Visitas pendientes de cada verificador (por verificar + las que ya tiene asignadas en análisis)
+function cargaVerificadores(){
+  const vs = Object.values(S.perfiles).filter(p => p.rol === 'verificador' && p.activo), n = {};
+  for (const x of S.sols) if (!x.importado && x.verificador_id && (x.estado === 'por_verificar' || (PRE_EN_CURSO.includes(x.estado) && x.enviado_analisis_en)))
+    n[x.verificador_id] = (n[x.verificador_id] || 0) + 1;
+  return vs.map(p => ({ p, n:n[p.id] || 0, alm:!!enAlm(p.id) })).sort((a, b) => (a.alm - b.alm) || (a.n - b.n) || a.p.nombre.localeCompare(b.p.nombre));
+}
+function opcionesVerificador(sel){
+  const l = cargaVerificadores();
+  return l.map((x, i) => `<option value="${x.p.id}"${(sel ? x.p.id === sel : i === 0) ? ' selected' : ''}>${esc(x.p.nombre)} · ${x.n} pendiente${x.n === 1 ? '' : 's'}${x.alm ? ' · en almuerzo' : ''}${!sel && i === 0 ? ' (sugerido)' : ''}</option>`).join('');
+}
+function enviarConVerificador(s, msj, despues){
+  if (!cargaVerificadores().length) return toast('No hay verificadores activos para asignar', true);
+  const w = dialogo(`<h3>Enviar a análisis</h3>
+    <p class="small">${esc(s.nombre_cliente)} · ${esc(msj).replace(/\n/g, '<br>')}</p>
+    <label class="f">Verificador que contactará al cliente</label><select id="evVer">${opcionesVerificador(s.verificador_id)}</select>
+    <div class="alert info small">El verificador recibe el aviso ahora para contactar al cliente y agendar la visita mientras se analiza. Solo hace la visita cuando la solicitud se aprueba y pasa a verificación.</div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="evOk">Enviar a análisis</button></div>`);
+  w.querySelector('#evOk').onclick = e => run(e.target, async () => {
+    const v = w.querySelector('#evVer').value; if (!v) throw new Error('Elija el verificador');
+    await rpc('enviar_analisis', { p_id:s.id, p_verificador:v }); await cerrarDialogo(w); await despues?.(); });
+}
+function precontactoTxt(s){
+  if (!s.precontacto_en) return '';
+  return `${PRE_RES[s.precontacto_resultado] || 'Contacto'}${s.precontacto_nota ? ': ' + s.precontacto_nota : ''} · ${hace(s.precontacto_en)}`;
+}
+function precontactoDlg(s, despues){
+  const w = dialogo(`<h3>Contacto con ${esc(s.nombre_cliente)}</h3>
+    <p class="small muted">${s.estado === 'aprobada' ? 'Aprobada: falta que el asesor la complete.' : s.estado === 'borrador' ? 'Devuelta al asesor para corregir.' : 'En análisis: aún no está aprobada.'} Solo contacte y agende; la visita se hace cuando pase a verificación.</p>
+    ${s.telefono ? `<div class="row" style="gap:8px;margin-bottom:10px"><a class="btn sm" href="tel:${telLimpio(s.telefono)}">${ico('phone')} Llamar ${esc(s.telefono)}</a>${waUrl(s) ? `<a class="btn sm" href="${waUrl(s)}" target="_blank" rel="noopener">${ico('msg')} WhatsApp</a>` : ''}</div>` : ''}
+    <label class="f">Resultado</label><select id="pcRes">${Object.entries(PRE_RES).map(([k, t]) => `<option value="${k}"${k === s.precontacto_resultado ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <label class="f">Nota (día y hora si agendó)</label><input id="pcNota" value="${esc(s.precontacto_nota || '')}" placeholder="Ej.: martes 10 am en la casa">
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="pcOk">Guardar</button></div>`);
+  w.querySelector('#pcOk').onclick = e => run(e.target, async () => {
+    await rpc('registrar_precontacto', { p_id:s.id, p_resultado:w.querySelector('#pcRes').value, p_nota:w.querySelector('#pcNota').value.trim() || null });
+    await cerrarDialogo(w); toast('Contacto registrado'); await cargarSolicitudes(); pintarTabs(); despues ? despues() : pintar(); });
+}
 // Dialogo para agregar / revisar cómo llegó el cliente (detalle e historial)
 const puedeOrigen = s => s.tipo === 'nuevo' && s.id > 0 && (es('analista') || s.asesor_id === S.me.id);
 function abrirOrigen(s, despues){
@@ -9061,7 +9112,11 @@ function renderDetalle(){
       <dt>Creada</dt><dd>${fDT(s.creado_en)}</dd>
       ${s.espera_total_habil_seg > 0 ? `<dt>Tiempo en espera</dt><dd>${fmtDur(s.espera_total_habil_seg)} hábil (acumulado)</dd>` : ''}
       ${s.analista_id ? `<dt>Analista</dt><dd>${esc(nombre(s.analista_id))}</dd>` : ''}
-      ${s.verificador_id ? `<dt>Verificador</dt><dd>${esc(nombre(s.verificador_id))}</dd>` : ''}
+      ${['en_analisis','aprobada'].includes(s.estado) && s.tipo === 'nuevo' && es('analista','asesor') && !S.verComo
+        ? `<dt>Verificador</dt><dd><select id="dVerPre">${opcionesVerificador(s.verificador_id)}</select></dd>`
+        : s.verificador_id ? `<dt>Verificador</dt><dd>${esc(nombre(s.verificador_id))}</dd>` : ''}
+      ${s.precontacto_en ? `<dt>Contacto previo</dt><dd>${esc(precontactoTxt(s))}${s.verificador_id === S.me?.id && !CERRADAS.includes(s.estado) ? ' · <a href="#" id="dPreCon">Actualizar</a>' : ''}</dd>`
+        : s.verificador_id === S.me?.id && PRE_EN_CURSO.includes(s.estado) && s.enviado_analisis_en ? `<dt>Contacto previo</dt><dd><a href="#" id="dPreCon">Registrar contacto</a></dd>` : ''}
     </dl>
     ${coincidencias(s, true)}
     ${cruceTelHTML(s)}
@@ -9663,6 +9718,8 @@ function enlazarDetalle(s, c){
   histDetalle(s);
   if ($('#dCartera')) $('#dCartera').onclick = ev => { ev.preventDefault(); cambiarCartera(s, () => abrirDetalle(s.id, true)); };
   if ($('#dOrigen')) $('#dOrigen').onclick = ev => { ev.preventDefault(); abrirOrigen(s, () => abrirDetalle(s.id, true)); };
+  if ($('#dPreCon')) $('#dPreCon').onclick = ev => { ev.preventDefault(); precontactoDlg(s, () => abrirDetalle(s.id, true)); };
+  if ($('#dVerPre')) $('#dVerPre').onchange = e => run(e.target, async () => { await rpc('asignar_verificador', { p_id:s.id, p_verificador:e.target.value }); toast('Verificador cambiado · se le avisó'); await refrescar(); });
   if ($('#dAsesor')) $('#dAsesor').onchange = e => run(e.target, async () => { await rpc('reasignar_asesor', { p_id: s.id, p_asesor: e.target.value }); toast('Asesor reasignado'); await refrescar(); });
   // Asesor: enviar
   if ($('#aEnviar')) $('#aEnviar').onclick = e => {
@@ -9674,6 +9731,7 @@ function enlazarDetalle(s, c){
     }
     const msj = s.tipo === 'nuevo' ? `${nIng} registro(s) de ingresos.${nIng ? '' : ' ⚠ No tiene ingresos.'}\nSe enviará al analista y ya no podrá editar los ingresos.`
       : `${nIng ? nIng + ' registro(s) de ingresos.' : 'Sin ingresos: el analista los agregará.'}\nSe enviará al analista; él podrá agregar o corregir los ingresos.`;
+    if (s.tipo === 'nuevo') return enviarConVerificador(s, msj, async () => { toast('Enviada a análisis'); await refrescar(); });
     if (!confirm(`¿Confirma que la solicitud de ${s.nombre_cliente} está lista?\n\n${msj}`)) return;
     run(e.target, async () => { await rpc('enviar_analisis', { p_id: s.id }); toast('Enviada a análisis'); await refrescar(); });
   };
