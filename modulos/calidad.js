@@ -286,7 +286,16 @@ async function calIngPintar(){
   try { r = await rpc('calidad_ingreso', { p_paso: 3000, p_inicio: 10000 }); }
   catch(e){ if (mi !== CAL.seq || !$('#stCal')) return; return $('#stCal').innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; }
   if (mi !== CAL.seq || !$('#stCal') || CAL.sec !== 'ingreso') return;
-  CAL.ing = r; calIngRender();
+  CAL.ing = calIngTope(r, 31000); calIngRender();
+}
+// Junta en un solo rango todo lo que va de "tope" en adelante (L 31,000 o más)
+function calIngTope(r, tope){
+  const fs = r?.filas || [], bajo = fs.filter(f => f.desde == null || f.desde < tope), alto = fs.filter(f => f.desde != null && f.desde >= tope);
+  if (!alto.length) return { ...r, meta: { ...(r?.meta || {}), tope } };
+  const sum = k => alto.reduce((a, f) => a + (+f[k] || 0), 0), n = sum('n'), prom = k => n ? Math.round(alto.reduce((a, f) => a + (+f[k] || 0) * f.n, 0) / n) : 0;
+  const u = { desde: tope, hasta: null, ing: prom('ing'), monto: prom('monto') };
+  ['n', 'pres', 'hoy', 'n30', 'pres30', 'activos', 'buenos', 'al_dia', 'atraso', 'cancel'].forEach(k => u[k] = sum(k));
+  return { ...r, filas: [...bajo, u], meta: { ...(r.meta || {}), tope } };
 }
 // Celda verde: porcentaje al día sobre los buenos (entre más alto, más intenso)
 function calBueno(a, b){
@@ -294,7 +303,7 @@ function calBueno(a, b){
   const p = a / b * 100;
   return `<td class="num cal-sep" style="background:color-mix(in srgb,var(--green) ${Math.min(30, Math.max(4, Math.round(p * 0.3)))}%,transparent)" title="${a} de ${b} buenos clientes"><b>${calTxt(p)}</b><small>${a}/${b}</small></td>`;
 }
-function calIngRango(f){ return f.desde == null ? `Menos de ${L(f.hasta)}` : `${L(f.desde)} a ${L(f.hasta - 1)}`; }
+function calIngRango(f){ return f.desde == null ? `Menos de ${L(f.hasta)}` : f.hasta == null ? `${L(f.desde)} o más` : `${L(f.desde)} a ${L(f.hasta - 1)}`; }
 function calIngRender(){
   const el = $('#stCal'), r = CAL.ing; if (!el || !r) return;
   const fs = r.filas || [], meta = r.meta || {}, mad = CAL.ingVista === 'maduros';
@@ -316,7 +325,7 @@ function calIngRender(){
       ${stKp('alert', 'Pasaron a Presencial', pc(mad ? p30 : pres, mad ? n30 : n), `${calNum(mad ? p30 : pres)} de ${calNum(mad ? n30 : n)} clientes`)}
       ${stKp('users', 'En Presencial hoy', pc(hoy, n), `${calNum(hoy)} de ${calNum(n)} clientes`)}
       ${stKp('bars', 'Rango con más caída', peor ? pc(cae(peor), base(peor)) : '—', peor ? `${calIngRango(peor)} · ${cae(peor)} de ${base(peor)}` : 'Sin grupos de 10 o más')}
-      ${stKp('cal', 'Ingreso más alto registrado', L(Math.round(meta.max || 0)), `Rangos de ${L(meta.paso || 3000)} desde ${L(meta.inicio || 10000)}`)}</div>
+      ${stKp('cal', 'Ingreso más alto registrado', L(Math.round(meta.max || 0)), `Rangos de ${L(meta.paso || 3000)} de ${L(meta.inicio || 10000)} a ${L(meta.tope || 31000)}, y uno de ${L(meta.tope || 31000)} en adelante`)}</div>
     ${stCard('Pasaron a Presencial por rango de ingreso', mad ? 'Solo clientes cuyo último préstamo ya cumplió 30 días: los recientes todavía no tuvieron tiempo de atrasarse.' : 'Todos los clientes, incluidos los desembolsados hace menos de 30 días (bajan el porcentaje porque aún no pueden caer).', '<div class="chart" id="calIngGraf"></div>')}
     ${stCard('Tabla por rango', 'Los rangos sin clientes no se muestran. Toque o deje el cursor sobre un porcentaje para ver el número de clientes.',
       `<div class="cal-tab"><table class="t"><thead><tr><th>Ingreso promedio</th><th class="num">Clientes</th><th class="num">Con 30+ días</th><th class="num cal-sep">Pasaron a Presencial</th><th class="num">En Presencial hoy</th><th class="num cal-sep">Ingreso prom.</th><th class="num">Monto prom.</th></tr></thead><tbody>${
@@ -330,6 +339,6 @@ function calIngRender(){
   el.querySelectorAll('[data-ciw]').forEach(b => b.onclick = () => { CAL.ingVista = b.dataset.ciw; calIngRender(); });
   const g = $('#calIngGraf');
   if (g) graficoBarras(g, fs.filter(f => base(f) > 0).map(f => { const p = cae(f) / base(f) * 100;
-    return { l: f.desde == null ? '<10k' : `${Math.round(f.desde / 1000)}-${Math.round(f.hasta / 1000)}k`, v: p, t: calTxt(p),
+    return { l: f.desde == null ? '<10k' : f.hasta == null ? `${Math.round(f.desde / 1000)}k+` : `${Math.round(f.desde / 1000)}-${Math.round(f.hasta / 1000)}k`, v: p, t: calTxt(p),
       tip: `${esc(calIngRango(f))}<br>${cae(f)} de ${base(f)} clientes pasaron a Presencial${base(f) < 30 ? '<br>Muestra pequeña' : ''}` }; }));
 }
