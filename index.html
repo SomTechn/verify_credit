@@ -1369,7 +1369,7 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/comun/telefono.js?v=1"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
-<script src="modulos/calidad.js?v=1"></script>
+<script src="modulos/calidad.js?v=2"></script>
 <script src="modulos/ruta-zonas.js?v=2"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
 <script>
@@ -2116,7 +2116,7 @@ function aplicarPendientes(){ outbox().forEach(op => { try { aplicarOp(op, false
 async function recargarTodo(){
   await cargarSolicitudes(); pintarTabs(); pbCambio();
   if (!$('#sheet').classList.contains('hidden') && S.det != null && S.sols.some(x => x.id === S.det)){ if (!S.dirty) await abrirDetalle(S.det, true); }
-  else if ($('#sheet').classList.contains('hidden')) pintar();
+  else if ($('#sheet').classList.contains('hidden')) pintarSuave();   // las pantallas pesadas (Estadísticas, Clientes, Caja…) no se repintan solas
 }
 // Precarga el detalle de las solicitudes abiertas para poder abrirlas sin señal
 // Ítems de verificación sin coordenadas; el GPS solo se pide si el usuario tiene permiso (admin o autorizado)
@@ -14275,7 +14275,7 @@ let tRe = null, canal = null, reCom = false;
 function suscribir(){
   if (esGestor()) return;
   if (canal) sb.removeChannel(canal);
-  canal = sb.channel('vc')
+  const este = canal = sb.channel('vc')
     .on('postgres_changes', { event:'*', schema:'public', table:'solicitudes' }, p => { avisar(p); programarRecarga(p); })
     .on('postgres_changes', { event:'*', schema:'public', table:'comentarios' }, p => {
       const sid = p.new?.solicitud_id || p.old?.solicitud_id;
@@ -14299,6 +14299,7 @@ function suscribir(){
       if (S.det && sid === S.det && !S.dirty) recargarIngresos();
     })
     .subscribe(st => {
+      if (este !== canal) return;   // el canal anterior se cerró a propósito al volver a suscribirse: no es una caída
       if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED'){ S.rtCaido = true; if (st !== 'CLOSED') setTimeout(suscribir, 5000); }
       else if (st === 'SUBSCRIBED' && S.rtCaido){ S.rtCaido = false; recargarTodo(); }
     });
