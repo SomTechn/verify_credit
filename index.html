@@ -1380,7 +1380,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-07.1600';
+const APP_VER = '2026-12-08.1700';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1391,6 +1391,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-08.1700', f:'8 de diciembre de 2026', items:[
+    { i:'•', t:'Cambios de modalidad fuera de los totales de dinero', r:['admin'], pop:false,
+      d:'Los cambios de modalidad ya no suman ni restan en los totales de Posteo ni en el aviso de meta del día alcanzada.' }] },
   { v:'2026-12-07.1200', f:'7 de diciembre de 2026', items:[
     { i:'•', t:'El verificador se asigna al enviar a análisis', r:['asesor','analista','verificador'],
       d:'Al enviar a análisis una solicitud de cliente nuevo, el asesor elige al verificador (viene sugerido el que tiene menos visitas pendientes). El verificador recibe el aviso, ve la solicitud en Mi trabajo como "Próxima visita" y puede llamar, escribir por WhatsApp y registrar el contacto (por ejemplo, la visita agendada con día y hora). La visita se hace cuando la solicitud se aprueba y pasa a verificación. Si se deniega o el cliente desiste, se le avisa que ya no visite.' },
@@ -7074,7 +7077,9 @@ function pstFiltrar(lista){
     return true;
   });
 }
-const pstCaja = s => s.tipo !== 'nuevo' ? montoLibre(s) : +(s.monto_solicitado || s.monto_aprobado || 0);
+// El cambio de modalidad no mueve dinero: no suma ni resta en los totales
+const pstCambio = s => s.tipo === 'cambio_modalidad';
+const pstCaja = s => pstCambio(s) ? 0 : s.tipo !== 'nuevo' ? montoLibre(s) : +(s.monto_solicitado || s.monto_aprobado || 0);
 const pstActivos = () => Object.keys(PST_DEF).filter(k => !['ord','m2'].includes(k) && PST[k] !== PST_DEF[k]).length + (PST.m1 === '' && PST.m2 !== '' ? 1 : 0);
 const BANCOS_FIN = ['BAC', 'Ficohsa', 'Atlántida', 'Banpaís', 'Occidente', 'Banrural'];
 const PST_PASOS = { desembolso:'Desembolso en el sistema general', intereses:'Pago de intereses al día', capital:'Pago del saldo de capital',
@@ -7128,8 +7133,8 @@ function pintarPosteo(){
   const prest = s => +(s.monto_solicitado || s.monto_aprobado || 0);
   if (PST.ord === 'viejas') lista = lista.slice().reverse();
   else if (PST.ord === 'monto') lista = lista.slice().sort((a, b) => prest(b) - prest(a));
-  const tot = lista.reduce((a, s) => ({ n:a.n + 1, prest:a.prest + prest(s), caja:a.caja + pstCaja(s),
-    pagos:a.pagos + (s.tipo !== 'nuevo' ? (+s.saldo_capital || 0) + (+s.saldo_intereses || 0) : 0) }), { n:0, prest:0, caja:0, pagos:0 });
+  const tot = lista.reduce((a, s) => ({ n:a.n + 1, prest:a.prest + (pstCambio(s) ? 0 : prest(s)), caja:a.caja + pstCaja(s),
+    pagos:a.pagos + (s.tipo !== 'nuevo' && !pstCambio(s) ? (+s.saldo_capital || 0) + (+s.saldo_intereses || 0) : 0) }), { n:0, prest:0, caja:0, pagos:0 });
   const asesores = [...new Set(todas.map(s => s.asesor_id).filter(Boolean))].map(id => [id, nombre(id)]).sort((a, b) => a[1].localeCompare(b[1]));
   const bancosUsados = BANCOS_FIN.filter(b => todas.some(s => pstBancoDe(s) === b));
   const chips = (k, ops) => `<div class="pst-fl"><span class="small muted">${ops.t}</span><div class="filters">${ops.o.map(([v, tx]) => `<button data-pk="${k}" data-pv="${v}" class="${PST[k] === v ? 'on' : ''}">${tx}</button>`).join('')}</div></div>`;
