@@ -6,7 +6,7 @@
 // Secreto necesario: BUILDERBOT_API_KEY (Supabase → Edge Functions → Secrets).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const PROYECTO = "794f44ed-2dae-4e4b-8119-c667cddfdcd5";
+const PROYECTO = "177187f4-8b19-457d-8675-1eed9b3f09ff";
 const BB = "https://app.builderbot.cloud";
 // CORS: solo las páginas de VerifyCredit en Vercel (producción, beta, el segundo proyecto y las vistas previas del equipo)
 const ORIGENES = new Set(["https://verifycredit.vercel.app", "https://verifycredit-beta.vercel.app", "https://verifycredit-82pt.vercel.app"]);
