@@ -25,7 +25,7 @@ function rfaDatos(r){
   const primero = r.nv?.fecha || r.prest.map(p => p.f).filter(Boolean).sort()[0] || null;
   return { pagos:pgOrdenar(a.pagos || []), frec:a.frec || pgFrec(r.tipo), prom:a.prom ?? null,
     fecha_ingreso:a.fecha_ingreso !== undefined ? a.fecha_ingreso : primero, ultimo_aumento:a.ultimo_aumento ?? null,
-    limite_actual:a.limite_actual ?? (r.limG ?? r.capital), res:a.res || null };
+    limite_actual:a.limite_actual ?? (r.limG ?? r.capital), cuota:a.cuota || null, res:a.res || null };
 }
 // Mismo cálculo del análisis de refinanciamiento de las solicitudes (calcRefi). Sin ingreso promedio no se calcula
 // aumento: la base es el límite actual y sobre ella se aplican las penalizaciones por pagos tardíos.
@@ -55,9 +55,19 @@ function rfaResHTML(r, a, x){
       <div class="bx"><div class="l">Balance actual</div><div class="v">${L(r.balance)}</div><div class="small muted">Del corte ${rfFd(RF.corte?.fecha_corte)}</div></div>
       <div class="bx${disp < min ? ' bad' : ''}"><div class="l">Disponible</div><div class="v">${L(Math.max(0, disp))}</div><div class="small muted">${disp < min ? `Menor al mínimo de ${rfL0(min)}` : 'Monto aprobado − balance'}</div></div>
     </div>
-    ${x.noAplica ? '' : `<div style="margin-top:10px">${dictamenRefiHTML(x)}</div>`}`;
+    ${x.noAplica ? '' : `<div style="margin-top:10px">${dictamenRefiHTML(x)}</div>`}
+    ${!x.noAplica && monto > 0 ? `<label class="f" style="margin-top:14px">Cuotas del monto aprobado (${L(monto)}) · de 3 a 12 meses</label>
+      <div class="small muted" style="margin-bottom:6px">Toque la cuota que se le ofrece o que eligió el cliente.</div>
+      <div id="rfaCuotas">${nvProyeccionHTML(monto, a.cuota?.plazo || null, a.cuota?.frec || null, x.tasaNueva, false)}</div>
+      <div class="small" id="rfaCuotaTxt" style="margin-top:6px">${rfaCuotaTxt(monto, a.cuota, x.tasaNueva)}</div>` : ''}`;
 }
 
+// Texto de la cuota elegida en la tabla de 3 a 12 meses
+function rfaCuotaTxt(monto, c, tasa){
+  if (!c?.plazo || !c?.frec) return '<span class="muted">Sin cuota elegida.</span>';
+  const q = nvCuota(monto, c.plazo, c.frec, tasa);
+  return `<b>Elegida: ${c.plazo} meses, pago ${NV_FREC_TXT[c.frec]} de ${L(q.cuota.toFixed(2))}</b> (${q.pagos} pagos, tasa ${pctT(tasa)} nivelado)`;
+}
 function rfPintarDetalle(){
   const k = RF.det, r = rfCalcular().rows.find(x => x.k === k);
   if (!r || !$('#main')) return false;
@@ -154,6 +164,12 @@ function rfPintarDetalle(){
     q('#rfaPagos').innerHTML = pgTablaHTML(X.pa, { edit:ed });
     q('#rfaRes').innerHTML = rfaResHTML(r, A, X);
     pgEnlazar(q('#rfaPagos'), { pagos:() => A.pagos, frec:() => A.frec, guardar:(lista, msg) => guardarA({ pagos:lista }, msg) });
+    q('#rfaCuotas')?.querySelectorAll('[data-pl]').forEach(td => td.onclick = () => {
+      const c = { plazo:+td.dataset.pl, frec:td.dataset.fr };
+      // El analista la guarda con el análisis; el asesor solo la ve para ofrecerla
+      if (ed) guardarA({ cuota:c }, `Cuota de ${c.plazo} meses elegida`);
+      else { A = { ...A, cuota:c }; pintarA(); }
+    });
     const u = q('#rfaUsar'); if (u) u.onclick = () => { q('#rfLim').value = X.limCalc; RF.limTocado = true; toast('Monto aprobado puesto como nuevo límite: guarde para confirmarlo'); };
     pintarAp();
   };

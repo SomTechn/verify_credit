@@ -1372,7 +1372,7 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/comun/telefono.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=1"></script>
-<script src="modulos/refi-detalle.js?v=1"></script>
+<script src="modulos/refi-detalle.js?v=2"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
 <script src="modulos/incobrables.js?v=1"></script>
@@ -1383,7 +1383,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-11.1100';
+const APP_VER = '2026-12-11.1230';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1394,6 +1394,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-11.1230', f:'11 de diciembre de 2026', items:[
+    { i:'•', t:'Plazos de 3 a 12 meses, de uno en uno', r:['analista','asesor','gestor','admin'],
+      d:'Las tablas de cuotas y los plazos que se eligen ahora van de 3 a 12 meses, de uno en uno (3, 4, 5… 12): en el análisis de las solicitudes, en el plazo que eligió el cliente, en Cámbiate a nivelado y en Refinanciar, donde además se puede tocar la cuota que se le ofrece al cliente.' }] },
   { v:'2026-12-11.1100', f:'11 de diciembre de 2026', items:[
     { i:'•', t:'Análisis de pagos: pegue el reporte y ponga la fecha de cada cuota', r:['analista','admin'],
       d:'En el análisis de refinanciamiento y reingreso basta con pegar el reporte de pagos: se enlistan solos y a cada pago se le pone la fecha de la cuota que pagó. Al poner una, las demás se llenan en secuencia (revíselas). Se revisan los últimos 4 pagos en clientes mensuales y los últimos 8 en quincenales; si el cliente tiene menos, se analizan los que tenga.' },
@@ -4820,7 +4823,9 @@ function nvVistaPintar(w, id){
     q('#nvTelOk').onclick = e2 => run(e2.target, async () => { await rpc('niv_telefono', { p_id: r.id, p_telefono: q('#nvTelI').value }); await nvRefrescarVista(w, r.id); toast('Teléfono guardado'); });
   };
 }
-const NV_PLAZOS = [3, 6, 8, 10, 12];
+// Plazos que se ofrecen en todas las tablas de cuotas: de 3 a 12 meses, de uno en uno (pedido de Somar 11-dic-2026)
+const PLAZOS_CUOTA = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const NV_PLAZOS = PLAZOS_CUOTA;
 // Monto del nuevo préstamo: siempre a múltiplos de 100 hacia abajo (L 1,575 → L 1,500)
 const abajo100 = v => Math.max(0, Math.floor((+v || 0) / 100 + 1e-9) * 100);
 const NV_NOTA_REDONDEO = 'Redondeo a cientos del monto';
@@ -9477,7 +9482,7 @@ function completarHTML(s){
     <div class="grid2"><div><label class="f">Monto del préstamo (máx. ${L(s.monto_aprobado)})</label>
       <input id="cMonto" inputmode="decimal" value="${+(s.monto_solicitado || (s.datos_cliente?.hoja?.monto ? Math.min(+s.datos_cliente.hoja.monto, +s.monto_aprobado || Infinity) : 0) || s.monto_aprobado || 0) || ''}"></div>
       <div><label class="f">${s.tipo === 'nuevo' ? 'Monto a entregar' : 'Monto libre a entregar'}</label><div id="cLibre" class="v" style="font:700 20px/1.2 Poppins,Inter,sans-serif;padding:8px 0"></div></div></div>
-    <label class="f">Plazo que eligió el cliente</label><select id="cPlazo"><option value="">—</option>${[3,4,5,6,7,8,9,10,12,15,18,24].concat(s.plazo_meses && ![3,4,5,6,7,8,9,10,12,15,18,24].includes(+s.plazo_meses) ? [+s.plazo_meses] : []).map(n => `<option value="${n}" ${+s.plazo_meses === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select>
+    <label class="f">Plazo que eligió el cliente</label><select id="cPlazo"><option value="">—</option>${PLAZOS_CUOTA.concat(s.plazo_meses && !PLAZOS_CUOTA.includes(+s.plazo_meses) ? [+s.plazo_meses] : []).map(n => `<option value="${n}" ${+s.plazo_meses === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select>
     ${s.tipo !== 'nuevo' && (+s.saldo_capital || +s.saldo_intereses) ? `<div class="small muted">Se descuenta saldo capital ${L(+s.saldo_capital || 0)} + intereses ${L(+s.saldo_intereses || 0)}.</div>` : ''}
     <h4 class="sec">Forma de desembolso</h4>
     <div class="seg" id="cForma"><button type="button" data-v="efectivo" class="${s.forma_desembolso==='efectivo'?'on':''}">💵 Efectivo</button><button type="button" data-v="transferencia" class="${s.forma_desembolso==='transferencia'?'on':''}">🏦 Transferencia</button></div>
@@ -10228,7 +10233,7 @@ function calcRefi(s, c){
   const pref = politicaB ? false : s.dictamen_en && s.tasa_preferencial != null ? !!s.tasa_preferencial : prefCalc;
   const T = tasasSol(s, pref, politicaB ? B : null), tasaNiv = T.n, tasaSI = T.si, tMan = T.man;
   const tasaNueva = politicaB ? B.tasa : s.plan_pago === 'solo_interes' ? tasaSI : tasaNiv;
-  const plazos = politicaB ? [B.plazo] : [3, 6, 8, 10, 12];
+  const plazos = politicaB ? [B.plazo] : PLAZOS_CUOTA;
   const cuotas = plazos.map(n => { const q = limAprob / n + limAprob * tasaNiv; return { plazo: `${n} meses`, cuota: q, pct: prom ? q / prom : null }; });
   const qsi = limAprob * tasaSI; if (!politicaB) cuotas.push({ plazo: 'Solo interés', cuota: qsi, pct: prom ? qsi / prom : null });
   const motivos = [];
@@ -10435,12 +10440,13 @@ function tasasSol(s, pref, B){
 function cuotasPlazoHTML(monto, pref, tipoPago, prom, plan, B, sol){
   if (!(monto > 0)) return '';
   const T = tasasSol(sol, pref, B), tN = T.n, tSI = T.si, f = FREC[tipoPago] || 1;
-  const filas = (B ? [B.plazo] : [3,6,8,10,12]).map(n => ({ plazo:`${n} meses`, mes: monto / n + monto * tN, pagos: Math.round(n * f) }));
+  const elegido = +sol?.plazo_meses || null;
+  const filas = (B ? [B.plazo] : PLAZOS_CUOTA).map(n => ({ n, plazo:`${n} meses`, mes: monto / n + monto * tN, pagos: Math.round(n * f) }));
   if (!B) filas.push({ plazo:'Solo interés', mes: monto * tSI, pagos: null });
   const lblF = { Semanal:'semanal', Quincenal:'quincenal', Mensual:'mensual' }[tipoPago] || 'mensual';
   return `<label class="f" style="margin-top:14px">Cuotas para ${L(monto)} · ${B ? `política tipo B (${pctT(tN)} mensual${T.manN ? ', fijada por el analista' : ''}, solo nivelado)` : `tasa ${T.man ? 'fijada por el analista' : pref ? 'preferencial' : 'normal'} (${pctT(tN)} nivelado / ${pctT(tSI)} solo interés)`}${B ? '' : plan ? ' · plan ' + (plan === 'solo_interes' ? 'solo interés' : 'nivelado') : ''}</label>
     <div style="overflow-x:auto"><table class="t"><thead><tr><th>Plazo</th><th class="num">Cuota mensual</th>${tipoPago !== 'Mensual' ? `<th class="num">Cuota ${lblF}</th><th class="num"># pagos</th>` : `<th class="num"># pagos</th>`}<th class="num">% ingreso</th><th>Viabilidad</th></tr></thead><tbody>
-    ${filas.map(q => { const pct = prom ? q.mes / prom : null; return `<tr><td>${q.plazo}</td><td class="num">${L(q.mes.toFixed(2))}</td>${tipoPago !== 'Mensual' ? `<td class="num"><b>${L((q.mes / f).toFixed(2))}</b></td>` : ''}<td class="num">${q.pagos ?? '—'}</td>
+    ${filas.map(q => { const pct = prom ? q.mes / prom : null, on = q.n && q.n === elegido; return `<tr${on ? ' style="background:var(--blue-bg,#eaf2ff);font-weight:700"' : ''}><td>${q.plazo}${on ? ' <span class="chip c-blue">Elegido</span>' : ''}</td><td class="num">${L(q.mes.toFixed(2))}</td>${tipoPago !== 'Mensual' ? `<td class="num"><b>${L((q.mes / f).toFixed(2))}</b></td>` : ''}<td class="num">${q.pagos ?? '—'}</td>
       <td class="num">${pct == null ? '—' : (pct * 100).toFixed(1) + '%'}</td><td>${pct == null ? '—' : pct <= 0.25 ? '<span class="dif-ok">Viable</span>' : '<span class="dif-b">Alto</span>'}</td></tr>`; }).join('')}
     </tbody></table></div>
     <div class="small muted" style="margin-top:4px">Pago ${lblF}${tipoPago !== 'Mensual' ? ` = cuota mensual ÷ ${f}` : ''}. Viable si la cuota mensual es ≤ 25% del ingreso.</div>`;
@@ -10633,7 +10639,7 @@ function negHTML(s, edit){
       ${inp('saldo_intereses', s.campana === 'nivelado' ? 'Intereses y mora' : 'Intereses', v(s.saldo_intereses), 'L')}
       ${inp('condonacion_monto', 'Monto a condonar (si aplica)', v(s.condonacion_monto), 'L 0')}
       <div><label class="f">Qué se condona</label><input data-ng="condonacion_nota" value="${esc(s.condonacion_nota || '')}" placeholder="Ej. intereses moratorios" ${dis}></div>
-      ${inp('plazo_meses', 'Plazo (meses)', v(s.plazo_meses), 'Ej. 6', 'inputmode="numeric"')}
+      ${s.tipo !== 'cambio_modalidad' ? inp('plazo_meses', 'Plazo (meses)', v(s.plazo_meses), 'Ej. 6', 'inputmode="numeric"') : `<div><label class="f">Plazo (meses)</label><select data-ng="plazo_meses" ${dis}><option value="">—</option>${PLAZOS_CUOTA.concat(s.plazo_meses && !PLAZOS_CUOTA.includes(+s.plazo_meses) ? [+s.plazo_meses] : []).map(n => `<option value="${n}" ${+s.plazo_meses === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select></div>`}
       ${inp('tasa_nivelado', 'Tasa mensual %', v(s.tasa_nivelado, true), s.tipo === 'cambio_modalidad' ? '14 (normal)' : 'Ej. 14', 'data-pct="1"')}
       ${inp('monto_solicitado', 'Monto del nuevo préstamo', v(s.monto_solicitado), d.calc ? String(d.calc) : 'L')}
       <div><label class="f">Cuota mensual estimada</label><div class="v" id="ngCuota" style="font:700 18px/1.2 Poppins,Inter,sans-serif;padding:8px 0">${d.cuota ? L(d.cuota.toFixed(2)) : '—'}</div></div>
