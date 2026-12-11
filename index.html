@@ -1374,8 +1374,8 @@ body.nav-min .sn-vt span{display:none}
 
 <script src="modulos/comun/telefono.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=1"></script>
-<script src="modulos/comun/pagos.js?v=1"></script>
-<script src="modulos/refi-detalle.js?v=3"></script>
+<script src="modulos/comun/pagos.js?v=2"></script>
+<script src="modulos/refi-detalle.js?v=4"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
 <script src="modulos/incobrables.js?v=1"></script>
@@ -1386,7 +1386,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-11.1330';
+const APP_VER = '2026-12-11.1400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -7345,11 +7345,14 @@ function rfCalcular(op = {}){
     if (r.bloq){ st.bloqN++; continue; }
     r.atraso ? st.atraso++ : st.alDia++;
     if (r.aumento) st.aumN++; if (!r.atraso && r.an && !r.an.cumple) st.menosN++; if (r.nv) st.nvN++; if (r.nvAum) st.nvAumN++;
+    // Oportunidad: al día con disponible, sin "No aplica" (elegible ya los excluye) y sin los que están en pausa de 15 días
     if (r.elegible){
-      st.opN++; st.opM += r.disp; if (r.limG == null) st.sugN++; if (!r.g.aplica && !r.pausa) st.revN++;
-      const m = st.modal[r.tipo || 'Otro'] = st.modal[r.tipo || 'Otro'] || { n:0, m:0 }; m.n++; m.m += r.disp;
       if (r.g.contactado || r.g.colocado){ st.conN++; st.conM += r.disp; }
-      if (!r.g.colocado){ st.porN++; st.porM += r.disp; }
+      if (!r.pausa || r.g.contactado || r.g.colocado){
+        st.opN++; st.opM += r.disp; if (r.limG == null) st.sugN++; if (!r.g.aplica && !r.pausa) st.revN++;
+        const m = st.modal[r.tipo || 'Otro'] = st.modal[r.tipo || 'Otro'] || { n:0, m:0 }; m.n++; m.m += r.disp;
+        if (!r.g.colocado){ st.porN++; st.porM += r.disp; }
+      } else { st.pausaN = (st.pausaN || 0) + 1; st.pausaM = (st.pausaM || 0) + r.disp; }
     }
     if (r.g.colocado){ st.colN++; st.colM += Number(r.g.monto_colocado) || 0; }
   }
@@ -7400,7 +7403,7 @@ function rfPintar(){
   const bar = (t, v, col, txt) => `<div class="hbar"><span>${t}</span><div class="tr"><div style="height:100%;width:${Math.min(100, v / mx * 100)}%;background:${col};border-radius:4px"></div></div><b style="white-space:nowrap">${txt}</b></div>`;
   const mods = Object.entries(st.modal).sort((a, b) => b[1].m - a[1].m);
   $('#rfTop').innerHTML = `<div class="kpis">
-      <div class="kpi" style="border-top:3px solid var(--brand)"><div class="l" style="color:var(--brand)">Oportunidad de colocación</div><div class="v" style="font-size:21px">${rfL0(st.opM)}</div><div class="s">${st.opN} clientes al día con disponible (sin atrasados ni bloqueados)</div></div>
+      <div class="kpi" style="border-top:3px solid var(--brand)"><div class="l" style="color:var(--brand)">Oportunidad de colocación</div><div class="v" style="font-size:21px">${rfL0(st.opM)}</div><div class="s">${st.opN} clientes al día con disponible (sin atrasados, bloqueados, «No aplica» ni en pausa${st.pausaN ? `: ${st.pausaN} en pausa por ${rfL0(st.pausaM)}` : ''})</div></div>
       <div class="kpi" style="border-top:3px solid var(--violet)"><div class="l" style="color:var(--violet)">Contactados</div><div class="v">${st.conN}</div><div class="s">${rfL0(st.conM)} · ${pct(st.conN, st.opN)}% de los clientes</div></div>
       <div class="kpi" style="border-top:3px solid var(--green)"><div class="l" style="color:var(--green)">Colocado</div><div class="v" style="font-size:21px">${rfL0(st.colM)}</div><div class="s">${st.colN} clientes · ${pct(st.colM, st.opM)}% del disponible</div></div>
       <div class="kpi" style="border-top:3px solid var(--amber)"><div class="l" style="color:var(--amber)">Por colocar</div><div class="v" style="font-size:21px">${rfL0(st.porM)}</div><div class="s">${st.porN} clientes · ${st.sugN} sin límite asignado</div></div>

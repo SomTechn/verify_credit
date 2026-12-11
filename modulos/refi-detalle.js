@@ -216,8 +216,8 @@ function rfPintarDetalle(){
     q('#rfaFrec').onchange = e => guardarA({ frec:e.target.value }, 'Frecuencia guardada');
     q('#rfaProm').onchange = e => guardarA({ prom:num0(e.target.value) }, 'Ingreso promedio guardado');
     q('#rfaLim').onchange = e => guardarA({ limite_actual:num0(e.target.value) }, 'Límite actual guardado');
-    q('#rfaIng').onchange = e => { q('#rfaIngNota').textContent = 'Puesta por el analista'; guardarA({ fecha_ingreso:e.target.value || null, fi_manual:!!e.target.value }, 'Fecha de ingreso guardada'); };
-    q('#rfaAum').onchange = e => guardarA({ ultimo_aumento:e.target.value || null }, 'Último aumento guardado');
+    pgFechaInput(q('#rfaIng'), v => { q('#rfaIngNota').textContent = 'Puesta por el analista'; guardarA({ fecha_ingreso:v, fi_manual:!!v }, 'Fecha de ingreso guardada'); });
+    pgFechaInput(q('#rfaAum'), v => guardarA({ ultimo_aumento:v }, 'Último aumento guardado'));
   }
   q('#rfLim').addEventListener('input', () => { RF.limTocado = true; });
   q('#rfdBack').onclick = () => rfCerrarDetalle();

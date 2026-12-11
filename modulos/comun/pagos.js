@@ -166,7 +166,20 @@ function pgEnlazar(root, op){
   root.querySelectorAll('[data-pgdel]').forEach(b => b.onclick = () => {
     const arr = pgOrdenar(op.pagos()); arr.splice(+b.dataset.pgdel, 1); op.guardar(arr, 'Pago quitado');
   });
-  root.querySelectorAll('[data-pgc]').forEach(el => el.onchange = () => {
-    op.guardar(pgPonerCuota(op.pagos(), +el.dataset.pgc, el.value || null, op.frec()), 'Fecha de cuota guardada');
-  });
+  root.querySelectorAll('[data-pgc]').forEach(el => pgFechaInput(el, v => {
+    const i = +el.dataset.pgc, act = pgOrdenar(op.pagos())[i];
+    if (act && (act.cuota || null) === v && !act.auto) return;
+    op.guardar(pgPonerCuota(op.pagos(), i, v, op.frec()), 'Fecha de cuota guardada');
+  }));
+}
+
+// Campo de fecha que se guarda cuando el usuario termina de escribir (al salir del campo, con Enter o tras una pausa),
+// no a cada tecla: así el año se puede escribir completo (antes al escribir "2" el navegador ya daba el año 0002).
+function pgFechaInput(el, commit){
+  let t = null, ult = el.value || null;
+  const ok = v => !v || (+v.slice(0, 4) >= 2000 && +v.slice(0, 4) <= 2100);
+  const hacer = () => { clearTimeout(t); const v = el.value || null; if (!ok(v) || v === ult) return; ult = v; commit(v); };
+  el.onchange = () => { clearTimeout(t); if (ok(el.value || null)) t = setTimeout(hacer, 1500); };
+  el.addEventListener('blur', hacer);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); hacer(); } });
 }
