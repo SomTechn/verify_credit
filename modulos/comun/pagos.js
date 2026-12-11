@@ -173,13 +173,18 @@ function pgEnlazar(root, op){
   }));
 }
 
-// Campo de fecha que se guarda cuando el usuario termina de escribir (al salir del campo, con Enter o tras una pausa),
-// no a cada tecla: así el año se puede escribir completo (antes al escribir "2" el navegador ya daba el año 0002).
+// Campo de fecha que se guarda solo al presionar Enter o al salir del campo, nunca mientras se escribe
+// (pedido de Somar 11-dic-2026: al teclear el año el navegador lo completaba con 2 dígitos y se guardaba antes de tiempo).
 function pgFechaInput(el, commit){
-  let t = null, ult = el.value || null;
+  let ult = el.value || null;
   const ok = v => !v || (+v.slice(0, 4) >= 2000 && +v.slice(0, 4) <= 2100);
-  const hacer = () => { clearTimeout(t); const v = el.value || null; if (!ok(v) || v === ult) return; ult = v; commit(v); };
-  el.onchange = () => { clearTimeout(t); if (ok(el.value || null)) t = setTimeout(hacer, 1500); };
-  el.addEventListener('blur', hacer);
+  const hacer = () => {
+    const v = el.value || null;
+    if (v === ult) return;
+    if (!ok(v)){ toast('Revise el año de la fecha (4 dígitos, por ejemplo 2026)', true); return; }
+    ult = v; commit(v);
+  };
+  el.onchange = null;
   el.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); hacer(); } });
+  el.addEventListener('blur', hacer);
 }
