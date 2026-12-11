@@ -1,0 +1,3 @@
+-- Préstamos Insolutos (francés) desde el 11-dic-2026. Aplicada con apply_migration "insolutos_cobro_nivelado_calidad":
+-- cobro_cargar: las cuotas INSOLUTO se marcan nivelado = true (la cuota lleva capital); niv_cargar: los INSOLUTO no entran a
+-- Cámbiate a nivelado; calidad_colocacion: modalidad 'insoluto'. Se corrigieron las cuotas ya cargadas.

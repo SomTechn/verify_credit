@@ -16,7 +16,7 @@ const CAL = {
 const CAL_MONTO = { b1: [null, 4999.99, 'Menos de L 5,000'], b2: [5000, 9999.99, 'L 5,000 a 9,999'], b3: [10000, 19999.99, 'L 10,000 a 19,999'], b4: [20000, null, 'L 20,000 o más'] };
 const CAL_TIPO = { nuevo: 'Nuevo', reingreso: 'Reingreso', refinanciamiento: 'Refinanciamiento', cambio_modalidad: 'Cambio de modalidad', reestructuracion: 'Reestructuración', sin_solicitud: 'Sin solicitud en VerifyCredit' };
 const CAL_FREC = { semanal: 'Semanal', quincenal: 'Quincenal', mensual: 'Mensual', otra: 'Otra' };
-const CAL_MODAL = { nivelado: 'Nivelado', solo_interes: 'Solo interés' };
+const CAL_MODAL = { insoluto: 'Insoluto', nivelado: 'Nivelado', solo_interes: 'Solo interés' };
 const CAL_DIMS = [['frecuencia', 'Frecuencia'], ['modalidad', 'Modalidad'], ['tipo', 'Tipo de solicitud'], ['monto', 'Monto'], ['asesor', 'Asesor'], ['analista', 'Analista'], ['verificador', 'Verificador']];
 
 // ---------------------------------------------------------------- utilidades

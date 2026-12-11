@@ -1375,18 +1375,19 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/comun/telefono.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=4"></script>
-<script src="modulos/refi-detalle.js?v=4"></script>
+<script src="modulos/comun/insoluto.js?v=2"></script>
+<script src="modulos/refi-detalle.js?v=5"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
 <script src="modulos/incobrables.js?v=1"></script>
-<script src="modulos/calidad.js?v=9"></script>
+<script src="modulos/calidad.js?v=10"></script>
 <script src="modulos/ruta-zonas.js?v=2"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-11.1400';
+const APP_VER = '2026-12-11.1500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1397,6 +1398,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-11.1500', f:'11 de diciembre de 2026', items:[
+    { i:'•', t:'Nuevo tipo de préstamo: Insoluto (sistema francés)', r:['analista','asesor','admin'],
+      d:'Desde hoy todo préstamo nuevo, refinanciamiento o reingreso es Insoluto: cuota fija, con el interés sobre el saldo. La tasa es la misma del solo interés (normal 20% mensual, preferencial 16%); en pagos quincenales se cobra la mitad por quincena. Las tablas de cuotas, la viabilidad (cuota del mes ≤ 25% del ingreso), el plan de pagos y Refinanciar ya calculan así. Los préstamos actuales siguen igual hasta que el cliente refinancie.' }] },
   { v:'2026-12-11.1230', f:'11 de diciembre de 2026', items:[
     { i:'•', t:'Plazos de 3 a 12 meses, de uno en uno', r:['analista','asesor','gestor','admin'],
       d:'Las tablas de cuotas y los plazos que se eligen ahora van de 3 a 12 meses, de uno en uno (3, 4, 5… 12): en el análisis de las solicitudes, en el plazo que eligió el cliente, en Cámbiate a nivelado y en Refinanciar, donde además se puede tocar la cuota que se le ofrece al cliente.' }] },
@@ -5061,7 +5065,7 @@ function nvCargaDlg(){
     q('#nvPrev').innerHTML = '<div class="muted small">Leyendo…</div>'; q('#nvSubir').disabled = true;
     try {
       filas = await nvLeerListado(file); nombre = file.name;
-      const si = filas.filter(r => !/^NIVELADO/i.test(r.t)), niv = filas.length - si.length;
+      const si = filas.filter(r => !/^(NIVELADO|INSOLUTO)/i.test(r.t)), niv = filas.length - si.length;
       const ap = si.map(r => ({ ...r, g:nvRegla(r.f, r.cap, r.bal) }));
       const nA = ap.filter(r => r.g.ap === 'antiguedad').length, nS = ap.filter(r => r.g.ap === 'sin_abono').length;
       const porC = {}; ap.filter(r => r.g.ap).forEach(r => porC[r.cart || 'Sin cartera'] = (porC[r.cart || 'Sin cartera'] || 0) + 1);
@@ -5070,7 +5074,7 @@ function nvCargaDlg(){
       const salen = (NV.d?.rows || []).filter(r => r.en_lista && !nuevas.has(key(r.nombre, r.fecha, r.capital)));
       const salenG = salen.filter(r => r.gestiones > 0).length;
       q('#nvPrev').innerHTML = `<div class="card"><b>${esc(nombre)}</b>
-        <dl class="kv" style="margin-top:8px"><dt>Préstamos solo interés</dt><dd>${si.length}</dd>${niv ? `<dt>Nivelados (se ignoran)</dt><dd>${niv}</dd>` : ''}
+        <dl class="kv" style="margin-top:8px"><dt>Préstamos solo interés</dt><dd>${si.length}</dd>${niv ? `<dt>Nivelados e insolutos (se ignoran)</dt><dd>${niv}</dd>` : ''}
           <dt>Aplican</dt><dd><b>${nA + nS}</b> <span class="small muted">· ${nA} por antigüedad, ${nS} sin abono a capital</span></dd>
           <dt>No aplican</dt><dd>${si.length - nA - nS}</dd>
           ${Object.entries(porC).map(([c, n]) => `<dt class="small">${esc(c)}</dt><dd class="small">${n} aplican</dd>`).join('')}</dl>
@@ -5140,7 +5144,7 @@ const cbCN = id => (CB.d?.carteras || []).find(c => c.id === +id)?.nombre || car
 const cbDias = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
 const cbSum = (a, f) => a.reduce((s, x) => s + (+f(x) || 0), 0);
 const cbL = n => n == null || n === '' || isNaN(n) ? '—' : 'L ' + Number(n).toLocaleString('es-HN', { minimumFractionDigits:2, maximumFractionDigits:2 });
-const cbMod = t => String(t || '').replace(/^NIVELADO\.?\s*/i, 'Nivelado ').replace(/^PREST\.?\s*/i, 'Solo interés ').replace(/\s+(\S+)$/, (x, f) => ' ' + f.toLowerCase());
+const cbMod = t => String(t || '').replace(/^NIVELADO\.?\s*/i, 'Nivelado ').replace(/^INSOLUTO\.?\s*/i, 'Insoluto ').replace(/^PREST\.?\s*/i, 'Solo interés ').replace(/\s+(\S+)$/, (x, f) => ' ' + f.toLowerCase());
 const cbHoy = () => CB.d?.hoy || hoyHN();
 // Teléfonos de YIT que no son el principal (el principal es el de fecha más reciente)
 const cbTelsSec = c => (c.tl || []).filter(x => x[0] && x[0] !== tel8(c.tel));
@@ -5167,7 +5171,8 @@ function cbPrep(){
     // residual = no cuenta como mora (incluye a los que están al día: sin ninguna cuota pendiente)
     c.residual = !qc.length; c.aldia = !q.length;
     c.prest = (c.p || []).map(x => ({ t:x[0] || '', f:x[1], cap:+x[2], bal:+x[3], tot:+x[4], dia:x[5] || '', mora:+x[6] }));
-    c.niv = q.some(x => /^NIVEL/i.test(x.m)) || (!q.length && c.prest.some(p => /^NIVEL/i.test(p.t)));
+    c.niv = q.some(x => /^(NIVEL|INSOL)/i.test(x.m)) || (!q.length && c.prest.some(p => /^(NIVEL|INSOL)/i.test(p.t)));
+    c.ins = q.some(x => /^INSOL/i.test(x.m)) || (!q.length && c.prest.some(p => /^INSOL/i.test(p.t)));
     c.disp = cbSum(c.prest, p => Math.max(0, (p.cap || 0) - (p.bal || 0)));
     c.tramo = c.aldia ? 'aldia' : c.residual ? 'res' : (CB_TRAMOS.find(t => c.dias >= t[2] && c.dias <= t[3]) || [])[0];
     c.pg = c.pg || { n:0, tardios:0 };
@@ -5352,7 +5357,7 @@ function cbCard(c){
   const amt = c.aldia ? `<b>${cbL(sald)}</b><span>saldo de capital</span>` : `<b>${cbL(c.residual ? c.res : c.ip)}</b><span>${c.residual ? 'saldo residual' : 'interés pendiente'}</span>${c.cp > 0 ? `<span>+ capital ${rfL0(c.cp)}</span>` : ''}`;
   return `<div class="mt-c ${tono} cb-c${c.gHoy ? ' cb-hecho' : ''}" data-cb="${esc(c.k)}"><div class="mt-tx">
       <div class="mt-nm">${esc(c.nombre)}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}</div>
-      <div class="mt-meta">${c.aldia ? '' : cbMedidor(c.nq || c.cuotas.length)}${c.aldia ? 'Sin cuotas pendientes' : `${c.nq} cuota${c.nq === 1 ? '' : 's'}`} · ${atr} · ${c.niv ? 'Nivelado' : 'Solo interés'}</div>
+      <div class="mt-meta">${c.aldia ? '' : cbMedidor(c.nq || c.cuotas.length)}${c.aldia ? 'Sin cuotas pendientes' : `${c.nq} cuota${c.nq === 1 ? '' : 's'}`} · ${atr} · ${c.ins ? 'Insoluto' : c.niv ? 'Nivelado' : 'Solo interés'}</div>
       ${g ? `<div class="mt-meta">Última gestión ${hace(g.en)} · ${esc(CB_RES[g.r]?.[0] || g.r)}${g.autor ? ' · ' + esc(g.autor.split(' ')[0]) : ''}${g.com ? ' · ' + esc(g.com.length > 60 ? g.com.slice(0, 60) + '…' : g.com) : ''}</div>` : ''}</div>
     <div class="cb-amt">${amt}</div>
     <div class="mt-acc">${tel ? `<a class="mt-b gh ic" href="tel:${telLimpio(c.tel)}" title="Llamar" data-stop>${ico('phone')}</a>` : ''}<button class="mt-b" data-cbg="${esc(c.k)}" data-stop>Gestionar</button></div></div>`;
@@ -5450,7 +5455,7 @@ function cbVars(c, prom){
   const g = (S.me?.nombre || '').split(' ').slice(0, 2).join(' ');
   return { nombre:cbPrimerNombre(c.nombre), nombre_completo:cbTitulo(c.nombre), saldo:cbNum2(c.bt || c.res), interes:cbNum2(c.ip), capital:cbNum2(c.cp),
     cuotas:String(c.nq || c.cuotas.length), atraso:c.dias != null ? String(c.dias) : '', fecha_cuota:cbFechaLarga(c.vieja || c.cuotas[0]?.f), cartera:cbCN(c.cartera_id) || '',
-    modalidad:c.niv ? 'nivelado' : 'solo interés', gestor:g, empresa:'Más Pisto', hoy:cbFechaLarga(hoyHN()),
+    modalidad:c.ins ? 'insoluto' : c.niv ? 'nivelado' : 'solo interés', gestor:g, empresa:'Más Pisto', hoy:cbFechaLarga(hoyHN()),
     promesa_fecha:prom?.fecha ? cbFechaLarga(prom.fecha) : '', promesa_monto:prom?.monto ? cbNum2(prom.monto) : '' };
 }
 const cbLlenar = (t, v) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => k in v && v[k] !== '' ? v[k] : m);
@@ -5475,7 +5480,7 @@ function cbVistaPintar(w, k){
         ${cbTelsSec(c).map(x => `<a class="mt-b gh" href="tel:${telLimpio(x[0])}" title="Secundario${x[1] ? ' · ' + esc(rfFd(x[1])) : ''}${x[2] ? ' · ' + esc(x[2]) : ''}">${ico('phone')}${esc(telFmt(x[0]))}<span class="small muted" style="margin-left:4px">sec.</span></a>`).join('')}
         ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Solicitud de refinanciamiento</button>${sig ? `<button class="mt-b gh" data-cbsig>Saltar al siguiente ${ico('chevR')}</button>` : ''}</div></div>
     <div class="cb-vg"><div class="cb-vl">
-      <div class="mt-kpis" style="margin-top:12px">${k2('Interés pendiente', cbL(c.ip), 'suma a la meta')}${k2('Capital pendiente', cbL(c.cp), c.niv ? 'cuotas niveladas' : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div>
+      <div class="mt-kpis" style="margin-top:12px">${k2('Interés pendiente', cbL(c.ip), 'suma a la meta')}${k2('Capital pendiente', cbL(c.cp), c.niv ? (c.ins ? 'cuotas insolutas' : 'cuotas niveladas') : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div>
       <div class="card" id="cbUbic"><div class="mt-sec" style="margin:0 0 8px">Ubicación</div><div class="small muted">Cargando…</div></div>
       <div class="mt-sec">Pagos</div>
       <div class="mt-kpis">${k2('Pagos registrados', pg.n || 0)}${k2('Pagos tardíos', pg.tardios || 0, `más de ${P.dias_tardio ?? 3} días después de la cuota`, pg.tardios ? '' : 'g')}${k2('Mayor atraso al pagar', pg.max != null ? pg.max + ' días' : '—')}</div>
@@ -7293,7 +7298,7 @@ function rfCalcular(op = {}){
   for (const q of c.cuotas || []){
     if (c.fecha_corte && q.f && q.f > c.fecha_corte) continue;   // aún no vence
     if (ignorarCorte && c.fecha_corte && q.f >= c.fecha_corte) continue;
-    const niv = String(q.m || '').toUpperCase().startsWith('NIVELADO');
+    const niv = /^(NIVELADO|INSOLUTO)/i.test(String(q.m || ''));   // insoluto: la cuota lleva capital, igual que el nivelado
     // Pendiente de la cuota: completo si viene como MONTO PENDIENTE TOTAL (t) o del corte de Cobro (Balance total = pendiente total, regla del 25-nov)
     const v = q.t || deCobro ? (q.bal || 0) : niv && !nivCompleto ? Math.max(0, (q.bal || 0) - (q.cap || 0)) : (q.bal || 0);
     const k = rfKey(q.c), o = pend[k] = pend[k] || { monto:0, n:0, max:0, list:[], total:0, maxTot:0, menor:0, nm:0 };
@@ -9510,7 +9515,7 @@ function completarHTML(s){
     <div class="grid2"><div><label class="f">Monto del préstamo (máx. ${L(s.monto_aprobado)})</label>
       <input id="cMonto" inputmode="decimal" value="${+(s.monto_solicitado || (s.datos_cliente?.hoja?.monto ? Math.min(+s.datos_cliente.hoja.monto, +s.monto_aprobado || Infinity) : 0) || s.monto_aprobado || 0) || ''}"></div>
       <div><label class="f">${s.tipo === 'nuevo' ? 'Monto a entregar' : 'Monto libre a entregar'}</label><div id="cLibre" class="v" style="font:700 20px/1.2 Poppins,Inter,sans-serif;padding:8px 0"></div></div></div>
-    <label class="f">Plazo que eligió el cliente</label><select id="cPlazo"><option value="">—</option>${PLAZOS_CUOTA.concat(s.plazo_meses && !PLAZOS_CUOTA.includes(+s.plazo_meses) ? [+s.plazo_meses] : []).map(n => `<option value="${n}" ${+s.plazo_meses === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select>
+    <label class="f">Plazo que eligió el cliente</label><select id="cPlazo"><option value="">—</option>${PLAZOS_CUOTA.concat(s.plazo_meses && !PLAZOS_CUOTA.includes(+s.plazo_meses) ? [+s.plazo_meses] : []).map(n => `<option value="${n}" ${+s.plazo_meses === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select><div class="small" id="cCuota" style="margin-top:4px"></div>
     ${s.tipo !== 'nuevo' && (+s.saldo_capital || +s.saldo_intereses) ? `<div class="small muted">Se descuenta saldo capital ${L(+s.saldo_capital || 0)} + intereses ${L(+s.saldo_intereses || 0)}.</div>` : ''}
     <h4 class="sec">Forma de desembolso</h4>
     <div class="seg" id="cForma"><button type="button" data-v="efectivo" class="${s.forma_desembolso==='efectivo'?'on':''}">💵 Efectivo</button><button type="button" data-v="transferencia" class="${s.forma_desembolso==='transferencia'?'on':''}">🏦 Transferencia</button></div>
@@ -9896,7 +9901,16 @@ function enlazarCompletar(s, refrescar){
     $('#cLibre').innerHTML = m > ap ? `<span style="color:var(--red);font-size:14px">Excede el aprobado (${L(ap)})</span>`
       : `${L(libre)}${libre < 0 ? ' <span style="color:var(--red);font-size:13px">negativo</span>' : ''}`;
   };
-  $('#cMonto').oninput = () => { S.dirty = true; calcLibre(); }; calcLibre();
+  // Cuota insoluta del plazo elegido con el monto que toma el cliente
+  const calcCuota = () => {
+    const el = $('#cCuota'); if (!el) return;
+    const m = num($('#cMonto').value) || 0, n = +$('#cPlazo')?.value || 0;
+    if (!esInsoluto(s) || !(m > 0) || !n){ el.innerHTML = ''; return; }
+    const T = tasaDe(s, calcular((S.detData && S.detData.ing) || [], s.tipo_pago, s.rubro_especial)), c = insoluto(m, T.si, n, s.tipo_pago);
+    el.innerHTML = c ? `Insoluto: <b>${c.n} cuotas ${insFrec(s.tipo_pago) === 'Mensual' ? 'mensuales' : 'quincenales'} de ${insL(c.cuota)}</b> · tasa ${pctT(T.si)} mensual · intereses totales ${insL(c.intereses)}` : '';
+  };
+  $('#cMonto').oninput = () => { S.dirty = true; calcLibre(); calcCuota(); }; calcLibre(); calcCuota();
+  if ($('#cPlazo')) $('#cPlazo').addEventListener('change', calcCuota);
   const destino = () => {
     const act = !nuevo && ($('#cDom').checked || $('#cTrab').checked);
     const directo = !nuevo && forma === 'transferencia' && !act;
@@ -10260,10 +10274,12 @@ function calcRefi(s, c){
   // Después del dictamen manda lo que quedó autorizado (puede haberse ajustado manualmente)
   const pref = politicaB ? false : s.dictamen_en && s.tasa_preferencial != null ? !!s.tasa_preferencial : prefCalc;
   const T = tasasSol(s, pref, politicaB ? B : null), tasaNiv = T.n, tasaSI = T.si, tMan = T.man;
-  const tasaNueva = politicaB ? B.tasa : s.plan_pago === 'solo_interes' ? tasaSI : tasaNiv;
+  // Insoluto (desde 11-dic-2026): tasa del solo interés, cuota francesa; la viabilidad se mide con lo que paga al mes
+  const ins = !politicaB && esInsoluto(s);
+  const tasaNueva = politicaB ? B.tasa : ins ? tasaSI : s.plan_pago === 'solo_interes' ? tasaSI : tasaNiv;
   const plazos = politicaB ? [B.plazo] : PLAZOS_CUOTA;
-  const cuotas = plazos.map(n => { const q = limAprob / n + limAprob * tasaNiv; return { plazo: `${n} meses`, cuota: q, pct: prom ? q / prom : null }; });
-  const qsi = limAprob * tasaSI; if (!politicaB) cuotas.push({ plazo: 'Solo interés', cuota: qsi, pct: prom ? qsi / prom : null });
+  const cuotas = plazos.map(n => { const q = ins ? (insoluto(limAprob, tasaSI, n, s.tipo_pago)?.mes || 0) : limAprob / n + limAprob * tasaNiv; return { plazo: `${n} meses`, cuota: q, pct: prom ? q / prom : null }; });
+  const qsi = limAprob * tasaSI; if (!politicaB && !ins) cuotas.push({ plazo: 'Solo interés', cuota: qsi, pct: prom ? qsi / prom : null });
   const motivos = [];
   // Con política tipo B el analista asume el caso: no se rechaza por ingreso bajo ni por atraso de 45+ días
   if (ingresoBajo && !politicaB) motivos.push(`ingreso menor a ${L(bOn ? B.ingMin : (P.ingreso_minimo ?? 13000))}`);
@@ -10288,7 +10304,7 @@ function calcRefi(s, c){
   const r2 = prom ? limAprob / prom : 0;
   const proxLim = bloqueado && !politicaB ? null : Math.min(P.techo_refi || 30000, mround(prom * (r2 < RG.aumR1 ? RG.aumF1 : r2 < RG.aumR2 ? RG.aumF2 : 1), 1000));
   const peldano = (antig == null || antig < RG.aumAntig) ? `${Math.round(RG.aumF1 * 100)}% (menos de ${RG.aumAntig} días)` : diasAum < RG.aumDias ? `Se mantiene (último aumento hace menos de ${RG.aumDias} días)` : `${Math.round(factor * 100)}%`;
-  return { pa:PA, elegido, limCalc, autorizado, prefCalc, yaPref, prefMotivo, prom, antig, diasAum: diasAum === 99999 ? null : diasAum, limAct, factor, peldano, sugerido, pagos, tard3, tard7, total, manual, pctAprob, penTxt, basePen,
+  return { pa:PA, ins, elegido, limCalc, autorizado, prefCalc, yaPref, prefMotivo, prom, antig, diasAum: diasAum === 99999 ? null : diasAum, limAct, factor, peldano, sugerido, pagos, tard3, tard7, total, manual, pctAprob, penTxt, basePen,
     limAprob, disponible, pref, tasaNueva, reglasExtra:XR, tMan, cuotas, plazoMin, dictamen, politicaB, ingresoB, sugB, maxDif, B, limB, motivos, proxAum, proxLim, techo, sinFecha: !s.fecha_ingreso };
 }
 // Recuadro con la decisión del analista y su nota (aprobación o rechazo)
@@ -10326,7 +10342,7 @@ function resumenWhatsApp(s, r){
     `Ingreso promedio mensual: ${L(r.prom)}`, `Antigüedad: ${r.antig == null ? '—' : aniosMeses(s.fecha_ingreso)}`, `Límite sugerido: ${L(r.sugerido)}`,
     `*Límite aprobado: ${L(r.limAprob)}*${r.autorizado && r.limCalc !== r.limAprob ? ` (calculado ${L(r.limCalc)})` : ''}`,
     `Saldo actual: capital ${L(+s.saldo_capital || 0)} · intereses ${L(+s.saldo_intereses || 0)}`, `Disponible: ${L(r.disponible)}`, `Pagos tardíos >${reglasCredito().tard}/≥7: ${r.tard3}/${r.tard7} de ${r.total}`,
-    `Tasa: ${pct(r.tasaNueva)} ${r.tMan ? 'fijada por el analista' + (r.politicaB ? ' · política tipo B (nivelado, ' + r.B.plazo + ' meses)' : '') : r.politicaB ? 'política tipo B (nivelado, ' + r.B.plazo + ' meses)' : r.pref ? 'preferencial' : 'normal'}`, `Dictamen: ${s.dictamen_en ? (s.estado === 'denegada' ? 'DENEGADA' : 'APROBADA') + ' por ' + nombre(s.analista_id) + (s.dictamen_nota ? ' · ' + s.dictamen_nota : '') + (!r.dictamen.startsWith('APROBADO') && s.estado !== 'denegada' ? ` (sugerido: ${r.dictamen})` : '') : r.dictamen}`].join('\n');
+    `Tasa: ${pct(r.tasaNueva)} ${r.tMan ? 'fijada por el analista' + (r.politicaB ? ' · política tipo B (nivelado, ' + r.B.plazo + ' meses)' : '') : r.politicaB ? 'política tipo B (nivelado, ' + r.B.plazo + ' meses)' : r.pref ? 'preferencial' : 'normal'}${r.ins ? ' · Insoluto (francés)' : ''}`, `Dictamen: ${s.dictamen_en ? (s.estado === 'denegada' ? 'DENEGADA' : 'APROBADA') + ' por ' + nombre(s.analista_id) + (s.dictamen_nota ? ' · ' + s.dictamen_nota : '') + (!r.dictamen.startsWith('APROBADO') && s.estado !== 'denegada' ? ` (sugerido: ${r.dictamen})` : '') : r.dictamen}`].join('\n');
 }
 const FREC = { Semanal: 4.33, Quincenal: 2, Mensual: 1 };
 function ingresosResumenHTML(ing){
@@ -10362,12 +10378,12 @@ function tasaHTML(s, c){
   const linea = (lbl, v, man, auto) => `<div class="ts-l"><span>${lbl}</span><b>${pctT(v)}</b><span class="small ${man ? '' : 'muted'}" style="${man ? 'color:var(--brand);font-weight:600' : ''}">${man ? `fijada por el analista (automática ${pctT(auto)})` : 'automática'}</span></div>`;
   return `<div class="card" id="tsCard"${T.man ? ' style="border:1.5px solid var(--brand)"' : ''}><h4 class="sec" style="margin-top:0">💲 Tasa de interés</h4>
     ${edit ? `<div class="small muted" style="margin:-4px 0 8px">El sistema pone la tasa que corresponde al cliente. Si el caso lo amerita, elija otra: las cuotas y los cálculos usan la tasa fijada.</div>
-      <div class="grid2">
+      ${esInsoluto(s) && !(c && (c.tipoB || s.politica_b)) ? `<div class="grid2"><div><label class="f">Insoluto (mensual, la misma del solo interés)</label>${sel('tsS', TASAS_SI, T.manSI, T.si, T.autoSI)}</div></div>` : `<div class="grid2">
         <div><label class="f">Nivelado (mensual)</label>${sel('tsN', TASAS_NIV, T.manN, T.n, T.autoN)}</div>
         <div><label class="f">Solo interés (mensual)</label>${sel('tsS', TASAS_SI, T.manSI, T.si, T.autoSI)}</div>
-      </div>
+      </div>`}
       <div class="btns"><button class="btn pri sm" id="tsGuardar">Guardar tasa</button>${T.man ? '<button class="btn ghost sm" id="tsAuto">Volver a las automáticas</button>' : ''}</div>`
-    : `${linea('Nivelado', T.n, T.manN, T.autoN)}${linea('Solo interés', T.si, T.manSI, T.autoSI)}`}
+    : esInsoluto(s) && !(c && (c.tipoB || s.politica_b)) ? linea('Insoluto', T.si, T.manSI, T.autoSI) : `${linea('Nivelado', T.n, T.manN, T.autoN)}${linea('Solo interés', T.si, T.manSI, T.autoSI)}`}
     ${ult ? `<div class="small muted" style="margin-top:6px">Último cambio: ${esc(nombre(ult.usuario_id))} · ${fDT(ult.creado_en)}</div>` : ''}</div>`;
 }
 function enlazarTasa(s){
@@ -10377,6 +10393,7 @@ function enlazarTasa(s){
     if (el.value === 'otra') o.querySelector('input').focus();
   });
   const leer = (id, lbl) => {
+    if (!$('#' + id)) return id === 'tsN' && s.tasa_nivelado != null && s.tasa_nivelado !== '' ? +s.tasa_nivelado : null;   // insoluto: no hay selector de nivelado
     const v = $('#' + id).value;
     if (v === '') return null;
     if (v !== 'otra') return +v;
@@ -10389,7 +10406,7 @@ function enlazarTasa(s){
     Object.assign(S.detData.s, { tasa_nivelado: n, tasa_solo_interes: si });
     const l = S.sols.find(x => x.id === s.id); if (l) Object.assign(l, { tasa_nivelado: n, tasa_solo_interes: si });
     S.detData.evs = [...(S.detData.evs || []), { accion:'ajuste_tasa', usuario_id: S.me.id, creado_en: new Date().toISOString() }];
-    toast(n == null && si == null ? 'Tasas automáticas' : `Tasa guardada · ${n != null ? pctT(n) : 'auto'} nivelado / ${si != null ? pctT(si) : 'auto'} solo interés`);
+    toast(n == null && si == null ? 'Tasas automáticas' : esInsoluto(s) ? `Tasa insoluto guardada · ${si != null ? pctT(si) : 'automática'} mensual` : `Tasa guardada · ${n != null ? pctT(n) : 'auto'} nivelado / ${si != null ? pctT(si) : 'auto'} solo interés`);
     renderDetalleParcial();
   });
   $('#tsGuardar').onclick = e => { let n, si; try { n = leer('tsN', 'nivelada'); si = leer('tsS', 'de solo interés'); } catch(err){ return toast(err.message, true); } guardar(e.target, n, si); };
@@ -10468,6 +10485,13 @@ function tasasSol(s, pref, B){
 function cuotasPlazoHTML(monto, pref, tipoPago, prom, plan, B, sol){
   if (!(monto > 0)) return '';
   const T = tasasSol(sol, pref, B), tN = T.n, tSI = T.si, f = FREC[tipoPago] || 1;
+  if (!B && esInsoluto(sol)){
+    const el = +sol?.plazo_meses || null, c = el ? insoluto(monto, tSI, el, tipoPago) : null;
+    return `<label class="f" style="margin-top:14px">Cuotas para ${L(monto)} · Insoluto (francés) · tasa ${T.manSI ? 'fijada por el analista' : pref ? 'preferencial' : 'normal'} ${pctT(tSI)} mensual${insFrec(tipoPago) === 'Quincenal' ? ` (${pctT(tSI / 2)} por quincena)` : ''}</label>
+      ${insTablaHTML(monto, tSI, { prom, tipoPago, elegido:el })}
+      <div class="small muted" style="margin-top:4px">${insFrec(tipoPago) === 'Quincenal' ? `Pagos quincenales (días 15 y 30${tipoPago === 'Semanal' ? '; al cliente le pagan semanal' : ''}). ` : ''}Viable si lo que paga al mes es ≤ 25% del ingreso. La última cuota puede variar unos centavos.</div>
+      ${c ? `<details style="margin-top:8px"><summary class="small" style="cursor:pointer;font-weight:600">Plan de pagos de ${el} meses (${c.n} cuotas de ${insL(c.cuota)})</summary>${insPlanHTML(c)}</details>` : ''}`;
+  }
   const elegido = +sol?.plazo_meses || null;
   const filas = (B ? [B.plazo] : PLAZOS_CUOTA).map(n => ({ n, plazo:`${n} meses`, mes: monto / n + monto * tN, pagos: Math.round(n * f) }));
   if (!B) filas.push({ plazo:'Solo interés', mes: monto * tSI, pagos: null });
@@ -10587,7 +10611,7 @@ function refiHTML(s, c, edit){
       ${inp('saldo_capital', 'Capital actual', 'text', false, 'L')}
       ${inp('saldo_intereses', 'Intereses al día', 'text', false, 'L')}
       ${inp('tasa_actual', 'Tasa actual %', 'text', true, 'Ej. 12')}
-      <div><label class="f">Plan</label><select data-rf="plan_pago" ${dis} ${s.politica_b ? 'disabled title="Política tipo B: solo nivelado"' : ''}><option value="nivelado">Nivelado</option><option value="solo_interes" ${s.plan_pago === 'solo_interes' ? 'selected' : ''}>Solo interés</option></select></div>
+      ${esInsoluto(s) && !s.politica_b ? `<div><label class="f">Plan</label><input value="Insoluto (francés)" disabled></div>` : `<div><label class="f">Plan</label><select data-rf="plan_pago" ${dis} ${s.politica_b ? 'disabled title="Política tipo B: solo nivelado"' : ''}><option value="nivelado">Nivelado</option><option value="solo_interes" ${s.plan_pago === 'solo_interes' ? 'selected' : ''}>Solo interés</option></select></div>`}
     </div>
     <label class="f" style="margin-top:14px">Comportamiento de pago</label>
     <div id="rfPagos">${pgTablaHTML(r.pa, { edit })}</div>

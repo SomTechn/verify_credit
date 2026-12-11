@@ -46,7 +46,7 @@ function rfaCalc(r, a){
   const sinProm = !(+a.prom > 0);
   const s = { tipo:'refinanciamiento', fecha_ingreso:a.fecha_ingreso || null, ultimo_aumento:sinProm ? hoyHN() : (a.ultimo_aumento || null),
     limite_actual:+a.limite_actual || 0, saldo_capital:r.balance, saldo_intereses:0, pagos_historial:a.pagos, tipo_pago:a.frec,
-    plan_pago:'nivelado', rubro_especial:false };
+    plan_pago:'insoluto', rubro_especial:false };
   const x = calcRefi(s, { promedio:sinProm ? 0 : +a.prom });
   return { ...x, sinProm, noAplica:x.pa.tard >= rfaNoAplicaDesde() };
 }
@@ -69,17 +69,17 @@ function rfaResHTML(r, a, x){
       <div class="bx${disp < min ? ' bad' : ''}"><div class="l">Disponible</div><div class="v">${L(Math.max(0, disp))}</div><div class="small muted">${disp < min ? `Menor al mínimo de ${rfL0(min)}` : 'Monto aprobado − balance'}</div></div>
     </div>
     ${x.noAplica ? '' : `<div style="margin-top:10px">${dictamenRefiHTML(x)}</div>`}
-    ${!x.noAplica && monto > 0 ? `<label class="f" style="margin-top:14px">Cuotas del monto aprobado (${L(monto)}) · de 3 a 12 meses</label>
+    ${!x.noAplica && monto > 0 ? `<label class="f" style="margin-top:14px">Cuotas del monto aprobado (${L(monto)}) · Insoluto, de 3 a 12 meses</label>
       <div class="small muted" style="margin-bottom:6px">Toque la cuota que se le ofrece o que eligió el cliente.</div>
-      <div id="rfaCuotas">${nvProyeccionHTML(monto, a.cuota?.plazo || null, a.cuota?.frec || null, x.tasaNueva, false)}</div>
+      <div id="rfaCuotas">${insTablaHTML(monto, x.tasaNueva, { ambas:true, tocar:true, sel:a.cuota })}</div>
       <div class="small" id="rfaCuotaTxt" style="margin-top:6px">${rfaCuotaTxt(monto, a.cuota, x.tasaNueva)}</div>` : ''}`;
 }
 
 // Texto de la cuota elegida en la tabla de 3 a 12 meses
 function rfaCuotaTxt(monto, c, tasa){
   if (!c?.plazo || !c?.frec) return '<span class="muted">Sin cuota elegida.</span>';
-  const q = nvCuota(monto, c.plazo, c.frec, tasa);
-  return `<b>Elegida: ${c.plazo} meses, pago ${NV_FREC_TXT[c.frec]} de ${L(q.cuota.toFixed(2))}</b> (${q.pagos} pagos, tasa ${pctT(tasa)} nivelado)`;
+  const q = insoluto(monto, tasa, c.plazo, c.frec);
+  return `<b>Elegida: ${c.plazo} meses, pago ${c.frec === 'Mensual' ? 'mensual' : 'quincenal'} de ${insL(q.cuota)}</b> (${q.n} pagos, Insoluto ${pctT(tasa)} mensual, intereses totales ${insL(q.intereses)})`;
 }
 function rfPintarDetalle(){
   const k = RF.det, r = rfCalcular().rows.find(x => x.k === k);
