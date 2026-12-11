@@ -328,3 +328,58 @@ function rfPintarDetalle(){
   });
   return true;
 }
+
+// ================== Mi trabajo del asesor: clientes que el analista marcó «Aplica» ==================
+// (11-dic-2026, pedido de Somar) Salen aparte de las solicitudes, en el área de trabajo del asesor. Desde ahí el asesor
+// marca al cliente como contactado o crea la solicitud de refinanciamiento. Un cliente sale de la lista al marcarlo
+// contactado, al colocarlo o cuando ya tiene una solicitud. La lista es la misma para todos los asesores.
+function rfParaAsesor(){
+  if (!RF.cargado || !RF.corte) return (RF.nAsesor = 0, []);
+  const l = rfCalcular().rows.filter(r => r.etapa === 'aplica' && !r.sol)
+    .sort((a, b) => String(a.g.aplica_si_en || '').localeCompare(String(b.g.aplica_si_en || '')) || b.disp - a.disp);
+  RF.nAsesor = l.length;
+  return l;
+}
+// Abre la nueva solicitud con el tipo refinanciamiento y el nombre del cliente ya puestos
+function rfCrearSolicitud(nombreCli){
+  nuevaSolicitudDlg();
+  document.querySelector('#nTipo [data-v="refinanciamiento"]')?.click();
+  const n = document.querySelector('#nNombre'); if (n){ n.value = nombreCli; n.dispatchEvent(new Event('input')); document.querySelector('#nDni')?.focus(); }
+}
+function rfTrabajoHTML(){
+  const l = rfParaAsesor();
+  if (!l.length) return '';
+  return `<div class="mt-sec" style="margin-top:18px">Refinanciamientos que aplican <small>${l.length} cliente(s) · marcados por el analista</small></div>` + l.map(r => {
+    const g = r.g, A = rfaDatos(r);
+    let cuota = '';
+    try {
+      if (A.pagos.length && A.cuota?.plazo){ const X = rfaCalc(r, A), q = insoluto(X.limCalc, X.tasaNueva, A.cuota.plazo, A.cuota.frec);
+        cuota = ` · cuota a ofrecer: ${A.cuota.plazo} meses, ${A.cuota.frec === 'Mensual' ? 'mensual' : 'quincenal'} de <b>${insL(q.cuota)}</b>`; }
+    } catch(e){}
+    const lim = g.limite ?? r.limG;
+    return `<div class="mt-c vi" data-rfk="${esc(r.k)}"><div class="mt-tx"><div class="mt-nm">${esc(r.nombre)} <span class="chip c-teal">Aplica</span></div>
+      <div class="mt-meta">${esc(r.tipo || '')} · balance ${L(r.balance)}${g.aplica_si_en ? ` · marcado ${hace(g.aplica_si_en)}` : ''}</div>
+      <div class="mt-why">${lim != null ? `Nuevo límite <b>${rfL0(lim)}</b> · ` : ''}disponible <b>${rfL0(r.disp)}</b>${cuota}${g.comentario ? `<br><span class="muted">${esc(String(g.comentario).slice(0, 160))}</span>` : ''}</div></div>
+      <div class="mt-acc"><button class="mt-b" data-rfa="sol" data-rfk="${esc(r.k)}">${ico('plus')}Crear solicitud</button>
+        <button class="mt-b gh" data-rfa="con" data-rfk="${esc(r.k)}">${ico('check')}Marcar contactado</button></div></div>`;
+  }).join('');
+}
+// Pinta la sección en #mtRefi y la recarga si la información tiene más de 2 minutos
+function rfTrabajoMontar(){
+  const pintarSec = () => {
+    const el = document.getElementById('mtRefi'); if (S.tab !== 'trabajo' || !el) return;
+    try { el.innerHTML = rfTrabajoHTML(); } catch(e){ el.innerHTML = ''; return; }
+    el.querySelectorAll('.mt-c').forEach(c => c.onclick = e => {
+      if (e.target.closest('button,a')) return;
+      S.tab = 'refi'; pintarTabs(); rfAbrir(c.dataset.rfk);
+    });
+    el.querySelectorAll('[data-rfa]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      const k = b.dataset.rfk, r = rfCalcular().rows.find(x => x.k === k); if (!r) return;
+      if (b.dataset.rfa === 'sol') return rfCrearSolicitud(r.nombre);
+      run(b, async () => { await rfGuardar(k, { contactado:true, fecha_contacto:hoyHN() }, `${r.nombre}: marcado como contactado`); pintarSec(); pintarTabs(); });
+    });
+  };
+  pintarSec();
+  if (!RF.cargado || Date.now() - (RF.cargadoAt || 0) > 120000) rfCargar(RF.cargado).then(() => { RF.cargadoAt = Date.now(); pintarSec(); pintarTabs(); }).catch(() => {});
+}

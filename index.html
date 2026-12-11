@@ -1376,7 +1376,7 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
-<script src="modulos/refi-detalle.js?v=7"></script>
+<script src="modulos/refi-detalle.js?v=8"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
 <script src="modulos/incobrables.js?v=1"></script>
@@ -1387,7 +1387,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-11.1730';
+const APP_VER = '2026-12-11.1800';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1398,6 +1398,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-11.1800', f:'11 de diciembre de 2026', items:[
+    { i:'•', t:'Mi trabajo: refinanciamientos que aplican', r:['asesor','admin'],
+      d:'Los clientes que el analista marca «Aplica» en Refinanciar ahora aparecen en Mi trabajo, en su propia sección aparte de las solicitudes, con el nuevo límite, el disponible y la cuota a ofrecer. Desde ahí puede marcarlos como contactados o crear la solicitud de refinanciamiento de una vez. Salen de la lista al contactarlos o al crear la solicitud.' }] },
   { v:'2026-12-11.1730', f:'11 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciar: la calificación se llena sola con el análisis', r:['analista','admin'],
       d:'Al completar el análisis de pagos se llenan solos el nuevo límite (monto aprobado), si aplica a refinanciamiento y el nivel del límite (50%, 80% o máximo según el ingreso promedio). Se pueden cambiar antes de tocar Guardar. Además, el bloqueo automático por 2 o más pagos tardíos ahora lo puede quitar el analista con «Permitir de todas formas»; queda registrado quién lo quitó.' }] },
@@ -3168,7 +3171,7 @@ document.addEventListener('click', e => {
 // ---------- Navegación ----------
 function navBadge(k, f){
   let n = 0;
-  if (k === 'trabajo') n = trabajoDatos().toca.length + trabajoComentarios().length;
+  if (k === 'trabajo') n = trabajoDatos().toca.length + trabajoComentarios().length + (es('asesor') ? (RF.nAsesor || 0) : 0);
   else if (k === 'prospectos') n = PB.lista.filter(p => p.estado === 'nuevo').length;
   else if (k === 'whatsapp') n = waSinLeer();
   else if (k === 'nivelado') n = esGestor() && NV.d ? nvStats(NV.d.rows || []).hoy : 0;
@@ -3507,6 +3510,7 @@ function pintarTrabajo(){
             <div class="mt-acc"><button class="mt-b" data-ma="com" data-id="${s.id}">${ico('chat')}Leer y responder</button></div></div>`; }).join('')}` : ''}
       <div class="mt-sec">${r === 'verificador' ? 'Visitas asignadas' : 'Te toca a ti'} <small>${d.toca.length} solicitud(es)</small></div>
       ${d.toca.length ? d.toca.map(trabajoCard).join('') : coms.length ? `<div class="mt-vacio">${ico('check')}<div><b>Nada más pendiente.</b><div class="muted small">Solo le quedan los comentarios de arriba.</div></div></div>` : celebracionHTML()}
+      ${es('asesor') && typeof rfTrabajoMontar === 'function' ? '<div id="mtRefi"></div>' : ''}
     </div><div class="mt-side">
       <div class="mt-ritmo mt-ritmo-pc">${ritmoHTML()}</div>
       <div class="mt-sec">Esperando a otros <small>no requiere acción</small></div>
@@ -3544,6 +3548,8 @@ function pintarTrabajo(){
   };
   main.querySelectorAll('.mt-c').forEach(c => c.onclick = e => { if (e.target.closest('button,a,[data-stop]')) return; abrirDetalle(+c.dataset.id); });
   main.querySelectorAll('.mt-side [data-id]').forEach(b => b.onclick = () => abrirDetalle(+b.dataset.id));
+  // Refinanciamientos que el analista marcó «Aplica» (modulos/refi-detalle.js): se pintan después de enlazar las tarjetas de solicitudes
+  if ($('#mtRefi')) rfTrabajoMontar();
   main.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { S.tab = b.dataset.ir; pintarTabs(); pintar(); window.scrollTo(0, 0); });
   main.querySelectorAll('[data-ma]').forEach(b => b.onclick = e => {
     e.stopPropagation(); const id = +b.dataset.id, s = S.sols.find(x => x.id === id), k = b.dataset.ma;
@@ -7267,7 +7273,7 @@ async function rfCargar(forzar){
       sb.from('refi_clientes').select('*').limit(5000),
       sb.from('refi_presencial').select('clave,ultima,en_presencial,cartera_actual').limit(10000)]);
     if (c.error) throw c.error; if (g.error) throw g.error;
-    RF.corte = c.data || null; RF.gest = Object.fromEntries((g.data || []).map(x => [x.clave, x])); RF.cargado = true;
+    RF.corte = c.data || null; RF.gest = Object.fromEntries((g.data || []).map(x => [x.clave, x])); RF.cargado = true; RF.cargadoAt = Date.now();
     RF.pres = pr.error ? (RF.pres || {}) : Object.fromEntries((pr.data || []).map(x => [x.clave, x]));
     KV.set(ck('refi'), { corte:RF.corte, gest:RF.gest, pres:RF.pres });
   } catch(e){
