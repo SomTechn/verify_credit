@@ -1383,7 +1383,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-11.1230';
+const APP_VER = '2026-12-11.1240';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -7416,12 +7416,14 @@ function rfPintar(){
   if (!RF_GF[RF.gf]) RF.gf = 'aldia';
   if (RF.etapa === 'bloqueado') RF.etapa = 'todos';
   const sinEtapa = ['atraso','bloq','todas'].includes(RF.gf);
-  const enGf = rows.filter(r => RF_GF[RF.gf](r));
+  // Las pestañas de gestión (Pendiente, Aplica, No aplica…) siempre se ven. En los filtros sin etapa (En atraso, Bloqueados, Todos)
+  // se muestran sin marcar con los conteos de Al día, y al tocar una se regresa a Al día.
+  const enGf = rows.filter(r => RF_GF[sinEtapa ? 'aldia' : RF.gf](r));
   const nEt = k => k === 'todos' ? enGf.length : enGf.filter(r => r.etapa === k).length;
-  $('#rfEst').innerHTML = sinEtapa ? '' : RF_ETAPAS.filter(e => e[0] !== 'bloqueado').map(([k, t]) => `<button data-e="${k}" class="${RF.etapa === k ? 'on' : ''}">${t}<span class="n">${nEt(k)}</span></button>`).join('');
+  $('#rfEst').innerHTML = RF_ETAPAS.filter(e => e[0] !== 'bloqueado').map(([k, t]) => `<button data-e="${k}" class="${!sinEtapa && RF.etapa === k ? 'on' : ''}">${t}<span class="n">${nEt(k)}</span></button>`).join('');
   const nGf = k => rows.filter(r => RF_GF[k](r) && (['atraso','bloq','todas'].includes(k) || RF.etapa === 'todos' || r.etapa === RF.etapa)).length;
   $('#rfGf').innerHTML = RF_GFS().map(([k, t]) => `<button data-g="${k}" class="${RF.gf === k ? 'on' : ''}">${t} <b>${nGf(k)}</b></button>`).join('');
-  $('#rfEst').querySelectorAll('[data-e]').forEach(b => b.onclick = () => { RF.etapa = b.dataset.e; rfPintar(); });
+  $('#rfEst').querySelectorAll('[data-e]').forEach(b => b.onclick = () => { RF.etapa = b.dataset.e; if (sinEtapa) RF.gf = 'aldia'; rfPintar(); });
   $('#rfGf').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { RF.gf = b.dataset.g; rfPintar(); });
   rfPintarLista(rows);
 }
