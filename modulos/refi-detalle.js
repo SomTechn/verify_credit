@@ -394,3 +394,44 @@ function rfTrabajoMontar(){
   pintarSec();
   if (!RF.cargado || Date.now() - (RF.cargadoAt || 0) > 120000) rfCargar(RF.cargado).then(() => { RF.cargadoAt = Date.now(); pintarSec(); pintarTabs(); }).catch(() => {});
 }
+// ---------- Solicitud de refinanciamiento o reingreso: se carga el análisis hecho en Refinanciar ----------
+// Si el analista ya completó el análisis del cliente en Refinanciar (hace 60 días o menos y sin bloqueo), al abrir
+// la solicitud vacía (sin historial de pagos ni ingresos) se llenan: fecha de ingreso, último aumento, límite actual,
+// tasa actual, forma de pago, historial de pagos y el ingreso promedio (como un ingreso). Solo quien puede editar.
+RF.pre = RF.pre || {};
+async function rfPrecargaDatos(nombre){
+  const r = await sb.from('refi_clientes').select('analisis,bloqueado').eq('clave', rfKey(nombre)).maybeSingle();
+  const a = r.data?.analisis;
+  if (r.error || !a?.res?.completo || r.data.bloqueado) return null;
+  if (!a.res.en || Date.now() - new Date(a.res.en).getTime() > 60 * 864e5) return null;
+  return a;
+}
+async function rfPrecargaSolicitud(s){
+  const a = await rfPrecargaDatos(s.nombre_cliente); if (!a) return null;
+  const datos = {};
+  for (const k of ['fecha_ingreso', 'ultimo_aumento', 'limite_actual', 'tasa_actual']) if (a[k] != null && a[k] !== '') datos[k] = a[k];
+  if (Array.isArray(a.pagos) && a.pagos.length && !(s.pagos_historial || []).length) datos.pagos_historial = a.pagos;
+  const frec = ['Mensual', 'Quincenal', 'Semanal'].includes(a.frec) ? a.frec : null;
+  if (frec && frec !== s.tipo_pago){ await rpc('actualizar_datos_analisis', { p_id:s.id, p_tipo_pago:frec, p_rubro_especial:!!s.rubro_especial }); s.tipo_pago = frec; }
+  if (Object.keys(datos).length){ await rpc('actualizar_datos_refi', { p_id:s.id, p_datos:datos }); Object.assign(s, datos); }
+  let conIng = false;
+  const ing = S.detData?.s?.id === s.id ? S.detData.ing : null;
+  if (+a.prom > 0 && ing && !ing.length){
+    const P = S.params, f = s.tipo_pago === 'Quincenal' ? P.factor_quincenal : s.tipo_pago === 'Semanal' ? P.factor_semanal : 1;
+    await dbw({ t:'ins', tabla:'ingresos', row:{ solicitud_id:s.id, fecha:hoyHN(), monto:+(+a.prom / (f || 1)).toFixed(2), categoria:'salario' } });
+    conIng = true;
+  }
+  const l = S.sols.find(x => x.id === s.id); if (l && l !== s) Object.assign(l, datos, { tipo_pago:s.tipo_pago });
+  return { conIng };
+}
+function rfPrecargaAuto(s){
+  if (!s || !['refinanciamiento', 'reingreso'].includes(s.tipo) || !(s.id > 0) || !navigator.onLine || RF.pre[s.id]) return;
+  const edita = rol() === 'admin' || (s.estado === 'borrador' && es('asesor')) || (s.estado === 'en_analisis' && es('analista'));
+  if (!edita || (s.pagos_historial || []).length || (S.detData?.ing || []).length) return;
+  RF.pre[s.id] = 1;
+  rfPrecargaSolicitud(s).then(r => {
+    if (!r || S.det !== s.id) return;
+    toast('Se cargó el análisis que el analista hizo en Refinanciar. Revíselo.');
+    r.conIng ? recargarIngresos() : renderDetalleParcial();
+  }).catch(e => { console.error(e); RF.pre[s.id] = 0; });
+}
