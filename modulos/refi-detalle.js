@@ -356,7 +356,8 @@ function rfCrearSolicitud(nombreCli){
 function rfTrabajoHTML(){
   const l = rfParaAsesor();
   if (!l.length) return '';
-  return `<div class="mt-sec" style="margin-top:18px">Refinanciamientos que aplican <small>${l.length} cliente(s) · suman <b>${rfL0(l.reduce((t, r) => t + (+r.disp || 0), 0))}</b> disponibles</small></div>` + l.map(r => {
+  return `<div class="mt-sec" style="margin-top:18px">Refinanciamientos que aplican <small>${l.length} cliente(s)</small></div>
+    <div class="mt-kpi" style="margin-bottom:10px"><span>Suman disponibles para refinanciar</span><b>${rfL0(l.reduce((t, r) => t + (+r.disp || 0), 0))}</b></div>` + l.map(r => {
     const g = r.g, A = rfaDatos(r);
     let cuota = '';
     try {

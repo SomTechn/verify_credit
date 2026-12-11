@@ -1376,7 +1376,7 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
-<script src="modulos/refi-detalle.js?v=9"></script>
+<script src="modulos/refi-detalle.js?v=10"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
 <script src="modulos/incobrables.js?v=1"></script>
@@ -1387,7 +1387,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-11.1830';
+const APP_VER = '2026-12-11.1835';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1398,9 +1398,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
-  { v:'2026-12-11.1830', f:'11 de diciembre de 2026', pop:false, items:[
+  { v:'2026-12-11.1835', f:'11 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Mi trabajo: total de refinanciamientos y regreso', r:['asesor','admin'],
-      d:'Arriba de «Refinanciamientos que aplican» ahora sale cuánto suman los disponibles de todos los clientes. Y al abrir un cliente desde Mi trabajo, el botón de regresar lo devuelve a Mi trabajo y no a Refinanciar.' }] },
+      d:'Arriba de «Refinanciamientos que aplican» ahora sale en grande cuánto suman los disponibles de todos los clientes. Y al abrir un cliente desde Mi trabajo, el botón de regresar lo devuelve a Mi trabajo y no a Refinanciar.' }] },
   { v:'2026-12-11.1800', f:'11 de diciembre de 2026', items:[
     { i:'•', t:'Mi trabajo: refinanciamientos que aplican', r:['asesor','admin'],
       d:'Los clientes que el analista marca «Aplica» en Refinanciar ahora aparecen en Mi trabajo, en su propia sección aparte de las solicitudes, con el nuevo límite, el disponible y la cuota a ofrecer. Desde ahí puede marcarlos como contactados o crear la solicitud de refinanciamiento de una vez. Salen de la lista al contactarlos o al crear la solicitud.' }] },
