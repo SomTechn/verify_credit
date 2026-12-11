@@ -99,7 +99,7 @@ function rfaResHTML(r, a, x){
       <div class="bx"><div class="l">${x.sinProm ? 'Base: límite actual' : 'Límite sugerido'}</div><div class="v">${L(x.sinProm ? x.limAct : x.sugerido)}</div><div class="small muted">${x.sinProm ? 'Sin ingreso promedio no se calcula aumento' : esc(x.peldano)}</div></div>
       <div class="bx"><div class="l">% aprobado</div><div class="v">${Math.round(x.pctAprob * 100)}%</div><div class="small muted">${esc(x.penTxt)}</div></div>
       <div class="bx big"><div class="l">Monto aprobado</div><div class="v">${monto > 0 ? L(monto) : 'Bloqueado'}</div>
-        ${ed && monto > 0 ? '<button type="button" class="btn sm ghost" id="rfaUsar" style="margin-top:4px">Usar como nuevo límite</button>' : ''}</div>
+        ${ed && monto > 0 ? '<button type="button" class="btn sm ghost" id="rfaUsar" style="margin-top:4px">Usar como límite</button>' : ''}</div>
       <div class="bx"><div class="l">Balance actual</div><div class="v">${L(r.balance)}</div><div class="small muted">Del corte ${rfFd(RF.corte?.fecha_corte)}</div></div>
       <div class="bx" style="${a.tasa_nueva != null ? 'border:1.5px solid var(--brand)' : ''}"><div class="l">Tasa nueva (insoluto, mensual)</div><div class="v">${pctT(x.tasaNueva)}</div>
         <div class="small muted">${a.tasa_nueva != null ? `Fijada por el analista (automática ${pctT(x.pref ? 0.16 : 0.20)})` : x.pref ? 'Preferencial' : 'Normal'}${a.tasa_actual != null ? ` · actual ${pctT(a.tasa_actual)}${x.yaPref ? ' (ya es preferencial)' : ''}` : ''}</div></div>
@@ -247,7 +247,7 @@ function rfPintarDetalle(){
     };
     const tok = q('#rfaTnOk');
     if (tok) tok.onclick = () => { const n = num(q('#rfaTnV').value); if (n == null || !(n > 0) || n > 50) return toast('Escriba la tasa (entre 0.01 y 50 %)', true); guardarA({ tasa_nueva:+(n / 100).toFixed(6) }, `Tasa nueva ${pctT(n / 100)} guardada`); };
-    const u = q('#rfaUsar'); if (u) u.onclick = () => { q('#rfLim').value = X.limCalc; RF.limTocado = true; toast('Monto aprobado puesto como nuevo límite: guarde para confirmarlo'); };
+    const u = q('#rfaUsar'); if (u) u.onclick = () => { q('#rfLim').value = X.limCalc; RF.limTocado = true; toast('Monto aprobado puesto como límite: guarde para confirmarlo'); };
     // El analista puede quitar (o volver a poner) el bloqueo automático por pagos tardíos
     const ts = q('#rfaTardSi'); if (ts) ts.onclick = () => {
       if (!confirm(`El cliente tiene ${X.pa.tard} pagos tardíos. ¿Permitir que se evalúe para refinanciamiento de todas formas? Queda registrado a su nombre.`)) return;
