@@ -342,7 +342,10 @@ function rfPintarDetalle(){
 // contactado, al colocarlo o cuando ya tiene una solicitud. La lista es la misma para todos los asesores.
 function rfParaAsesor(){
   if (!RF.cargado || !RF.corte) return (RF.nAsesor = 0, []);
-  const l = rfCalcular().rows.filter(r => r.etapa === 'aplica' && !r.sol)
+  // Sale de la lista si tiene una solicitud abierta o una creada después de marcarlo «Aplica».
+  // Una solicitud ya cerrada de antes (por ejemplo el préstamo que tiene ahora) no lo esconde.
+  const yaGestionado = r => !!r.sol && (!CERRADAS.includes(r.sol.estado) || (!!r.g.aplica_si_en && new Date(r.sol.creado_en) >= new Date(r.g.aplica_si_en)));
+  const l = rfCalcular().rows.filter(r => r.etapa === 'aplica' && !yaGestionado(r))
     .sort((a, b) => String(a.g.aplica_si_en || '').localeCompare(String(b.g.aplica_si_en || '')) || b.disp - a.disp);
   RF.nAsesor = l.length;
   return l;
