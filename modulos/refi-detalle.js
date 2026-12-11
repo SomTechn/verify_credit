@@ -11,6 +11,7 @@ const rfaNoAplicaDesde = () => +(S.params?.refi_tardios_no_aplica) || 2;
 
 function rfAbrir(k){
   RF.det = k; RF.yLista = window.scrollY; RF.limTocado = false; RF.apTocado = false; RF.nvTocado = false;
+  RF.volverA = RF.volverSig || null; RF.volverSig = null;   // 'trabajo' si se abrió desde Mi trabajo del asesor
   history.pushState({ rfdet:1 }, '');
   if (!rfPintarDetalle()){ RF.det = null; histBack(); return; }
   window.scrollTo(0, 0);
@@ -19,7 +20,13 @@ function rfCerrarDetalle(fromPop){
   if (!RF.det) return;
   RF.det = null;
   const y = RF.yLista || 0;
-  const fin = () => { if (S.tab === 'refi') Promise.resolve(pintarRefi()).then(() => window.scrollTo(0, y)); };
+  const volver = RF.volverA; RF.volverA = null;
+  const fin = () => {
+    if (S.tab !== 'refi') return;
+    // Abierto desde Mi trabajo: se regresa ahí y no a la lista de Refinanciar
+    if (volver && tabsRol().some(t => t[0] === volver)){ S.tab = volver; pintarTabs(); Promise.resolve(pintar()).then(() => window.scrollTo(0, y)); return; }
+    Promise.resolve(pintarRefi()).then(() => window.scrollTo(0, y));
+  };
   if (fromPop) fin(); else histBack().then(fin);
 }
 // Datos del análisis guardado (o los que se proponen la primera vez)
@@ -349,7 +356,7 @@ function rfCrearSolicitud(nombreCli){
 function rfTrabajoHTML(){
   const l = rfParaAsesor();
   if (!l.length) return '';
-  return `<div class="mt-sec" style="margin-top:18px">Refinanciamientos que aplican <small>${l.length} cliente(s) · marcados por el analista</small></div>` + l.map(r => {
+  return `<div class="mt-sec" style="margin-top:18px">Refinanciamientos que aplican <small>${l.length} cliente(s) · suman <b>${rfL0(l.reduce((t, r) => t + (+r.disp || 0), 0))}</b> disponibles</small></div>` + l.map(r => {
     const g = r.g, A = rfaDatos(r);
     let cuota = '';
     try {
@@ -371,7 +378,7 @@ function rfTrabajoMontar(){
     try { el.innerHTML = rfTrabajoHTML(); } catch(e){ el.innerHTML = ''; return; }
     el.querySelectorAll('.mt-c').forEach(c => c.onclick = e => {
       if (e.target.closest('button,a')) return;
-      S.tab = 'refi'; pintarTabs(); rfAbrir(c.dataset.rfk);
+      RF.volverSig = 'trabajo'; S.tab = 'refi'; pintarTabs(); rfAbrir(c.dataset.rfk);
     });
     el.querySelectorAll('[data-rfa]').forEach(b => b.onclick = e => {
       e.stopPropagation();
