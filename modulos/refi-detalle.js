@@ -180,7 +180,7 @@ function rfPintarDetalle(){
             <dt>Disponible</dt><dd><b>${rfL0(r.bruto)}</b>${r.disp === 0 && r.bruto > 0 ? ` <span class="small muted">· menor al mínimo de ${rfL0(S.params.disponible_minimo ?? 2000)}</span>` : ''}</dd>
           </dl>
           <div class="grid2" style="margin-top:8px">
-            <div><label class="f">Nuevo límite (L)</label><input id="rfLim" type="number" inputmode="decimal" min="0" step="500" value="${g.limite ?? ''}" placeholder="Sugerido ${Math.round(r.sugerido)}" ${dis}></div>
+            <div><label class="f">Límite (L)</label><input id="rfLim" type="number" inputmode="decimal" min="0" step="500" value="${g.limite ?? ''}" placeholder="Sugerido ${Math.round(r.sugerido)}" ${dis}></div>
             <div><label class="f">¿Aplica a refinanciamiento?</label><div class="seg" id="rfAp"></div><div class="small" id="rfApNota" style="margin-top:4px"></div></div>
             <div><label class="f">Nivel actual del límite</label><div class="seg" id="rfNv">${[['50','50%'],['80','80%'],['100','Máximo'],['','—']].map(([v, t]) => `<button type="button" data-v="${v}" class="${String(g.nivel ?? '') === v ? 'on' : ''}" ${dis}>${t}</button>`).join('')}</div></div>
             <div><label class="f">Fecha de contacto</label><input id="rfFc" type="date" max="${hoyHN()}" value="${g.fecha_contacto || ''}" ${gs ? '' : 'disabled'}></div>
@@ -370,7 +370,7 @@ function rfTrabajoHTML(){
     const lim = g.limite ?? r.limG;
     return `<div class="mt-c vi" data-rfk="${esc(r.k)}"><div class="mt-tx"><div class="mt-nm">${esc(r.nombre)} <span class="chip c-teal">Aplica</span></div>
       <div class="mt-meta">${esc(r.tipo || '')} · balance ${L(r.balance)}${g.aplica_si_en ? ` · marcado ${hace(g.aplica_si_en)}` : ''}</div>
-      <div class="mt-why">${lim != null ? `Nuevo límite <b>${rfL0(lim)}</b> · ` : ''}disponible <b>${rfL0(r.disp)}</b>${cuota}${g.comentario ? `<br><span class="muted">${esc(String(g.comentario).slice(0, 160))}</span>` : ''}</div></div>
+      <div class="mt-why">${lim != null ? `Límite <b>${rfL0(lim)}</b> · ` : ''}disponible <b>${rfL0(r.disp)}</b>${cuota}${g.comentario ? `<br><span class="muted">${esc(String(g.comentario).slice(0, 160))}</span>` : ''}</div></div>
       <div class="mt-acc"><button class="mt-b" data-rfa="sol" data-rfk="${esc(r.k)}">${ico('plus')}Crear solicitud</button>
         <button class="mt-b gh" data-rfa="con" data-rfk="${esc(r.k)}">${ico('check')}Marcar contactado</button></div></div>`;
   }).join('');
