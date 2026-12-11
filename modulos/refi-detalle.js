@@ -2,12 +2,15 @@
 // Antes era una ventana emergente. Aquí el analista hace de una vez el análisis de comportamiento de pagos
 // (pega el reporte, pone la fecha de cuota de cada pago), ve el cálculo del monto aprobado y marca si aplica.
 // Regla (11-dic-2026): con 2 o más pagos tardíos en los pagos revisados el cliente queda en "No aplica" automáticamente.
+// El analista puede quitar ese bloqueo para un cliente (analisis.ignorar_tard): queda registrado quién y cuándo.
+// Con el análisis completo se llenan solos el nuevo límite, si aplica y el nivel del límite (rfaSugerido); el analista
+// los puede cambiar y se guardan al tocar Guardar.
 // El análisis se guarda en refi_clientes.analisis y se conserva entre cortes.
 
 const rfaNoAplicaDesde = () => +(S.params?.refi_tardios_no_aplica) || 2;
 
 function rfAbrir(k){
-  RF.det = k; RF.yLista = window.scrollY; RF.limTocado = false;
+  RF.det = k; RF.yLista = window.scrollY; RF.limTocado = false; RF.apTocado = false; RF.nvTocado = false;
   history.pushState({ rfdet:1 }, '');
   if (!rfPintarDetalle()){ RF.det = null; histBack(); return; }
   window.scrollTo(0, 0);
@@ -26,7 +29,8 @@ function rfaDatos(r){
   return { pagos:pgOrdenar(a.pagos || []), frec:a.frec || pgFrec(r.tipo), prom:a.prom ?? null,
     // Fecha de ingreso: la que puso el analista a mano se respeta; si no, se busca en el historial (rfaFechaIngreso)
     fecha_ingreso:a.fi_manual ? a.fecha_ingreso : (a.fecha_ingreso || primero), fi_manual:!!a.fi_manual, ultimo_aumento:a.ultimo_aumento ?? null,
-    limite_actual:a.limite_actual ?? (r.limG ?? r.capital), tasa_actual:a.tasa_actual ?? null, tasa_nueva:a.tasa_nueva ?? null, cuota:a.cuota || null, res:a.res || null };
+    limite_actual:a.limite_actual ?? (r.limG ?? r.capital), tasa_actual:a.tasa_actual ?? null, tasa_nueva:a.tasa_nueva ?? null, cuota:a.cuota || null, res:a.res || null,
+    ignorar_tard:!!a.ignorar_tard, ignorar_tard_por:a.ignorar_tard_por ?? null, ignorar_tard_en:a.ignorar_tard_en ?? null };
 }
 // Fecha de ingreso del cliente desde el historial (el corte solo trae los préstamos vigentes, no el primero).
 // Prioridad: la que puso el analista en una solicitud anterior → primer préstamo en el sistema actual (Históricos)
@@ -48,7 +52,28 @@ function rfaCalc(r, a){
     limite_actual:+a.limite_actual || 0, tasa_actual:a.tasa_actual ?? null, tasa_solo_interes:a.tasa_nueva ?? null, saldo_capital:r.balance, saldo_intereses:0, pagos_historial:a.pagos, tipo_pago:a.frec,
     plan_pago:'insoluto', rubro_especial:false };
   const x = calcRefi(s, { promedio:sinProm ? 0 : +a.prom });
-  return { ...x, sinProm, noAplica:x.pa.tard >= rfaNoAplicaDesde() };
+  const bloqTard = x.pa.tard >= rfaNoAplicaDesde();
+  return { ...x, sinProm, bloqTard, noAplica:bloqTard && !a.ignorar_tard };
+}
+// Lo que se llena solo en "Calificación y gestión" a partir del análisis (null = no se sugiere nada)
+//  · Nuevo límite: el monto aprobado.
+//  · ¿Aplica?: No con el bloqueo de pagos tardíos, monto bloqueado o dictamen rechazado; Sí con aprobado automático
+//    (o tipo B). Si requiere aprobación especial o está en pausa, lo decide el analista.
+//  · Nivel del límite: nuevo límite sobre el ingreso promedio (70% o más → 80%, 95% o más o el techo → Máximo; si no, 50%).
+//    Sin ingreso promedio no se sugiere, salvo que llegue al techo.
+function rfaSugerido(r, A, X){
+  const out = { lim:null, ap:null, nv:null };
+  if (!A.pagos.length || !X.pa.completo) return out;
+  const monto = X.limCalc;
+  if (!X.noAplica && monto > 0) out.lim = monto;
+  if (X.noAplica || !(monto > 0) || X.dictamen === 'RECHAZADO') out.ap = 'no';
+  else if (!r.pausa && X.dictamen.startsWith('APROBADO')) out.ap = 'si';
+  if (!X.noAplica && monto > 0){
+    const rr = X.prom > 0 ? monto / X.prom : null;
+    if (monto >= (X.techo || Infinity) || (rr != null && rr >= 0.95)) out.nv = 100;
+    else if (rr != null) out.nv = rr >= reglasCredito().aumR2 ? 80 : 50;
+  }
+  return out;
 }
 
 function rfaResHTML(r, a, x){
@@ -56,7 +81,10 @@ function rfaResHTML(r, a, x){
   const monto = x.limCalc, disp = monto - r.balance;
   if (!a.pagos.length) return `<div class="alert info small" style="margin-top:10px">Pegue el reporte de pagos del cliente para calcular el monto aprobado.</div>`;
   return `
-    ${x.noAplica ? `<div class="rfd-auto">${x.pa.tard} pagos tardíos (más de ${tol} días) en los últimos ${x.pa.rev.length} pagos: <b>No aplica</b> para refinanciamiento (automático desde ${rfaNoAplicaDesde()} tardíos).</div>` : ''}
+    ${x.noAplica ? `<div class="rfd-auto">${x.pa.tard} pagos tardíos (más de ${tol} días) en los últimos ${x.pa.rev.length} pagos: <b>No aplica</b> para refinanciamiento (automático desde ${rfaNoAplicaDesde()} tardíos).
+      ${ed ? '<div style="margin-top:6px"><button type="button" class="btn sm ghost" id="rfaTardSi">Permitir de todas formas</button></div>' : ''}</div>` : ''}
+    ${x.bloqTard && !x.noAplica ? `<div class="alert info small" style="margin-top:10px">Tiene ${x.pa.tard} pagos tardíos, pero el analista quitó el bloqueo${a.ignorar_tard_por ? ' (' + esc(nombre(a.ignorar_tard_por)) + (a.ignorar_tard_en ? ', ' + rfFdT(a.ignorar_tard_en) : '') + ')' : ''}: se evalúa como los demás.
+      ${ed ? ' <button type="button" class="btn sm ghost" id="rfaTardNo" style="margin-left:6px">Volver a bloquear</button>' : ''}</div>` : ''}
     ${x.pa.sinCuota ? `<div class="alert warn small" style="margin-top:10px">Falta la fecha de cuota en ${x.pa.sinCuota} de los pagos revisados: el resultado es provisional y no se puede marcar «Aplica» hasta completarlas.</div>` : ''}
     <div class="rfd-res">
       <div class="bx"><div class="l">Pagos revisados</div><div class="v">${x.pa.rev.length} de ${x.pa.n}</div><div class="small muted">${a.frec === 'Mensual' ? 'Mensual' : 'Quincenal'}</div></div>
@@ -152,6 +180,7 @@ function rfPintarDetalle(){
             <div><label class="f">Monto colocado (L)</label><input id="rfMc" type="number" inputmode="decimal" min="0" step="100" value="${g.monto_colocado ?? ''}" placeholder="${r.disp > 0 ? Math.round(r.disp) : ''}" ${gs ? '' : 'disabled'}></div>
             <div><label class="f">Fecha de colocación</label><input id="rfFcol" type="date" max="${hoyHN()}" value="${g.fecha_colocado || ''}" ${gs ? '' : 'disabled'}></div>
           </div>
+          ${ed ? '<div class="small" id="rfAutoNota" style="margin-top:4px;color:var(--teal)"></div>' : ''}
           <div class="small muted" style="margin-top:4px">${ed ? 'Nivel <b>Máximo</b>: el cliente ya está en su límite máximo y deja de aparecer para aumento de límite.' : 'El límite, su nivel, el análisis y si aplica los define el analista.'}</div>
           <label class="f">Comentarios</label><textarea id="rfCm" rows="3" placeholder="Ej.: pagos tardíos, verificar dirección, pasar a nivelado…" ${gs ? '' : 'disabled'}>${esc(g.comentario || '')}</textarea>
           ${r.sol ? `<div class="alert info small">Ya tiene la solicitud <b>${esc(r.sol.codigo || '')}</b> (${esc(TIPO[r.sol.tipo] || r.sol.tipo)} · ${esc(EST[r.sol.estado]?.t || r.sol.estado)}). <a href="#" id="rfVerSol">Abrir</a></div>` : ''}
@@ -180,9 +209,21 @@ function rfPintarDetalle(){
     q('#rfAp').innerHTML = [['si','Sí'],['no','No'],['','Sin definir']].map(([v, t]) =>
       `<button type="button" data-v="${v}" class="${ap === v ? 'on' : ''}" ${ed && !(v === 'si' && motivoNo) ? '' : 'disabled'}${v === 'si' && motivoNo ? ` title="${esc(motivoNo)}"` : ''}>${t}</button>`).join('');
     q('#rfApNota').innerHTML = motivoNo ? `<span style="color:${X.noAplica ? 'var(--red)' : 'var(--muted)'}">${esc(motivoNo)}</span>` : '';
-    q('#rfAp').querySelectorAll('button').forEach(b => b.onclick = () => { ap = b.dataset.v; pintarAp(); });
+    q('#rfAp').querySelectorAll('button').forEach(b => b.onclick = () => { ap = b.dataset.v; RF.apTocado = true; pintarAp(); });
   };
-  const pintarA = () => {
+  // Llena solo el nuevo límite, si aplica y el nivel con el análisis (rfaSugerido). Lo que el analista tocó en esta
+  // pantalla no se cambia. Al abrir solo se llenan los que no tienen nada guardado; al cambiar el análisis se recalculan
+  // (si aplica solo pasa a "Sí" desde "Sin definir"; a "No" sí se cambia).
+  const aplicarSug = forzar => {
+    if (!ed) return;
+    const s = rfaSugerido(r, A, X), gg = RF.gest[k] || g;
+    if (s.lim != null && !RF.limTocado && (forzar || gg.limite == null)) q('#rfLim').value = s.lim;
+    if (s.ap != null && !RF.apTocado && (s.ap === 'no' ? (forzar || !gg.aplica) : !ap)) ap = s.ap;
+    if (s.nv != null && !RF.nvTocado && (forzar || gg.nivel == null)){ nv = String(s.nv); w.querySelectorAll('#rfNv button').forEach(x => x.classList.toggle('on', x.dataset.v === nv)); }
+    const cambia = (s.lim != null && String(gg.limite ?? '') !== q('#rfLim').value) || (ap || null) !== (gg.aplica || null) || (nv ? +nv : null) !== (gg.nivel ?? null);
+    const nt = q('#rfAutoNota'); if (nt) nt.innerHTML = cambia ? 'Llenado según el análisis de pagos: revise y toque <b>Guardar</b>.' : '';
+  };
+  const pintarA = forzar => {
     q('#rfaPagos').innerHTML = pgTablaHTML(X.pa, { edit:ed });
     q('#rfaRes').innerHTML = rfaResHTML(r, A, X);
     pgEnlazar(q('#rfaPagos'), { pagos:() => A.pagos, frec:() => A.frec, guardar:(lista, msg) => guardarA({ pagos:lista }, msg) });
@@ -200,6 +241,13 @@ function rfPintarDetalle(){
     const tok = q('#rfaTnOk');
     if (tok) tok.onclick = () => { const n = num(q('#rfaTnV').value); if (n == null || !(n > 0) || n > 50) return toast('Escriba la tasa (entre 0.01 y 50 %)', true); guardarA({ tasa_nueva:+(n / 100).toFixed(6) }, `Tasa nueva ${pctT(n / 100)} guardada`); };
     const u = q('#rfaUsar'); if (u) u.onclick = () => { q('#rfLim').value = X.limCalc; RF.limTocado = true; toast('Monto aprobado puesto como nuevo límite: guarde para confirmarlo'); };
+    // El analista puede quitar (o volver a poner) el bloqueo automático por pagos tardíos
+    const ts = q('#rfaTardSi'); if (ts) ts.onclick = () => {
+      if (!confirm(`El cliente tiene ${X.pa.tard} pagos tardíos. ¿Permitir que se evalúe para refinanciamiento de todas formas? Queda registrado a su nombre.`)) return;
+      guardarA({ ignorar_tard:true, ignorar_tard_por:S.me?.id ?? null, ignorar_tard_en:new Date().toISOString() }, 'Bloqueo por pagos tardíos quitado');
+    };
+    const tn2 = q('#rfaTardNo'); if (tn2) tn2.onclick = () => guardarA({ ignorar_tard:false, ignorar_tard_por:null, ignorar_tard_en:null }, 'Bloqueo por pagos tardíos activo de nuevo');
+    aplicarSug(!!forzar);
     pintarAp();
   };
   // Guarda el análisis; con 2+ tardíos deja al cliente en "No aplica" en ese momento
@@ -208,12 +256,15 @@ function rfPintarDetalle(){
     const x = rfaCalc(r, nuevo);
     nuevo.res = { monto:x.limCalc, tardios:x.pa.tard, tardios7:x.pa.tard7, revisados:x.pa.rev.length, completo:x.pa.completo, en:new Date().toISOString(), por:S.me?.id ?? null };
     const p = { analisis:nuevo }, auto = x.noAplica && (RF.gest[k]?.aplica || '') !== 'no';
+    // Al quitar el bloqueo, el "No aplica" que puso la regla se borra para que se vuelva a calificar
+    const libera = patch.ignorar_tard === true && (RF.gest[k]?.aplica || '') === 'no';
     if (auto) p.aplica = 'no';
+    if (libera) p.aplica = null;
     await rfGuardar(k, p);
     A = nuevo; X = x;
     if (auto) ap = 'no';
-    if (!RF.limTocado && ed && x.pa.completo && !x.noAplica && x.limCalc > 0) q('#rfLim').value = x.limCalc;
-    pintarA();
+    if (libera){ ap = ''; RF.apTocado = false; }
+    pintarA(true);
     toast(auto ? `${x.pa.tard} pagos tardíos: el cliente quedó en «No aplica»` : msg || 'Análisis guardado');
   });
   pintarA();
@@ -239,7 +290,7 @@ function rfPintarDetalle(){
   q('#rfLim').addEventListener('input', () => { RF.limTocado = true; });
   q('#rfdBack').onclick = () => rfCerrarDetalle();
   rfHistCliente(k).then(h => { const el = $('#rfHistL'); if (el) el.outerHTML = h; });
-  w.querySelectorAll('#rfNv button').forEach(b => b.onclick = () => { nv = b.dataset.v; w.querySelectorAll('#rfNv button').forEach(x => x.classList.toggle('on', x === b)); });
+  w.querySelectorAll('#rfNv button').forEach(b => b.onclick = () => { nv = b.dataset.v; RF.nvTocado = true; w.querySelectorAll('#rfNv button').forEach(x => x.classList.toggle('on', x === b)); });
   q('#rfMc')?.addEventListener('input', () => { if (q('#rfMc').value && !q('#rfFcol').value) q('#rfFcol').value = hoyHN(); });
   if (q('#rfVerNuevo')) q('#rfVerNuevo').onclick = e => { e.preventDefault(); abrirDetalle(r.nv.id); };
   if (q('#rfVerSol')) q('#rfVerSol').onclick = e => { e.preventDefault(); abrirDetalle(r.sol.id); };

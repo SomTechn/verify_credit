@@ -1376,7 +1376,7 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
-<script src="modulos/refi-detalle.js?v=6"></script>
+<script src="modulos/refi-detalle.js?v=7"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
 <script src="modulos/incobrables.js?v=1"></script>
@@ -1387,7 +1387,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-11.1500';
+const APP_VER = '2026-12-11.1730';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1398,6 +1398,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-11.1730', f:'11 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciar: la calificación se llena sola con el análisis', r:['analista','admin'],
+      d:'Al completar el análisis de pagos se llenan solos el nuevo límite (monto aprobado), si aplica a refinanciamiento y el nivel del límite (50%, 80% o máximo según el ingreso promedio). Se pueden cambiar antes de tocar Guardar. Además, el bloqueo automático por 2 o más pagos tardíos ahora lo puede quitar el analista con «Permitir de todas formas»; queda registrado quién lo quitó.' }] },
   { v:'2026-12-11.1500', f:'11 de diciembre de 2026', items:[
     { i:'•', t:'Nuevo tipo de préstamo: Insoluto (sistema francés)', r:['analista','asesor','admin'],
       d:'Desde hoy todo préstamo nuevo, refinanciamiento o reingreso es Insoluto: cuota fija, con el interés sobre el saldo. La tasa es la misma del solo interés (normal 20% mensual, preferencial 16%); en pagos quincenales se cobra la mitad por quincena. Las tablas de cuotas, la viabilidad (cuota del mes ≤ 25% del ingreso), el plan de pagos y Refinanciar ya calculan así. Los préstamos actuales siguen igual hasta que el cliente refinancie.' }] },
