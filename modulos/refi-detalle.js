@@ -26,7 +26,7 @@ function rfaDatos(r){
   return { pagos:pgOrdenar(a.pagos || []), frec:a.frec || pgFrec(r.tipo), prom:a.prom ?? null,
     // Fecha de ingreso: la que puso el analista a mano se respeta; si no, se busca en el historial (rfaFechaIngreso)
     fecha_ingreso:a.fi_manual ? a.fecha_ingreso : (a.fecha_ingreso || primero), fi_manual:!!a.fi_manual, ultimo_aumento:a.ultimo_aumento ?? null,
-    limite_actual:a.limite_actual ?? (r.limG ?? r.capital), cuota:a.cuota || null, res:a.res || null };
+    limite_actual:a.limite_actual ?? (r.limG ?? r.capital), tasa_actual:a.tasa_actual ?? null, tasa_nueva:a.tasa_nueva ?? null, cuota:a.cuota || null, res:a.res || null };
 }
 // Fecha de ingreso del cliente desde el historial (el corte solo trae los préstamos vigentes, no el primero).
 // Prioridad: la que puso el analista en una solicitud anterior → primer préstamo en el sistema actual (Históricos)
@@ -45,7 +45,7 @@ async function rfaFechaIngreso(r){
 function rfaCalc(r, a){
   const sinProm = !(+a.prom > 0);
   const s = { tipo:'refinanciamiento', fecha_ingreso:a.fecha_ingreso || null, ultimo_aumento:sinProm ? hoyHN() : (a.ultimo_aumento || null),
-    limite_actual:+a.limite_actual || 0, saldo_capital:r.balance, saldo_intereses:0, pagos_historial:a.pagos, tipo_pago:a.frec,
+    limite_actual:+a.limite_actual || 0, tasa_actual:a.tasa_actual ?? null, tasa_solo_interes:a.tasa_nueva ?? null, saldo_capital:r.balance, saldo_intereses:0, pagos_historial:a.pagos, tipo_pago:a.frec,
     plan_pago:'insoluto', rubro_especial:false };
   const x = calcRefi(s, { promedio:sinProm ? 0 : +a.prom });
   return { ...x, sinProm, noAplica:x.pa.tard >= rfaNoAplicaDesde() };
@@ -66,9 +66,17 @@ function rfaResHTML(r, a, x){
       <div class="bx big"><div class="l">Monto aprobado</div><div class="v">${monto > 0 ? L(monto) : 'Bloqueado'}</div>
         ${ed && monto > 0 ? '<button type="button" class="btn sm ghost" id="rfaUsar" style="margin-top:4px">Usar como nuevo límite</button>' : ''}</div>
       <div class="bx"><div class="l">Balance actual</div><div class="v">${L(r.balance)}</div><div class="small muted">Del corte ${rfFd(RF.corte?.fecha_corte)}</div></div>
+      <div class="bx" style="${a.tasa_nueva != null ? 'border:1.5px solid var(--brand)' : ''}"><div class="l">Tasa nueva (insoluto, mensual)</div><div class="v">${pctT(x.tasaNueva)}</div>
+        <div class="small muted">${a.tasa_nueva != null ? `Fijada por el analista (automática ${pctT(x.pref ? 0.16 : 0.20)})` : x.pref ? 'Preferencial' : 'Normal'}${a.tasa_actual != null ? ` · actual ${pctT(a.tasa_actual)}${x.yaPref ? ' (ya es preferencial)' : ''}` : ''}</div></div>
       <div class="bx${disp < min ? ' bad' : ''}"><div class="l">Disponible</div><div class="v">${L(Math.max(0, disp))}</div><div class="small muted">${disp < min ? `Menor al mínimo de ${rfL0(min)}` : 'Monto aprobado − balance'}</div></div>
     </div>
     ${x.noAplica ? '' : `<div style="margin-top:10px">${dictamenRefiHTML(x)}</div>`}
+    ${x.prefMotivo ? `<div class="small" style="margin-top:8px;font-weight:600;color:${x.prefCalc ? 'var(--green)' : 'var(--red)'}">${esc(x.prefMotivo)}</div>` : ''}
+    ${ed ? (() => { const auto = x.pref ? 0.16 : 0.20, lista = TASAS_SI, man = a.tasa_nueva != null, igual = (p, q) => Math.abs(+p - +q) < 1e-9, otra = man && !lista.some(t => igual(t, a.tasa_nueva));
+      return `<div class="grid2" style="margin-top:10px"><div><label class="f">Nueva tasa (mensual)</label><select id="rfaTn">
+        <option value="" ${man ? '' : 'selected'}>Automática · ${pctT(auto)}</option>${lista.map(t => `<option value="${t}" ${man && igual(t, a.tasa_nueva) ? 'selected' : ''}>${pctT(t)}</option>`).join('')}
+        <option value="otra" ${otra ? 'selected' : ''}>Personalizada…</option></select>
+        <div id="rfaTnO" class="${otra ? '' : 'hidden'}" style="margin-top:6px;display:flex;gap:6px;align-items:center"><input id="rfaTnV" inputmode="decimal" placeholder="Ej. 18" value="${otra ? +(a.tasa_nueva * 100).toFixed(4) : ''}" style="max-width:110px"> <b>%</b> <button type="button" class="btn sm pri" id="rfaTnOk">Guardar</button></div></div></div>`; })() : ''}
     ${!x.noAplica && monto > 0 ? `<label class="f" style="margin-top:14px">Cuotas del monto aprobado (${L(monto)}) · Insoluto, de 3 a 12 meses</label>
       <div class="small muted" style="margin-bottom:6px">Toque la cuota que se le ofrece o que eligió el cliente.</div>
       <div id="rfaCuotas">${insTablaHTML(monto, x.tasaNueva, { ambas:true, tocar:true, sel:a.cuota })}</div>
@@ -117,6 +125,7 @@ function rfPintarDetalle(){
             <div><label class="f">Límite actual (L)</label><input id="rfaLim" inputmode="decimal" value="${A.limite_actual ?? ''}" ${dis}></div>
             <div><label class="f">Fecha de ingreso del cliente</label><input id="rfaIng" type="date" max="${hoyHN()}" value="${A.fecha_ingreso || ''}" ${dis}><div class="small muted" id="rfaIngNota" style="margin-top:3px">${A.fi_manual ? 'Puesta por el analista' : 'Buscando en el historial…'}</div></div>
             <div><label class="f">Último aumento de límite</label><input id="rfaAum" type="date" max="${hoyHN()}" value="${A.ultimo_aumento || ''}" ${dis}></div>
+            <div><label class="f">Tasa actual % (mensual)</label><input id="rfaTa" inputmode="decimal" placeholder="Ej. 20" value="${A.tasa_actual != null ? +(A.tasa_actual * 100).toFixed(4) : ''}" ${dis}></div>
             <div><label class="f">Balance del corte</label><input value="${L(r.balance)}" disabled></div>
           </div>
           <label class="f" style="margin-top:14px">Comportamiento de pago</label>
@@ -183,6 +192,13 @@ function rfPintarDetalle(){
       if (ed) guardarA({ cuota:c }, `Cuota de ${c.plazo} meses elegida`);
       else { A = { ...A, cuota:c }; pintarA(); }
     });
+    const tn = q('#rfaTn');
+    if (tn) tn.onchange = () => {
+      if (tn.value === 'otra'){ q('#rfaTnO').classList.remove('hidden'); q('#rfaTnV').focus(); return; }
+      guardarA({ tasa_nueva:tn.value === '' ? null : +tn.value }, tn.value === '' ? 'Tasa automática' : `Tasa nueva ${pctT(+tn.value)} guardada`);
+    };
+    const tok = q('#rfaTnOk');
+    if (tok) tok.onclick = () => { const n = num(q('#rfaTnV').value); if (n == null || !(n > 0) || n > 50) return toast('Escriba la tasa (entre 0.01 y 50 %)', true); guardarA({ tasa_nueva:+(n / 100).toFixed(6) }, `Tasa nueva ${pctT(n / 100)} guardada`); };
     const u = q('#rfaUsar'); if (u) u.onclick = () => { q('#rfLim').value = X.limCalc; RF.limTocado = true; toast('Monto aprobado puesto como nuevo límite: guarde para confirmarlo'); };
     pintarAp();
   };
@@ -218,6 +234,7 @@ function rfPintarDetalle(){
     q('#rfaLim').onchange = e => guardarA({ limite_actual:num0(e.target.value) }, 'Límite actual guardado');
     pgFechaInput(q('#rfaIng'), v => { q('#rfaIngNota').textContent = 'Puesta por el analista'; guardarA({ fecha_ingreso:v, fi_manual:!!v }, 'Fecha de ingreso guardada'); });
     pgFechaInput(q('#rfaAum'), v => guardarA({ ultimo_aumento:v }, 'Último aumento guardado'));
+    q('#rfaTa').onchange = e => { const n = num0(e.target.value); if (n != null && (n <= 0 || n > 50)) return toast('Tasa actual no válida (0.01 a 50 %)', true); const v = n == null ? null : +(n / 100).toFixed(6); if (v === (A.tasa_actual ?? null)) return; guardarA({ tasa_actual:n == null ? null : +(n / 100).toFixed(6) }, 'Tasa actual guardada'); };
   }
   q('#rfLim').addEventListener('input', () => { RF.limTocado = true; });
   q('#rfdBack').onclick = () => rfCerrarDetalle();
