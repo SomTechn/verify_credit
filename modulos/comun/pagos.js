@@ -130,7 +130,7 @@ function pgFilaHTML(p, edit, tol){
 }
 // A = pgAnalizar(...); op.edit: el analista puede pegar y poner fechas
 function pgTablaHTML(A, op = {}){
-  const edit = !!op.edit, tol = A.tol, rev = A.rev, fuera = A.todos.filter(p => !p.rev);
+  const edit = !!op.edit, tol = A.tol, rev = A.rev.slice().reverse(), fuera = A.todos.filter(p => !p.rev).reverse();   // en pantalla: antiguos arriba, recientes abajo
   const th = `<thead><tr><th>Fecha de pago</th><th class="num">Valor</th><th>Documento</th><th>Fecha de la cuota</th><th class="num">Días</th>${edit ? '<th></th>' : ''}</tr></thead>`;
   const resumen = rev.length ? `<div class="apg-res">
       <span class="chip ${A.tard ? (A.tard >= 2 ? 'c-red' : 'c-amber') : 'c-green'}">${A.tard} tardío${A.tard === 1 ? '' : 's'} (más de ${tol} días)</span>
@@ -139,9 +139,9 @@ function pgTablaHTML(A, op = {}){
   return `<div class="apg-wrap">
     <div class="small muted" style="margin-bottom:6px">Pagos ${A.frec === 'Mensual' ? 'mensuales' : 'quincenales'}: se revisan los últimos <b>${A.n}</b>. ${A.todos.length ? `Tiene <b>${A.todos.length}</b> pago${A.todos.length === 1 ? '' : 's'}${A.todos.length < A.n ? ': se analizan los que tiene' : ''}.` : ''}</div>
     ${resumen}
-    ${rev.length ? `<div style="overflow-x:auto"><table class="t apg-tabla">${th}<tbody>${rev.map(p => pgFilaHTML(p, edit, tol)).join('')}</tbody></table></div>` : '<div class="small muted">Sin pagos todavía.</div>'}
-    ${fuera.length ? `<details class="apg-det"><summary class="small">${fuera.length} pago${fuera.length === 1 ? '' : 's'} anterior${fuera.length === 1 ? '' : 'es'} (no entran en el análisis)</summary>
+    ${fuera.length ? `<details class="apg-det" style="margin:0 0 8px"><summary class="small">${fuera.length} pago${fuera.length === 1 ? '' : 's'} anterior${fuera.length === 1 ? '' : 'es'} (no entran en el análisis)</summary>
       <div style="overflow-x:auto"><table class="t apg-tabla">${th}<tbody>${fuera.map(p => pgFilaHTML(p, edit, tol)).join('')}</tbody></table></div></details>` : ''}
+    ${rev.length ? `<div style="overflow-x:auto"><table class="t apg-tabla">${th}<tbody>${rev.map(p => pgFilaHTML(p, edit, tol)).join('')}</tbody></table></div>` : '<div class="small muted">Sin pagos todavía.</div>'}
     ${edit ? `${rev.length ? '<div class="small muted" style="margin-top:6px">Ponga la fecha de cuota de un pago y las demás se llenan en secuencia (marcadas como «sugerida»). Corrija la que no cuadre.</div>' : ''}
       <textarea class="pg-pegar" rows="3" placeholder="Pegue aquí el reporte de pagos del cliente (copiado del sistema o de Excel)" style="margin-top:8px"></textarea>
       <div class="btns" style="margin-top:6px"><button type="button" class="btn sm pri pg-agregar">Agregar pagos pegados</button>${A.todos.length ? '<button type="button" class="btn sm ghost pg-borrar">Borrar todos los pagos</button>' : ''}</div>` : ''}
