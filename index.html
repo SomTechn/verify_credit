@@ -1303,6 +1303,7 @@ body.nav-min .sn-vt span{display:none}
 .card.pb-new{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand2)}
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
+<link rel="stylesheet" href="modulos/comun/pagos.css?v=2">
 <link rel="stylesheet" href="modulos/clientes.css?v=11">
 <link rel="stylesheet" href="modulos/caja.css?v=1">
 <link rel="stylesheet" href="modulos/incobrables.css?v=1">
@@ -1370,6 +1371,8 @@ body.nav-min .sn-vt span{display:none}
 
 <script src="modulos/comun/telefono.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=1"></script>
+<script src="modulos/comun/pagos.js?v=1"></script>
+<script src="modulos/refi-detalle.js?v=1"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
 <script src="modulos/incobrables.js?v=1"></script>
@@ -1380,7 +1383,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-08.1700';
+const APP_VER = '2026-12-11.1100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1391,6 +1394,11 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-11.1100', f:'11 de diciembre de 2026', items:[
+    { i:'•', t:'Análisis de pagos: pegue el reporte y ponga la fecha de cada cuota', r:['analista','admin'],
+      d:'En el análisis de refinanciamiento y reingreso basta con pegar el reporte de pagos: se enlistan solos y a cada pago se le pone la fecha de la cuota que pagó. Al poner una, las demás se llenan en secuencia (revíselas). Se revisan los últimos 4 pagos en clientes mensuales y los últimos 8 en quincenales; si el cliente tiene menos, se analizan los que tenga.' },
+    { i:'•', t:'Refinanciar: análisis y monto aprobado en el detalle del cliente', r:['analista','admin'],
+      d:'El detalle del cliente en Refinanciar ahora se abre en pantalla completa. Ahí mismo se pegan los pagos, se ve el monto aprobado y el disponible, y se marca si aplica. Con 2 o más pagos tardíos el cliente queda en «No aplica» automáticamente, y para marcar «Aplica» hay que completar las fechas de cuota.' }] },
   { v:'2026-12-08.1700', f:'8 de diciembre de 2026', items:[
     { i:'•', t:'Cambios de modalidad fuera de los totales de dinero', r:['admin'], pop:false,
       d:'Los cambios de modalidad ya no suman ni restan en los totales de Posteo ni en el aviso de meta del día alcanzada.' }] },
@@ -7354,6 +7362,7 @@ async function pintarRefi(){
   $('#rfOrden').onchange = e => { RF.orden = e.target.value; rfPintarLista(); };
   await rfCargar();
   if (S.tab !== 'refi') return;
+  if (RF.det && rfPintarDetalle()) return;
   rfPintar();
 }
 function rfPintar(){
@@ -7484,7 +7493,7 @@ const rfAntTxt = a => a.txt;
 async function rfGuardar(k, patch, msg){
   const r = rfCalcular().rows.find(x => x.k === k);
   const row = { clave:k, nombre:r?.nombre || RF.gest[k]?.nombre || k, ...patch };
-  if (!rfEdita()){ delete row.limite; delete row.aplica; delete row.nivel; delete row.bloqueado; delete row.motivo_bloqueo; delete row.bloqueado_en; delete row.bloqueado_por; }
+  if (!rfEdita()){ delete row.analisis; delete row.limite; delete row.aplica; delete row.nivel; delete row.bloqueado; delete row.motivo_bloqueo; delete row.bloqueado_en; delete row.bloqueado_por; }
   const { data, error } = await sb.from('refi_clientes').upsert(row, { onConflict:'clave' }).select().single();
   if (error) throw (esRed(error) ? new Error('Sin conexión: este cambio necesita señal') : error);
   RF.gest[k] = data; KV.set(ck('refi'), { corte:RF.corte, gest:RF.gest });
@@ -7540,86 +7549,7 @@ async function rfHistorialDlg(){
   catch(e){ err = esRed(e) ? 'Sin conexión: el historial necesita señal.' : errMsg(e); }
   pintar();
 }
-function rfAbrir(k){
-  const r = rfCalcular().rows.find(x => x.k === k); if (!r) return;
-  const g = r.g, ed = rfEdita(), gs = rfGestiona();
-  const loans = r.prest.map(p => `<tr><td>${rfFd(p.f)}</td><td>${esc(p.t)}</td><td style="text-align:right">${rfL0(p.cap)}</td><td style="text-align:right">${L(p.bal)}</td></tr>`).join('');
-  const cuotas = r.pd.list.length ? r.pd.list.slice().sort((a, b) => String(a.f).localeCompare(String(b.f))).map(q => `<tr><td>${rfFd(q.f)}</td><td style="text-align:right">${L(q.bal)}</td><td style="text-align:right">${L(q.pend)}</td><td style="text-align:right">${q.atr} d</td></tr>`).join('') : '<tr><td colspan="4" class="muted">Sin cuotas pendientes en el reporte.</td></tr>';
-  const w = dialogo(`<h3>${conCopiar(r.nombre)}</h3>
-    <div class="small muted">${esc(r.tipo)} · ${esc(r.dia || '')}${g.actualizado_en ? ` · actualizado ${hace(g.actualizado_en)}${g.actualizado_por ? ' por ' + esc(nombre(g.actualizado_por)) : ''}` : ''}</div>
-    ${r.pres && !g.bloqueado ? `<div class="alert err small"><b>Bloqueado por cartera de cobro presencial</b>: ${r.pres.en ? `está en la cartera ${esc(r.pres.cart)}. Se desbloquea ${S.params?.refi_dias_presencial ?? 60} días después de regresar a Telefónica.` : `estuvo en cobro presencial hasta el ${rfFd(r.pres.ultima)}. Se desbloquea solo el ${rfFd(r.pres.hasta)} (${r.pres.dias} días después de regresar a Telefónica).`}</div>` : ''}
-    ${g.bloqueado ? `<div class="alert err small">🔒 <b>Cliente bloqueado</b>${g.bloqueado_en ? ` el ${rfFd(g.bloqueado_en)}` : ''}${g.bloqueado_por ? ' por ' + esc(nombre(g.bloqueado_por)) : ''}: no se le ofrece refinanciamiento aunque tenga disponible.${g.motivo_bloqueo ? `<br>Motivo: ${esc(g.motivo_bloqueo)}` : ''}</div>` : ''}
-    ${r.atraso ? `<div class="alert err small">En atraso: ${L(r.pd.monto)} pendiente en ${r.pd.n} cuota(s), hasta ${r.pd.max} días (cada una de más de ${L(S.params.refi_tolerancia ?? 150)}). No se cuenta en la oportunidad.</div>` : ''}
-    ${r.pd.menor > 0.004 ? `<div class="alert info small">${r.atraso ? 'Además tiene' : 'Tiene'} ${L(r.pd.menor)} pendiente en ${r.pd.nm} cuota(s) vencida(s) de ${L(S.params.refi_tolerancia ?? 150)} o menos: esas no cuentan como atraso.</div>` : ''}
-    ${r.pausa ? `<div class="alert info small">Se marcó <b>Aplica</b> el ${rfFdT(r.pausa.ini)}. Para no saturar al cliente de mensajes no se puede volver a marcar <b>Aplica</b> hasta el <b>${rfFdT(r.pausa.hasta)}</b> (${r.pausa.dias} días).</div>` : ''}
-    <dl class="kv" style="margin-top:10px">
-      <dt>Último préstamo</dt><dd>${rfL0(r.capital)} · ${rfFd(r.fecha)}</dd>
-      <dt>Antigüedad</dt><dd>${r.an ? `${r.an.txt} (${r.an.dias} días)${r.aumento ? ' · <span style="color:var(--teal)">puede subir límite</span>' : g.nivel === 100 ? ' · en su límite máximo' : r.an.cumple ? '' : ` · aún no pasa de ${rfDiasAum()} días`}` : '—'}</dd>
-      ${r.nv ? `<dt>Cliente nuevo</dt><dd><a href="#" id="rfVerNuevo">${esc(r.nv.codigo || 'Solicitud')}</a> · desembolsado ${rfFd(r.nv.fecha)}${r.nv.monto ? ` por ${rfL0(r.nv.monto)}` : ''} · ${r.nv.refis ? `${r.nv.refis} refinanciamiento(s) después` : 'aún no ha refinanciado'}${r.nvAum ? ' · <span style="color:var(--teal)">propenso a aumento de límite</span>' : ''}</dd>` : ''}
-      <dt>Balance total</dt><dd>${L(r.balance)}${r.nPrest > 1 ? ` (${r.nPrest} préstamos)` : ''}</dd>
-      <dt>Base del cálculo</dt><dd>${r.limG == null ? `Sugerido ${rfL0(r.sugerido)} (último préstamo)` : `Límite ${rfL0(r.limG)}`}</dd>
-      <dt>Disponible</dt><dd><b>${rfL0(r.bruto)}</b>${r.disp === 0 && r.bruto > 0 ? ` <span class="small muted">· menor al mínimo de ${rfL0(S.params.disponible_minimo ?? 2000)}</span>` : ''}</dd>
-    </dl>
-    <div class="grid2">
-      <div><label class="f">Nuevo límite (L)</label><input id="rfLim" type="number" inputmode="decimal" min="0" step="500" value="${g.limite ?? ''}" placeholder="Sugerido ${Math.round(r.sugerido)}" ${ed ? '' : 'disabled'}></div>
-      <div><label class="f">¿Aplica a refinanciamiento?</label><div class="seg" id="rfAp">${[['si','Sí'],['no','No'],['','Sin definir']].map(([v, t]) => `<button type="button" data-v="${v}" class="${(g.aplica || '') === v ? 'on' : ''}" ${ed && !(v === 'si' && r.pausa) ? '' : 'disabled'}${v === 'si' && r.pausa ? ` title="En pausa hasta ${rfFdT(r.pausa.hasta)}"` : ''}>${t}</button>`).join('')}</div></div>
-      <div><label class="f">Nivel actual del límite</label><div class="seg" id="rfNv">${[['50','50%'],['80','80%'],['100','🔝 Máximo'],['','—']].map(([v, t]) => `<button type="button" data-v="${v}" class="${String(g.nivel ?? '') === v ? 'on' : ''}" ${ed ? '' : 'disabled'}>${t}</button>`).join('')}</div></div>
-      <div><label class="f">Fecha de contacto</label><input id="rfFc" type="date" max="${hoyHN()}" value="${g.fecha_contacto || ''}" ${gs ? '' : 'disabled'}></div>
-      <div><label class="f">Monto colocado (L)</label><input id="rfMc" type="number" inputmode="decimal" min="0" step="100" value="${g.monto_colocado ?? ''}" placeholder="${r.disp > 0 ? Math.round(r.disp) : ''}" ${gs ? '' : 'disabled'}></div>
-      <div><label class="f">Fecha de colocación</label><input id="rfFcol" type="date" max="${hoyHN()}" value="${g.fecha_colocado || ''}" ${gs ? '' : 'disabled'}></div>
-    </div>
-    <div class="small muted" style="margin-top:4px">${ed ? 'Nivel <b>Máximo</b>: el cliente ya está en su límite máximo y deja de aparecer para aumento de límite.' : 'El límite, su nivel y si aplica los define el analista.'}</div>
-    <label class="f">Comentarios</label><textarea id="rfCm" rows="3" placeholder="Ej.: pagos tardíos, verificar dirección, pasar a nivelado…" ${gs ? '' : 'disabled'}>${esc(g.comentario || '')}</textarea>
-    ${r.sol ? `<div class="alert info small">Ya tiene la solicitud <b>${esc(r.sol.codigo || '')}</b> (${esc(TIPO[r.sol.tipo] || r.sol.tipo)} · ${esc(EST[r.sol.estado]?.t || r.sol.estado)}). <a href="#" id="rfVerSol">Abrir</a></div>` : ''}
-    <details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:600">Préstamos y cuotas del corte</summary>
-      <table class="small" style="width:100%;border-collapse:collapse;margin-top:6px"><tr class="muted"><td>Fecha</td><td>Tipo</td><td style="text-align:right">Capital</td><td style="text-align:right">Balance</td></tr>${loans}</table>
-      <table class="small" style="width:100%;border-collapse:collapse;margin-top:8px"><tr class="muted"><td>Cuota</td><td style="text-align:right">Balance</td><td style="text-align:right">Cuenta</td><td style="text-align:right">Atraso</td></tr>${cuotas}</table></details>
-    <details style="margin-top:8px" id="rfHistC" open><summary class="small" style="cursor:pointer;font-weight:600">Historial de calificaciones</summary><div id="rfHistL" class="small muted" style="margin-top:6px">Cargando…</div></details>
-    <div class="btns">
-      ${es('asesor') && !r.sol && !r.bloq ? '<button class="btn ghost" id="rfSol">＋ Crear solicitud</button>' : ''}
-      ${ed && (g.contactado || g.colocado || g.aplica) ? '<button class="btn ghost" id="rfReset">Reiniciar gestión</button>' : ''}
-      ${ed ? `<button class="btn ghost" id="rfBloq"${g.bloqueado ? '' : ' style="color:var(--red)"'}>${g.bloqueado ? '🔓 Desbloquear' : '🔒 Bloquear cliente'}</button>` : ''}
-      <button class="btn ghost" data-close>Cerrar</button>
-      ${gs ? '<button class="btn pri" id="rfOk">Guardar</button>' : ''}</div>`);
-  let ap = g.aplica || '', nv = g.nivel == null ? '' : String(g.nivel);
-  rfHistCliente(k).then(h => { const el = w.querySelector('#rfHistL'); if (el) el.outerHTML = h; });
-  w.querySelectorAll('#rfNv button').forEach(b => b.onclick = () => { nv = b.dataset.v; w.querySelectorAll('#rfNv button').forEach(x => x.classList.toggle('on', x === b)); });
-  w.querySelectorAll('#rfAp button').forEach(b => b.onclick = () => { ap = b.dataset.v; w.querySelectorAll('#rfAp button').forEach(x => x.classList.toggle('on', x === b)); });
-  w.querySelector('#rfMc')?.addEventListener('input', () => { if (w.querySelector('#rfMc').value && !w.querySelector('#rfFcol').value) w.querySelector('#rfFcol').value = hoyHN(); });
-  if (w.querySelector('#rfVerNuevo')) w.querySelector('#rfVerNuevo').onclick = async e => { e.preventDefault(); await cerrarDialogo(w); abrirDetalle(r.nv.id); };
-  if (w.querySelector('#rfVerSol')) w.querySelector('#rfVerSol').onclick = async e => { e.preventDefault(); await cerrarDialogo(w); abrirDetalle(r.sol.id); };
-  if (w.querySelector('#rfSol')) w.querySelector('#rfSol').onclick = async () => {
-    await cerrarDialogo(w); $('#fab').onclick();
-    document.querySelector('#nTipo [data-v="refinanciamiento"]')?.click();
-    const n = document.querySelector('#nNombre'); if (n){ n.value = r.nombre; n.dispatchEvent(new Event('input')); document.querySelector('#nDni')?.focus(); }
-  };
-  if (w.querySelector('#rfReset')) w.querySelector('#rfReset').onclick = e => run(e.target, async () => {
-    if (!confirm('¿Reiniciar la gestión de este cliente? Se borran el contacto, la colocación y la decisión de si aplica. El límite y el comentario se conservan.')) return;
-    const hist = (g.historial || []).slice(-9); if (g.colocado) hist.push({ monto:g.monto_colocado, fecha:g.fecha_colocado, cerrado:hoyHN() });
-    await rfGuardar(k, { aplica:null, contactado:false, fecha_contacto:null, colocado:false, monto_colocado:null, fecha_colocado:null, historial:hist }, 'Gestión reiniciada');
-    cerrarDialogo(w);
-  });
-  if (w.querySelector('#rfBloq')) w.querySelector('#rfBloq').onclick = e => run(e.target, async () => {
-    if (g.bloqueado){
-      if (!confirm('¿Desbloquear este cliente? Volverá a aparecer en las pestañas según su gestión.')) return;
-      await rfGuardar(k, { bloqueado:false, motivo_bloqueo:null, bloqueado_en:null, bloqueado_por:null }, 'Cliente desbloqueado');
-    } else {
-      const m = prompt('Motivo del bloqueo (ej.: línea de crédito cerrada). El cliente no volverá a aparecer como disponible aunque se carguen nuevos cortes.', 'Línea de crédito cerrada');
-      if (m === null) return;
-      await rfGuardar(k, { bloqueado:true, motivo_bloqueo:m.trim() || null, bloqueado_en:new Date().toISOString(), bloqueado_por:S.me?.id ?? null }, 'Cliente bloqueado');
-    }
-    cerrarDialogo(w);
-  });
-  if (w.querySelector('#rfOk')) w.querySelector('#rfOk').onclick = e => run(e.target, async () => {
-    const vLim = w.querySelector('#rfLim').value.trim(), vMc = w.querySelector('#rfMc').value.trim();
-    const fc = w.querySelector('#rfFc').value || null, mc = vMc === '' ? null : Math.max(0, num(vMc));
-    const patch = { comentario:w.querySelector('#rfCm').value.trim() || null, fecha_contacto:fc || (mc ? (g.fecha_contacto || hoyHN()) : null),
-      contactado:!!(fc || mc), monto_colocado:mc || null, colocado:!!mc, fecha_colocado:mc ? (w.querySelector('#rfFcol').value || hoyHN()) : null };
-    if (ed){ patch.limite = vLim === '' ? null : Math.max(0, num(vLim)); patch.aplica = ap || null; patch.nivel = nv ? +nv : null; }
-    await rfGuardar(k, patch, 'Gestión guardada');
-    cerrarDialogo(w);
-  });
-}
+// rfAbrir: detalle del cliente en vista completa (modulos/refi-detalle.js)
 // ----- Carga de archivos del sistema -----
 function rfISO(v){
   if (v == null || v === '') return null;
@@ -7782,6 +7712,7 @@ function pintar(){
     if (S.tab !== nueva){ S.tab = nueva; pintarTabs(); }
   }
   vtPintar();
+  if (S.tab !== 'refi') RF.det = null;
   // Si la pestaña actual ya no está disponible para este usuario (p. ej. cambió un permiso), vuelve a la primera
   if (!tabsRol().some(t => t[0] === S.tab) && !['tutoriales'].includes(S.tab)){ S.tab = tabsRol()[0][0]; pintarTabs(); }
   const tab = tabsRol().find(t => t[0] === S.tab);
@@ -7802,7 +7733,7 @@ function pintar(){
   if (S.tab === 'referidos') return pintarReferidos();
   if (S.tab === 'prospectos') return pintarProspectos();
   if (S.tab === 'whatsapp') return pintarWhatsapp(true);
-  if (S.tab === 'refi') return $('#rfTop') ? rfPintar() : pintarRefi();
+  if (S.tab === 'refi') return RF.det && $('#rfdView') ? undefined : $('#rfTop') ? rfPintar() : pintarRefi();   // con el detalle abierto no se repinta encima
   if (S.tab === 'posteo') return pintarPosteo();
   if (S.tab === 'usuarios') return pintarUsuarios();
   if (S.tab === 'notifs') return pintarNotifs();
@@ -9103,7 +9034,8 @@ $('#sheetBack').onclick = () => cerrarDetalle();
 window.addEventListener('popstate', () => {
   if (popIgnore > 0){ popIgnore--; return; }
   if (S.dlgs?.length) return cerrarDialogo(S.dlgs[S.dlgs.length-1], true);
-  if (!$('#sheet').classList.contains('hidden')) cerrarDetalle(true);
+  if (!$('#sheet').classList.contains('hidden')) return cerrarDetalle(true);
+  if (RF.det) rfCerrarDetalle(true);
 });
 
 function renderDetalle(){
@@ -10188,23 +10120,6 @@ function parseFecha(t){
   if ((m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(\s|$)/))) return ok(m[3], m[2], m[1]);   // dd/mm/aaaa
   return null;
 }
-function parsePagos(txt){
-  const out = [];
-  txt.split(/\r?\n/).forEach(line => {
-    if (!line.trim()) return;
-    const cells = line.includes('\t') ? line.split('\t') : line.trim().split(/\s{2,}|;/);
-    const fechas = cells.map((c, i) => [parseFecha(c), i]).filter(x => x[0]);
-    if (!fechas.length) return;                                   // encabezados / líneas sin fecha
-    const iPago = fechas[0][1];
-    const doc = cells.find(c => /[A-Za-z]{1,5}-?\d{3,}/.test(c)) || '';
-    const valorCell = cells.slice(iPago + 1).find(c => /^\s*L?\s*-?[\d,]+(\.\d+)?\s*$/.test(c) && !parseFecha(c));
-    const valor = valorCell ? +valorCell.replace(/[L,\s]/g, '') : null;
-    const cuota = fechas.length > 1 ? fechas[fechas.length - 1][0] : null;
-    const accion = cells.slice(iPago + 1).find(c => c.trim() && !parseFecha(c) && c !== valorCell && !/^\s*[\d.,]+\s*$/.test(c)) || '';
-    out.push({ doc: doc.trim(), fecha: fechas[0][0], valor, accion: accion.trim(), cuota });
-  });
-  return out;
-}
 // Reglas de refinanciamiento editables en Parámetros (los valores por defecto son las reglas vigentes)
 function reglasCredito(){
   const P = S.params || {}, n = (k, d) => P[k] != null && P[k] !== '' && !isNaN(+P[k]) ? +P[k] : d;
@@ -10261,7 +10176,8 @@ function calcRefi(s, c){
   const ratio = prom ? limAct / prom : 0;
   const factor = (antig == null || antig < RG.aumAntig) ? RG.aumF1 : ratio < RG.aumR1 ? RG.aumF1 : ratio < RG.aumR2 ? RG.aumF2 : 1;
   const sugerido = diasAum < RG.aumDias ? limAct : Math.min(techo, mround(prom * factor, 1000));
-  const pagos = (s.pagos_historial || []).map(p => ({ ...p, dif: p.cuota ? diasEntre(p.cuota, p.fecha) : 0 }));
+  // Comportamiento de pago: solo los últimos 4 (mensual) u 8 (quincenal) pagos; los que no tienen fecha de cuota no cuentan como tardíos
+  const PA = pgAnalizar(s.pagos_historial || [], pgFrec(s.tipo_pago)), pagos = PA.rev.map(p => p.cuota ? p : { ...p, dif:0 });
   const tard3 = pagos.filter(p => p.dif > RG.tard).length, tard7 = pagos.filter(p => p.dif >= 7).length;
   const total = pagos.filter(p => p.valor != null && !isNaN(p.valor)).length;
   const manual = s.pct_manual != null && s.pct_manual !== '';
@@ -10339,7 +10255,7 @@ function calcRefi(s, c){
   const r2 = prom ? limAprob / prom : 0;
   const proxLim = bloqueado && !politicaB ? null : Math.min(P.techo_refi || 30000, mround(prom * (r2 < RG.aumR1 ? RG.aumF1 : r2 < RG.aumR2 ? RG.aumF2 : 1), 1000));
   const peldano = (antig == null || antig < RG.aumAntig) ? `${Math.round(RG.aumF1 * 100)}% (menos de ${RG.aumAntig} días)` : diasAum < RG.aumDias ? `Se mantiene (último aumento hace menos de ${RG.aumDias} días)` : `${Math.round(factor * 100)}%`;
-  return { elegido, limCalc, autorizado, prefCalc, yaPref, prefMotivo, prom, antig, diasAum: diasAum === 99999 ? null : diasAum, limAct, factor, peldano, sugerido, pagos, tard3, tard7, total, manual, pctAprob, penTxt, basePen,
+  return { pa:PA, elegido, limCalc, autorizado, prefCalc, yaPref, prefMotivo, prom, antig, diasAum: diasAum === 99999 ? null : diasAum, limAct, factor, peldano, sugerido, pagos, tard3, tard7, total, manual, pctAprob, penTxt, basePen,
     limAprob, disponible, pref, tasaNueva, reglasExtra:XR, tMan, cuotas, plazoMin, dictamen, politicaB, ingresoB, sugB, maxDif, B, limB, motivos, proxAum, proxLim, techo, sinFecha: !s.fecha_ingreso };
 }
 // Recuadro con la decisión del analista y su nota (aprobación o rechazo)
@@ -10639,13 +10555,8 @@ function refiHTML(s, c, edit){
       ${inp('tasa_actual', 'Tasa actual %', 'text', true, 'Ej. 12')}
       <div><label class="f">Plan</label><select data-rf="plan_pago" ${dis} ${s.politica_b ? 'disabled title="Política tipo B: solo nivelado"' : ''}><option value="nivelado">Nivelado</option><option value="solo_interes" ${s.plan_pago === 'solo_interes' ? 'selected' : ''}>Solo interés</option></select></div>
     </div>
-    <label class="f" style="margin-top:14px">Comportamiento de pago (${r.pagos.length} pagos)</label>
-    ${r.pagos.length ? `<div style="overflow-x:auto;max-height:320px"><table class="t"><thead><tr><th>Documento</th><th>Fecha pago</th><th class="num">Valor</th><th>Fecha cuota</th><th class="num">Días dif.</th>${edit ? '<th></th>' : ''}</tr></thead><tbody>
-      ${r.pagos.map((p, i) => `<tr><td>${esc(p.doc)}</td><td>${p.fecha ? p.fecha.split('-').reverse().join('/') : ''}</td><td class="num">${p.valor != null ? L(p.valor) : ''}</td><td>${p.cuota ? p.cuota.split('-').reverse().join('/') : '—'}</td>
-        <td class="num ${p.dif >= 7 ? 'dif-b' : p.dif > 3 ? 'dif-w' : 'dif-ok'}">${p.dif}</td>${edit ? `<td style="width:30px"><button class="x" data-pdel="${i}">×</button></td>` : ''}</tr>`).join('')}
-    </tbody></table></div>` : '<div class="small muted">Sin historial de pagos.</div>'}
-    ${edit ? `<textarea id="rfPegar" rows="3" placeholder="Pegue aquí la tabla de pagos copiada del sistema o del Excel (Documento, Fecha, Valor, Acción, Fecha de cuota)" style="margin-top:8px"></textarea>
-      <div class="btns" style="margin-top:6px"><button class="btn sm pri" id="rfProc">Agregar pagos pegados</button>${r.pagos.length ? '<button class="btn sm ghost" id="rfLimpiar">Borrar historial</button>' : ''}</div>` : ''}
+    <label class="f" style="margin-top:14px">Comportamiento de pago</label>
+    <div id="rfPagos">${pgTablaHTML(r.pa, { edit })}</div>
     <div class="btns" style="margin-top:12px"><button class="btn sm ghost" id="rfCopiar">📋 Copiar resumen para WhatsApp</button></div>
     <div id="rfRes" style="margin-top:8px">${refiResHTML(s, r)}</div>
   </div>`;
@@ -10666,7 +10577,7 @@ function enlazarRefi(s){
     try { await navigator.clipboard.writeText(txt); toast('Resumen copiado. Péguelo en el grupo.'); }
     catch(e){ const w = dialogo(`<h3>Resumen</h3><textarea rows="12" readonly>${esc(txt)}</textarea><div class="btns"><button class="btn pri" data-close>Cerrar</button></div>`); w.querySelector('textarea').select(); }
   };
-  const guardar = (datos) => run(null, async () => { await rpc('actualizar_datos_refi', { p_id: s.id, p_datos: datos }); Object.assign(cur(), datos); recalcular(); });
+  const guardar = (datos) => run(null, async () => { await rpc('actualizar_datos_refi', { p_id: s.id, p_datos: datos }); Object.assign(cur(), datos); recalcular(); return true; });
   card.querySelectorAll('[data-rf]').forEach(el => el.onchange = () => {
     let val = el.value.trim();
     if (el.type !== 'date' && el.tagName !== 'SELECT'){ const n = num(val); val = n == null ? null : el.dataset.pct ? +(n / 100).toFixed(4) : n; }
@@ -10679,18 +10590,8 @@ function enlazarRefi(s){
     const sel = card.querySelector('[data-rf="plan_pago"]'); if (sel){ if (sel.dataset.orig == null) sel.dataset.orig = (sel.disabled && !cur().politica_b) ? '1' : ''; sel.disabled = !!cur().politica_b || sel.dataset.orig === '1'; if (cur().politica_b) sel.value = 'nivelado'; }
   };
   S.enlazarB = enlazarB; enlazarB();
-  const proc = $('#rfProc');
-  if (proc) proc.onclick = () => {
-    const nuevos = parsePagos($('#rfPegar').value);
-    if (!nuevos.length) return toast('No se encontraron filas con fecha. Copie la tabla completa desde el sistema o Excel.', true);
-    guardar({ pagos_historial: [...(cur().pagos_historial || []), ...nuevos] }).then(() => { toast(`${nuevos.length} pago(s) agregados`); renderDetalleParcial(); });
-  };
-  const limp = $('#rfLimpiar');
-  if (limp) limp.onclick = () => { if (confirm('¿Borrar todo el historial de pagos?')) guardar({ pagos_historial: [] }).then(renderDetalleParcial); };
-  card.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => {
-    const arr = [...(cur().pagos_historial || [])]; arr.splice(+b.dataset.pdel, 1);
-    guardar({ pagos_historial: arr }).then(renderDetalleParcial);
-  });
+  pgEnlazar($('#rfPagos'), { pagos:() => cur().pagos_historial || [], frec:() => pgFrec(cur().tipo_pago),
+    guardar:(lista, msg) => guardar({ pagos_historial: lista }).then(ok => { if (!ok) return; toast(msg); renderDetalleParcial(); }) });
 }
 
 // ================== Negociación: cambio de modalidad y reestructuración ==================

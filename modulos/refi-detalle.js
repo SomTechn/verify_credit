@@ -1,0 +1,224 @@
+// ================== Refinanciar: detalle del cliente en vista completa ==================
+// Antes era una ventana emergente. Aquí el analista hace de una vez el análisis de comportamiento de pagos
+// (pega el reporte, pone la fecha de cuota de cada pago), ve el cálculo del monto aprobado y marca si aplica.
+// Regla (11-dic-2026): con 2 o más pagos tardíos en los pagos revisados el cliente queda en "No aplica" automáticamente.
+// El análisis se guarda en refi_clientes.analisis y se conserva entre cortes.
+
+const rfaNoAplicaDesde = () => +(S.params?.refi_tardios_no_aplica) || 2;
+
+function rfAbrir(k){
+  RF.det = k; RF.yLista = window.scrollY; RF.limTocado = false;
+  history.pushState({ rfdet:1 }, '');
+  if (!rfPintarDetalle()){ RF.det = null; histBack(); return; }
+  window.scrollTo(0, 0);
+}
+function rfCerrarDetalle(fromPop){
+  if (!RF.det) return;
+  RF.det = null;
+  const y = RF.yLista || 0;
+  const fin = () => { if (S.tab === 'refi') Promise.resolve(pintarRefi()).then(() => window.scrollTo(0, y)); };
+  if (fromPop) fin(); else histBack().then(fin);
+}
+// Datos del análisis guardado (o los que se proponen la primera vez)
+function rfaDatos(r){
+  const a = r.g.analisis || {};
+  const primero = r.nv?.fecha || r.prest.map(p => p.f).filter(Boolean).sort()[0] || null;
+  return { pagos:pgOrdenar(a.pagos || []), frec:a.frec || pgFrec(r.tipo), prom:a.prom ?? null,
+    fecha_ingreso:a.fecha_ingreso !== undefined ? a.fecha_ingreso : primero, ultimo_aumento:a.ultimo_aumento ?? null,
+    limite_actual:a.limite_actual ?? (r.limG ?? r.capital), res:a.res || null };
+}
+// Mismo cálculo del análisis de refinanciamiento de las solicitudes (calcRefi). Sin ingreso promedio no se calcula
+// aumento: la base es el límite actual y sobre ella se aplican las penalizaciones por pagos tardíos.
+function rfaCalc(r, a){
+  const sinProm = !(+a.prom > 0);
+  const s = { tipo:'refinanciamiento', fecha_ingreso:a.fecha_ingreso || null, ultimo_aumento:sinProm ? hoyHN() : (a.ultimo_aumento || null),
+    limite_actual:+a.limite_actual || 0, saldo_capital:r.balance, saldo_intereses:0, pagos_historial:a.pagos, tipo_pago:a.frec,
+    plan_pago:'nivelado', rubro_especial:false };
+  const x = calcRefi(s, { promedio:sinProm ? 0 : +a.prom });
+  return { ...x, sinProm, noAplica:x.pa.tard >= rfaNoAplicaDesde() };
+}
+
+function rfaResHTML(r, a, x){
+  const ed = rfEdita(), P = S.params, tol = reglasCredito().tard, min = P.disponible_minimo ?? 2000;
+  const monto = x.limCalc, disp = monto - r.balance;
+  if (!a.pagos.length) return `<div class="alert info small" style="margin-top:10px">Pegue el reporte de pagos del cliente para calcular el monto aprobado.</div>`;
+  return `
+    ${x.noAplica ? `<div class="rfd-auto">${x.pa.tard} pagos tardíos (más de ${tol} días) en los últimos ${x.pa.rev.length} pagos: <b>No aplica</b> para refinanciamiento (automático desde ${rfaNoAplicaDesde()} tardíos).</div>` : ''}
+    ${x.pa.sinCuota ? `<div class="alert warn small" style="margin-top:10px">Falta la fecha de cuota en ${x.pa.sinCuota} de los pagos revisados: el resultado es provisional y no se puede marcar «Aplica» hasta completarlas.</div>` : ''}
+    <div class="rfd-res">
+      <div class="bx"><div class="l">Pagos revisados</div><div class="v">${x.pa.rev.length} de ${x.pa.n}</div><div class="small muted">${a.frec === 'Mensual' ? 'Mensual' : 'Quincenal'}</div></div>
+      <div class="bx${x.pa.tard >= rfaNoAplicaDesde() ? ' bad' : ''}"><div class="l">Tardíos &gt;${tol} días / 7 o más</div><div class="v">${x.pa.tard} / ${x.pa.tard7}</div><div class="small muted">Mayor atraso: ${x.pa.maxDif} días</div></div>
+      <div class="bx"><div class="l">${x.sinProm ? 'Base: límite actual' : 'Límite sugerido'}</div><div class="v">${L(x.sinProm ? x.limAct : x.sugerido)}</div><div class="small muted">${x.sinProm ? 'Sin ingreso promedio no se calcula aumento' : esc(x.peldano)}</div></div>
+      <div class="bx"><div class="l">% aprobado</div><div class="v">${Math.round(x.pctAprob * 100)}%</div><div class="small muted">${esc(x.penTxt)}</div></div>
+      <div class="bx big"><div class="l">Monto aprobado</div><div class="v">${monto > 0 ? L(monto) : 'Bloqueado'}</div>
+        ${ed && monto > 0 ? '<button type="button" class="btn sm ghost" id="rfaUsar" style="margin-top:4px">Usar como nuevo límite</button>' : ''}</div>
+      <div class="bx"><div class="l">Balance actual</div><div class="v">${L(r.balance)}</div><div class="small muted">Del corte ${rfFd(RF.corte?.fecha_corte)}</div></div>
+      <div class="bx${disp < min ? ' bad' : ''}"><div class="l">Disponible</div><div class="v">${L(Math.max(0, disp))}</div><div class="small muted">${disp < min ? `Menor al mínimo de ${rfL0(min)}` : 'Monto aprobado − balance'}</div></div>
+    </div>
+    ${x.noAplica ? '' : `<div style="margin-top:10px">${dictamenRefiHTML(x)}</div>`}`;
+}
+
+function rfPintarDetalle(){
+  const k = RF.det, r = rfCalcular().rows.find(x => x.k === k);
+  if (!r || !$('#main')) return false;
+  const g = r.g, ed = rfEdita(), gs = rfGestiona();
+  let A = rfaDatos(r), X = rfaCalc(r, A);
+  const loans = r.prest.map(p => `<tr><td>${rfFd(p.f)}</td><td>${esc(p.t)}</td><td class="num">${rfL0(p.cap)}</td><td class="num">${L(p.bal)}</td></tr>`).join('');
+  const cuotas = r.pd.list.length ? r.pd.list.slice().sort((a, b) => String(a.f).localeCompare(String(b.f))).map(q => `<tr><td>${rfFd(q.f)}</td><td class="num">${L(q.bal)}</td><td class="num">${L(q.pend)}</td><td class="num">${q.atr} d</td></tr>`).join('') : '<tr><td colspan="4" class="muted">Sin cuotas pendientes en el reporte.</td></tr>';
+  const dis = ed ? '' : 'disabled';
+  const chips = [];
+  chips.push(r.atraso ? `<span class="chip c-red">En atraso ${L(r.pd.monto)} · ${r.pd.max} d</span>` : '<span class="chip c-green">Al día</span>');
+  if (r.bloq) chips.push('<span class="chip c-red">Bloqueado</span>');
+  if (g.aplica === 'si') chips.push('<span class="chip c-teal">Aplica</span>'); else if (g.aplica === 'no') chips.push('<span class="chip c-gray">No aplica</span>');
+  if (g.colocado) chips.push(`<span class="chip c-green">Colocado ${rfL0(g.monto_colocado)}</span>`);
+  else if (g.contactado) chips.push(`<span class="chip c-violet">Contactado ${g.fecha_contacto ? rfFd(g.fecha_contacto) : ''}</span>`);
+
+  $('#main').innerHTML = `<div id="rfdView">
+    <div class="rfd-top">
+      <button class="btn sm ghost" id="rfdBack">← Refinanciar</button>
+      <div class="rfd-nm">${conCopiar(r.nombre)}<div class="small muted" style="font:500 13px Inter,sans-serif">${esc(r.tipo)} · ${esc(r.dia || '')}${g.actualizado_en ? ` · actualizado ${hace(g.actualizado_en)}${g.actualizado_por ? ' por ' + esc(nombre(g.actualizado_por)) : ''}` : ''}</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px">${chips.join('')}</div>
+    </div>
+    ${r.pres && !g.bloqueado ? `<div class="alert err small"><b>Bloqueado por cartera de cobro presencial</b>: ${r.pres.en ? `está en la cartera ${esc(r.pres.cart)}. Se desbloquea ${S.params?.refi_dias_presencial ?? 60} días después de regresar a Telefónica.` : `estuvo en cobro presencial hasta el ${rfFd(r.pres.ultima)}. Se desbloquea solo el ${rfFd(r.pres.hasta)} (${r.pres.dias} días después de regresar a Telefónica).`}</div>` : ''}
+    ${g.bloqueado ? `<div class="alert err small"><b>Cliente bloqueado</b>${g.bloqueado_en ? ` el ${rfFd(g.bloqueado_en)}` : ''}${g.bloqueado_por ? ' por ' + esc(nombre(g.bloqueado_por)) : ''}: no se le ofrece refinanciamiento aunque tenga disponible.${g.motivo_bloqueo ? `<br>Motivo: ${esc(g.motivo_bloqueo)}` : ''}</div>` : ''}
+    ${r.atraso ? `<div class="alert err small">En atraso: ${L(r.pd.monto)} pendiente en ${r.pd.n} cuota(s), hasta ${r.pd.max} días (cada una de más de ${L(S.params.refi_tolerancia ?? 150)}). No se cuenta en la oportunidad.</div>` : ''}
+    ${r.pd.menor > 0.004 ? `<div class="alert info small">${r.atraso ? 'Además tiene' : 'Tiene'} ${L(r.pd.menor)} pendiente en ${r.pd.nm} cuota(s) vencida(s) de ${L(S.params.refi_tolerancia ?? 150)} o menos: esas no cuentan como atraso.</div>` : ''}
+    ${r.pausa ? `<div class="alert info small">Se marcó <b>Aplica</b> el ${rfFdT(r.pausa.ini)}. Para no saturar al cliente de mensajes no se puede volver a marcar <b>Aplica</b> hasta el <b>${rfFdT(r.pausa.hasta)}</b> (${r.pausa.dias} días).</div>` : ''}
+    <div class="rfd-cols">
+      <div>
+        <div class="card" id="rfaCard">
+          <h4 class="rfd-sec">Análisis de pagos y monto aprobado</h4>
+          <div class="grid2">
+            <div><label class="f">Frecuencia de las cuotas</label><select id="rfaFrec" ${dis}><option value="Quincenal">Quincenal (revisa 8 pagos)</option><option value="Mensual" ${A.frec === 'Mensual' ? 'selected' : ''}>Mensual (revisa 4 pagos)</option></select></div>
+            <div><label class="f">Ingreso promedio mensual (opcional)</label><input id="rfaProm" inputmode="decimal" placeholder="Vacío = se queda con el límite actual" value="${A.prom ?? ''}" ${dis}></div>
+            <div><label class="f">Límite actual (L)</label><input id="rfaLim" inputmode="decimal" value="${A.limite_actual ?? ''}" ${dis}></div>
+            <div><label class="f">Fecha de ingreso del cliente</label><input id="rfaIng" type="date" max="${hoyHN()}" value="${A.fecha_ingreso || ''}" ${dis}></div>
+            <div><label class="f">Último aumento de límite</label><input id="rfaAum" type="date" max="${hoyHN()}" value="${A.ultimo_aumento || ''}" ${dis}></div>
+            <div><label class="f">Balance del corte</label><input value="${L(r.balance)}" disabled></div>
+          </div>
+          <label class="f" style="margin-top:14px">Comportamiento de pago</label>
+          <div id="rfaPagos"></div>
+          <div id="rfaRes"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h4 class="rfd-sec">Calificación y gestión</h4>
+          <dl class="kv">
+            <dt>Último préstamo</dt><dd>${rfL0(r.capital)} · ${rfFd(r.fecha)}</dd>
+            <dt>Antigüedad</dt><dd>${r.an ? `${r.an.txt} (${r.an.dias} días)${r.aumento ? ' · <span style="color:var(--teal)">puede subir límite</span>' : g.nivel === 100 ? ' · en su límite máximo' : r.an.cumple ? '' : ` · aún no pasa de ${rfDiasAum()} días`}` : '—'}</dd>
+            ${r.nv ? `<dt>Cliente nuevo</dt><dd><a href="#" id="rfVerNuevo">${esc(r.nv.codigo || 'Solicitud')}</a> · desembolsado ${rfFd(r.nv.fecha)}${r.nv.monto ? ` por ${rfL0(r.nv.monto)}` : ''} · ${r.nv.refis ? `${r.nv.refis} refinanciamiento(s) después` : 'aún no ha refinanciado'}</dd>` : ''}
+            <dt>Balance total</dt><dd>${L(r.balance)}${r.nPrest > 1 ? ` (${r.nPrest} préstamos)` : ''}</dd>
+            <dt>Base del disponible</dt><dd>${r.limG == null ? `Sugerido ${rfL0(r.sugerido)} (último préstamo)` : `Límite ${rfL0(r.limG)}`}</dd>
+            <dt>Disponible</dt><dd><b>${rfL0(r.bruto)}</b>${r.disp === 0 && r.bruto > 0 ? ` <span class="small muted">· menor al mínimo de ${rfL0(S.params.disponible_minimo ?? 2000)}</span>` : ''}</dd>
+          </dl>
+          <div class="grid2" style="margin-top:8px">
+            <div><label class="f">Nuevo límite (L)</label><input id="rfLim" type="number" inputmode="decimal" min="0" step="500" value="${g.limite ?? ''}" placeholder="Sugerido ${Math.round(r.sugerido)}" ${dis}></div>
+            <div><label class="f">¿Aplica a refinanciamiento?</label><div class="seg" id="rfAp"></div><div class="small" id="rfApNota" style="margin-top:4px"></div></div>
+            <div><label class="f">Nivel actual del límite</label><div class="seg" id="rfNv">${[['50','50%'],['80','80%'],['100','Máximo'],['','—']].map(([v, t]) => `<button type="button" data-v="${v}" class="${String(g.nivel ?? '') === v ? 'on' : ''}" ${dis}>${t}</button>`).join('')}</div></div>
+            <div><label class="f">Fecha de contacto</label><input id="rfFc" type="date" max="${hoyHN()}" value="${g.fecha_contacto || ''}" ${gs ? '' : 'disabled'}></div>
+            <div><label class="f">Monto colocado (L)</label><input id="rfMc" type="number" inputmode="decimal" min="0" step="100" value="${g.monto_colocado ?? ''}" placeholder="${r.disp > 0 ? Math.round(r.disp) : ''}" ${gs ? '' : 'disabled'}></div>
+            <div><label class="f">Fecha de colocación</label><input id="rfFcol" type="date" max="${hoyHN()}" value="${g.fecha_colocado || ''}" ${gs ? '' : 'disabled'}></div>
+          </div>
+          <div class="small muted" style="margin-top:4px">${ed ? 'Nivel <b>Máximo</b>: el cliente ya está en su límite máximo y deja de aparecer para aumento de límite.' : 'El límite, su nivel, el análisis y si aplica los define el analista.'}</div>
+          <label class="f">Comentarios</label><textarea id="rfCm" rows="3" placeholder="Ej.: pagos tardíos, verificar dirección, pasar a nivelado…" ${gs ? '' : 'disabled'}>${esc(g.comentario || '')}</textarea>
+          ${r.sol ? `<div class="alert info small">Ya tiene la solicitud <b>${esc(r.sol.codigo || '')}</b> (${esc(TIPO[r.sol.tipo] || r.sol.tipo)} · ${esc(EST[r.sol.estado]?.t || r.sol.estado)}). <a href="#" id="rfVerSol">Abrir</a></div>` : ''}
+          <div class="btns">
+            ${es('asesor') && !r.sol && !r.bloq ? '<button class="btn ghost" id="rfSol">＋ Crear solicitud</button>' : ''}
+            ${ed && (g.contactado || g.colocado || g.aplica) ? '<button class="btn ghost" id="rfReset">Reiniciar gestión</button>' : ''}
+            ${ed ? `<button class="btn ghost" id="rfBloq"${g.bloqueado ? '' : ' style="color:var(--red)"'}>${g.bloqueado ? 'Desbloquear' : 'Bloquear cliente'}</button>` : ''}
+            ${gs ? '<button class="btn pri" id="rfOk">Guardar</button>' : ''}</div>
+        </div>
+        <div class="card">
+          <details><summary class="small" style="cursor:pointer;font-weight:600">Préstamos y cuotas del corte</summary>
+            <table class="t small" style="margin-top:6px"><thead><tr><th>Fecha</th><th>Tipo</th><th class="num">Capital</th><th class="num">Balance</th></tr></thead><tbody>${loans}</tbody></table>
+            <table class="t small" style="margin-top:8px"><thead><tr><th>Cuota</th><th class="num">Balance</th><th class="num">Cuenta</th><th class="num">Atraso</th></tr></thead><tbody>${cuotas}</tbody></table></details>
+        </div>
+        <div class="card">
+          <details open><summary class="small" style="cursor:pointer;font-weight:600">Historial de calificaciones</summary><div id="rfHistL" class="small muted" style="margin-top:6px">Cargando…</div></details>
+        </div>
+      </div>
+    </div></div>`;
+
+  const w = $('#rfdView'), q = sel => w.querySelector(sel);
+  let ap = g.aplica || '', nv = g.nivel == null ? '' : String(g.nivel);
+  // ¿Aplica? "Sí" solo con el análisis completo, sin 2+ tardíos y fuera de la pausa de 15 días
+  const pintarAp = () => {
+    const motivoNo = !ed ? '' : r.pausa ? `En pausa hasta ${rfFdT(r.pausa.hasta)}` : X.noAplica ? `${X.pa.tard} pagos tardíos: no aplica` : !X.pa.completo ? (A.pagos.length ? 'Complete las fechas de cuota de los pagos revisados' : 'Primero haga el análisis de pagos') : '';
+    q('#rfAp').innerHTML = [['si','Sí'],['no','No'],['','Sin definir']].map(([v, t]) =>
+      `<button type="button" data-v="${v}" class="${ap === v ? 'on' : ''}" ${ed && !(v === 'si' && motivoNo) ? '' : 'disabled'}${v === 'si' && motivoNo ? ` title="${esc(motivoNo)}"` : ''}>${t}</button>`).join('');
+    q('#rfApNota').innerHTML = motivoNo ? `<span style="color:${X.noAplica ? 'var(--red)' : 'var(--muted)'}">${esc(motivoNo)}</span>` : '';
+    q('#rfAp').querySelectorAll('button').forEach(b => b.onclick = () => { ap = b.dataset.v; pintarAp(); });
+  };
+  const pintarA = () => {
+    q('#rfaPagos').innerHTML = pgTablaHTML(X.pa, { edit:ed });
+    q('#rfaRes').innerHTML = rfaResHTML(r, A, X);
+    pgEnlazar(q('#rfaPagos'), { pagos:() => A.pagos, frec:() => A.frec, guardar:(lista, msg) => guardarA({ pagos:lista }, msg) });
+    const u = q('#rfaUsar'); if (u) u.onclick = () => { q('#rfLim').value = X.limCalc; RF.limTocado = true; toast('Monto aprobado puesto como nuevo límite: guarde para confirmarlo'); };
+    pintarAp();
+  };
+  // Guarda el análisis; con 2+ tardíos deja al cliente en "No aplica" en ese momento
+  const guardarA = (patch, msg) => run(null, async () => {
+    const nuevo = { ...A, ...patch }; nuevo.pagos = pgOrdenar(nuevo.pagos);
+    const x = rfaCalc(r, nuevo);
+    nuevo.res = { monto:x.limCalc, tardios:x.pa.tard, tardios7:x.pa.tard7, revisados:x.pa.rev.length, completo:x.pa.completo, en:new Date().toISOString(), por:S.me?.id ?? null };
+    const p = { analisis:nuevo }, auto = x.noAplica && (RF.gest[k]?.aplica || '') !== 'no';
+    if (auto) p.aplica = 'no';
+    await rfGuardar(k, p);
+    A = nuevo; X = x;
+    if (auto) ap = 'no';
+    if (!RF.limTocado && ed && x.pa.completo && !x.noAplica && x.limCalc > 0) q('#rfLim').value = x.limCalc;
+    pintarA();
+    toast(auto ? `${x.pa.tard} pagos tardíos: el cliente quedó en «No aplica»` : msg || 'Análisis guardado');
+  });
+  pintarA();
+
+  const num0 = v => { const n = num(String(v || '').trim()); return n == null ? null : n; };
+  if (ed){
+    q('#rfaFrec').onchange = e => guardarA({ frec:e.target.value }, 'Frecuencia guardada');
+    q('#rfaProm').onchange = e => guardarA({ prom:num0(e.target.value) }, 'Ingreso promedio guardado');
+    q('#rfaLim').onchange = e => guardarA({ limite_actual:num0(e.target.value) }, 'Límite actual guardado');
+    q('#rfaIng').onchange = e => guardarA({ fecha_ingreso:e.target.value || null }, 'Fecha de ingreso guardada');
+    q('#rfaAum').onchange = e => guardarA({ ultimo_aumento:e.target.value || null }, 'Último aumento guardado');
+  }
+  q('#rfLim').addEventListener('input', () => { RF.limTocado = true; });
+  q('#rfdBack').onclick = () => rfCerrarDetalle();
+  rfHistCliente(k).then(h => { const el = $('#rfHistL'); if (el) el.outerHTML = h; });
+  w.querySelectorAll('#rfNv button').forEach(b => b.onclick = () => { nv = b.dataset.v; w.querySelectorAll('#rfNv button').forEach(x => x.classList.toggle('on', x === b)); });
+  q('#rfMc')?.addEventListener('input', () => { if (q('#rfMc').value && !q('#rfFcol').value) q('#rfFcol').value = hoyHN(); });
+  if (q('#rfVerNuevo')) q('#rfVerNuevo').onclick = e => { e.preventDefault(); abrirDetalle(r.nv.id); };
+  if (q('#rfVerSol')) q('#rfVerSol').onclick = e => { e.preventDefault(); abrirDetalle(r.sol.id); };
+  if (q('#rfSol')) q('#rfSol').onclick = () => {
+    $('#fab').onclick();
+    document.querySelector('#nTipo [data-v="refinanciamiento"]')?.click();
+    const n = document.querySelector('#nNombre'); if (n){ n.value = r.nombre; n.dispatchEvent(new Event('input')); document.querySelector('#nDni')?.focus(); }
+  };
+  if (q('#rfReset')) q('#rfReset').onclick = e => run(e.target, async () => {
+    if (!confirm('¿Reiniciar la gestión de este cliente? Se borran el contacto, la colocación y la decisión de si aplica. El límite, el comentario y el análisis de pagos se conservan.')) return;
+    const hist = (g.historial || []).slice(-9); if (g.colocado) hist.push({ monto:g.monto_colocado, fecha:g.fecha_colocado, cerrado:hoyHN() });
+    await rfGuardar(k, { aplica:null, contactado:false, fecha_contacto:null, colocado:false, monto_colocado:null, fecha_colocado:null, historial:hist }, 'Gestión reiniciada');
+    rfPintarDetalle();
+  });
+  if (q('#rfBloq')) q('#rfBloq').onclick = e => run(e.target, async () => {
+    if (g.bloqueado){
+      if (!confirm('¿Desbloquear este cliente? Volverá a aparecer en las pestañas según su gestión.')) return;
+      await rfGuardar(k, { bloqueado:false, motivo_bloqueo:null, bloqueado_en:null, bloqueado_por:null }, 'Cliente desbloqueado');
+    } else {
+      const m = prompt('Motivo del bloqueo (ej.: línea de crédito cerrada). El cliente no volverá a aparecer como disponible aunque se carguen nuevos cortes.', 'Línea de crédito cerrada');
+      if (m === null) return;
+      await rfGuardar(k, { bloqueado:true, motivo_bloqueo:m.trim() || null, bloqueado_en:new Date().toISOString(), bloqueado_por:S.me?.id ?? null }, 'Cliente bloqueado');
+    }
+    rfPintarDetalle();
+  });
+  if (q('#rfOk')) q('#rfOk').onclick = e => run(e.target, async () => {
+    const vLim = q('#rfLim').value.trim(), vMc = q('#rfMc').value.trim();
+    const fc = q('#rfFc').value || null, mc = vMc === '' ? null : Math.max(0, num(vMc));
+    if (ed && ap === 'si' && (X.noAplica || !X.pa.completo)) throw new Error(X.noAplica ? `Con ${X.pa.tard} pagos tardíos el cliente no aplica` : 'Complete el análisis de pagos antes de marcar «Aplica»');
+    const patch = { comentario:q('#rfCm').value.trim() || null, fecha_contacto:fc || (mc ? (g.fecha_contacto || hoyHN()) : null),
+      contactado:!!(fc || mc), monto_colocado:mc || null, colocado:!!mc, fecha_colocado:mc ? (q('#rfFcol').value || hoyHN()) : null };
+    if (ed){ patch.limite = vLim === '' ? null : Math.max(0, num(vLim)); patch.aplica = ap || null; patch.nivel = nv ? +nv : null; }
+    await rfGuardar(k, patch, 'Gestión guardada');
+    rfCerrarDetalle();
+  });
+  return true;
+}
