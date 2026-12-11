@@ -24,8 +24,21 @@ function rfaDatos(r){
   const a = r.g.analisis || {};
   const primero = r.nv?.fecha || r.prest.map(p => p.f).filter(Boolean).sort()[0] || null;
   return { pagos:pgOrdenar(a.pagos || []), frec:a.frec || pgFrec(r.tipo), prom:a.prom ?? null,
-    fecha_ingreso:a.fecha_ingreso !== undefined ? a.fecha_ingreso : primero, ultimo_aumento:a.ultimo_aumento ?? null,
+    // Fecha de ingreso: la que puso el analista a mano se respeta; si no, se busca en el historial (rfaFechaIngreso)
+    fecha_ingreso:a.fi_manual ? a.fecha_ingreso : (a.fecha_ingreso || primero), fi_manual:!!a.fi_manual, ultimo_aumento:a.ultimo_aumento ?? null,
     limite_actual:a.limite_actual ?? (r.limG ?? r.capital), cuota:a.cuota || null, res:a.res || null };
+}
+// Fecha de ingreso del cliente desde el historial (el corte solo trae los préstamos vigentes, no el primero).
+// Prioridad: la que puso el analista en una solicitud anterior → primer préstamo en el sistema actual (Históricos)
+// → primera vez en las cargas de Cobro. Jarsoft solo se muestra como referencia.
+async function rfaFechaIngreso(r){
+  RF.fi = RF.fi || {};
+  if (!RF.fi[r.k]) RF.fi[r.k] = await rpc('refi_fecha_ingreso', { p_nombre:r.nombre }).catch(() => ({}));
+  const d = RF.fi[r.k] || {}, fd = f => f ? f.split('-').reverse().join('/') : '';
+  const fecha = d.solicitud || d.actual || d.cobro || null;
+  const fuente = d.solicitud ? `la que se puso en la solicitud ${d.solicitud_cod || 'anterior'}` : d.actual ? 'primer préstamo en el sistema actual' : d.cobro ? 'primera vez en las cargas de Cobro' : '';
+  const otras = [d.actual && d.actual !== fecha ? `sistema actual desde ${fd(d.actual)}` : '', d.jarsoft ? `Jarsoft desde ${fd(d.jarsoft)}` : ''].filter(Boolean).join(' · ');
+  return { fecha, fuente, otras };
 }
 // Mismo cálculo del análisis de refinanciamiento de las solicitudes (calcRefi). Sin ingreso promedio no se calcula
 // aumento: la base es el límite actual y sobre ella se aplican las penalizaciones por pagos tardíos.
@@ -102,7 +115,7 @@ function rfPintarDetalle(){
             <div><label class="f">Frecuencia de las cuotas</label><select id="rfaFrec" ${dis}><option value="Quincenal">Quincenal (revisa 8 pagos)</option><option value="Mensual" ${A.frec === 'Mensual' ? 'selected' : ''}>Mensual (revisa 4 pagos)</option></select></div>
             <div><label class="f">Ingreso promedio mensual (opcional)</label><input id="rfaProm" inputmode="decimal" placeholder="Vacío = se queda con el límite actual" value="${A.prom ?? ''}" ${dis}></div>
             <div><label class="f">Límite actual (L)</label><input id="rfaLim" inputmode="decimal" value="${A.limite_actual ?? ''}" ${dis}></div>
-            <div><label class="f">Fecha de ingreso del cliente</label><input id="rfaIng" type="date" max="${hoyHN()}" value="${A.fecha_ingreso || ''}" ${dis}></div>
+            <div><label class="f">Fecha de ingreso del cliente</label><input id="rfaIng" type="date" max="${hoyHN()}" value="${A.fecha_ingreso || ''}" ${dis}><div class="small muted" id="rfaIngNota" style="margin-top:3px">${A.fi_manual ? 'Puesta por el analista' : 'Buscando en el historial…'}</div></div>
             <div><label class="f">Último aumento de límite</label><input id="rfaAum" type="date" max="${hoyHN()}" value="${A.ultimo_aumento || ''}" ${dis}></div>
             <div><label class="f">Balance del corte</label><input value="${L(r.balance)}" disabled></div>
           </div>
@@ -188,13 +201,22 @@ function rfPintarDetalle(){
     toast(auto ? `${x.pa.tard} pagos tardíos: el cliente quedó en «No aplica»` : msg || 'Análisis guardado');
   });
   pintarA();
+  rfaFechaIngreso(r).then(fi => {
+    if (RF.det !== k || !q('#rfaIngNota')) return;
+    const nota = q('#rfaIngNota');
+    if (A.fi_manual){ nota.textContent = 'Puesta por el analista' + (fi.fecha && fi.fecha !== A.fecha_ingreso ? ` · historial: ${fi.fecha.split('-').reverse().join('/')} (${fi.fuente})` : ''); return; }
+    if (fi.fecha){
+      nota.textContent = `Tomada del historial: ${fi.fuente}${fi.otras ? ' · ' + fi.otras : ''}`;
+      if (fi.fecha !== A.fecha_ingreso){ A = { ...A, fecha_ingreso:fi.fecha }; X = rfaCalc(r, A); q('#rfaIng').value = fi.fecha; pintarA(); }
+    } else nota.textContent = 'No se encontró en el historial: se usa el préstamo más antiguo del corte. Corríjala si sabe la fecha.';
+  });
 
   const num0 = v => { const n = num(String(v || '').trim()); return n == null ? null : n; };
   if (ed){
     q('#rfaFrec').onchange = e => guardarA({ frec:e.target.value }, 'Frecuencia guardada');
     q('#rfaProm').onchange = e => guardarA({ prom:num0(e.target.value) }, 'Ingreso promedio guardado');
     q('#rfaLim').onchange = e => guardarA({ limite_actual:num0(e.target.value) }, 'Límite actual guardado');
-    q('#rfaIng').onchange = e => guardarA({ fecha_ingreso:e.target.value || null }, 'Fecha de ingreso guardada');
+    q('#rfaIng').onchange = e => { q('#rfaIngNota').textContent = 'Puesta por el analista'; guardarA({ fecha_ingreso:e.target.value || null, fi_manual:!!e.target.value }, 'Fecha de ingreso guardada'); };
     q('#rfaAum').onchange = e => guardarA({ ultimo_aumento:e.target.value || null }, 'Último aumento guardado');
   }
   q('#rfLim').addEventListener('input', () => { RF.limTocado = true; });

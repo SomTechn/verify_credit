@@ -1,0 +1,3 @@
+-- Fecha de ingreso del cliente para Refinanciar (11-dic-2026): solicitud anterior (analista) → primer préstamo en el
+-- sistema actual (hist_prestamos fuente 'actual') → primera carga de Cobro; Jarsoft como referencia.
+-- Aplicada con apply_migration "refi_fecha_ingreso" (función refi_fecha_ingreso(p_nombre text) returns jsonb, security definer).
