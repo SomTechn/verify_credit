@@ -398,7 +398,7 @@ function rfTrabajoMontar(){
 // Si el analista ya completó el análisis del cliente en Refinanciar (hace 60 días o menos y sin bloqueo), al abrir
 // la solicitud vacía (sin historial de pagos ni ingresos) se llenan: fecha de ingreso, último aumento, límite actual,
 // tasa actual, forma de pago, historial de pagos y el ingreso promedio (como un ingreso). Solo quien puede editar.
-RF.pre = RF.pre || {};
+// RF se declara en index.html después de cargar este archivo: no tocarlo al cargar.
 async function rfPrecargaDatos(nombre){
   const r = await sb.from('refi_clientes').select('analisis,bloqueado').eq('clave', rfKey(nombre)).maybeSingle();
   const a = r.data?.analisis;
@@ -425,6 +425,7 @@ async function rfPrecargaSolicitud(s){
   return { conIng };
 }
 function rfPrecargaAuto(s){
+  RF.pre = RF.pre || {};
   if (!s || !['refinanciamiento', 'reingreso'].includes(s.tipo) || !(s.id > 0) || !navigator.onLine || RF.pre[s.id]) return;
   const edita = rol() === 'admin' || (s.estado === 'borrador' && es('asesor')) || (s.estado === 'en_analisis' && es('analista'));
   if (!edita || (s.pagos_historial || []).length || (S.detData?.ing || []).length) return;
