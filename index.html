@@ -1405,7 +1405,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-12.1830';
+const APP_VER = '2026-12-12.1930';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1416,6 +1416,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-12.1930', f:'12 de diciembre de 2026', items:[
+    { i:'•', t:'Préstamos viejos con residual ya no cuentan en el atraso', r:['gestor','analista'],
+      d:'En Cobro, si un cliente tiene dos préstamos activos y el viejo solo tiene un residual (saldo de capital menor a L 5, con centavos o algo de intereses), las cuotas de ese préstamo ya no cuentan en los días de atraso ni en la marca de traslado a presencial. En la ficha salen en gris como «Préstamo con residual».' } ] },
   { v:'2026-12-12.1830', f:'12 de diciembre de 2026', items:[
     { i:'•', t:'Clientes que pasan a presencial el jueves', r:['gestor','analista'],
       d:'En Cobro, los clientes de las carteras telefónicas que el jueves tendrán más de 35 días de atraso llevan la marca roja «Pasa a presencial el jueves». Los que llegarían a eso el jueves siguiente si no pagan llevan una marca amarilla. Arriba sale un aviso con cuántos son y un botón para verlos, y hay vistas para cada grupo. Si el cliente paga antes, la marca se quita al subir el reporte.' }
@@ -5302,11 +5305,36 @@ function cbMonto(v){
 }
 // Cada cliente: lo que cuenta como mora, días de atraso (hoy − cuota pendiente más antigua que cuenta),
 // préstamos agrupados, disponible para refinanciamiento (capital inicial − saldo de capital), gestiones y promesa
+// Préstamo con residual (12-dic-2026, regla de Somar): si el cliente tiene otro préstamo activo, el préstamo viejo que solo
+// tiene un residual (saldo de capital menor a L 5, con centavos o algo de intereses) no cuenta en los días de atraso.
+// El reporte de cuotas no dice de qué préstamo es cada cuota: se toman las cuotas de la misma modalidad, desde la fecha del
+// préstamo, que suman su Balance total (±5 centavos). Si no cuadran, no se quita nada.
+const CB_RES_CAP = () => +(CB.d?.params?.res_cap ?? 5);
+const cbModTxt = t => String(t || '').trim().toUpperCase();
+function cbPrestResiduales(c, q){
+  const lim = CB_RES_CAP(), ps = c.prest;
+  if (ps.length < 2 || !ps.some(p => p.bal >= lim)) return;
+  for (const p of ps){
+    if (!(p.bal < lim)) continue;
+    p.resid = true;
+    if (!(p.tot > 0.004)) continue;
+    let rest = p.tot; const sel = [];
+    for (const x of q){
+      if (x.rp || cbModTxt(x.m) !== cbModTxt(p.t) || (p.f && x.f < p.f) || x.bt > rest + 0.05) continue;
+      sel.push(x); rest -= x.bt;
+      if (rest <= 0.05) break;
+    }
+    if (sel.length && Math.abs(rest) <= 0.05) for (const x of sel){ x.rp = p; x.cuenta = false; }
+  }
+}
 function cbPrep(){
   const hoy = cbHoy(), prH = {};
   for (const p of CB.d.prom_hoy || []) prH[p.k] = p;
   for (const c of CB.d.clientes || []){
     const q = (c.q || []).map(x => ({ f:x[0], m:x[1] || '', cap:+x[2], i:+x[3], bt:+x[4], ip:+x[5], cp:+x[6], cuenta:!!x[7], mora:+x[8] }));
+    c.prest = (c.p || []).map(x => ({ t:x[0] || '', f:x[1], cap:+x[2], bal:+x[3], tot:+x[4], dia:x[5] || '', mora:+x[6] }));
+    q.sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0);
+    cbPrestResiduales(c, q);
     const qc = q.filter(x => x.cuenta);
     c.cuotas = q; c.nq = qc.length;
     c.ip = cbSum(qc, x => x.ip); c.cp = cbSum(qc, x => x.cp); c.bt = cbSum(qc, x => x.bt);
@@ -5315,7 +5343,6 @@ function cbPrep(){
     c.dias = c.vieja ? Math.max(0, cbDias(c.vieja, hoy)) : null;
     // residual = no cuenta como mora (incluye a los que están al día: sin ninguna cuota pendiente)
     c.residual = !qc.length; c.aldia = !q.length;
-    c.prest = (c.p || []).map(x => ({ t:x[0] || '', f:x[1], cap:+x[2], bal:+x[3], tot:+x[4], dia:x[5] || '', mora:+x[6] }));
     c.niv = q.some(x => /^(NIVEL|INSOL)/i.test(x.m)) || (!q.length && c.prest.some(p => /^(NIVEL|INSOL)/i.test(p.t)));
     c.ins = q.some(x => /^INSOL/i.test(x.m)) || (!q.length && c.prest.some(p => /^INSOL/i.test(p.t)));
     c.disp = cbSum(c.prest, p => Math.max(0, (p.cap || 0) - (p.bal || 0)));
@@ -5572,7 +5599,7 @@ async function pintarCobro(){
       ${f.ord === 'prioridad' ? '<div class="small muted" style="margin:-4px 2px 8px">Prioridad: promesas que vencen hoy, cuotas de hoy, nunca gestionados, sin gestionar hoy (más atraso primero) y al final los ya gestionados hoy.</div>' : ''}
       <div id="cbL">${cbLista(cbFiltrar())}</div></div>
       <div class="mt-side">${cbLado()}</div></div>
-    <div class="small muted" style="margin:10px 2px">No cuentan como mora: cuotas solo interés de ${rfL0(P.prest_min ?? 100)} o menos o con menos del ${P.prest_pct ?? 20}% del interés pendiente, y cuotas niveladas de menos de ${rfL0(P.niv_min ?? 200)}. Días de atraso = hoy menos la cuota pendiente más antigua. Pasan a presencial cada jueves los clientes de las carteras telefónicas con más de ${CB_PRES_DIAS()} días de atraso ese jueves.</div>`}`;
+    <div class="small muted" style="margin:10px 2px">No cuentan como mora: cuotas solo interés de ${rfL0(P.prest_min ?? 100)} o menos o con menos del ${P.prest_pct ?? 20}% del interés pendiente, y cuotas niveladas de menos de ${rfL0(P.niv_min ?? 200)}, ni las de un préstamo viejo con saldo de capital menor a ${rfL0(CB_RES_CAP())} cuando el cliente tiene otro préstamo activo. Días de atraso = hoy menos la cuota pendiente más antigua. Pasan a presencial cada jueves los clientes de las carteras telefónicas con más de ${CB_PRES_DIAS()} días de atraso ese jueves.</div>`}`;
   if ($('#cbCargarB')) $('#cbCargarB').onclick = () => cbCargaDlg();
   if ($('#cbPlant')) $('#cbPlant').onclick = () => cbPlantillasDlg();
   if ($('#cbCobB')) $('#cbCobB').onclick = () => cbCobradoDlg();
@@ -5623,8 +5650,8 @@ function cbVistaPintar(w, k){
   const k2 = (t, v, s, cls = '') => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${s ? `<span class="small">${s}</span>` : ''}</div>`;
   const filaQ = q => { const dd = Math.max(0, cbDias(q.f, hoy));
     return `<tr${q.cuenta ? '' : ' class="muted"'}><td>${rfFd(q.f)}</td><td class="num">${cbL(q.cap)}</td><td class="num">${cbL(q.i)}</td><td class="num"><b>${cbL(q.bt)}</b>${q.mora > 0 ? `<div class="small muted">mora ${cbL(q.mora)}</div>` : ''}</td><td class="num">${cbL(q.ip)}</td><td class="num">${cbL(q.cp)}</td>
-      <td class="num">${q.cuenta ? `<span class="chip ${dd > 60 ? 'c-red' : dd > 7 ? 'c-amber' : 'c-blue'}">${dd} d</span>` : '<span class="chip c-gray">Residual</span>'}</td></tr>`; };
-  const filaP = p => `<tr><td>${rfFd(p.f)}</td><td class="num">${cbL(p.cap)}</td><td class="num">${cbL(p.bal)}</td><td class="num"><b>${cbL(Math.max(0, p.cap - p.bal))}</b></td><td class="num">${cbL(p.tot)}</td><td>${esc(p.dia)}</td></tr>`;
+      <td class="num">${q.cuenta ? `<span class="chip ${dd > 60 ? 'c-red' : dd > 7 ? 'c-amber' : 'c-blue'}">${dd} d</span>` : q.rp ? `<span class="chip c-gray" title="Es del préstamo del ${rfFd(q.rp.f)}, que tiene saldo de capital menor a ${rfL0(CB_RES_CAP())}: no cuenta en los días de atraso">Préstamo con residual</span>` : '<span class="chip c-gray">Residual</span>'}</td></tr>`; };
+  const filaP = p => `<tr${p.resid ? ' class="muted"' : ''}><td>${rfFd(p.f)}${p.resid ? `<div><span class="chip c-gray" title="Saldo de capital menor a ${rfL0(CB_RES_CAP())} y el cliente tiene otro préstamo activo">No cuenta en el atraso</span></div>` : ''}</td><td class="num">${cbL(p.cap)}</td><td class="num">${cbL(p.bal)}</td><td class="num"><b>${cbL(Math.max(0, p.cap - p.bal))}</b></td><td class="num">${cbL(p.tot)}</td><td>${esc(p.dia)}</td></tr>`;
   const pg = c.pg || {}, sig = cbSiguiente(k);
   const mods = [...new Set(c.cuotas.map(x => cbMod(x.m)).concat(c.prest.map(x => cbMod(x.t))).filter(Boolean))];
   if (!CB_CANAL[st.canal]) st.canal = 'llamada';
@@ -5661,7 +5688,7 @@ function cbVistaPintar(w, k){
       <div class="mt-sec">Cuotas pendientes <small>reporte del ${rfFd(CB.d.fecha_cuotas)}</small></div>
       <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Fecha cuota</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Balance total</th><th class="num">Interés pend.</th><th class="num">Capital pend.</th><th class="num">Atraso</th></tr></thead>
         <tbody>${c.cuotas.map(filaQ).join('')}</tbody></table>
-        <div class="small muted" style="padding:6px 2px">Nivelado: interés pendiente = Balance total − Capital (si da menos de cero, 0). Solo interés: todo el Balance total es interés.</div></div>
+        <div class="small muted" style="padding:6px 2px">Nivelado: interés pendiente = Balance total − Capital (si da menos de cero, 0). Solo interés: todo el Balance total es interés.${c.prest.some(p => p.resid) ? ` Las cuotas de un préstamo viejo con saldo de capital menor a ${rfL0(CB_RES_CAP())} no cuentan en los días de atraso cuando el cliente tiene otro préstamo activo.` : ''}</div></div>
       <div class="mt-sec">Préstamos <small>${c.prest.length ? `lista del ${rfFd(CB.d.fecha_prestamos)} · disponible total ${rfL0(c.disp)}` : ''}</small></div>
       ${c.prest.length ? `<div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Desembolso</th><th class="num">Capital inicial</th><th class="num">Saldo capital</th><th class="num">Disponible</th><th class="num">Balance total</th><th>Día de pago</th></tr></thead>
         <tbody>${c.prest.map(filaP).join('')}</tbody></table><div class="small muted" style="padding:6px 2px">Disponible para refinanciamiento = capital inicial − saldo de capital.</div></div>`
