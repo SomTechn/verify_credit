@@ -540,6 +540,14 @@ table.ht td.nota{max-width:220px;overflow:hidden;text-overflow:ellipsis;color:va
 .al-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .al-btns .btn{min-height:38px;width:auto;flex:1 1 auto;white-space:nowrap}
 .esp-ops.sg-ops{grid-template-columns:1fr 1fr} .sg-ops .esp-op{font-size:13px;padding:9px 10px}
 .al-box{background:#FFE477;color:#2b2100;border:2px solid #D9A800;border-radius:8px;padding:12px 14px;margin:0 0 12px} .al-box .small{color:#5a4700;margin-top:2px}
+.rk .rk-r{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}.rk .rk-r span{color:var(--ink2)}.rk .rk-r b{text-align:right}
+.rk-mal{color:var(--red)}.rk-ok{color:var(--green)}
+.av-box{background:var(--card);border:1.5px solid var(--r-asesor,var(--brand));border-radius:10px;padding:10px 14px;margin:0 0 12px}
+.av-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.av-bar{height:8px;border-radius:6px;background:var(--gray-bg);overflow:hidden;margin:8px 0 6px}.av-bar i{display:block;height:100%;background:var(--brand);border-radius:6px}
+.av-pasos{display:flex;gap:6px 16px;flex-wrap:wrap}.av-p{display:flex;align-items:center;gap:6px;color:var(--ink2);text-decoration:none;font-size:13px}.av-p.ok{color:var(--green)}.av-p .ico{flex:0 0 auto}
+.pg-hoja{border:1px dashed var(--brand);border-radius:8px;padding:10px 12px;margin-top:10px;background:var(--brand2)}
+.pg-hoja-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin-top:8px}.pg-hoja-r{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .seg-box{background:var(--blue-bg);color:var(--ink);border:1px solid var(--blue);border-radius:8px;padding:10px 14px;margin:0 0 12px}
 .al-band{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:#FFE477;color:#2b2100;border:2px solid #D9A800;border-radius:8px;padding:10px 12px;margin:0 0 10px;font:600 13.5px Inter,system-ui,sans-serif;cursor:pointer;min-height:44px} .al-band span{margin-left:auto;font-weight:700;white-space:nowrap}
 .bd-nav .tarde{background:var(--red-bg);border-radius:999px;padding:1px 7px;font-size:11.5px}
@@ -1387,7 +1395,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-12.0225';
+const APP_VER = '2026-12-12.0500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1398,6 +1406,24 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-12.0500', f:'11 de diciembre de 2026', items:[
+    { i:'•', t:'La visita se agenda al enviar a análisis', r:['asesor','verificador','analista'],
+      d:'Al tocar "Enviar a análisis" la app pregunta a qué hora puede el cliente recibir la visita (hoy en cuanto se apruebe, mañana en la mañana o en la tarde, otro día u hora). El verificador ve esa hora en su lista, ordenada por hora, y el analista la ve al decidir.' },
+    { i:'•', t:'Captura guiada en borrador', r:['asesor'],
+      d:'Arriba del detalle hay una barra de avance con lo que falta (hoja y pagos de planilla) y el botón "Enviar a análisis" siempre a la vista. Con el día de cobro de la hoja, la app pone el tipo de pago y arma las fechas de los últimos pagos: solo se escriben los montos.' },
+    { i:'•', t:'Para decidir (analista)', r:['analista'],
+      d:'En las solicitudes nuevas, un bloque junta el salario que declaró el cliente contra el comprobado (en rojo si la diferencia pasa del 15%), el historial de la empresa y de la colonia, y la visita acordada.' },
+    { i:'•', t:'Aviso de zona de difícil acceso', r:['asesor','analista'],
+      d:'Al llenar la colonia del domicilio, si antes se cerraron solicitudes de esa colonia por zona no accesible, la app lo avisa para confirmarlo con el cliente.' },
+    { i:'•', t:'Cerrar solicitud con motivo de una lista', r:['asesor','analista'],
+      d:'Al cerrar porque el cliente desistió se elige el motivo de una lista corta (no dio respuesta, ya no lo necesita, no aceptó el monto, etc.), con detalle opcional.' },
+    { i:'•', t:'Borradores sin movimiento', r:['asesor'],
+      d:'En Mi trabajo, los borradores con más de 2 horas sin cambios se marcan, y el botón de WhatsApp abre el chat con un mensaje listo para pedirle al cliente lo que falta.' },
+    { i:'•', t:'Hoja sin Excel', r:['asesor','analista'],
+      d:'La hoja de solicitud ya no tiene los botones para copiar al Excel. Quedan el resumen y "Para el sistema" para copiar cada dato.' },
+    { i:'•', t:'Clientes con el mismo nombre', r:['admin'],
+      d:'Al desembolsar, la solicitud se une a un cliente existente solo si coincide la identidad o el teléfono, ya no por el nombre.' }
+  ] },
   { v:'2026-12-12.0225', f:'11 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Coincidencias: el asesor las ve hasta crear la solicitud', r:['admin'],
       d:'Al crear una solicitud, el asesor ya no ve las tarjetas Coincidencias ni Sistema anterior, el estado de la última solicitud del cliente ni el aviso de cartera de rechazo en YIT. Las ve en el detalle de la solicitud ya creada, así que si decide no seguir con el cliente la cierra con «Cliente desistió / cerrar» y el motivo queda registrado. El analista y el admin las siguen viendo al crear.' }] },
@@ -3073,12 +3099,14 @@ Object.assign(ICO, {
   camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
   idcard:'<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.5"/><path d="M14 10h5M14 14h4"/>',
   map:'<path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4z"/><path d="M8 2v16M16 6v16"/>',
-  undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'
+  undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  download:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  tipob:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 7h4a2.5 2.5 0 0 1 0 5H9zM9 12h4.5a2.5 2.5 0 0 1 0 5H9z"/>'
 });
 const EMO_ICO = { '💵':'cash','💰':'cash','💲':'cash','💸':'send','🏢':'building','🏠':'home','📅':'cal','🗓':'cal','🏦':'bank','⏸':'pause','✅':'check','✔':'check','✓':'check',
   '⚠':'alert','📍':'pin','✏':'edit','📝':'edit','⏱':'clock','⏳':'clock','💬':'chat','🙋':'hand','✨':'star','👁':'eye','👤':'user','👥':'users','🖨':'print','🔔':'bell',
   '🔕':'bellOff','🔎':'search','🔍':'search','📋':'file','📄':'file','📎':'file','↩':'undo','📢':'megaphone','🔒':'lock','📸':'camera','🛵':'nav','🧭':'nav','📲':'phone',
-  '📱':'phone','📞':'phone','☎':'phone','➕':'plus','🪪':'idcard','🚫':'x','✕':'x','🗺':'map','☰':'list','➡':'arrow','➤':'arrow','🔁':'refresh','↻':'refresh','🚀':'send','🖼':'camera' };
+  '📱':'phone','📞':'phone','☎':'phone','➕':'plus','🪪':'idcard','🚫':'x','✕':'x','🗺':'map','☰':'list','➡':'arrow','➤':'arrow','🔁':'refresh','↻':'refresh','🚀':'send','🖼':'camera','⬇':'download','🅱':'tipob','💡':'star','🎉':'star','❗':'alert','❌':'x' };
 const EMO_RE = new RegExp('(' + Object.keys(EMO_ICO).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\ufe0f?', 'gu');
 function iconizar(root){
   if (!root) return;
@@ -3230,7 +3258,14 @@ function pintarNav(){
 // ---------- Mi trabajo ----------
 const hoyIni = () => new Date(hoyHN() + 'T00:00:00-06:00');
 const telLimpio = t => String(t || '').replace(/\D/g, '').slice(-8);
-const waUrl = s => telLimpio(s.telefono).length === 8 ? `https://wa.me/504${telLimpio(s.telefono)}` : null;
+const waUrl = (s, txt) => telLimpio(s.telefono).length === 8 ? `https://wa.me/504${telLimpio(s.telefono)}${txt ? '?text=' + encodeURIComponent(txt) : ''}` : null;
+const BORR_DETENIDO_H = 2;
+const borradorDetenido = s => s.estado === 'borrador' && s.tipo === 'nuevo' && Date.now() - new Date(s.actualizado_en || s.estado_desde || s.creado_en) > BORR_DETENIDO_H * 3600e3;
+function waBorrador(s){
+  const n = (s.nombre_cliente || '').trim().split(/\s+/)[0] || '', ing = (S.detCache?.[s.id]?.ing || []).filter(i => i.categoria === 'salario').length;
+  const falta = !ing ? 'sus últimos comprobantes de pago de planilla' : hojaObligatoria(s) && hojaFaltan(s).length ? 'algunos datos de su solicitud' : 'confirmar unos datos';
+  return `Hola ${n}, le saluda ${(S.me?.nombre || '').split(' ')[0]}. Para avanzar con su solicitud de préstamo me hace falta ${falta}. ¿Me los puede enviar por aquí? Gracias.`;
+}
 function trabajoComentarios(){
   return S.sols.filter(s => !s.importado && comNuevos(s).length).sort((a, b) => {
     const ua = comNuevos(a).slice(-1)[0].creado_en, ub = comNuevos(b).slice(-1)[0].creado_en; return ub.localeCompare(ua); });
@@ -3261,7 +3296,7 @@ function trabajoDatos(){
         add(s, al ? 'rd' : refi ? 'vi' : 'bl', refi ? 'Lista para análisis · los ingresos los agrega el analista'
           : ing ? `${ing} ingreso(s) registrados · revise y envíe a análisis` : 'Agregue los ingresos y documentos, luego envíela a análisis',
           refi ? [['enviar', 'Enviar a análisis', 'send'], ['abrir', 'Abrir', 'arrow', 1]] : [['abrir', 'Continuar captura', 'arrow'], ['wa', 'WhatsApp', 'msg', 1]],
-          (al ? `<span class="chip c-red">${ico('clock', 'sm')}${tAg(s)}</span>` : '') + (deGestor(s) ? `<span class="chip c-teal">${ico('briefcase', 'sm')}De ${esc(nombre(s.creado_por).split(' ')[0])} (gestor)</span>` : ''));
+          (al ? `<span class="chip c-red">${ico('clock', 'sm')}${tAg(s)}</span>` : !refi && borradorDetenido(s) ? `<span class="chip c-amber">${ico('clock', 'sm')}Sin movimiento ${hace(s.actualizado_en || s.estado_desde || s.creado_en).replace(/^hace /, '')}</span>` : '') + (deGestor(s) ? `<span class="chip c-teal">${ico('briefcase', 'sm')}De ${esc(nombre(s.creado_por).split(' ')[0])} (gestor)</span>` : ''));
       } else if (s.estado === 'aprobada'){
         add(s, 'gr', 'Llame al cliente y complete monto, forma de entrega y visitas', [['abrir', 'Completar con el cliente', 'arrow'], ['tel', '', 'phone', 1]],
           `<span class="chip c-green">Aprobada ${L(s.monto_aprobado)}</span>`);
@@ -3289,17 +3324,19 @@ function trabajoDatos(){
     }
   }
   if (r === 'verificador'){
-    abiertas.filter(s => s.estado === 'por_verificar' && (s.verificador_id === yo || s.verificador_trabajo_id === yo)).sort((a, b) => new Date(a.estado_desde) - new Date(b.estado_desde)).forEach(s => {
+    const visOrd = s => { const v = visitaDe(s); return v?.cuando ? new Date(v.cuando).getTime() : { hoy:1, hoy_tarde:2, man_am:3, man_pm:4 }[v?.k] ? new Date(v.en).getTime() + { hoy:0, hoy_tarde:1, man_am:2, man_pm:3 }[v.k] * 4 * 3600e3 : new Date(s.estado_desde).getTime(); };
+    abiertas.filter(s => s.estado === 'por_verificar' && (s.verificador_id === yo || s.verificador_trabajo_id === yo)).sort((a, b) => visOrd(a) - visOrd(b)).forEach(s => {
       const lugar = dirLinea(s, 'dom') || dirLinea(s, 'trab');
-      add(s, s.en_espera ? 'am' : 'bl', `${lugar ? esc(lugar) : 'Sin ubicación registrada'}${s.forma_desembolso === 'efectivo' ? ` · entregar <b>${L(montoLibre(s))}</b> en efectivo` : ''}${s.precontacto_en ? ` · ${esc(precontactoTxt(s))}` : ''}`,
+      add(s, s.en_espera ? 'am' : 'bl', `${lugar ? esc(lugar) : 'Sin ubicación registrada'}${s.forma_desembolso === 'efectivo' ? ` · entregar <b>${L(montoLibre(s))}</b> en efectivo` : ''}${s.precontacto_en ? ` · ${esc(precontactoTxt(s))}` : visitaDe(s)?.nota ? ` · ${esc(visitaDe(s).nota)}` : ''}`,
         [['abrir', 'Abrir visita', 'arrow'], ...(s.dom_lat ? [['navegar', 'Navegar', 'pin', 1]] : []), ['tel', '', 'phone', 1]],
-        s.verificador_trabajo_id === yo && s.verificador_id !== yo ? '<span class="chip c-violet">Trabajo</span>' : '');
+        (s.verificador_trabajo_id === yo && s.verificador_id !== yo ? '<span class="chip c-violet">Trabajo</span>' : '') + visitaChip(s));
     });
     // Próximas visitas: asignadas desde el análisis, para contactar y agendar
     abiertas.filter(s => PRE_EN_CURSO.includes(s.estado) && s.enviado_analisis_en && s.verificador_id === yo).sort((a, b) => new Date(a.enviado_analisis_en) - new Date(b.enviado_analisis_en)).forEach(s => {
       const et = s.estado === 'aprobada' ? 'Aprobada · falta que el asesor la complete' : s.estado === 'borrador' ? 'Devuelta al asesor' : 'En análisis · aún no aprobada';
-      add(s, 'gy', `<b>Próxima visita:</b> ${et} · ${s.precontacto_en ? esc(precontactoTxt(s)) : '<b>Contacte al cliente y agende</b>'}`,
-        [['precon', s.precontacto_en ? 'Actualizar contacto' : 'Registrar contacto', 'phone'], ['wa', '', 'msg', 1], ['tel', '', 'phone', 1]]);
+      const vk = visitaDe(s)?.k, acordada = vk && vk !== 'sin';
+      add(s, 'gy', `<b>Próxima visita:</b> ${et} · ${s.precontacto_en ? esc(precontactoTxt(s)) : acordada ? `acordada por el asesor${visitaDe(s).nota ? ': ' + esc(visitaDe(s).nota) : ''}` : '<b>El cliente no dio hora: contáctelo y agende</b>'}`,
+        [['precon', s.precontacto_en ? 'Actualizar contacto' : acordada ? 'Cambiar la hora' : 'Registrar contacto', 'phone'], ['wa', '', 'msg', 1], ['tel', '', 'phone', 1]], visitaChip(s));
     });
     const libres = abiertas.filter(s => s.estado === 'por_verificar' && !s.verificador_id).length;
     if (libres) esperaMap.libres = { t:'Visitas sin asignar (puede tomarlas)', i:'pin', n:libres, tab:'verificar' };
@@ -3334,7 +3371,7 @@ function mtTiempo(s){
 function trabajoCard(x){
   const s = x.s, acc = x.acc.map(([k, t, i, sec]) => {
     if (k === 'tel') return s.telefono ? `<a class="mt-b gh ic" href="tel:${telLimpio(s.telefono)}" title="Llamar" data-stop>${ico('phone')}</a>` : '';
-    if (k === 'wa'){ const u = waUrl(s); return u ? `<a class="mt-b gh" href="${u}" target="_blank" rel="noopener" data-stop>${ico('msg')}${t}</a>` : ''; }
+    if (k === 'wa'){ const u = waUrl(s, s.estado === 'borrador' && s.tipo === 'nuevo' ? waBorrador(s) : null); return u ? `<a class="mt-b gh" href="${u}" target="_blank" rel="noopener" data-stop>${ico('msg')}${t}</a>` : ''; }
     if (k === 'navegar') return `<a class="mt-b gh" href="https://www.google.com/maps/dir/?api=1&destination=${s.dom_lat},${s.dom_lng}" target="_blank" rel="noopener" data-stop>${ico('pin')}${t}</a>`;
     return `<button class="mt-b${sec ? ' gh' : ''}" data-ma="${k}" data-id="${s.id}">${ico(i)}${t}</button>`;
   }).join('');
@@ -3968,6 +4005,10 @@ function hojaEnlazar(w, h = {}){
   const q = x => w.querySelector(x), cbi = k => q(`[data-cb="${k}"] [data-cbi]`);
   w.hjDiaViejo = h.dia || null; w.hjEmpOrig = h.empresa || '';
   w.querySelectorAll('.hj-f .lg').forEach(lugarEnlazar);
+  const domLg = q('.lg[data-lg="dom"]');
+  if (domLg){ domLg.insertAdjacentHTML('beforeend', '<div data-zona></div>');
+    const ver = () => setTimeout(() => { const c = domLg.querySelector('[data-cb="colonia"] [data-cbi]')?.value.trim(); domLg.querySelector('[data-zona]').innerHTML = c ? zonaAviso(c) : ''; }, 60);
+    domLg.addEventListener('focusout', ver); domLg.addEventListener('change', ver); ver(); }
   opcEnlazar(w, 'prest', HJ_SINO); opcEnlazar(w, 'fpago', HJ_PAGO); opcEnlazar(w, 'viv', HJ_VIV); opcEnlazar(w, 'cmod', HJ_COBRO); opcEnlazar(w, 'csem', HJ_SEMANA);
   opcEnlazar(w, 'par0', HJ_PAR_L, true); opcEnlazar(w, 'par1', HJ_PAR_L, true);
   if (q('[data-cb="sexo"]')) opcEnlazar(w, 'sexo', HJ_SEXO);
@@ -4120,6 +4161,39 @@ function hojaListaParaEnviar(s){
   w.querySelector('#hjIr').onclick = async () => { await cerrarDialogo(w); hojaDialogo(s); };
   return false;
 }
+// ---------- Historial por colonia y por empresa (de las solicitudes ya cargadas) ----------
+const ZONA_RX = /zona|accesib|roja|peligro|rural|lejos|dif[ií]cil acceso|no entra/i;
+const colDom = s => s.datos_cliente?.hoja?.dom?.colonia || s.dom_sector || '';
+const empDe = s => s.datos_cliente?.hoja?.empresa || '';
+function historialDe(campo, valor, exceptoId){
+  const v = norm(valor); if (!v || v.length < 3) return null;
+  const ls = (S.sols || []).filter(x => x.id !== exceptoId && norm(campo(x)) === v);
+  const n = k => ls.filter(x => x.estado === k).length, motivos = ls.map(x => [x.motivo_cierre, x.verificacion_nota, x.dictamen_nota].filter(Boolean).join(' ')).filter(Boolean);
+  return { n:ls.length, des:n('desembolsada'), den:n('denegada'), rech:n('rechazada_verificacion'), desi:n('desistida'),
+    abiertas:ls.filter(x => !CERRADAS.includes(x.estado)).length, zona:motivos.filter(m => ZONA_RX.test(m)).length };
+}
+const histTxt = h => !h || !h.n ? 'Sin solicitudes anteriores' : [`${h.n} solicitud${h.n === 1 ? '' : 'es'}`, h.des && `${h.des} desembolsada${h.des === 1 ? '' : 's'}`,
+  h.den && `${h.den} denegada${h.den === 1 ? '' : 's'}`, h.rech && `${h.rech} rechazada${h.rech === 1 ? '' : 's'} en la visita`, h.desi && `${h.desi} desistida${h.desi === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+function zonaAviso(colonia, exceptoId){
+  const h = historialDe(colDom, colonia, exceptoId);
+  return h?.zona ? `<div class="alert warn small" style="margin-top:8px">${ico('pin', 'sm')} <b>${esc(colonia)}</b>: ${h.zona} solicitud${h.zona === 1 ? '' : 'es'} anterior${h.zona === 1 ? '' : 'es'} se cerr${h.zona === 1 ? 'ó' : 'aron'} por zona de difícil acceso o no accesible. Confirme con el cliente antes de seguir.</div>` : '';
+}
+// Bloque del analista (solicitudes nuevas): lo declarado contra lo comprobado, historial y visita, todo junto para decidir más rápido
+function riesgoAnalistaHTML(s, c){
+  if (s.tipo !== 'nuevo' || !es('analista') || !['en_analisis', 'borrador'].includes(s.estado) || s.id < 0) return '';
+  const h = s.datos_cliente?.hoja || {}, decl = +h.salario || 0, prob = c.promPago ? Math.round(c.promPago * (c.factor || 1)) : 0;
+  const dif = decl && prob ? Math.round((decl - prob) / prob * 100) : null, alto = dif != null && Math.abs(dif) > 15;
+  const hE = historialDe(empDe, h.empresa, s.id), hC = historialDe(colDom, colDom(s), s.id);
+  const fila = (k, v, tono) => `<div class="rk-r"><span>${k}</span><b class="${tono || ''}">${v}</b></div>`;
+  return `<div class="card rk"><h4 class="sec" style="margin-top:0">Para decidir</h4>
+    ${fila('Salario que declaró (hoja)', decl ? L(decl) + ' al mes' : '<span class="muted">No está en la hoja</span>')}
+    ${fila('Salario comprobado', prob ? L(prob) + ' al mes' + (c.nSal ? ` <span class="muted">(${c.nSal} pago${c.nSal === 1 ? '' : 's'})</span>` : '') : '<span class="muted">Sin pagos de planilla</span>')}
+    ${dif != null ? fila('Diferencia', `${dif > 0 ? '+' : ''}${dif}%${alto ? ' · revise los comprobantes' : ''}`, alto ? 'rk-mal' : 'rk-ok') : ''}
+    ${fila('Empresa' + (h.empresa ? ': ' + esc(h.empresa) : ''), h.empresa ? histTxt(hE) : '<span class="muted">—</span>', hE && (hE.den + hE.rech) > hE.des ? 'rk-mal' : '')}
+    ${fila('Colonia' + (colDom(s) ? ': ' + esc(colDom(s)) : ''), colDom(s) ? histTxt(hC) : '<span class="muted">—</span>', hC && (hC.den + hC.rech + hC.zona) > hC.des ? 'rk-mal' : '')}
+    ${visitaDe(s) ? fila('Visita acordada', esc(visitaTxt(s))) : ''}
+    ${colDom(s) ? zonaAviso(colDom(s), s.id) : ''}</div>`;
+}
 function hojaVacia(s){ const h = s.datos_cliente?.hoja; return !h || !Object.keys(h).length; }
 function hojaCardHTML(s){
   if (!es('asesor', 'analista') || s.id < 0) return '';
@@ -4135,14 +4209,13 @@ function hojaCardHTML(s){
   const faltan = filas.filter(f => !f[1]).length;
   return `<div class="card" id="hojaCard"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><h4 class="sec" style="margin:0">Hoja de solicitud</h4><span class="spacer"></span>
       ${edit ? `<button class="btn sm ghost" id="hjEdit">${ico('edit', 'sm')}${vacia ? 'Llenar' : 'Editar'}</button>` : ''}</div>
+    ${!CERRADAS.includes(s.estado) && colDom(s) && !es('analista') ? zonaAviso(colDom(s), s.id) : ''}
     ${s.estado === 'borrador' && hojaObligatoria(s) && hojaFaltan(s).length ? `<div class="alert warn small" style="margin:8px 0 0">Obligatoria para enviar a análisis: faltan ${hojaFaltan(s).length} dato${hojaFaltan(s).length === 1 ? '' : 's'}.</div>` : ''}
-    ${vacia ? `<div class="small muted" style="margin-top:6px">Todavía no se llenó. Son los mismos datos del Excel: al llenarla aquí puede copiarlos completos al Excel y al sistema.</div>` : `
-    <div class="seg hj-tabs" id="hjTabs" style="margin-top:10px"><button type="button" data-v="hoja" class="${vista === 'hoja' ? 'on' : ''}">Hoja (Excel)</button><button type="button" data-v="yit" class="${vista === 'yit' ? 'on' : ''}">Para el sistema</button></div>
+    ${vacia ? `<div class="small muted" style="margin-top:6px">Todavía no se llenó. Al llenarla aquí puede copiar cada dato al sistema.</div>` : `
+    <div class="seg hj-tabs" id="hjTabs" style="margin-top:10px"><button type="button" data-v="hoja" class="${vista === 'hoja' ? 'on' : ''}">Resumen</button><button type="button" data-v="yit" class="${vista === 'yit' ? 'on' : ''}">Para el sistema</button></div>
     <div id="hjVHoja" class="${vista === 'hoja' ? '' : 'hidden'}">
       ${faltan ? `<div class="small muted" style="margin:8px 0 0">${faltan} dato${faltan === 1 ? '' : 's'} sin llenar.</div>` : ''}
       ${tabla}
-      <div class="btns"><button class="btn pri" id="hjCopiar">${ICO_COPIAR}Copiar todo para el Excel</button><button class="btn ghost" id="hjCopiarD">Copiar solo los datos</button></div>
-      <div class="small muted">"Copiar todo" pega títulos y datos en dos columnas (péguelo en la primera celda de la hoja). "Solo los datos" pega la columna de respuestas.</div>
     </div>
     <div id="hjVYit" class="${vista === 'yit' ? '' : 'hidden'}">
       <div class="small muted" style="margin:8px 0">En el mismo orden del sistema: toque el botón de copiar de cada dato y péguelo en su campo.</div>${yit}
@@ -8136,15 +8209,66 @@ function opcionesVerificador(sel){
   const l = cargaVerificadores();
   return l.map((x, i) => `<option value="${x.p.id}"${(sel ? x.p.id === sel : i === 0) ? ' selected' : ''}>${esc(x.p.nombre)} · ${x.n} pendiente${x.n === 1 ? '' : 's'}${x.alm ? ' · en almuerzo' : ''}${!sel && i === 0 ? ' (sugerido)' : ''}</option>`).join('');
 }
+// Visita acordada por el asesor al enviar a análisis (pedido de Somar, 12-dic-2026): el asesor ya está hablando con el cliente,
+// así que acuerda ahí la hora de la visita. Se guarda en la hoja (datos_cliente.hoja.visita) y la ven el verificador y el analista.
+const VIS_OPS = () => {
+  // Hora y día de Honduras. Sábado se trabaja hasta mediodía y el domingo no hay visitas.
+  const hn = new Date(new Date().toLocaleString('en-US', { timeZone:'America/Tegucigalpa' })), h = hn.getHours(), wd = hn.getDay();
+  const sab = wd === 6, manSab = wd === 5, sig = sab ? 'Lunes' : manSab ? 'Mañana sábado' : 'Mañana';
+  const ops = [];
+  if (wd !== 0 && h < (sab ? 11 : 16)) ops.push(['hoy', 'Hoy, en cuanto se apruebe']);
+  if (wd !== 0 && !sab && h < 13) ops.push(['hoy_tarde', 'Hoy en la tarde (1 a 5 p. m.)']);
+  ops.push(['man_am', `${sig} en la mañana (8 a 12)`]);
+  if (!manSab) ops.push(['man_pm', `${sig} en la tarde (1 a 5 p. m.)`]);
+  ops.push(['otra', 'Otro día u hora'], ['sin', 'El cliente no pudo dar hora']);
+  return ops;
+};
+const visitaDe = s => s?.datos_cliente?.hoja?.visita || null;
+const visitaTxt = s => { const v = visitaDe(s); if (!v) return ''; return `${v.txt}${v.nota ? ' · ' + v.nota : ''}`; };
+const visitaChip = s => { const v = visitaDe(s); return v && v.k !== 'sin' ? `<span class="chip c-blue">${ico('cal', 'sm')}Visita: ${esc(v.txt)}</span>` : ''; };
+function visitaCampos(){
+  return `<label class="f">¿Cuándo puede recibir la visita el cliente?</label>
+    <div class="esp-ops sg-ops" id="evVis">${VIS_OPS().map(([k, t]) => `<button type="button" class="esp-op" data-vk="${k}">${t}</button>`).join('')}</div>
+    <div id="evOtra" class="hidden"><label class="f">Día y hora</label><input type="datetime-local" id="evF"></div>
+    <label class="f">Dónde y con quién (opcional)</label><input id="evNota" placeholder="Ej. en la casa, después de las 5; preguntar por la mamá" autocomplete="off">`;
+}
+function visitaLeer(w){
+  const b = w.querySelector('#evVis .esp-op.on'); if (!b) throw new Error('Indique cuándo puede recibir la visita el cliente');
+  const k = b.dataset.vk, nota = w.querySelector('#evNota').value.trim() || null;
+  let txt = b.textContent.trim(), cuando = null;
+  // Se guarda con el día exacto, para que "mañana" no se lea mal al día siguiente
+  if (k !== 'sin' && k !== 'otra'){
+    const hn = new Date(new Date().toLocaleString('en-US', { timeZone:'America/Tegucigalpa' })), wd = hn.getDay();
+    const mas = k === 'hoy' || k === 'hoy_tarde' ? 0 : wd === 6 ? 2 : 1;
+    const d = new Date(hoyHN() + 'T12:00:00-06:00'); d.setUTCDate(d.getUTCDate() + mas);
+    const ymd = d.toISOString().slice(0, 10), hora = { hoy:null, hoy_tarde:'13:00', man_am:'08:00', man_pm:'13:00' }[k];
+    if (hora) cuando = new Date(`${ymd}T${hora}:00-06:00`).toISOString();
+    const dia = new Date(`${ymd}T12:00:00-06:00`).toLocaleDateString('es-HN', { weekday:'long', day:'numeric', month:'short', timeZone:'America/Tegucigalpa' });
+    txt = k === 'hoy' ? `${dia}, en cuanto se apruebe` : `${dia}, ${k === 'man_am' ? 'en la mañana (8 a 12)' : 'en la tarde (1 a 5 p. m.)'}`;
+    txt = txt.charAt(0).toUpperCase() + txt.slice(1);
+  }
+  if (k === 'otra'){ const f = w.querySelector('#evF').value; if (!f) throw new Error('Elija el día y la hora de la visita');
+    const d = new Date(f); if (isNaN(d)) throw new Error('Revise el día y la hora'); cuando = d.toISOString(); txt = fDT(cuando); }
+  return { k, txt, cuando, nota, por:S.me.id, en:new Date().toISOString() };
+}
+function visitaEnlazar(w){
+  w.querySelectorAll('#evVis .esp-op').forEach(b => b.onclick = () => { w.querySelectorAll('#evVis .esp-op').forEach(x => x.classList.toggle('on', x === b));
+    w.querySelector('#evOtra').classList.toggle('hidden', b.dataset.vk !== 'otra'); if (b.dataset.vk === 'otra') w.querySelector('#evF').focus(); });
+  const v = w.querySelector('#evF'); if (v){ const d = new Date(Date.now() + 864e5); d.setHours(9, 0, 0, 0); v.min = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
+}
 function enviarConVerificador(s, msj, despues){
   if (!cargaVerificadores().length) return toast('No hay verificadores activos para asignar', true);
   const w = dialogo(`<h3>Enviar a análisis</h3>
     <p class="small">${esc(s.nombre_cliente)} · ${esc(msj).replace(/\n/g, '<br>')}</p>
-    <label class="f">Verificador que contactará al cliente</label><select id="evVer">${opcionesVerificador(s.verificador_id)}</select>
-    <div class="alert info small">El verificador recibe el aviso ahora para contactar al cliente y agendar la visita mientras se analiza. Solo hace la visita cuando la solicitud se aprueba y pasa a verificación.</div>
+    ${visitaCampos()}
+    <label class="f">Verificador que hará la visita</label><select id="evVer">${opcionesVerificador(s.verificador_id)}</select>
+    <div class="alert info small">El verificador recibe el aviso ahora con la hora acordada. La visita se hace en cuanto la solicitud se aprueba, sin volver a llamar al cliente para agendar.</div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="evOk">Enviar a análisis</button></div>`);
+  visitaEnlazar(w);
   w.querySelector('#evOk').onclick = e => run(e.target, async () => {
+    const vis = visitaLeer(w);
     const v = w.querySelector('#evVer').value; if (!v) throw new Error('Elija el verificador');
+    await rpc('guardar_hoja', { p_id:s.id, p_hoja:{ visita:vis } });
     await rpc('enviar_analisis', { p_id:s.id, p_verificador:v }); await cerrarDialogo(w); await despues?.(); });
 }
 function precontactoTxt(s){
@@ -8186,6 +8310,7 @@ function dialogo(html, opt = {}){
     : `<div class="dlg">${html}</div>`;
   w.onclick = e => { if ((!opt.pantalla && e.target === w) || e.target.closest('[data-close]')) cerrarDialogo(w); };
   document.body.appendChild(w); history.pushState({ dlg:1 }, ''); w._hist = true; S.dlgs = (S.dlgs||[]).concat(w);
+  try { iconizar(w); } catch(e){}
   return w;
 }
 let popIgnore = 0;
@@ -8197,6 +8322,26 @@ function pedirTexto(titulo, placeholder, okTxt, cls='pri'){
       <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn ${cls}" id="ptOk">${esc(okTxt)}</button></div>`);
     w.querySelector('#ptT').focus();
     w.querySelector('#ptOk').onclick = () => { const v = w.querySelector('#ptT').value.trim(); if (!v) return toast('Escriba el motivo', true); cerrarDialogo(w); res(v); };
+    const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); res(null); } }); obs.observe(document.body, { childList:true });
+  });
+}
+
+// Cerrar (cliente desistió) con lista de motivos: así se puede contar por qué se pierden las solicitudes. Se guarda "Motivo · detalle".
+const DESIST_MOT = ['No dio respuesta', 'Canceló / ya no lo necesita', 'No aceptó el monto o la tasa', 'Ingresos insuficientes / no cumple el mínimo',
+  'Zona no accesible', 'No aceptó las visitas', 'Se hará otra solicitud', 'Otro'];
+function pedirDesistir(titulo){
+  return new Promise(res => {
+    const w = dialogo(`<h3>${esc(titulo)}</h3><div class="small muted">Elija el motivo. Sirve para saber por qué se pierden las solicitudes.</div>
+      <div class="esp-ops" style="margin-top:10px">${DESIST_MOT.map(m => `<button type="button" class="esp-op" data-dm="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+      <textarea id="pdT" rows="2" placeholder="Detalle (opcional)" style="margin-top:10px"></textarea>
+      <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn bad" id="pdOk">Cerrar solicitud</button></div>`);
+    let mot = null;
+    w.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => { mot = b.dataset.dm; w.querySelectorAll('[data-dm]').forEach(x => x.classList.toggle('on', x === b));
+      w.querySelector('#pdT').placeholder = mot === 'Otro' ? 'Escriba el motivo' : 'Detalle (opcional)'; if (mot === 'Otro') w.querySelector('#pdT').focus(); });
+    w.querySelector('#pdOk').onclick = () => { const d = w.querySelector('#pdT').value.trim();
+      if (!mot) return toast('Elija un motivo', true);
+      if (mot === 'Otro' && !d) return toast('Escriba el motivo', true);
+      cerrarDialogo(w); res(mot === 'Otro' ? d : mot + (d ? ' · ' + d : '')); };
     const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); res(null); } }); obs.observe(document.body, { childList:true });
   });
 }
@@ -8312,7 +8457,7 @@ document.addEventListener('click', async e => {
   if (k === 'hecho') return run(b, async () => { await rpc('seguimiento_hecho', { p_id: s.id, p_nota: null }); if (s.en_espera && s.espera_categoria === 'cliente_ausente') await rpc('reanudar', { p_id: s.id, p_nota: 'Seguimiento realizado' }); await tras('Seguimiento realizado'); });
   if (k === 'rep'){ const r = await pedirSeguimiento(s); if (!r) return;
     return run(b, async () => { await rpc('programar_seguimiento', { p_id: s.id, p_cuando: r.cuando, p_nota: r.nota, p_espera: r.espera }); await tras('📅 Seguimiento programado para ' + fDT(r.cuando)); }); }
-  if (k === 'no'){ const m = await pedirTexto('No se realizará · cerrar solicitud', 'Motivo (ej. el cliente ya no lo necesita)', 'Cerrar solicitud', 'bad'); if (!m) return;
+  if (k === 'no'){ const m = await pedirDesistir('No se realizará · cerrar solicitud'); if (!m) return;
     return run(b, async () => { await rpc('desistir', { p_id: s.id, p_motivo: m }); await tras('Solicitud cerrada'); }); }
 }, true);
 
@@ -9129,6 +9274,7 @@ function renderDetalle(){
       ${['en_analisis','aprobada'].includes(s.estado) && s.tipo === 'nuevo' && es('analista','asesor') && !S.verComo
         ? `<dt>Verificador</dt><dd><select id="dVerPre">${opcionesVerificador(s.verificador_id)}</select></dd>`
         : s.verificador_id ? `<dt>Verificador</dt><dd>${esc(nombre(s.verificador_id))}</dd>` : ''}
+      ${visitaDe(s) && !CERRADAS.includes(s.estado) ? `<dt>Visita acordada</dt><dd>${esc(visitaTxt(s))} <span class="small muted">(por ${esc(nombre(visitaDe(s).por))})</span></dd>` : ''}
       ${s.precontacto_en ? `<dt>Contacto previo</dt><dd>${esc(precontactoTxt(s))}${s.verificador_id === S.me?.id && !CERRADAS.includes(s.estado) ? ' · <a href="#" id="dPreCon">Actualizar</a>' : ''}</dd>`
         : s.verificador_id === S.me?.id && PRE_EN_CURSO.includes(s.estado) && s.enviado_analisis_en ? `<dt>Contacto previo</dt><dd><a href="#" id="dPreCon">Registrar contacto</a></dd>` : ''}
     </dl>
@@ -9209,6 +9355,7 @@ function renderDetalle(){
   h += mk('m');
   const mostrarIng = s.tipo === 'nuevo' || ing.length || (editIng && !esNeg(s));
   if (mostrarIng){
+    h += riesgoAnalistaHTML(s, c);
     h += `<div class="card"><h4 class="sec" style="margin-top:0">Análisis de ingresos</h4>
       ${s.tipo !== 'nuevo' && !ing.length ? `<div class="small muted">Opcional en ${TIPO[s.tipo].toLowerCase()}.</div>` : ''}
       <div class="grid2">
@@ -9217,6 +9364,8 @@ function renderDetalle(){
         <div><label class="f">Rubro especial</label>
           <select id="dRubro" ${editIng?'':'disabled'}><option value="0">NO</option><option value="1" ${s.rubro_especial?'selected':''}>SÍ</option></select></div>
       </div>
+      ${editIng && tipoPagoHoja(s) && tipoPagoHoja(s) !== s.tipo_pago ? `<div class="alert warn small" style="margin-top:8px">La hoja dice que cobra <b>${esc(s.datos_cliente.hoja.dia || tipoPagoHoja(s))}</b>, pero el tipo de pago está en ${esc(s.tipo_pago || '—')}. <a href="#" id="dPagoHoja">Usar ${esc(tipoPagoHoja(s))}</a></div>` : ''}
+      ${editIng ? pagosHojaHTML(s, ing) : ''}
       ${tablaIng('salario', 'Pagos de planilla', ing, editIng)}
       ${tablaIng('comision', 'Comisiones / bonos en otra fecha', ing, editIng)}
       ${editIng ? `<div class="addrow">
@@ -9226,6 +9375,7 @@ function renderDetalle(){
           <button class="btn pri" id="iAdd">Agregar</button></div>` : ''}
       ${s.tipo !== 'nuevo' ? `<div class="res"><div class="box full"><div class="l">Promedio mensual</div><div class="v">${L(c.promedio)}</div>
         <div class="small muted">Promedio por pago ${L(c.promPago.toFixed(2))} × ${c.factor} ${c.nCom ? '+ promedio comisiones' : ''} → redondeado a ${S.params.redondeo}</div></div></div></div>` : `
+      ${!ing.length && !s.dictamen_en ? `<div class="small muted" style="margin-top:12px">Agregue los pagos de planilla para ver el promedio, el límite y las cuotas.</div>` : `
       <div class="btns" style="margin-top:12px"><button class="btn sm ghost" id="nvCopiar">📋 Copiar resumen para WhatsApp</button></div>
       <div style="margin-top:8px">${encabezadoCliente(s)}${resumenColsHTML(s, ing, c.promedio, null)}</div>
       <div class="res">
@@ -9241,7 +9391,7 @@ function renderDetalle(){
         ${dictamenBoxHTML(s, true)}
       </div>
       ${s.dictamen_en && s.monto_solicitado && +s.monto_solicitado !== +s.monto_aprobado ? `<div class="alert info small" style="margin-top:10px">El cliente toma <b>${L(s.monto_solicitado)}</b> de ${L(s.monto_aprobado)} aprobados.</div>` : ''}
-      ${cuotasPlazoHTML(s.dictamen_en && s.monto_aprobado ? +(s.monto_solicitado || s.monto_aprobado) : (limNuevo(s, c) || 0), s.dictamen_en && s.tasa_preferencial != null ? !!s.tasa_preferencial : c.tasaPref, s.tipo_pago, c.promedio, null, c.tipoB || s.politica_b ? { tasa: S.params.tipob_tasa ?? 0.2, plazo: S.params.tipob_plazo ?? 3 } : null, s)}
+      ${cuotasPlazoHTML(s.dictamen_en && s.monto_aprobado ? +(s.monto_solicitado || s.monto_aprobado) : (limNuevo(s, c) || 0), s.dictamen_en && s.tasa_preferencial != null ? !!s.tasa_preferencial : c.tasaPref, s.tipo_pago, c.promedio, null, c.tipoB || s.politica_b ? { tasa: S.params.tipob_tasa ?? 0.2, plazo: S.params.tipob_plazo ?? 3 } : null, s)}`}
       </div>`}`;
   }
   // Análisis de refinanciamiento / reingreso (antigüedad, comportamiento de pago, cuotas)
@@ -9272,7 +9422,7 @@ function renderDetalle(){
   $('#sheetTitle').textContent = s.nombre_cliente; $('#sheetCopy').dataset.cpy = s.nombre_cliente; $('#sheetCopy').innerHTML = ICO_COPIAR; $('#sheetChip').innerHTML = chipS(s);
   let n = 0; const col = { m:'', s:'' };
   h.split('\u0001').forEach(p => { const html = p.slice(1).trim(); if (html) col[p[0]] += `<div class="det-it" style="order:${++n}">${html}</div>`; });
-  const arriba = comTopHTML(s) + analisisTopHTML(s) + colocacionTopHTML(s) + seguimientoTopHTML(s) + (s.estado === 'desembolso_pendiente' ? desembolsoTopHTML(s, evs) : '');
+  const arriba = borradorTopHTML(s) + comTopHTML(s) + analisisTopHTML(s) + colocacionTopHTML(s) + seguimientoTopHTML(s) + (s.estado === 'desembolso_pendiente' ? desembolsoTopHTML(s, evs) : '');
   $('#sheetBody').innerHTML = `${arriba}<div class="det-cols"><div class="det-col det-main">${col.m}</div><div class="det-col det-side">${col.s}</div></div>`;
   plegarSecciones();
   enlazarDetalle(s, c);
@@ -9404,6 +9554,53 @@ function montoLibre(s){
   const base = s.monto_solicitado || s.monto_aprobado;
   if (base == null) return null;
   return +base - (+s.saldo_capital||0) - (+s.saldo_intereses||0);
+}
+// ---------- Captura guiada (pedido de Somar, 12-dic-2026) ----------
+// El día de cobro de la hoja da el tipo de pago y las fechas de los últimos pagos de planilla: el asesor solo escribe los montos.
+const COBRO_TP = { quincenal:'Quincenal', bisemanal:'Quincenal', mensual:'Mensual', semanal:'Semanal' };
+const tipoPagoHoja = s => COBRO_TP[s?.datos_cliente?.hoja?.cobro?.mod] || null;
+function fechasPagoHoja(s, n){
+  const c = s?.datos_cliente?.hoja?.cobro; if (!c?.mod) return [];
+  const hoy = new Date(hoyHN() + 'T12:00'), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, out = [];
+  const finMes = (y, m) => new Date(y, m + 1, 0).getDate();
+  if (c.mod === 'quincenal' || c.mod === 'mensual'){
+    const dias = c.mod === 'quincenal' ? [c.d1, c.d2].filter(Boolean) : [c.d1].filter(Boolean); if (!dias.length) return [];
+    for (let k = 0; out.length < n && k < 8; k++){
+      const y = hoy.getFullYear(), m = hoy.getMonth() - k, base = new Date(y, m, 1);
+      [...dias].sort((a, b) => b - a).forEach(d => { const f = new Date(base.getFullYear(), base.getMonth(), Math.min(d, finMes(base.getFullYear(), base.getMonth())), 12); if (f <= hoy && out.length < n) out.push(iso(f)); });
+    }
+  } else if (c.mod === 'semanal' || c.mod === 'bisemanal'){
+    const wd = { lunes:1, martes:2, miércoles:3, miercoles:3, jueves:4, viernes:5, sábado:6, sabado:6, domingo:0 }[norm(c.sem || '')]; if (wd == null) return [];
+    const f = new Date(hoy); while (f.getDay() !== wd) f.setDate(f.getDate() - 1);
+    for (let i = 0; i < n; i++){ out.push(iso(f)); f.setDate(f.getDate() - (c.mod === 'bisemanal' ? 14 : 7)); }
+  }
+  return out;
+}
+const pagosEsperados = tp => tp === 'Mensual' ? 3 : 4;
+function pagosHojaHTML(s, ing){
+  const tp = tipoPagoHoja(s), fechas = tp ? fechasPagoHoja(s, pagosEsperados(tp)) : [];
+  if (!fechas.length || ing.some(i => i.categoria === 'salario')) return '';
+  return `<div class="pg-hoja" id="pgHoja"><div class="small"><b>Pagos de planilla según la hoja</b> · ${esc(s.datos_cliente.hoja.dia || tp)}. Escriba el monto de cada comprobante; si una fecha no coincide, cámbiela.</div>
+    <div class="pg-hoja-rows">${fechas.map((f, i) => `<div class="pg-hoja-r"><input type="date" data-pf="${i}" value="${f}" max="${hoyHN()}"><input data-pm="${i}" inputmode="decimal" placeholder="Monto L"></div>`).join('')}</div>
+    <div class="btns" style="margin-top:6px"><button class="btn pri sm" id="pgGuardar">Guardar pagos</button><span class="small muted">Los que deje en blanco no se guardan.</span></div></div>`;
+}
+// Avance de la captura (arriba del detalle, en borrador): hoja, pagos y botón para enviar siempre a la vista
+function avanceBorrador(s){
+  const ing = S.detData?.ing || [], sal = ing.filter(i => i.categoria === 'salario').length;
+  const hojaTot = 19, hojaF = hojaObligatoria(s) ? hojaFaltan(s).length : 0, tp = tipoPagoHoja(s) || s.tipo_pago, esp = pagosEsperados(tp);
+  const pasos = [
+    { t:'Hoja de solicitud', ok:!hojaF, d:hojaF ? `faltan ${hojaF} de ${hojaTot}` : 'completa', ir:'#hojaCard' },
+    { t:'Pagos de planilla', ok:sal >= 1, d:sal ? `${sal} de ${esp}${sal < esp ? ' (puede enviar con menos)' : ''}` : 'ninguno', ir:'#iMonto, #pgHoja' } ];
+  const hechos = (hojaTot - hojaF) + Math.min(sal, esp), total = hojaTot + esp;
+  return { pasos, pct:Math.round(hechos / total * 100), listo:pasos.every(p => p.ok) };
+}
+function borradorTopHTML(s){
+  if (s.estado !== 'borrador' || !es('asesor') || s.tipo !== 'nuevo' || s.id < 0 || S.verComo) return '';
+  const a = avanceBorrador(s);
+  return `<div class="av-box"><div class="av-hd"><b>${a.listo ? 'Lista para enviar a análisis' : 'Captura de la solicitud'}</b><span class="small muted">${a.pct}%</span>
+      <span class="spacer"></span><button class="btn ${a.listo ? 'pri' : 'ghost'} sm" id="aEnviarTop">${ico('send', 'sm')}Enviar a análisis</button></div>
+    <div class="av-bar"><i style="width:${a.pct}%"></i></div>
+    <div class="av-pasos">${a.pasos.map(p => `<a href="#" class="av-p ${p.ok ? 'ok' : ''}" data-ir="${p.ir}">${ico(p.ok ? 'checksq' : 'clock', 'sm')}<span>${p.t}: <b>${esc(p.d)}</b></span></a>`).join('')}</div></div>`;
 }
 function tablaIng(cat, titulo, ing, edit){
   const rows = ing.filter(i => i.categoria === cat);
@@ -9693,6 +9890,19 @@ function enlazarDetalle(s, c){
     s.tipo_pago = $('#dPago').value; s.rubro_especial = $('#dRubro').value === '1'; renderDetalleParcial();
   });
   if ($('#dPago') && !$('#dPago').disabled){ $('#dPago').onchange = updA; $('#dRubro').onchange = updA; }
+  if ($('#dPagoHoja')) $('#dPagoHoja').onclick = ev => { ev.preventDefault(); $('#dPago').value = tipoPagoHoja(s); updA(); };
+  if ($('#pgGuardar')) $('#pgGuardar').onclick = e => run(e.target, async () => {
+    const filas = [...B.querySelectorAll('#pgHoja [data-pm]')].map(x => ({ f:B.querySelector(`#pgHoja [data-pf="${x.dataset.pm}"]`).value, m:num(x.value) })).filter(x => x.m > 0);
+    if (!filas.length) throw new Error('Escriba el monto de al menos un pago');
+    if (filas.some(x => !x.f)) throw new Error('Revise las fechas de los pagos');
+    const tp = tipoPagoHoja(s);
+    if (tp && tp !== s.tipo_pago){ await rpc('actualizar_datos_analisis', { p_id:s.id, p_tipo_pago:tp, p_rubro_especial:!!s.rubro_especial }); s.tipo_pago = tp; }
+    for (const x of filas) await dbw({ t:'ins', tabla:'ingresos', row:{ solicitud_id:s.id, fecha:x.f, monto:x.m, categoria:'salario' } });
+    toast(`${filas.length} pago${filas.length === 1 ? '' : 's'} guardado${filas.length === 1 ? '' : 's'}`); await recargarIngresos();
+  });
+  document.querySelectorAll('#sheetBody .av-p[data-ir]').forEach(a => a.onclick = ev => { ev.preventDefault();
+    const el = a.dataset.ir.split(',').map(x => $(x.trim())).find(Boolean); if (el){ el.scrollIntoView({ block:'center', behavior:'smooth' }); if (el.matches?.('input')) el.focus(); } });
+  if ($('#aEnviarTop')) $('#aEnviarTop').onclick = () => $('#aEnviar')?.click();
 
   enlazarRefi(s); enlazarNeg(s);
   try { if (typeof rfPrecargaAuto === 'function') rfPrecargaAuto(s); } catch(e){ console.error(e); }   // análisis ya hecho en Refinanciar (un fallo aquí no debe dejar sin botones el detalle)
@@ -9834,7 +10044,7 @@ function enlazarDetalle(s, c){
   if ($('#ePoner')) $('#ePoner').onclick = async e => { const n = await pedirEspera('Poner en espera'); if (n) run(e.target, async () => { await rpc('poner_en_espera', { p_id: s.id, p_motivo: n.motivo, p_categoria: n.cat }); toast('Solicitud en espera'); await refrescar(); }); };
   if ($('#eReanudar')) $('#eReanudar').onclick = e => run(e.target, async () => { await rpc('reanudar', { p_id: s.id, p_nota: null }); toast('Solicitud reanudada'); await refrescar(); });
   if ($('#aRepetir')) $('#aRepetir').onclick = e => repetirSolicitud(s, e.target);
-  if ($('#aDesistir')) $('#aDesistir').onclick = async e => { const n = await pedirTexto('Cerrar solicitud', 'Motivo (ej. el cliente ya no lo necesita)', 'Cerrar solicitud', 'bad'); if (n) run(e.target, async () => { await rpc('desistir', { p_id: s.id, p_motivo: n }); toast('Solicitud cerrada'); await refrescar(); }); };
+  if ($('#aDesistir')) $('#aDesistir').onclick = async e => { const n = await pedirDesistir('Cerrar solicitud'); if (n) run(e.target, async () => { await rpc('desistir', { p_id: s.id, p_motivo: n }); toast('Solicitud cerrada'); await refrescar(); }); };
 
   // Verificación
   B.querySelectorAll('.item').forEach(el => {
