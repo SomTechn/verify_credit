@@ -58,7 +58,7 @@ function pintarIncobrables(yaCargado){
 
   // Lista de préstamos
   const q = incNorm(INC.q);
-  let ps = (d.prestamos || []).filter(p => (!INC.cart || String(p.c) === INC.cart) && (!q || incNorm(p.n).includes(q)));
+  let ps = (d.prestamos || []).filter(p => mfIn(INC.cart, p.c) && (!q || incNorm(p.n).includes(q)));
   const ord = { saldo:(a, b) => b.st - a.st, atraso:(a, b) => (b.d || 0) - (a.d || 0), recuperado:(a, b) => b.rc - a.rc, nombre:(a, b) => String(a.n).localeCompare(String(b.n)) };
   ps = ps.sort(ord[INC.orden] || ord.saldo);
   const pags = Math.max(1, Math.ceil(ps.length / INC_POR_PAG)); INC.pag = Math.min(INC.pag, pags);
@@ -66,7 +66,7 @@ function pintarIncobrables(yaCargado){
   const pager = pags > 1 ? `<div class="inc-pag"><button class="btn sm ghost" data-ipg="${INC.pag - 1}" ${INC.pag <= 1 ? 'disabled' : ''}>Anterior</button><span class="small muted">Página ${INC.pag} de ${pags}</span><button class="btn sm ghost" data-ipg="${INC.pag + 1}" ${INC.pag >= pags ? 'disabled' : ''}>Siguiente</button></div>` : '';
   h += stCard('Préstamos', `${incN(ps.length)} préstamo(s)${INC.q || INC.cart ? ' con estos filtros' : ''}. "Nuevo" = entró a estas carteras en este ciclo.`,
     `<div class="inc-fil"><input id="incQ" type="search" placeholder="Buscar cliente" value="${esc(INC.q)}">
-      <select id="incC"><option value="">Todas las carteras</option>${cs.map(c => `<option value="${c.id}"${String(c.id) === INC.cart ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>
+      ${mfHtml('id="incC"', 'Todas las carteras', cs.map(c => [c.id, c.nombre]), INC.cart)}
       <select id="incO">${[['saldo', 'Mayor saldo'], ['atraso', 'Más días de atraso'], ['recuperado', 'Más recuperado'], ['nombre', 'Nombre']].map(([v, t]) => `<option value="${v}"${INC.orden === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="cal-tab"><table class="t"><thead><tr><th>Cliente</th><th>Cartera</th><th>Desembolso</th><th class="num">Capital</th><th class="num">Capital pendiente</th><th class="num">Saldo por cobrar</th><th class="num">Días de atraso</th><th class="num">Recuperado en el ciclo</th></tr></thead><tbody>${
       vista.length ? vista.map(p => `<tr><td><b>${esc(p.n)}</b>${p.nuevo ? ' <span class="chip c-amber">Nuevo</span>' : ''}</td><td>${esc(cs.find(c => c.id === p.c)?.nombre || carteraNombre(p.c) || '')}</td><td>${incF(p.f)}</td>
@@ -83,7 +83,7 @@ function pintarIncobrables(yaCargado){
   if (g) graficoBarras(g, (d.dias || []).map(x => ({ l:`${+x.f.slice(8)}/${+x.f.slice(5, 7)}`, v:+x.rec || 0, t:incL(x.rec), tip:`${incF(x.f)}<br>Recuperado ${incL(x.rec)}` })));
   const q1 = $('#incQ');
   if (q1) q1.oninput = () => { INC.q = q1.value; INC.pag = 1; clearTimeout(INC.t); INC.t = setTimeout(() => { pintarIncobrables(true); const x = $('#incQ'); if (x){ x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 250); };
-  $('#incC') && ($('#incC').onchange = e => { INC.cart = e.target.value; INC.pag = 1; pintarIncobrables(true); });
+  $('#incC') && ($('#incC').onchange = e => { INC.cart = e.target.dataset.v || ''; INC.pag = 1; pintarIncobrables(true); });
   $('#incO') && ($('#incO').onchange = e => { INC.orden = e.target.value; INC.pag = 1; pintarIncobrables(true); });
   m.querySelectorAll('[data-ipg]').forEach(b => b.onclick = () => { if (b.disabled) return; INC.pag = +b.dataset.ipg; pintarIncobrables(true); });
 }

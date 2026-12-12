@@ -217,7 +217,7 @@ function cjFilaHTML(m, saldo, conFecha){
 // período: lista filtrable y resumen por documento
 function cjFiltrados(){
   const q = cjNorm(CJ.f.q);
-  return CJ.d.movimientos.filter(m => (!CJ.f.cuenta || m.cuenta_id === +CJ.f.cuenta) && (!CJ.f.doc || m.documento === CJ.f.doc)
+  return CJ.d.movimientos.filter(m => mfIn(CJ.f.cuenta, m.cuenta_id) && mfIn(CJ.f.doc, m.documento)
     && (!q || cjNorm(`${m.descripcion} ${m.documento} ${m.cliente || ''} ${m.empleado || ''} ${m.monto}`).includes(q)));
 }
 function cjPeriodoHTML(){
@@ -232,8 +232,8 @@ function cjPeriodoHTML(){
   const MAX = 400, vis = ls.slice(-MAX).reverse();
   return `<div class="card cj-fil">
       <label class="cl-q cj-q">${ico('search')}<input id="cjQ" placeholder="Buscar descripción, cliente o monto" value="${esc(CJ.f.q)}" autocomplete="off"></label>
-      <select id="cjFC" aria-label="Cuenta"><option value="">Todas las cuentas</option>${CJ.d.cuentas.map(c => `<option value="${c.id}"${+CJ.f.cuenta === c.id ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>
-      <select id="cjFD" aria-label="Documento"><option value="">Todos los documentos</option>${docsUsados.map(d => `<option value="${esc(d)}"${CJ.f.doc === d ? ' selected' : ''}>${esc(d)} · ${esc(cjDoc(d)?.nombre || '')}</option>`).join('')}</select>
+      ${mfHtml('id="cjFC" aria-label="Cuenta"', 'Todas las cuentas', CJ.d.cuentas.map(c => [c.id, c.nombre]), CJ.f.cuenta)}
+      ${mfHtml('id="cjFD" aria-label="Documento"', 'Todos los documentos', docsUsados.map(d => [d, `${d} · ${cjDoc(d)?.nombre || ''}`]), CJ.f.doc)}
       ${CJ.f.cuenta || CJ.f.doc || CJ.f.q ? '<button class="cl-link" id="cjFX">Quitar filtros</button>' : ''}
     </div>
     <div class="cj-tots"><div><span>Ingresos</span><b class="ing">${clL2(ing)}</b></div><div><span>Egresos</span><b class="egr">${clL2(egr)}</b></div><div><span>Neto</span><b class="${ing - egr < 0 ? 'neg' : ''}">${clL2(ing - egr)}</b></div><div><span>Movimientos</span><b>${ls.length}</b></div></div>
@@ -250,8 +250,8 @@ function cjPeriodoHTML(){
 function cjEnlazarFiltros(){
   let t = null;
   const q = $('#cjQ'); if (q) q.oninput = () => { CJ.f.q = q.value; clearTimeout(t); t = setTimeout(() => { const p = q.selectionStart; cjPintarCuerpo(); const n = $('#cjQ'); if (n){ n.focus(); n.setSelectionRange(p, p); } }, 300); };
-  const fc = $('#cjFC'); if (fc) fc.onchange = () => { CJ.f.cuenta = fc.value; cjPintarCuerpo(); };
-  const fd = $('#cjFD'); if (fd) fd.onchange = () => { CJ.f.doc = fd.value; cjPintarCuerpo(); };
+  const fc = $('#cjFC'); if (fc) fc.onchange = () => { CJ.f.cuenta = fc.dataset.v || ''; cjPintarCuerpo(); };
+  const fd = $('#cjFD'); if (fd) fd.onchange = () => { CJ.f.doc = fd.dataset.v || ''; cjPintarCuerpo(); };
   const fx = $('#cjFX'); if (fx) fx.onclick = () => { CJ.f = { cuenta:'', doc:'', q:'' }; cjPintarCuerpo(); toast('Filtros quitados'); };
   document.querySelectorAll('#cjCuerpo details[data-det]').forEach(d => d.ontoggle = () => { CJ.abiertas[d.dataset.det] = d.open; });
 }
