@@ -3324,8 +3324,7 @@ function trabajoDatos(){
     }
   }
   if (r === 'verificador'){
-    const visOrd = s => { const v = visitaDe(s); return v?.cuando ? new Date(v.cuando).getTime() : { hoy:1, hoy_tarde:2, man_am:3, man_pm:4 }[v?.k] ? new Date(v.en).getTime() + { hoy:0, hoy_tarde:1, man_am:2, man_pm:3 }[v.k] * 4 * 3600e3 : new Date(s.estado_desde).getTime(); };
-    abiertas.filter(s => s.estado === 'por_verificar' && (s.verificador_id === yo || s.verificador_trabajo_id === yo)).sort((a, b) => visOrd(a) - visOrd(b)).forEach(s => {
+    abiertas.filter(s => s.estado === 'por_verificar' && (s.verificador_id === yo || s.verificador_trabajo_id === yo)).sort((a, b) => visitaOrden(a) - visitaOrden(b)).forEach(s => {
       const lugar = dirLinea(s, 'dom') || dirLinea(s, 'trab');
       add(s, s.en_espera ? 'am' : 'bl', `${lugar ? esc(lugar) : 'Sin ubicación registrada'}${s.forma_desembolso === 'efectivo' ? ` · entregar <b>${L(montoLibre(s))}</b> en efectivo` : ''}${s.precontacto_en ? ` · ${esc(precontactoTxt(s))}` : visitaDe(s)?.nota ? ` · ${esc(visitaDe(s).nota)}` : ''}`,
         [['abrir', 'Abrir visita', 'arrow'], ...(s.dom_lat ? [['navegar', 'Navegar', 'pin', 1]] : []), ['tel', '', 'phone', 1]],
@@ -6332,7 +6331,7 @@ function recorridoParadas(){
       .forEach(i => ps.push({ s, i }));
   });
   const rank = p => ({ llegada:0, en_camino:1, tomada:2, pendiente:3, verificado:4 }[vpEstado(p.i)]);
-  return ps.sort((a, b) => rank(a) - rank(b) || new Date(a.s.estado_desde) - new Date(b.s.estado_desde) || (a.i.item === 'entrega_efectivo') - (b.i.item === 'entrega_efectivo'));
+  return ps.sort((a, b) => rank(a) - rank(b) || visitaOrden(a.s) - visitaOrden(b.s) || (a.i.item === 'entrega_efectivo') - (b.i.item === 'entrega_efectivo'));
 }
 async function cargarVisitasHoy(){
   try { if (!navigator.onLine) throw 0;
@@ -6360,7 +6359,7 @@ function recorridoHTML(){
       : `<button class="mt-b ok" data-vp="completar" data-vi="${i.item}" data-vs="${s.id}">${ico('check')}Verificación completada</button>`;
     return `<div class="rc-p ${e}"><div class="rc-n">${n}</div><div class="rc-tx"><div class="rc-t">${ico(lugIco(i.item), 'sm')}<b>${lugTx(i.item)}</b></div>
       <div class="rc-cli">${esc(s.nombre_cliente)}</div>
-      <div class="small muted">${esc(donde(s, i.item) || (i.item === 'entrega_efectivo' ? 'En la visita al cliente' : 'Sin sector registrado'))}</div><div class="small rc-est">${est}</div></div>
+      <div class="small muted">${esc(donde(s, i.item) || (i.item === 'entrega_efectivo' ? 'En la visita al cliente' : 'Sin sector registrado'))}</div><div class="small rc-est">${est}</div>${i.item === 'domicilio' && visitaDe(s) && visitaDe(s).k !== 'sin' ? `<div class="small" style="color:var(--blue,#1d6fe0)">${ico('cal', 'sm')}Visita: ${esc(visitaDe(s).txt)}</div>` : ''}</div>
       <div class="mt-acc">${i.item !== 'entrega_efectivo' ? nav(s, i.item) : ''}${acc}</div></div>`;
   };
   const hechas = vh.slice().reverse();
@@ -8225,6 +8224,7 @@ const VIS_OPS = () => {
 };
 const visitaDe = s => s?.datos_cliente?.hoja?.visita || null;
 const visitaTxt = s => { const v = visitaDe(s); if (!v) return ''; return `${v.txt}${v.nota ? ' · ' + v.nota : ''}`; };
+const visitaOrden = s => { const v = visitaDe(s); return v?.cuando ? new Date(v.cuando).getTime() : { hoy:1, hoy_tarde:2, man_am:3, man_pm:4 }[v?.k] ? new Date(v.en).getTime() + { hoy:0, hoy_tarde:1, man_am:2, man_pm:3 }[v.k] * 4 * 3600e3 : new Date(s.estado_desde).getTime(); };
 const visitaChip = s => { const v = visitaDe(s); return v && v.k !== 'sin' ? `<span class="chip c-blue">${ico('cal', 'sm')}Visita: ${esc(v.txt)}</span>` : ''; };
 function visitaCampos(){
   return `<label class="f">¿Cuándo puede recibir la visita el cliente?</label>
@@ -14651,6 +14651,7 @@ setInterval(async () => { if (S.me && !document.hidden && $('#sheet').classList.
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
 try { vigilarIconos(); } catch(e){ console.error(e); }
 init();
+
 // DEMO para capturas: datos de ejemplo, sin servidor. No es parte de la app.
 (function(){
   const P = new URLSearchParams(location.search), ROLQ = P.get('rol') || 'asesor', VISTA = P.get('vista') || 'borrador';
@@ -14719,6 +14720,7 @@ init();
   };
   setTimeout(() => init(), 50);
 })();
+
 </script>
 </body>
 </html>
