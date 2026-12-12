@@ -1315,6 +1315,12 @@ body.nav-min .sn-vt span{display:none}
 .rf-mes{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:700 16px Poppins,Inter,sans-serif;margin:16px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line)}
 .rf-mes:first-child{margin-top:4px}
 .rf-dia{font-size:13px;font-weight:700;color:var(--ink2);margin:10px 0 6px}
+.vs-box{border-left:3px solid var(--line)}.vs-box.on{border-left-color:var(--violet)}
+.vs-when{display:flex;gap:10px;align-items:center}.vs-when>.ic{color:var(--violet);width:22px;height:22px}.vs-when b{font-size:16px;text-transform:capitalize}
+.vs-quien{display:flex;gap:10px;align-items:center;background:var(--violet-bg);border-radius:8px;padding:8px 10px;margin:10px 0 2px}
+.vs-atajos{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.vs-atajos button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font:600 12px Inter,sans-serif;color:var(--ink2);cursor:pointer}.vs-atajos button:hover{border-color:var(--brand);color:var(--brand)}
+.vs-mot{grid-template-columns:repeat(2,1fr)}.vs-mot button{text-align:left;padding:8px 10px}
+.vs-c .chip{text-transform:none}
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=2">
@@ -1398,7 +1404,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-12.0800';
+const APP_VER = '2026-12-12.1500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1409,6 +1415,10 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-12.1500', f:'12 de diciembre de 2026', items:[
+    { i:'•', t:'Visitas presenciales de cobro', r:['gestor','analista'],
+      d:'Desde la ficha del cliente en Cobro, el gestor telefónico programa la visita del gestor presencial: fecha, hora si la acordó, motivo y una nota. El gestor presencial ve sus visitas en «Visitas de cobro», las agrega a su ruta y, al registrar la gestión con canal Visita, la visita queda hecha. En Usuarios, el admin marca «También es gestor presencial» al usuario que hará las visitas.' },
+  ] },
   { v:'2026-12-12.0800', f:'12 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciamiento con el análisis de Refinanciar (vale 30 días)', r:['asesor','analista'],
       d:'El análisis que el analista hace en Refinanciar vale 30 días. Al crear el refinanciamiento, el asesor ve si el análisis está vigente y anota lo que acordó con el cliente: monto, plazo, cuenta y si cambió de domicilio o trabajo. Las cuotas se mandan por WhatsApp con un botón. Con el análisis vigente, «Aplica» y sin pagos tardíos ni atraso en Cobro después del análisis, el analista confirma en un toque. Si se aprueba lo que pidió el cliente, pasa directo a desembolso por transferencia (o a verificación si cambió de domicilio o trabajo), sin "Completar con el cliente".' },
@@ -3016,17 +3026,19 @@ function tabsRol(){
     cobrohoy:['cobrohoy','Gestiones de hoy'],
     cobrohist:['cobrohist','Historial de gestiones'],
     ruta:['ruta','Mi ruta'],
+    visitas:['visitas','Visitas de cobro'],
     tutoriales:['tutoriales','Tutoriales'],
     recver:['recver','Recorrido verificadores'], historicos:['historicos','Históricos'],
     stats:['stats','Estadísticas'], referidos:['referidos','Referidos'], usuarios:['usuarios','Usuarios'], params:['params','Parámetros'], pagos:['pagos','Pago verificadores'], vercomo:['vercomo','Vista verificador'], notifs:['notifs','Notificaciones'],
     clientes:['clientes','Clientes'], caja:['caja','Caja y bancos'], incobrables:['incobrables','Incobrables']
   };
   const m = { asesor:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','proceso','verificar',...(asesorDesembolsa() ? ['desembolsos'] : []),'todas','refi','nivelado','historial','stats'],
-    analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrohoy','cobrosup','ruta','cobrohist','nivelado','incobrables','referidos','historial','stats'],
+    analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','nivelado','incobrables','referidos','historial','stats'],
     verificador:['trabajo','verificar','tablero','verificadas','historial','stats'],
-    gestor:['cobro','cobrohoy','ruta','cobrohist','gestor','nivelado'],
-    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','cobro','cobrohoy','cobrosup','ruta','cobrohist','nivelado','incobrables','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
+    gestor:['cobro','cobrohoy','visitas','ruta','cobrohist','gestor','nivelado'],
+    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','nivelado','incobrables','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
   let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : m[rol()];
+  if (soloPresencial()) lista = [...lista, ...['visitas','ruta'].filter(x => !lista.includes(x))];   // gestor presencial (verificador que también visita clientes de cobro)
   if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
   if (['asesor','analista','gestor','admin'].includes(rol()) && !lista.includes('tutoriales')) lista = [...lista, 'tutoriales'];   // videos de entrenamiento
   return lista.map(k => T[k]);
@@ -3141,15 +3153,15 @@ const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hi
 // Ícono de cada pestaña
 const TAB_ICO = { trabajo:'home', tablero:'board', todas:'list', refi:'refresh', desembolsos:'bank', posteo:'receipt', verificar:'pin', verificadas:'checksq',
   historial:'clock', stats:'bars', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
-  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrosup:'eye', ruta:'route', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell', clientes:'idcard', caja:'cash', incobrables:'alert' };
+  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrosup:'eye', ruta:'route', visitas:'pin', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell', clientes:'idcard', caja:'cash', incobrables:'alert' };
 // Accesos principales por rol (el resto queda en "Más")
 const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','todas','refi'],
   verificador:['trabajo','verificar','verificadas','historial'], admin:['trabajo','tablero','posteo','todas'],
-  gerente:['trabajo','tablero','todas','referidos'], gestor:['cobro','cobrohoy','ruta','gestor'] };
+  gerente:['trabajo','tablero','todas','referidos'], gestor:['cobro','cobrohoy','ruta','gestor'], presencial:['trabajo','verificar','visitas','ruta'] };
 // Grupos del menú (en PC y en "Más opciones" del celular), en el orden en que se muestran
 const NAV_GRUPOS = [
   ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','clientes','caja','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','posteo','todas','refi','referidos','historial','stats']],
-  ['cobro', 'Cobro', ['cobro','cobrohoy','cobrosup','ruta','cobrohist','gestor','nivelado','incobrables']],
+  ['cobro', 'Cobro', ['cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','gestor','nivelado','incobrables']],
   ['admin', 'Administración', ['recver','historicos','usuarios','params','notifs','pagos','vercomo']],
   ['ayuda', 'Ayuda', ['tutoriales']] ];
 // Listas que ya se ven en Tablero y Mi trabajo: no salen en el menú (siguen funcionando si se llega a ellas por un aviso)
@@ -3164,7 +3176,7 @@ function navAgrupar(tabs){
 const navPanelBtn = () => `<button class="nv" data-hb="btnPanel" title="Abrir el Panel de gestión en otra pestaña">${ico('panel')}<span>Panel de gestión</span></button>`;
 const navGrpCerrado = k => { try { return localStorage.getItem('vc_nav_g_' + k) === '1'; } catch(e){ return false; } };
 const NAV_TXT = { todas:'Todas las solicitudes', verificar:'Por verificar', verificadas:'Mis verificaciones' };
-const NAV_CORTO = { cobro:'Cobro', cobrohoy:'Hoy', cobrohist:'Historial', cobrosup:'Supervisión', ruta:'Mi ruta', gestor:'Mi cartera', nivelado:'Nivelado', todas:'Todas', verificar:'Por verificar', verificadas:'Hechas', trabajo:'Mi trabajo', desembolsos:'Desembolsos' };
+const NAV_CORTO = { cobro:'Cobro', cobrohoy:'Hoy', cobrohist:'Historial', cobrosup:'Supervisión', visitas:'Visitas', ruta:'Mi ruta', gestor:'Mi cartera', nivelado:'Nivelado', todas:'Todas', verificar:'Por verificar', verificadas:'Hechas', trabajo:'Mi trabajo', desembolsos:'Desembolsos' };
 
 // ---------- Comentarios no leídos ----------
 const COM_DESDE = '2026-11-21T20:00:00Z';   // lo anterior al rediseño se toma como leído
@@ -3224,12 +3236,13 @@ function navBadge(k, f){
   else if (k === 'prospectos') n = PB.lista.filter(p => p.estado === 'nuevo').length;
   else if (k === 'whatsapp') n = waSinLeer();
   else if (k === 'nivelado') n = esGestor() && NV.d ? nvStats(NV.d.rows || []).hoy : 0;
+  else if (k === 'visitas') n = soloPresencial() ? vsParaHoy().length : 0;
   else if (f && !['todas','verificadas'].includes(k)) n = S.sols.filter(f).filter(s => k !== 'desembolsos' || s.estado === 'desembolso_pendiente').filter(s => k !== 'proceso' || s.estado !== 'desembolsada').length;
   return n ? `<span class="nb">${n}</span>` : '';
 }
 const navMin = () => { try { return localStorage.getItem('vc_nav_min') === '1'; } catch(e){ return false; } };
 function pintarNav(){
-  const tabs = tabsRol().filter(t => !NAV_OCULTAS.includes(t[0]) || S.tab === t[0]), prin = ((rol() === 'analista' && esGerente() ? NAV_PRIN.gerente : NAV_PRIN[rol()]) || []).filter(k => tabs.some(t => t[0] === k));
+  const tabs = tabsRol().filter(t => !NAV_OCULTAS.includes(t[0]) || S.tab === t[0]), prin = ((rol() === 'analista' && esGerente() ? NAV_PRIN.gerente : soloPresencial() ? NAV_PRIN.presencial : NAV_PRIN[rol()]) || []).filter(k => tabs.some(t => t[0] === k));
   const resto = tabs.filter(t => !prin.includes(t[0]));
   const item = ([k, t, f], cls = 'nv') => `<button class="${cls}${S.tab === k ? ' on' : ''}" data-nk="${k}" title="${esc(NAV_TXT[k] || t)}">${ico(TAB_ICO[k] || 'file')}<span>${esc((cls === 'bn' ? NAV_CORTO[k] : null) || NAV_TXT[k] || t)}</span>${navBadge(k, f)}</button>`;
   const yo = S.me ? nombre(S.me.id) : '';
@@ -3785,7 +3798,11 @@ async function vtClick(e){
 // ================== Roles adicionales, carteras y gestores de cobro ==================
 ROL.gestor = 'Gestor de cobro';
 const esGerente = (u = S.me) => (u?.roles_extra || []).includes('gerente');
-const rolTxt = (u = S.me) => (ROL[u?.rol] || u?.rol || '') + (esGerente(u) ? ' · Gerente' : '');
+// Gestor presencial: visita a los clientes de cobro que le programan los gestores telefónicos (roles_extra 'presencial'; no aplica al rol gestor)
+const esPresencial = (u = S.me) => !!u && u.rol !== 'gestor' && (u.roles_extra || []).includes('presencial');
+// Solo presencial en cobro: su rol (p. ej. verificador) no ve Cobro; solo sus visitas y su ruta
+const soloPresencial = () => esPresencial() && !['admin','analista','asesor'].includes(rol()) && !gerenteAct();
+const rolTxt = (u = S.me) => (ROL[u?.rol] || u?.rol || '') + (esGerente(u) ? ' · Gerente' : '') + (esPresencial(u) ? ' · Gestor presencial' : '');
 const esGestor = () => rol() === 'gestor';
 const puedeCrear = () => es('asesor') || esGestor();
 const CARTERAS_DEF = [{ id:2, nombre:'Gestión Telefónica' }, { id:3, nombre:'Gestión Presencial' }, { id:4, nombre:'Gestión Telefónica #2' }, { id:6, nombre:'Mora Temprana' }];
@@ -5239,7 +5256,7 @@ const CB_NIV_RES = { no_contesta:'No contesta', volver_llamar:'Volver a llamar',
 const cbEsTimeout = e => /statement timeout|timed out|timeout/i.test(String(e?.message || e || ''));
 const cbErrTxt = e => cbEsTimeout(e) ? 'La base de datos tardó en responder. Se muestra lo último cargado y se reintenta sola en un minuto.' : errMsg(e);
 async function cbCargar(silencioso, reintento){
-  const [a, b] = await Promise.allSettled([rpc('cobro_datos', {}), rpc('cobro_extra', {})]);
+  const [a, b] = await Promise.allSettled([rpc('cobro_datos', {}), soloPresencial() ? Promise.resolve({}) : rpc('cobro_extra', {})]);
   if (a.status === 'fulfilled'){ CB.d = a.value; CB.x = b.status === 'fulfilled' ? b.value : (CB.x || {}); CB.err = b.status === 'fulfilled' ? null : 'Supervisión: ' + cbErrTxt(b.reason); CB.cargado = true; CB.at = Date.now(); cbResSync(); cbPrep(); }
   else {
     if (!reintento && cbEsTimeout(a.reason)){ await new Promise(r => setTimeout(r, 2500)); return cbCargar(silencioso, true); }
@@ -5374,7 +5391,7 @@ function cbFiltrar(){
   let ls = (CB.d.clientes || []).filter(c => !ids || ids.includes(c.cartera_id));
   const F = { res:c => c.residual && !c.aldia, aldia:c => c.aldia, cartera:() => true, hoy:c => c.deHoy, hoypag:c => c.hoyPagado,
     multi:c => c.prest.length > 1, tard:c => c.pg.tardios > 0, sinhoy:c => !c.residual && !c.gHoy, nunca:c => !c.residual && c.nunca,
-    prhoy:c => c.prVence, promesas:c => !!c.pr, todos:c => !c.residual,
+    prhoy:c => c.prVence, promesas:c => !!c.pr, todos:c => !c.residual, vis:c => !!c.vp,
     olv:c => !c.residual && c.dias >= 60 && (!c.g || cbDias(String(c.g.en).slice(0, 10), cbHoy()) >= 5) };
   ls = ls.filter(F[f.v] || (c => c.tramo === f.v));
   if (q) ls = ls.filter(c => rfHn(c.nombre).includes(q) || (c.tel && telLimpio(c.tel).includes(q)) || (c.tl || []).some(x => x[0].includes(q.replace(/\D/g, '') || '~')));
@@ -5463,7 +5480,7 @@ function cbCard(c){
   const sald = c.prest.reduce((s, p) => s + (+p.bal || 0), 0);
   const amt = c.aldia ? `<b>${cbL(sald)}</b><span>saldo de capital</span>` : `<b>${cbL(c.residual ? c.res : c.ip)}</b><span>${c.residual ? 'saldo residual' : 'interés pendiente'}</span>${c.cp > 0 ? `<span>+ capital ${rfL0(c.cp)}</span>` : ''}`;
   return `<div class="mt-c ${tono} cb-c${c.gHoy ? ' cb-hecho' : ''}" data-cb="${esc(c.k)}"><div class="mt-tx">
-      <div class="mt-nm">${esc(c.nombre)}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}</div>
+      <div class="mt-nm">${esc(c.nombre)}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
       <div class="mt-meta">${c.aldia ? '' : cbMedidor(c.nq || c.cuotas.length)}${c.aldia ? 'Sin cuotas pendientes' : `${c.nq} cuota${c.nq === 1 ? '' : 's'}`} · ${atr} · ${c.ins ? 'Insoluto' : c.niv ? 'Nivelado' : 'Solo interés'}</div>
       ${g ? `<div class="mt-meta">Última gestión ${hace(g.en)} · ${esc(CB_RES[g.r]?.[0] || g.r)}${g.autor ? ' · ' + esc(g.autor.split(' ')[0]) : ''}${g.com ? ' · ' + esc(g.com.length > 60 ? g.com.slice(0, 60) + '…' : g.com) : ''}</div>` : ''}</div>
     <div class="cb-amt">${amt}</div>
@@ -5494,7 +5511,7 @@ async function pintarCobro(){
   const fq = d.fecha_cuotas, viejo = fq && fq < cbHoy();
   const k = (t, v, s, cls = '', barra = null) => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${barra != null ? `<div class="cb-kbar"><i style="width:${Math.min(100, barra)}%"></i></div>` : ''}${s ? `<span class="small">${s}</span>` : ''}</div>`;
   const cnt = v => { const p = f.v; f.v = v; const q = f.q; f.q = ''; const n = cbFiltrar().length; f.v = p; f.q = q; return n; };
-  const vistas = [['todos','En mora'], ['hoy','Cuota o promesa hoy'], ['sinhoy','Sin gestionar hoy'], ['nunca','Nunca gestionados'], ['prhoy','Promesa hoy o vencida'], ['promesas','Con promesa'], ['olv','60+ días sin gestión en 5 días'], ...CB_TRAMOS.map(t => [t[0], t[1]]), ['multi','Más de 1 préstamo'], ['tard','Con pagos tardíos'], ['res','Saldo residual'], ['aldia','Al día'], ['cartera','Toda la cartera']];
+  const vistas = [['todos','En mora'], ['hoy','Cuota o promesa hoy'], ['sinhoy','Sin gestionar hoy'], ['nunca','Nunca gestionados'], ['prhoy','Promesa hoy o vencida'], ['promesas','Con promesa'], ['vis','Con visita programada'], ['olv','60+ días sin gestión en 5 días'], ...CB_TRAMOS.map(t => [t[0], t[1]]), ['multi','Más de 1 préstamo'], ['tard','Con pagos tardíos'], ['res','Saldo residual'], ['aldia','Al día'], ['cartera','Toda la cartera']];
   const P = d.params || {}, sig = cbSiguiente();
   const yo = cbActividad(d.yo), sinHoy = mora.filter(c => !c.gHoy).length;
   const proms = mora.filter(c => c.prVence);
@@ -5546,7 +5563,7 @@ function cbDetalle(k){
   w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2 data-t></h2><span></span></div><div class="body" data-b></div>`;
   document.body.appendChild(w); history.pushState({ cb:1 }, ''); S.dlgs = (S.dlgs || []).concat(w);
   const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
-  const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); document.body.style.overflow = ov; if (S.tab === 'cobro') pintarCobro(); else if (S.tab === 'cobrosup') pintarCobroSup(); else if (S.tab === 'cobrohoy') pintarCobroHoy(); else if (S.tab === 'cobrohist') pintarCobroHist(); else if (S.tab === 'ruta') pintarRuta(true); } }); obs.observe(document.body, { childList:true });
+  const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); document.body.style.overflow = ov; if (S.tab === 'cobro') pintarCobro(); else if (S.tab === 'cobrosup') pintarCobroSup(); else if (S.tab === 'cobrohoy') pintarCobroHoy(); else if (S.tab === 'cobrohist') pintarCobroHist(); else if (S.tab === 'ruta') pintarRuta(true); else if (S.tab === 'visitas') pintarVisitas(); } }); obs.observe(document.body, { childList:true });
   w.querySelector('[data-x]').onclick = () => cerrarDialogo(w);
   cbVistaPintar(w, k);
 }
@@ -5570,7 +5587,7 @@ function cbVistaPintar(w, k){
   const c = (CB.d?.clientes || []).find(x => x.k === k); if (!c){ cerrarDialogo(w); return; }
   w._k = k; w.querySelector('[data-t]').textContent = c.nombre;
   const P = CB.d.params || {}, hoy = cbHoy(), tel = c.tel ? { telefono:c.tel } : null;
-  const st = CB.det[k] = CB.det[k] || { canal:'llamada', res:null, fecha:cbMas(hoyHN(), 1), hora:'', monto:'', com:'' };
+  const st = CB.det[k] = CB.det[k] || { canal:c.vp && c.vp.g === S.me?.id ? 'visita' : 'llamada', res:null, fecha:cbMas(hoyHN(), 1), hora:'', monto:'', com:'' };
   const k2 = (t, v, s, cls = '') => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${s ? `<span class="small">${s}</span>` : ''}</div>`;
   const filaQ = q => { const dd = Math.max(0, cbDias(q.f, hoy));
     return `<tr${q.cuenta ? '' : ' class="muted"'}><td>${rfFd(q.f)}</td><td class="num">${cbL(q.cap)}</td><td class="num">${cbL(q.i)}</td><td class="num"><b>${cbL(q.bt)}</b>${q.mora > 0 ? `<div class="small muted">mora ${cbL(q.mora)}</div>` : ''}</td><td class="num">${cbL(q.ip)}</td><td class="num">${cbL(q.cp)}</td>
@@ -5585,7 +5602,7 @@ function cbVistaPintar(w, k){
       <div class="row cb-chips">${mods.map(x => `<span class="chip c-blue">${esc(x)}</span>`).join('')}${c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias === 0 ? 'Vence hoy' : c.dias + ' días de atraso'}</span>`}${c.aldia ? '' : `<span class="chip c-gray">${c.nq} cuota${c.nq === 1 ? '' : 's'}</span>`}${c.hq ? c.hq.pag ? '<span class="chip c-green">Cuota de hoy pagada</span>' : `<span class="chip c-amber">Cuota hoy${c.hq.est ? ' (según día de pago)' : ''}</span>` : ''}${c.prHoy && c.prHoy.estado !== 'cumplida' ? '<span class="chip c-amber">Promesa para hoy</span>' : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : ''}</div>
       <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${tel ? `<a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>` : '<span class="small muted">Sin teléfono en VerifyCredit ni en YIT.</span>'}
         ${cbTelsSec(c).map(x => `<a class="mt-b gh" href="tel:${telLimpio(x[0])}" title="Secundario${x[1] ? ' · ' + esc(rfFd(x[1])) : ''}${x[2] ? ' · ' + esc(x[2]) : ''}">${ico('phone')}${esc(telFmt(x[0]))}<span class="small muted" style="margin-left:4px">sec.</span></a>`).join('')}
-        ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Solicitud de refinanciamiento</button>${sig ? `<button class="mt-b gh" data-cbsig>Saltar al siguiente ${ico('chevR')}</button>` : ''}</div></div>
+        ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}${soloPresencial() ? '' : `<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Solicitud de refinanciamiento</button>`}${sig ? `<button class="mt-b gh" data-cbsig>Saltar al siguiente ${ico('chevR')}</button>` : ''}</div></div>
     <div class="cb-vg"><div class="cb-vl">
       <div class="mt-kpis" style="margin-top:12px">${k2('Interés pendiente', cbL(c.ip), 'suma a la meta')}${k2('Capital pendiente', cbL(c.cp), c.niv ? (c.ins ? 'cuotas insolutas' : 'cuotas niveladas') : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div>
       <div class="card" id="cbUbic"><div class="mt-sec" style="margin:0 0 8px">Ubicación</div><div class="small muted">Cargando…</div></div>
@@ -5605,6 +5622,7 @@ function cbVistaPintar(w, k){
           <div class="cb-rep" id="cbYr">${cbRepHTML(r, pm, st.pago)}</div></div>`; })() : ''}
         <label class="f">Comentario</label><textarea id="cbCom" rows="3" placeholder="Qué dijo el cliente">${esc(st.com)}</textarea>
         <div class="btns"><button class="btn ok" id="cbGuardar" ${st.res ? '' : 'disabled'}>${ico('check', 'sm')} Guardar</button>${sig ? `<button class="btn pri" id="cbGuardarSig" ${st.res ? '' : 'disabled'}>Guardar y siguiente</button>` : ''}</div></div>
+      <div id="cbVisBox"></div>
       <div id="cbPrBox"></div>
     </div></div>
     <div class="cb-tablas">
@@ -5659,6 +5677,7 @@ function cbVistaPintar(w, k){
   });
   q('#cbGuardar').onclick = e => guardar(false, e.target);
   if (q('#cbGuardarSig')) q('#cbGuardarSig').onclick = e => guardar(true, e.target);
+  vsFicha(w, c, null);
   cbHistorial(w, c);
   rtUbicCard(w, c);
 }
@@ -5681,6 +5700,7 @@ async function cbHistorial(w, c){
     if (est !== 'pendiente'){ c.pr = null; c.prVence = false; }
     cbHistorial(w, c); cbCargar(true);
   }));
+  vsFicha(w, c, h);
   const it = [];
   w._h = h;
   for (const g of h.gestiones || []) it.push({ en:g.en, cls:cbResCls(g.r),
@@ -5688,11 +5708,156 @@ async function cbHistorial(w, c){
   for (const p of h.promesas || []) if (p.estado !== 'pendiente') it.push({ en:p.cerrada_en || p.en, cls:p.estado === 'cumplida' ? 'g' : p.estado === 'incumplida' ? 'r' : '',
     t:`Promesa ${esc(CB_PR_EST[p.estado][0].toLowerCase())} <span class="chip ${CB_PR_EST[p.estado][1]}">${cbL(p.monto)}</span>`, s:`Prometió para el ${rfFd(p.fecha)}${p.auto ? ' · cerrada por el sistema' : ''}`, p:p.nota });
   for (const p of h.pagos || []) it.push({ en:p.f + 'T23:00:00-06:00', cls:'g', t:`${p.c ? 'Pagó la cuota' : 'Abonó'} del ${rfFd(p.q)} <span class="chip c-green">${cbL(p.m)}</span>`, s:`Detectado en el reporte del ${rfFd(p.f)} · ${p.d} días después de la cuota` });
+  for (const v of h.visitas || []){
+    it.push({ en:v.en, cls:'v', t:`Visita presencial programada <span class="chip c-violet">${vsFechaTxt(v.fecha, v.hora)}</span>`, s:`${fDT(v.en)}${v.por ? ' · ' + esc(v.por) : ''}${v.gestor ? ' · para ' + esc(v.gestor) : ''} · ${esc(v.motivo)}`, p:v.nota });
+    if (v.estado !== 'pendiente' && v.estado !== 'hecha') it.push({ en:v.cerrada_en, cls:'', t:`Visita ${v.estado === 'cancelada' ? 'cancelada' : 'reprogramada'}`, s:fDT(v.cerrada_en), p:v.estado === 'cancelada' ? v.nota_cierre : null });
+  }
   for (const n of h.nivelado || []) it.push({ en:n.en, cls:'v', t:`Cámbiate a nivelado: ${esc(CB_NIV_RES[n.r] || n.r)}`, s:`${fDT(n.en)}${n.autor ? ' · ' + esc(n.autor) : ''}`, p:n.nota });
   it.sort((a, b) => String(b.en).localeCompare(String(a.en)));
   const hb = w.querySelector('#cbHist');
   if (hb) hb.innerHTML = it.length ? `<div class="cb-tl">${it.slice(0, 40).map(x => `<div class="cb-tli ${x.cls}"><div class="h1">${x.t}</div><div class="h2">${x.s}</div>${x.p ? `<p>${esc(x.p)}</p>` : ''}</div>`).join('')}</div>`
     : '<div class="small muted">Sin gestiones todavía. Registre la primera arriba.</div>';
+}
+// ================== Visitas presenciales de cobro ==================
+// Los gestores telefónicos programan desde la ficha del cliente la visita del gestor presencial (fecha, hora opcional, motivo y nota).
+// El gestor presencial ve sus visitas en «Visitas de cobro» y en «Mi ruta»; al registrar una gestión con canal Visita, la visita queda hecha.
+const VS = { d:null, at:0, cargando:null, err:null, f:'pend' };
+const VS_MOTIVOS = ['Cobrar cuotas atrasadas', 'No contesta el teléfono', 'Promesa de pago incumplida', 'Teléfono equivocado o sin teléfono', 'Negociar o refinanciar', 'Confirmar dirección o trabajo', 'Otro'];
+const VS_EST = { pendiente:['Pendiente','c-amber'], hecha:['Hecha','c-green'], cancelada:['Cancelada','c-gray'], reprogramada:['Reprogramada','c-gray'] };
+const vsHora = h => { if (!h) return ''; const [H, M] = String(h).split(':').map(Number); return `${((H + 11) % 12) + 1}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
+function vsFechaTxt(f, h){
+  if (!f) return '';
+  const hoy = hoyHN(), d = cbDias(hoy, f);
+  const dia = d === 0 ? 'hoy' : d === 1 ? 'mañana' : d === -1 ? 'ayer' : new Date(f + 'T12:00').toLocaleDateString('es-HN', { weekday:'short', day:'numeric', month:'short' }).replace('.', '');
+  return dia + (h ? ' ' + vsHora(h) : '');
+}
+// Siguiente día hábil (lunes a sábado)
+function vsSigHabil(){ let f = cbMas(hoyHN(), 1); if (new Date(f + 'T12:00').getDay() === 0) f = cbMas(f, 1); return f; }
+async function vsCargar(forzar){
+  if (VS.cargando) return VS.cargando;
+  if (VS.d && !forzar && Date.now() - VS.at < 30000) return;
+  VS.cargando = (async () => {
+    try { VS.d = await rpc('cobro_visitas_datos', {}); VS.at = Date.now(); VS.err = null; }
+    catch(e){ VS.err = errMsg(e); }
+    finally { VS.cargando = null; }
+  })();
+  return VS.cargando;
+}
+const vsMias = () => (VS.d?.visitas || []).filter(v => v.g === S.me?.id);
+// Pendientes de hoy o atrasadas del gestor presencial (contador del menú)
+const vsParaHoy = () => vsMias().filter(v => v.estado === 'pendiente' && v.fecha <= hoyHN());
+const vsPresenciales = () => CB.d?.presenciales || [];
+// ¿Puede programar visitas? Gestores de cobro, analista, gerente y admin; el presencial no se las programa a sí mismo
+const vsPuedeProgramar = () => !soloPresencial() && (esGestor() || es('analista'));
+const vsPuedeCancelar = v => v.estado === 'pendiente' && (es('analista') || v.por_id === S.me?.id || (esGestor() && cbCartsDe(S.me?.id).includes(v.cartera_id)));
+
+// Caja «Visita presencial» de la ficha de Cobro (h = historial del cliente; null mientras carga)
+function vsFicha(w, c, h){
+  const box = w.querySelector('#cbVisBox'); if (!box) return;
+  const v = h ? (h.visitas || []).find(x => x.estado === 'pendiente') : c.vp ? { ...c.vp, estado:'pendiente', gestor:vsPresenciales().find(p => p.id === c.vp.g)?.nombre } : null;
+  const mia = v && v.g === S.me?.id, prog = vsPuedeProgramar(), pres = vsPresenciales();
+  if (!v && !prog) { box.innerHTML = ''; return; }
+  if (!v && !pres.length){ box.innerHTML = es('admin') ? `<div class="card vs-box"><div class="mt-sec" style="margin:0 0 6px">Visita presencial</div><div class="small muted">No hay gestor presencial. En Usuarios, marque «También es gestor presencial» al usuario que hará las visitas.</div></div>` : ''; return; }
+  box.innerHTML = v ? `<div class="card vs-box on"><div class="mt-sec" style="margin:0 0 6px">${mia ? 'Visita que le programaron' : 'Visita presencial programada'}</div>
+      <div class="vs-when">${ico('pin')}<div><b>${vsFechaTxt(v.fecha, v.hora)}</b><div class="small muted">${rfFd(v.fecha)}${v.gestor && !mia ? ' · ' + esc(v.gestor) : ''}</div></div></div>
+      <div class="small" style="margin-top:6px"><b>${esc(v.motivo || '')}</b>${v.nota ? ` · ${esc(v.nota)}` : ''}</div>
+      ${v.por ? `<div class="small muted">Programada por ${esc(v.por)}${v.en ? ' ' + hace(v.en) : ''}</div>` : ''}
+      ${mia ? `<div class="small muted" style="margin-top:6px">Al registrar la gestión con canal <b>Visita</b>, la visita queda hecha.</div>` : ''}
+      ${!mia && (prog || (v.id && vsPuedeCancelar(v))) ? `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${prog ? `<button class="btn sm ghost" data-vsre>${ico('cal', 'sm')} Cambiar fecha</button>` : ''}${v.id && vsPuedeCancelar(v) ? `<button class="btn sm ghost" data-vscan>${ico('x', 'sm')} Cancelar visita</button>` : ''}</div>` : ''}</div>`
+    : `<div class="card vs-box"><div class="row" style="justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><div class="mt-sec" style="margin:0">Visita presencial</div><div class="small muted">${pres.length === 1 ? 'Programe una visita de ' + esc(pres[0].nombre) : 'Programe la visita del gestor presencial'}</div></div>
+      <button class="btn sm pri" data-vsprog>${ico('pin', 'sm')} Programar visita</button></div></div>`;
+  const repintar = () => { const y = w.scrollTop; cbVistaPintar(w, c.k); w.scrollTop = y; };
+  const abrir = () => vsProgramarDlg(c, v, () => { VS.at = 0; repintar(); });
+  box.querySelector('[data-vsprog]')?.addEventListener('click', abrir);
+  box.querySelector('[data-vsre]')?.addEventListener('click', abrir);
+  box.querySelector('[data-vscan]')?.addEventListener('click', e => run(e.currentTarget, async () => {
+    const nota = prompt('¿Por qué se cancela la visita? (opcional)'); if (nota === null) return;
+    await rpc('cobro_visita_cancelar', { p_id:v.id, p_nota:nota || null });
+    c.vp = null; VS.at = 0; toast('Visita cancelada'); repintar(); cbCargar(true);
+  }));
+}
+// Programar o cambiar la visita
+function vsProgramarDlg(c, actual, despues){
+  const pres = vsPresenciales(), hoy = hoyHN();
+  const st = { g:actual?.g || (pres.length === 1 ? pres[0].id : ''), fecha:actual?.fecha || vsSigHabil(), hora:actual?.hora ? String(actual.hora).slice(0, 5) : '',
+    motivo:actual?.motivo && VS_MOTIVOS.includes(actual.motivo) ? actual.motivo : actual?.motivo ? 'Otro' : (c.pr && c.pr.fecha < hoy ? 'Promesa de pago incumplida' : ''),
+    otro:actual?.motivo && !VS_MOTIVOS.includes(actual.motivo) ? actual.motivo : '', nota:actual?.nota || '' };
+  const w = dialogo(`<h3 style="margin-top:0">${actual ? 'Cambiar la visita' : 'Programar visita presencial'}</h3>
+    <div class="small muted" style="margin-top:-6px">${esc(cbTitulo(c.nombre))}${c.cartera_id ? ' · ' + esc(cbCN(c.cartera_id) || '') : ''}${c.dias != null && !c.residual ? ` · ${c.dias} días de atraso` : ''}</div>
+    ${pres.length > 1 ? `<label class="f">Gestor presencial</label><select id="vsG"><option value="">Elija…</option>${pres.map(p => `<option value="${p.id}" ${p.id === st.g ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select>`
+      : `<div class="vs-quien"><div class="av" style="background:${avColor(pres[0].id)}">${esc(iniciales(pres[0].nombre))}</div><div><div class="small muted">Gestor presencial</div><b>${esc(pres[0].nombre)}</b></div></div>`}
+    <div class="grid2"><div><label class="f">Fecha</label><input type="date" id="vsF" min="${hoy}" max="${cbMas(hoy, 30)}" value="${esc(st.fecha)}"></div>
+      <div><label class="f">Hora (opcional)</label><input type="time" id="vsH" value="${esc(st.hora)}"></div></div>
+    <div class="vs-atajos"><button type="button" data-vsd="${hoy}">Hoy</button><button type="button" data-vsd="${vsSigHabil()}">${cbDias(hoy, vsSigHabil()) === 1 ? 'Mañana' : 'Lunes'}</button><button type="button" data-vsd="${cbMas(hoy, 7)}">En una semana</button></div>
+    <label class="f">Motivo</label><div class="cb-rb vs-mot">${VS_MOTIVOS.map(m => `<button type="button" data-vsm="${esc(m)}" class="${st.motivo === m ? 'on' : ''}">${esc(m)}</button>`).join('')}</div>
+    <div id="vsOtroF" class="${st.motivo === 'Otro' ? '' : 'hidden'}"><input id="vsOtro" placeholder="Escriba el motivo" value="${esc(st.otro)}"></div>
+    <label class="f">Nota para el gestor presencial (opcional)</label><textarea id="vsN" rows="3" placeholder="Ej. trabaja en la tarde, preguntar por la esposa, casa verde frente a la pulpería">${esc(st.nota)}</textarea>
+    ${c.pr ? `<div class="small muted">Promesa ${c.pr.fecha < hoy ? 'vencida' : 'pendiente'}: ${cbL(c.pr.monto)} para el ${rfFd(c.pr.fecha)}</div>` : ''}
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="vsOk">${ico('check', 'sm')} ${actual ? 'Guardar cambio' : 'Programar visita'}</button></div>`);
+  const q = x => w.querySelector(x);
+  w.querySelectorAll('[data-vsd]').forEach(b => b.onclick = () => { q('#vsF').value = b.dataset.vsd; });
+  w.querySelectorAll('[data-vsm]').forEach(b => b.onclick = () => { st.motivo = b.dataset.vsm; w.querySelectorAll('[data-vsm]').forEach(x => x.classList.toggle('on', x === b)); q('#vsOtroF').classList.toggle('hidden', st.motivo !== 'Otro'); if (st.motivo === 'Otro') q('#vsOtro').focus(); });
+  q('#vsOk').onclick = e => run(e.target.closest('button'), async () => {
+    const g = q('#vsG') ? q('#vsG').value : pres[0]?.id, fecha = q('#vsF').value, hora = q('#vsH').value || null;
+    const motivo = st.motivo === 'Otro' ? q('#vsOtro').value.trim() : st.motivo;
+    if (!g) throw new Error('Elija el gestor presencial');
+    if (!fecha || fecha < hoy) throw new Error('La fecha de la visita debe ser de hoy en adelante');
+    if (fecha > cbMas(hoy, 30)) throw new Error('La visita no puede ser a más de 30 días');
+    if (!motivo) throw new Error(st.motivo === 'Otro' ? 'Escriba el motivo de la visita' : 'Elija el motivo de la visita');
+    const id = await rpc('cobro_visita_programar', { p_clave:c.k, p_gestor:g, p_fecha:fecha, p_hora:hora, p_motivo:motivo, p_nota:q('#vsN').value.trim() || null });
+    c.vp = { id, fecha, hora, motivo, g };
+    await cerrarDialogo(w);
+    toast(`Visita programada para ${vsFechaTxt(fecha, hora)} con ${(pres.find(p => p.id === g)?.nombre || '').split(' ')[0]}`);
+    despues && despues(); cbCargar(true);
+  });
+}
+// Pestaña «Visitas de cobro»
+async function pintarVisitas(){
+  const m = $('#main');
+  if (!VS.d || !CB.cargado){ m.innerHTML = '<div class="empty">Cargando las visitas…</div>'; await Promise.all([vsCargar(true), CB.cargado ? null : cbCargar(true)]); if (S.tab !== 'visitas') return; }
+  else if (Date.now() - VS.at > 60000) vsCargar(true).then(() => { if (S.tab === 'visitas' && !(S.dlgs || []).some(w => w.isConnected)) pintarVisitas(); });
+  if (!VS.d){ m.innerHTML = `<div class="alert err">No se pudieron cargar las visitas${VS.err ? ': ' + esc(VS.err) : ''}.</div>`; return; }
+  const hoy = hoyHN(), pres = soloPresencial() || !!VS.d.presencial, todas = VS.d.visitas || [];
+  const cli = k => (CB.d?.clientes || []).find(c => c.k === k);
+  const pend = todas.filter(v => v.estado === 'pendiente'), atr = pend.filter(v => v.fecha < hoy), deHoy = pend.filter(v => v.fecha === hoy), prox = pend.filter(v => v.fecha > hoy);
+  const hechas = todas.filter(v => v.estado === 'hecha');
+  const k = (t, v, s, cls = '') => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${s ? `<span class="small">${s}</span>` : ''}</div>`;
+  const ipHoy = cbSum([...atr, ...deHoy].map(v => cli(v.k)).filter(Boolean), c => c.ip);
+  const card = v => {
+    const c = cli(v.k), cerr = v.estado !== 'pendiente', tarde = !cerr && v.fecha < hoy;
+    return `<div class="mt-c vs-c ${tarde ? 'rd' : !cerr && v.fecha === hoy ? 'am' : cerr ? 'gr' : ''}" data-vsk="${esc(v.k)}"><div class="mt-tx">
+        <div class="mt-nm">${esc(cbTitulo(v.nombre))}<span class="chip ${tarde ? 'c-red' : cerr ? VS_EST[v.estado][1] : 'c-violet'}">${cerr ? VS_EST[v.estado][0] : (tarde ? 'Atrasada · ' : '') + vsFechaTxt(v.fecha, v.hora)}</span>${v.cartera_id ? `<span class="chip c-gray">${esc(cbCN(v.cartera_id) || '')}</span>` : ''}${c && !c.residual && !c.aldia ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : ''}</div>
+        <div class="mt-meta"><b>${esc(v.motivo)}</b>${v.nota ? ' · ' + esc(v.nota) : ''}</div>
+        <div class="mt-meta">${pres ? `Programada por ${esc(v.por || '—')}` : `Para ${esc(v.gestor || '—')} · programada por ${esc(v.por || '—')}`} ${hace(v.en)}${cerr && v.cerrada_en ? ` · ${v.estado === 'hecha' ? 'hecha' : VS_EST[v.estado][0].toLowerCase()} ${hace(v.cerrada_en)}` : ''}</div>
+        ${v.estado === 'hecha' ? `<div class="mt-meta">Resultado: <b>${esc(CB_RES[v.res]?.[0] || v.res || '—')}</b>${v.gcom ? ' · ' + esc(v.gcom.length > 90 ? v.gcom.slice(0, 90) + '…' : v.gcom) : ''}</div>` : ''}
+        ${v.estado === 'cancelada' && v.nota_cierre ? `<div class="mt-meta">Motivo: ${esc(v.nota_cierre)}</div>` : ''}</div>
+      <div class="cb-amt">${c ? `<b>${cbL(c.residual ? c.res : c.ip)}</b><span>${c.residual ? 'saldo residual' : 'interés pendiente'}</span>${c.bt ? `<span>total en mora ${rfL0(c.bt)}</span>` : ''}` : '<span class="small muted">No está en el último reporte</span>'}</div>
+      <div class="mt-acc">${c?.tel ? `<a class="mt-b gh ic" href="tel:${telLimpio(c.tel)}" title="Llamar" data-stop>${ico('phone')}</a>` : ''}${pres && !cerr ? `<button class="mt-b gh" data-vsruta="${esc(v.k)}" data-stop>${ico('route', 'sm')}A mi ruta</button>` : ''}<button class="mt-b" data-vsk2="${esc(v.k)}" data-stop>${pres && !cerr ? 'Registrar visita' : 'Ficha'}</button></div></div>`;
+  };
+  const grupo = (t, ls, sub = '') => ls.length ? `<div class="mt-sec">${t} <small>${ls.length}${sub ? ' · ' + sub : ''}</small></div>${ls.map(card).join('')}` : '';
+  const porDia = ls => { const g = {}; ls.forEach(v => (g[v.fecha] = g[v.fecha] || []).push(v)); return Object.keys(g).sort().map(f => grupo(cbDias(hoy, f) === 1 ? 'Mañana' : new Date(f + 'T12:00').toLocaleDateString('es-HN', { weekday:'long', day:'numeric', month:'long' }).replace(/^./, x => x.toUpperCase()), g[f])).join(''); };
+  const f = VS.f;
+  const cuerpo = f === 'pend' ? (pend.length ? grupo('Atrasadas', atr, 'pasó la fecha sin registrar la visita') + grupo('Hoy', deHoy) + porDia(prox) : `<div class="card empty">${pres ? 'No tiene visitas pendientes. Cuando un gestor le programe una, aparece aquí.' : 'No hay visitas pendientes. Prográmelas desde la ficha del cliente en Cobro.'}</div>`)
+    : f === 'hechas' ? (hechas.length ? hechas.map(card).join('') : '<div class="card empty">Sin visitas hechas en los últimos 14 días.</div>')
+    : (todas.length ? todas.map(card).join('') : '<div class="card empty">Sin visitas en los últimos 14 días.</div>');
+  const nombres = vsPresenciales().map(p => p.nombre.split(' ').slice(0, 2).join(' '));
+  m.innerHTML = `<div class="mt-hdr"><div><h2>${pres ? 'Mis visitas de cobro' : 'Visitas presenciales'}</h2><div class="muted small">${pres ? 'Se las programan los gestores de cobro. Registre la gestión con canal Visita y la visita queda hecha.' : nombres.length ? `Gestor presencial: ${esc(nombres.join(', '))} · se programan desde la ficha del cliente en Cobro` : 'No hay gestor presencial configurado'}</div></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">${pres && (atr.length + deHoy.length) ? `<button class="mt-b" id="vsRutaHoy">${ico('route')}Agregar las de hoy a mi ruta</button>` : ''}<button class="mt-b gh" id="vsRec">${ico('refresh')}Actualizar</button></div></div>
+    <div class="mt-kpis">${k('Para hoy', deHoy.length, deHoy.length ? deHoy.filter(v => v.hora).length + ' con hora acordada' : 'sin visitas para hoy', '')}${k('Atrasadas', atr.length, atr.length ? 'pasó la fecha' : 'ninguna', atr.length ? 'cb-alerta' : 'g')}${k('Próximas', prox.length, prox.length ? 'la siguiente ' + vsFechaTxt(prox[0].fecha) : 'sin más programadas')}${k('Hechas', hechas.length, 'últimos 14 días')}${pres ? k('Interés pendiente de hoy', rfL0(ipHoy), 'visitas de hoy y atrasadas') : ''}</div>
+    <div class="filters">${[['pend', `Pendientes (${pend.length})`], ['hechas', `Hechas (${hechas.length})`], ['todas', 'Todas']].map(([x, t]) => `<button data-vsf="${x}" class="${f === x ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div id="vsL">${cuerpo}</div>`;
+  m.querySelectorAll('[data-vsf]').forEach(b => b.onclick = () => { VS.f = b.dataset.vsf; pintarVisitas(); });
+  m.querySelectorAll('[data-stop]').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
+  const abrirFicha = kk => { if (!cli(kk)) return toast('El cliente ya no aparece en el último reporte de cobro', true); if (pres) (CB.det[kk] = CB.det[kk] || { canal:'visita', res:null, fecha:cbMas(hoyHN(), 1), hora:'', monto:'', com:'' }).canal = 'visita'; cbDetalle(kk); };
+  m.querySelectorAll('[data-vsk]').forEach(c => c.onclick = () => abrirFicha(c.dataset.vsk));
+  m.querySelectorAll('[data-vsk2]').forEach(b => b.onclick = () => abrirFicha(b.dataset.vsk2));
+  const aRuta = async (ks, btn) => run(btn, async () => {
+    const n = await rpc('cobro_ruta_agregar', { p_paradas:ks.map(x => ({ k:x, tipo:'dom' })) });
+    RT.at = 0; toast(n ? `${n} visita${n === 1 ? '' : 's'} agregada${n === 1 ? '' : 's'} a su ruta de hoy (domicilio)` : 'Ya estaban en su ruta de hoy');
+  });
+  m.querySelectorAll('[data-vsruta]').forEach(b => b.onclick = () => aRuta([b.dataset.vsruta], b));
+  if ($('#vsRutaHoy')) $('#vsRutaHoy').onclick = e => aRuta([...atr, ...deHoy].map(v => v.k), e.currentTarget);
+  $('#vsRec').onclick = e => run(e.currentTarget, async () => { await Promise.all([vsCargar(true), cbCargar(true)]); pintarVisitas(); });
 }
 // ----- WhatsApp con plantillas -----
 function cbWhatsApp(c, st, alVolver){
@@ -6258,11 +6423,21 @@ function usrRolExtraHTML(u, pfx){
   return `<div id="${pfx}Cart" class="${rolSel === 'gestor' ? '' : 'hidden'}"><label class="f">Carteras que gestiona</label>
       <div class="cart-op">${carterasLista().map(c => `<label class="chk cart-chk"><input type="checkbox" data-uc="${c.id}" ${(u?.carteras || []).includes(c.id) ? 'checked' : ''}> ${esc(c.nombre)}</label>`).join('')}</div>
       <div class="small muted">Verá solo las solicitudes de estas carteras y podrá registrar refinanciamientos y reingresos. No ve el análisis.</div></div>
-    <label class="chk ${['analista','asesor','admin'].includes(rolSel) ? '' : 'hidden'}" id="${pfx}GerL" style="margin-top:10px"><input type="checkbox" id="${pfx}Ger" ${esGerente(u) ? 'checked' : ''}> También es gerente</label>`;
+    <label class="chk ${['analista','asesor','admin'].includes(rolSel) ? '' : 'hidden'}" id="${pfx}GerL" style="margin-top:10px"><input type="checkbox" id="${pfx}Ger" ${esGerente(u) ? 'checked' : ''}> También es gerente</label>
+    <label class="chk ${rolSel === 'gestor' ? 'hidden' : ''}" id="${pfx}PresL" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="${pfx}Pres" ${esPresencial(u) ? 'checked' : ''}> <span><b>También es gestor presencial</b><br><span class="small muted">Los gestores de cobro le programan visitas desde la ficha del cliente. Ve sus visitas en «Visitas de cobro» y en «Mi ruta», y registra la gestión de cada visita. Sigue con su rol (por ejemplo verificador).</span></span></label>`;
 }
+// Roles adicionales que se guardan: gerente (analista, asesor, admin) y gestor presencial (cualquier rol menos gestor de cobro)
+function usrRolesExtra(w, pfx, rolN){
+  const r = [];
+  if (w.querySelector('#' + pfx + 'Ger')?.checked && ['analista','asesor','admin'].includes(rolN)) r.push('gerente');
+  if (w.querySelector('#' + pfx + 'Pres')?.checked && rolN !== 'gestor') r.push('presencial');
+  return r;
+}
+const usrMismosRoles = (a, b) => [...(a || [])].sort().join(',') === [...(b || [])].sort().join(',');
 function usrRolExtraEnlazar(w, pfx, selId){
   const sel = w.querySelector('#' + selId), upd = () => { w.querySelector('#' + pfx + 'Cart').classList.toggle('hidden', sel.value !== 'gestor');
-    w.querySelector('#' + pfx + 'GerL').classList.toggle('hidden', !['analista','asesor','admin'].includes(sel.value)); };
+    w.querySelector('#' + pfx + 'GerL').classList.toggle('hidden', !['analista','asesor','admin'].includes(sel.value));
+    w.querySelector('#' + pfx + 'PresL')?.classList.toggle('hidden', sel.value === 'gestor'); };
   sel.addEventListener('change', upd); upd();
 }
 const usrCarteras = (w, pfx) => [...w.querySelectorAll(`#${pfx}Cart [data-uc]`)].filter(x => x.checked).map(x => +x.dataset.uc);
@@ -7870,6 +8045,7 @@ function pintar(){
   if (S.tab === 'cobrohoy') return pintarCobroHoy();
   if (S.tab === 'cobrohist') return pintarCobroHist();
   if (S.tab === 'ruta') return pintarRuta();
+  if (S.tab === 'visitas') return pintarVisitas();
   if (S.tab === 'tutoriales') return pintarTutoriales();
   if (S.tab === 'trabajo') return pintarTrabajo();
   if (S.tab === 'tablero') return pintarTablero();
@@ -13250,7 +13426,7 @@ function pintarUsuarios(){
       <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="uOk">Crear</button></div>`);
     usrRolExtraEnlazar(w, 'u', 'uR');
     w.querySelector('#uOk').onclick = e => run(e.target, async () => {
-      const correo = $('#uE').value.trim().toLowerCase(), av = $('#uAv').value, rolN = $('#uR').value, carts = usrCarteras(w, 'u'), ger = $('#uGer').checked && ['analista','asesor','admin'].includes(rolN);
+      const correo = $('#uE').value.trim().toLowerCase(), av = $('#uAv').value, rolN = $('#uR').value, carts = usrCarteras(w, 'u'), extra = usrRolesExtra(w, 'u', rolN), ger = extra.length > 0;
       if (rolN === 'gestor' && !carts.length) throw new Error('Marque al menos una cartera para el gestor');
       // El gestor se crea como asesor y de inmediato se cambia a gestor con sus carteras
       await fnUsuarios({ accion:'crear', nombre: $('#uN').value, email: $('#uE').value, password: $('#uP').value, rol: rolN === 'gestor' ? 'asesor' : rolN });
@@ -13259,7 +13435,7 @@ function pintarUsuarios(){
       if (!nu && (av !== 'rol' || rolN === 'gestor' || ger)) toast('Usuario creado. Abra Editar para terminar de configurarlo.', true);
       if (nu){
         if (rolN === 'gestor') await rpc('configurar_gestor', { p_id: nu.id, p_carteras: carts });
-        if (ger) await rpc('fijar_roles_extra', { p_id: nu.id, p_roles: ['gerente'] });
+        if (ger) await rpc('fijar_roles_extra', { p_id: nu.id, p_roles: extra });
         if (av !== 'rol') await rpc('fijar_avisos', { p_id: nu.id, p_avisos: av });
         await cargarPerfiles();
       }
@@ -13287,8 +13463,8 @@ function pintarUsuarios(){
       if (rolN === 'gestor' && !carts.length) throw new Error('Marque al menos una cartera para el gestor');
       await rpc('actualizar_perfil', { p_id: u.id, p_nombre: $('#eN').value, p_rol: rolN, p_activo: $('#eA').checked });
       if (rolN === 'gestor') await rpc('configurar_gestor', { p_id: u.id, p_carteras: carts });
-      else { const ger = $('#eGer').checked && ['analista','asesor','admin'].includes(rolN);
-        if (ger !== esGerente(u)) await rpc('fijar_roles_extra', { p_id: u.id, p_roles: ger ? ['gerente'] : [] }); }
+      else { const extra = usrRolesExtra(w, 'e', rolN);
+        if (!usrMismosRoles(extra, u.roles_extra)) await rpc('fijar_roles_extra', { p_id: u.id, p_roles: extra }); }
       if ($('#eAv').value !== (u.avisos || 'rol')) await rpc('fijar_avisos', { p_id: u.id, p_avisos: $('#eAv').value });
       if (rolN !== 'admin' && $('#eGps').checked !== !!u.ver_gps) await rpc('fijar_ver_gps', { p_id: u.id, p_valor: $('#eGps').checked });
       if ($('#eWa').checked !== !!u.ver_whatsapp) await rpc('fijar_ver_whatsapp', { p_id: u.id, p_valor: $('#eWa').checked });
