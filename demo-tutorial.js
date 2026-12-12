@@ -104,5 +104,10 @@
     if (VISTA === 'rechazo'){ await abrir(901); $('#vNota').value = 'En el trabajo dicen que ya no labora ahí desde octubre.'; $('#vNota').scrollIntoView({ block:'center' }); await clic('#vBad'); return; }
     if (VISTA === 'efectivo'){ await abrir(903); verif(); return; }
   };
-  setTimeout(() => init(), 50);
+  const ORDEN = ['inicio','abajo','precon','porverificar','detalle','wa','verif','tomada','encamino','llegada','domok','final','exito','rechazo','efectivo','verificadas'];
+  const AUTO = +(P.get('auto') || 0);
+  const sigue = () => { if (!AUTO) return; const i = ORDEN.indexOf(VISTA); if (i < 0 || i === ORDEN.length - 1) return;
+    setTimeout(() => { location.href = location.pathname + '?vista=' + ORDEN[i + 1] + '&auto=' + AUTO; }, AUTO * 1000); };
+  const st = document.createElement('style'); st.textContent = 'vercel-live-feedback,#vercel-live-feedback{display:none!important}'; document.head.appendChild(st);
+  setTimeout(() => init().then(sigue, sigue), 50);
 })();
