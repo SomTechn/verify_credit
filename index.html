@@ -408,6 +408,9 @@ h4.sec::before{content:'';width:4px;height:14px;border-radius:2px;background:var
 .alert{border-radius:10px;padding:9px 12px;font-size:13.5px;margin:8px 0}
 .alert.warn{background:var(--amber-bg);color:var(--amber)} .alert.err{background:var(--red-bg);color:var(--red)}
 .alert.info{background:var(--blue-bg);color:var(--blue)} .alert.ok{background:var(--green-bg);color:var(--green)}
+.pp-ana{border-radius:10px;padding:9px 12px;margin:10px 0;background:var(--bg);line-height:1.5} .pp-ana.ok{background:var(--green-bg)} .pp-ana.warn{background:var(--amber-bg)}
+.rc-box{border-radius:12px;padding:11px 13px;margin:6px 0 12px;background:var(--bg);line-height:1.55;display:grid;gap:4px} .rc-box.ok{background:var(--green-bg);border:1px solid var(--green)} .rc-box.warn{background:var(--amber-bg)}
+.rc-box .rc-hd{font-weight:700;font-size:14px} .rc-box ul.rc-mot{margin:2px 0 0 18px;padding:0} .rc-box input{background:var(--card)}
 
 /* Ingresos */
 table.t{width:100%;border-collapse:collapse;font-size:14px}
@@ -1384,7 +1387,7 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
-<script src="modulos/refi-detalle.js?v=15"></script>
+<script src="modulos/refi-detalle.js?v=16"></script>
 <script src="modulos/clientes.js?v=11"></script>
 <script src="modulos/caja.js?v=1"></script>
 <script src="modulos/incobrables.js?v=1"></script>
@@ -1395,7 +1398,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-12.0500';
+const APP_VER = '2026-12-12.0800';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1406,6 +1409,10 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-12.0800', f:'12 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciamiento con el análisis de Refinanciar (vale 30 días)', r:['asesor','analista'],
+      d:'El análisis que el analista hace en Refinanciar vale 30 días. Al crear el refinanciamiento, el asesor ve si el análisis está vigente y anota lo que acordó con el cliente: monto, plazo, cuenta y si cambió de domicilio o trabajo. Las cuotas se mandan por WhatsApp con un botón. Con el análisis vigente, «Aplica» y sin pagos tardíos ni atraso en Cobro después del análisis, el analista confirma en un toque. Si se aprueba lo que pidió el cliente, pasa directo a desembolso por transferencia (o a verificación si cambió de domicilio o trabajo), sin "Completar con el cliente".' },
+  ] },
   { v:'2026-12-12.0500', f:'11 de diciembre de 2026', items:[
     { i:'•', t:'La visita se agenda al enviar a análisis', r:['asesor','verificador','analista'],
       d:'Al tocar "Enviar a análisis" la app pregunta a qué hora puede el cliente recibir la visita (hoy en cuanto se apruebe, mañana en la mañana o en la tarde, otro día u hora). El verificador ve esa hora en su lista, ordenada por hora, y el analista la ve al decidir.' },
@@ -2056,8 +2063,13 @@ function aplicarOp(op, nuevo){
       if (nuevo && a.p_dictamen === 'aprobada' && !a.p_monto) throw new Error('Indique el monto aprobado');
       if (nuevo && a.p_dictamen !== 'aprobada' && !a.p_nota) throw new Error(a.p_dictamen === 'denegada' ? 'Indique el motivo de la denegación' : 'Indique qué debe corregir el asesor');
       evento(a.p_id, a.p_dictamen === 'devolver' ? 'devuelta_asesor' : 'dictamen_' + a.p_dictamen, s?.estado, d, a.p_nota);
-      est(s, d, a.p_dictamen === 'devolver' ? {} : { analista_id:S.me.id, dictamen_en:op.ts, dictamen_nota:a.p_nota, monto_aprobado:a.p_dictamen === 'aprobada' ? a.p_monto : null,
-        saldo_capital:a.p_saldo_capital ?? s?.saldo_capital, saldo_intereses:a.p_saldo_intereses ?? s?.saldo_intereses }); return; }
+      const pd = a.p_dictamen === 'aprobada' && s ? propuestaAplica(s, a.p_monto) : null, pp = pd ? s.propuesta : null;   // lo acordado con el cliente: pasa directo
+      est(s, pd || d, a.p_dictamen === 'devolver' ? {} : { analista_id:S.me.id, dictamen_en:op.ts, dictamen_nota:a.p_nota, monto_aprobado:a.p_dictamen === 'aprobada' ? a.p_monto : null,
+        saldo_capital:a.p_saldo_capital ?? s?.saldo_capital, saldo_intereses:a.p_saldo_intereses ?? s?.saldo_intereses,
+        ...(pp ? { forma_desembolso:'transferencia', cuenta_banco:pp.cuenta, actualizar_domicilio:!!pp.act_domicilio, actualizar_trabajo:!!pp.act_trabajo, actualizar_foto:false, monto_solicitado:+pp.monto, plazo_meses:+pp.plazo, enviado_verificar_en:op.ts } : {}) });
+      if (pp){ det(s.id).items = [].concat(pp.act_domicilio ? ['domicilio'] : [], pp.act_trabajo ? ['trabajo'] : []).map((it, i) => ({ id:-(i + 1), solicitud_id:s.id, item:it, completado:false }));
+        evento(a.p_id, pd === 'por_verificar' ? 'enviada_verificacion' : 'enviada_desembolso', 'aprobada', pd, `Con lo que el asesor acordó con el cliente: ${L(pp.monto)} a ${pp.plazo} meses. No pasa por "Completar con el cliente".`); }
+      return; }
     case 'completar_solicitud': {
       if (!s) return;
       const req = s.tipo === 'nuevo' ? ['domicilio'].concat(a.p_act_trabajo ? ['trabajo'] : []) : [].concat(a.p_act_domicilio ? ['domicilio'] : [], a.p_act_trabajo ? ['trabajo'] : []);
@@ -9654,6 +9666,7 @@ function accionesHTML(s, c){
       <div class="btns"><button class="btn pri" id="aEnviar" ${listo ? '' : 'disabled'}>Enviar a análisis</button></div></div>`;
   } else if (s.estado === 'borrador' && es('asesor')){
     const nIng = (S.detData.ing || []).length;
+    if (typeof propuestaHTML === 'function') h += propuestaHTML(s);   // refinanciamiento: lo acordado con el cliente (modulos/refi-detalle.js)
     h += `<div class="card" style="border:1.5px solid var(--r-asesor)"><h4 class="sec" style="margin-top:0">¿La solicitud está lista?</h4>
       <div class="small muted">${s.tipo === 'nuevo' ? 'Agregue todos los ingresos (planilla y comisiones si aplica).' : 'Los ingresos son opcionales: si no los tiene, envíela así y el analista los agrega.'} La solicitud se queda con usted hasta que confirme; el analista no la verá antes.</div>
       <div class="small" style="margin-top:6px">${nIng ? `📄 ${nIng} registro(s) de ingresos agregados` : s.tipo === 'nuevo' ? '<span style="color:var(--amber)">⚠ Aún no hay ingresos registrados</span>' : '<span class="muted">Sin ingresos: los agregará el analista</span>'}</div>
@@ -9676,6 +9689,7 @@ function accionesHTML(s, c){
     if (s.tipo === 'nuevo' && (c.tipoB || s.politica_b) && !s.dictamen_en) c = { ...c, limite: limNuevo(s, c) };
     const refi = s.tipo !== 'nuevo';
     h += `<div class="card"><h4 class="sec" style="margin-top:0">Dictamen</h4>
+      ${refi && typeof confirmaRefiHTML === 'function' ? confirmaRefiHTML(s) : ''}
       ${c.insuficiente ? `<div class="alert err small">Ingresos por debajo del mínimo (${L(tipoBActiva() ? (S.params.tipob_ingreso_min ?? 10000) : S.params.ingreso_minimo)}).</div>` : ''}
       ${s.tipo === 'nuevo' ? nuevoBHTML(s, c) : ''}
       ${refi ? `<div id="dSug">${dictamenRefiHTML(calcRefi(s, c))}</div>` : ''}
@@ -9719,8 +9733,11 @@ async function repetirSolicitud(s, btn){
 }
 
 function completarHTML(s){
-  const nuevo = s.tipo === 'nuevo';
+  const nuevo = s.tipo === 'nuevo', pp = !nuevo && s.propuesta && !s.forma_desembolso ? s.propuesta : null;
+  if (pp) s = { ...s, forma_desembolso:'transferencia', cuenta_banco:pp.cuenta, actualizar_domicilio:!!pp.act_domicilio, actualizar_trabajo:!!pp.act_trabajo,
+    plazo_meses:s.plazo_meses || pp.plazo, monto_solicitado:s.monto_solicitado || Math.min(+pp.monto, +s.monto_aprobado || Infinity) };
   return `<div class="card" id="cForm"><h4 class="sec" style="margin-top:0">Completar con el cliente</h4>
+    ${pp && +pp.monto > +s.monto_aprobado ? `<div class="alert warn small">El cliente pidió ${L(pp.monto)} y se aprobó ${L(s.monto_aprobado)}. Confirme con el cliente el monto y el plazo.</div>` : ''}
     <div class="alert ok small">Aprobada por ${L(s.monto_aprobado)}${s.tipo !== 'nuevo' && montoLibre(s) != null ? ` · Monto libre ${L(montoLibre(s))}` : ''}${s.politica_b ? `<br><b>🅱️ Política tipo B:</b> tasa ${+((S.params.tipob_tasa ?? 0.2) * 100).toFixed(2)}% mensual nivelado · plazo ${(S.params.tipob_plazo ?? 3)} meses` : ''}</div>
     <h4 class="sec">Verificación en campo</h4>
     ${nuevo ? `
@@ -9905,6 +9922,7 @@ function enlazarDetalle(s, c){
   if ($('#aEnviarTop')) $('#aEnviarTop').onclick = () => $('#aEnviar')?.click();
 
   enlazarRefi(s); enlazarNeg(s);
+  try { if (typeof enlazarPropuesta === 'function'){ enlazarPropuesta(s); enlazarConfirmaRefi(s); } } catch(e){ console.error(e); }   // refinanciamiento con el análisis vigente
   try { if (typeof rfPrecargaAuto === 'function') rfPrecargaAuto(s); } catch(e){ console.error(e); }   // análisis ya hecho en Refinanciar (un fallo aquí no debe dejar sin botones el detalle)
   if ($('#nvCopiar')) $('#nvCopiar').onclick = async () => {
     const cs = S.detData.s, txt = resumenNuevoWA(cs, calcular(S.detData.ing, cs.tipo_pago, cs.rubro_especial));
@@ -9957,8 +9975,9 @@ function enlazarDetalle(s, c){
     const msj = s.tipo === 'nuevo' ? `${nIng} registro(s) de ingresos.${nIng ? '' : ' ⚠ No tiene ingresos.'}\nSe enviará al analista y ya no podrá editar los ingresos.`
       : `${nIng ? nIng + ' registro(s) de ingresos.' : 'Sin ingresos: el analista los agregará.'}\nSe enviará al analista; él podrá agregar o corregir los ingresos.`;
     if (s.tipo === 'nuevo') return enviarConVerificador(s, msj, async () => { toast('Enviada a análisis'); await refrescar(); });
-    if (!confirm(`¿Confirma que la solicitud de ${s.nombre_cliente} está lista?\n\n${msj}`)) return;
-    run(e.target, async () => { await rpc('enviar_analisis', { p_id: s.id }); toast('Enviada a análisis'); await refrescar(); });
+    const pp = typeof ppNotaEnviar === 'function' ? ppNotaEnviar(s) : '';
+    if (!confirm(`¿Confirma que la solicitud de ${s.nombre_cliente} está lista?\n\n${msj}${pp}`)) return;
+    run(e.target, async () => { if (typeof ppAntesDeEnviar === 'function') await ppAntesDeEnviar(s); await rpc('enviar_analisis', { p_id: s.id }); toast('Enviada a análisis'); await refrescar(); });
   };
 
   // Analista
@@ -9982,13 +10001,15 @@ function enlazarDetalle(s, c){
       if (tipo === 'aprobada' && s.tipo === 'nuevo' && c.insuficiente && !confirm('Los ingresos están por debajo del mínimo. ¿Aprobar de todos modos?')) return;
       if (tipo === 'aprobada' && rf && rf.politicaB && num($('#dMonto').value) > rf.B.limite) throw new Error(`Política tipo B: el monto máximo es ${L(rf.B.limite)}`);
       if (tipo === 'aprobada' && !rf && (c.tipoB || cs.politica_b) && num($('#dMonto').value) > (S.params.tipob_limite ?? 5000)) throw new Error(`Cliente tipo B: el monto máximo es ${L(S.params.tipob_limite ?? 5000)}`);
-      if (tipo === 'aprobada' && !cs.politica_b && ((rf && rf.ingresoB) || (!rf && c.tipoB))) await rpc('actualizar_datos_refi', { p_id: s.id, p_datos: { politica_b: true, plazo_meses: S.params.tipob_plazo ?? 3 } });
+      const ponB = tipo === 'aprobada' && !cs.politica_b && ((rf && rf.ingresoB) || (!rf && c.tipoB));
+      if (ponB) await rpc('actualizar_datos_refi', { p_id: s.id, p_datos: { politica_b: true, plazo_meses: S.params.tipob_plazo ?? 3 } });
       if (tipo === 'aprobada' && rf && rf.dictamen === 'RECHAZADO' && !confirm(`El análisis sugiere RECHAZADO (${rf.motivos.join('; ')}). ¿Aprobar de todos modos?`)) return;
       if (tipo === 'aprobada' && rf && rf.limAprob && num($('#dMonto').value) > rf.limAprob && !confirm(`El monto supera el límite aprobado calculado (${L(rf.limAprob)}). ¿Aprobar de todos modos?`)) return;
       const snap = rf ? { tipo:'refinanciamiento', ...rf, cuotas: rf.cuotas, promedio: rf.prom } : { tipo:'nuevo', ...c, tasa_preferencial: false };
       await rpc('dictaminar', { p_id: s.id, p_dictamen: tipo, p_nota: $('#dNota').value || null, p_monto: num($('#dMonto').value),
         p_saldo_capital: rf ? (+cs.saldo_capital || 0) : null, p_saldo_intereses: rf ? (+cs.saldo_intereses || 0) : null, p_analisis: snap });
-      toast(tipo === 'aprobada' ? 'Aprobada · pasa a revisadas del asesor' : tipo === 'denegada' ? 'Denegada' : 'Devuelta al asesor');
+      const pr = tipo === 'aprobada' && rf && !ponB && !cs.politica_b ? propuestaAplica(cs, num($('#dMonto').value)) : null;
+      toast(tipo === 'aprobada' ? (pr ? `Aprobada · pasa directo a ${pr === 'por_verificar' ? 'verificación' : 'desembolso por transferencia'}` : 'Aprobada · pasa a revisadas del asesor') : tipo === 'denegada' ? 'Denegada' : 'Devuelta al asesor');
       S.dirty = false; await cerrarDetalle(); await cargarSolicitudes(); pintarTabs(); pintar();
     });
     $('#dAprobar').onclick = e => dict(e.target, 'aprobada');
@@ -10128,7 +10149,7 @@ function comprimir(file, max = 1280, q = 0.75){
 
 function enlazarCompletar(s, refrescar){
   const F = $('#cForm'); const nuevo = s.tipo === 'nuevo';
-  let forma = s.forma_desembolso || null, verTrab = true;
+  let forma = s.forma_desembolso || (!nuevo && s.propuesta ? 'transferencia' : null), verTrab = true;
   const calcLibre = () => {
     const m = num($('#cMonto').value) || 0, ap = +s.monto_aprobado || 0;
     const libre = m - (nuevo ? 0 : (+s.saldo_capital || 0) + (+s.saldo_intereses || 0));
@@ -13772,6 +13793,7 @@ const PRM_CAT = [
   { k:'refi', t:'Refinanciamiento', ico:'refresh', d:'Disponible, saldos y pantalla Refinanciar.', ps:[
     ['disponible_minimo','Disponible mínimo','L','Disponible mínimo para refinanciar.'],
     ['refi_tolerancia','Saldo que se ignora','L','Saldos pendientes hasta este monto no cuentan.'],
+    ['refi_vigencia_dias','Vigencia del análisis de Refinanciar','días','Días que vale el análisis para confirmar un refinanciamiento en un toque. Después hay que actualizarlo.'],
     ['refi_dias_reaplica','Días para volver a marcar "Aplica"','dias','Para no saturar al cliente de mensajes.'],
     ['refi_ignorar_corte','Ignorar cuotas del día del corte','bool','No contar como pendientes las cuotas que vencen el día del corte.'],
     ['refi_nivelado_completo','Nivelado: balance completo','bool','Sí: en nivelados cuenta el balance completo de la cuota. No: balance menos capital (como el Excel).'] ] },

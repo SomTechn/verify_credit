@@ -395,7 +395,7 @@ function rfTrabajoMontar(){
   if (!RF.cargado || Date.now() - (RF.cargadoAt || 0) > 120000) rfCargar(RF.cargado).then(() => { RF.cargadoAt = Date.now(); pintarSec(); pintarTabs(); }).catch(() => {});
 }
 // ---------- Solicitud de refinanciamiento o reingreso: se carga el análisis hecho en Refinanciar ----------
-// Si el analista ya completó el análisis del cliente en Refinanciar (hace 60 días o menos y sin bloqueo), al abrir
+// Si el analista ya completó el análisis del cliente en Refinanciar (dentro de su vigencia, 30 días, y sin bloqueo), al abrir
 // la solicitud vacía (sin historial de pagos ni ingresos) se llenan: fecha de ingreso, último aumento, límite actual,
 // tasa actual, forma de pago, historial de pagos y el ingreso promedio (como un ingreso). Solo quien puede editar.
 // RF se declara en index.html después de cargar este archivo: no tocarlo al cargar.
@@ -403,7 +403,7 @@ async function rfPrecargaDatos(nombre){
   const r = await sb.from('refi_clientes').select('analisis,bloqueado').eq('clave', rfKey(nombre)).maybeSingle();
   const a = r.data?.analisis;
   if (r.error || !a?.res?.completo || r.data.bloqueado) return null;
-  if (!a.res.en || Date.now() - new Date(a.res.en).getTime() > 60 * 864e5) return null;
+  if (!a.res.en || Date.now() - new Date(a.res.en).getTime() > rfVigDias() * 864e5) return null;   // vigencia del análisis (30 días)
   return a;
 }
 async function rfPrecargaSolicitud(s){
@@ -435,4 +435,210 @@ function rfPrecargaAuto(s){
     toast('Se cargó el análisis que el analista hizo en Refinanciar. Revíselo.');
     r.conIng ? recargarIngresos() : renderDetalleParcial();
   }).catch(e => { console.error(e); RF.pre[s.id] = 0; });
+}
+
+// ================== Refinanciamiento: lo acordado con el cliente y el análisis vigente (12-dic-2026) ==================
+// El análisis de Refinanciar vale refi_vigencia_dias (30) desde que se hizo. Con el análisis vigente, «Aplica», sin pagos
+// tardíos ni atraso en Cobro después del análisis, el analista confirma en un toque. El asesor anota al crear la solicitud lo
+// que acordó con el cliente (monto, plazo, cuenta, si cambió de domicilio o trabajo); si se aprueba ese monto o más, la
+// solicitud pasa directo a desembolso por transferencia (o a verificación si cambió algo) sin «Completar con el cliente».
+const rfVigDias = () => +(S.params?.refi_vigencia_dias) || 30;
+const rfDiaHN = ts => ts ? new Date(ts).toLocaleDateString('en-CA', { timeZone:TZ }) : null;
+const rfSumaDias = (f, n) => { const d = new Date(f + 'T12:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+const esRefiProp = s => !!s && ['refinanciamiento', 'reingreso'].includes(s.tipo);
+async function rfVigencia(s, fresco){
+  const C = (window.RFV = window.RFV || {}), hit = C[s.id];
+  if (!fresco && hit && Date.now() - hit.t < 60000) return hit.v;
+  const k = rfKey(s.nombre_cliente);
+  const r = await sb.from('refi_clientes').select('analisis,aplica,limite,bloqueado,motivo_bloqueo').eq('clave', k).maybeSingle();
+  if (r.error) throw r.error;
+  const g = r.data || {}, res = g.analisis?.res || null;
+  const v = { k, hay:!!res?.completo, aplica:g.aplica === 'si', bloqueado:!!g.bloqueado, limite:+(g.limite ?? res?.monto ?? 0) || 0,
+    en:res?.en || null, por:res?.por || null, tardios:res?.tardios ?? null, revisados:res?.revisados ?? null, vig:rfVigDias() };
+  if (v.en){
+    v.dia = rfDiaHN(v.en); v.vence = rfSumaDias(v.dia, v.vig); v.vigente = hoyHN() <= v.vence;
+    try { v.cobro = await rpc('refi_revision_cobro', { p_clave:k, p_desde:v.dia }); } catch(e){ v.cobroErr = e.message || String(e); }
+  }
+  if (v.cobro){
+    const tol = reglasCredito().tard;
+    v.pagos = v.cobro.pagos || []; v.tard = v.pagos.filter(p => +p.dias > tol); v.atraso = v.cobro.atraso || null;
+    v.saldoCap = v.cobro.saldo_capital != null ? +v.cobro.saldo_capital : null;
+  }
+  v.motivos = [];
+  if (!v.hay) v.motivos.push('Este cliente no tiene el análisis hecho en Refinanciar');
+  else {
+    if (!v.vigente) v.motivos.push(`El análisis de Refinanciar es del ${rfFd(v.dia)} y venció el ${rfFd(v.vence)}: hay que actualizarlo`);
+    if (!v.aplica) v.motivos.push('En Refinanciar no está marcado «Aplica»');
+    if (v.bloqueado) v.motivos.push(`Está bloqueado en Refinanciar${g.motivo_bloqueo ? ': ' + g.motivo_bloqueo : ''}`);
+    if (v.tard?.length) v.motivos.push(`${v.tard.length} pago${v.tard.length > 1 ? 's' : ''} tardío${v.tard.length > 1 ? 's' : ''} en Cobro después del análisis`);
+    if (v.atraso) v.motivos.push(`Atraso en Cobro: ${v.atraso.n} cuota${v.atraso.n > 1 ? 's' : ''} vencida${v.atraso.n > 1 ? 's' : ''} por ${L(v.atraso.monto)}`);
+    if (v.cobroErr) v.motivos.push('No se pudo revisar Cobro (' + v.cobroErr + ')');
+  }
+  v.ok = !v.motivos.length;
+  C[s.id] = { t:Date.now(), v };
+  return v;
+}
+// Cuenta del último desembolso del mismo cliente (por identidad o, si no hay, por nombre)
+function rfCuentaAnterior(s){
+  const dni = String(s.dni || '').replace(/\D/g, ''), k = rfKey(s.nombre_cliente);
+  const l = (S.sols || []).filter(x => x.id !== s.id && x.cuenta_banco && (dni ? String(x.dni || '').replace(/\D/g, '') === dni : rfKey(x.nombre_cliente) === k))
+    .sort((a, b) => String(b.desembolsado_en || b.creado_en || '').localeCompare(String(a.desembolsado_en || a.creado_en || '')));
+  return l[0]?.cuenta_banco || null;
+}
+const rfCuentaCorta = c => { const t = partirCuenta(c || ''); return t.cuenta ? `${t.banco || ''} ····${String(t.cuenta).slice(-4)}`.trim() : (c || ''); };
+// Cuota insoluta de un monto y plazo con la tasa que le toca a la solicitud
+function rfCuotaTxt(s, m, n){
+  if (!(m > 0) || !n) return '';
+  try {
+    const T = tasaDe(s, calcular((S.detData && S.detData.s.id === s.id ? S.detData.ing : []) || [], s.tipo_pago, s.rubro_especial)), c = insoluto(m, T.si, n, s.tipo_pago);
+    return c ? `${c.n} cuotas ${insFrec(s.tipo_pago) === 'Mensual' ? 'mensuales' : 'quincenales'} de ${insL(c.cuota)}` : '';
+  } catch(e){ return ''; }
+}
+
+// ---------- Asesor (borrador): lo que acordó con el cliente ----------
+function propuestaHTML(s){
+  if (!esRefiProp(s) || s.estado !== 'borrador' || !es('asesor') || S.verComo || !(s.id > 0)) return '';
+  const p = s.propuesta || {}, ult = rfCuentaAnterior(s), ct = partirCuenta(p.cuenta || ult || ''), b = bancoDe(ct.banco);
+  return `<div class="card" id="ppCard" style="border:1.5px solid var(--r-asesor)">
+    <h4 class="sec" style="margin-top:0">Lo que acordó con el cliente</h4>
+    <div class="small muted">Anótelo antes de enviar. Si el analista aprueba este monto, la solicitud pasa directo a desembolso por transferencia y ya no regresa a usted para completarla.</div>
+    <div id="ppAna" class="pp-ana small">Revisando el análisis de Refinanciar…</div>
+    <div class="grid2"><div><label class="f">Monto del préstamo</label><input id="ppMonto" inputmode="decimal" value="${p.monto || ''}" placeholder="L"></div>
+      <div><label class="f">Plazo</label><select id="ppPlazo"><option value="">—</option>${PLAZOS_CUOTA.map(n => `<option value="${n}" ${+p.plazo === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select></div></div>
+    <div id="ppCuota" class="small" style="margin-top:4px"></div>
+    <label class="f" style="margin-top:10px">Banco del cliente</label>
+    <div class="bancos" id="ppBanco">${BANCOS.map(x => `<button type="button" data-v="${x}" class="${x === b ? 'on' : ''}">${x}</button>`).join('')}</div>
+    <label class="f" style="margin-top:10px">Número de cuenta</label>
+    <input id="ppCta" inputmode="numeric" autocomplete="off" value="${esc(ct.cuenta || '')}" placeholder="Solo números">
+    ${!p.cuenta && ult ? '<div class="small muted" style="margin-top:4px">Es la cuenta de su último desembolso. Confírmela con el cliente.</div>' : ''}
+    <div class="small muted" style="margin:12px 0 4px">¿Cambió algo desde su último préstamo?</div>
+    <label class="chk"><input type="checkbox" id="ppDom" ${p.act_domicilio ? 'checked' : ''}> 🏠 Se cambió de domicilio</label>
+    <label class="chk"><input type="checkbox" id="ppTrab" ${p.act_trabajo ? 'checked' : ''}> 🏢 Cambió de trabajo</label>
+    <div id="ppDest" class="alert info small" style="margin-top:10px"></div>
+    <div class="btns"><button class="btn pri" id="ppGuardar">${s.propuesta ? 'Guardar cambios' : 'Guardar lo acordado'}</button><button class="btn ghost" id="ppWa">${ico('msg', 'sm')}Enviar cuotas por WhatsApp</button>${s.propuesta ? '<button class="btn ghost sm" id="ppQuitar">Quitar</button>' : ''}</div>
+    ${s.propuesta ? `<div class="small" style="margin-top:6px;color:var(--green)">Guardado ${fDT(s.propuesta.en)}</div>` : ''}
+  </div>`;
+}
+function ppLeer(s, estricto){
+  const F = document.querySelector('#ppCard'); if (!F) return null;
+  const m = num(F.querySelector('#ppMonto').value) || 0, pl = +F.querySelector('#ppPlazo').value || 0;
+  const banco = F.querySelector('#ppBanco button.on')?.dataset.v || '', n = F.querySelector('#ppCta').value.replace(/[^\d]/g, '');
+  const vacio = !m && !pl && !n;
+  if (estricto || !vacio){
+    if (!(m > 0)) throw new Error('Escriba el monto que toma el cliente');
+    if (!pl) throw new Error('Escoja el plazo que eligió el cliente');
+    if (!banco) throw new Error('Seleccione el banco del cliente');
+    if (n.length < 6) throw new Error('Escriba el número de cuenta completo');
+  }
+  if (vacio) return null;
+  return { monto:m, plazo:pl, cuenta:`${banco} ${n}`, act_domicilio:F.querySelector('#ppDom').checked, act_trabajo:F.querySelector('#ppTrab').checked };
+}
+const ppIgual = (a, b) => !!a && !!b && +a.monto === +b.monto && +a.plazo === +b.plazo && a.cuenta === b.cuenta && !!a.act_domicilio === !!b.act_domicilio && !!a.act_trabajo === !!b.act_trabajo;
+async function ppGuardar(s, p){
+  await rpc('guardar_propuesta', { p_id:s.id, p_propuesta:p });
+  const val = p ? { ...p, en:new Date().toISOString(), por:S.me?.id ?? null } : null;
+  [S.detData?.s, S.sols.find(x => x.id === s.id), s].forEach(o => { if (o) o.propuesta = val; });
+}
+// Al enviar a análisis: se guarda lo que esté escrito (si cambió). Devuelve la línea para el mensaje de confirmación.
+function ppNotaEnviar(s){
+  if (!document.querySelector('#ppCard')) return '';
+  let p = null; try { p = ppLeer(s); } catch(e){ return ''; }
+  const x = p || s.propuesta;
+  return x ? `\n\nAcordado con el cliente: ${L(x.monto)} a ${x.plazo} meses, transferencia a ${rfCuentaCorta(x.cuenta)}.` : '\n\nSin lo acordado con el cliente: cuando se apruebe, usted la completa.';
+}
+async function ppAntesDeEnviar(s){
+  if (!document.querySelector('#ppCard')) return;
+  const p = ppLeer(s);
+  if (p && !ppIgual(p, s.propuesta)) await ppGuardar(s, p);
+}
+function enlazarPropuesta(s){
+  const F = document.querySelector('#ppCard'); if (!F) return;
+  const $f = q => F.querySelector(q);
+  let V = null;
+  const pinta = () => {
+    let p = null; try { p = ppLeer(s); } catch(e){}
+    const m = num($f('#ppMonto').value) || 0, pl = +$f('#ppPlazo').value || 0;
+    $f('#ppCuota').innerHTML = m > 0 && pl ? `Insoluto: <b>${rfCuotaTxt(s, m, pl)}</b>` : '';
+    const act = $f('#ppDom').checked || $f('#ppTrab').checked, sobre = V && V.hay && V.limite > 0 && m > V.limite;
+    $f('#ppDest').innerHTML = sobre ? `Pide más que el límite del análisis (${L(V.limite)}): el analista decide y, si aprueba menos, usted confirma el monto con el cliente.`
+      : act ? `Al aprobar pasa a <b>verificación</b> (${[$f('#ppDom').checked && 'domicilio', $f('#ppTrab').checked && 'trabajo'].filter(Boolean).join(' y ')}) y después a desembolso por transferencia.`
+      : 'Al aprobar pasa <b>directo a desembolso por transferencia</b>. No necesita verificador.';
+  };
+  F.querySelectorAll('#ppBanco button').forEach(b => b.onclick = () => { S.dirty = true; F.querySelectorAll('#ppBanco button').forEach(x => x.classList.toggle('on', x === b)); });
+  $f('#ppCta').addEventListener('input', () => { const v = $f('#ppCta').value.replace(/[^\d]/g, ''); if (v !== $f('#ppCta').value) $f('#ppCta').value = v; });
+  F.querySelectorAll('input,select').forEach(i => { i.addEventListener('input', () => { S.dirty = true; pinta(); }); i.addEventListener('change', pinta); });
+  pinta();
+  $f('#ppGuardar').onclick = e => run(e.target, async () => { const p = ppLeer(s, true); await ppGuardar(s, p); S.dirty = false; toast('Guardado lo acordado con el cliente'); renderDetalleParcial(); });
+  if ($f('#ppQuitar')) $f('#ppQuitar').onclick = e => run(e.target, async () => { await ppGuardar(s, null); S.dirty = false; toast('Se quitó lo acordado'); renderDetalleParcial(); });
+  $f('#ppWa').onclick = () => {
+    const m = num($f('#ppMonto').value) || (V && V.limite) || 0;
+    if (!(m > 0)) return toast('Escriba el monto para calcular las cuotas', true);
+    const lin = PLAZOS_CUOTA.map(n => { const t = rfCuotaTxt(s, m, n); return t ? `• ${n} meses: ${t.replace(/^(\d+) cuotas/, '$1 cuotas')}` : null; }).filter(Boolean);
+    const txt = [`Hola ${String(s.nombre_cliente || '').split(' ')[0]}, le comparto las cuotas para su refinanciamiento de ${L(m)}:`, '', ...lin, '', '¿Con cuál plazo le queda mejor? El monto final lo confirma el analista.'].join('\n');
+    const u = waUrl(s, txt); if (!u) return toast('La solicitud no tiene un teléfono de 8 números', true);
+    window.open(u, '_blank');
+  };
+  rfVigencia(s).then(v => {
+    V = v; const el = $f('#ppAna'); if (!el || !document.body.contains(el)) return;
+    const disp = v.saldoCap != null ? Math.max(0, v.limite - v.saldoCap) : null;
+    el.className = 'pp-ana small ' + (v.ok ? 'ok' : 'warn');
+    el.innerHTML = !v.hay ? 'Este cliente no tiene el análisis hecho en Refinanciar: el analista lo hará completo.'
+      : `${v.ok ? '✅' : '⚠️'} Análisis de Refinanciar del <b>${rfFd(v.dia)}</b>, ${v.vigente ? `vale hasta el <b>${rfFd(v.vence)}</b>` : `<b>venció el ${rfFd(v.vence)}</b>`}. Límite <b>${L(v.limite)}</b>${disp != null ? ` · monto libre aprox. <b>${L(disp)}</b> (debe ${L(v.saldoCap)} de capital según Cobro)` : ''}.
+        ${v.ok ? '<div>El analista solo confirma.</div>' : `<div>El analista lo revisa: ${v.motivos.map(esc).join('; ')}.</div>`}`;
+    if (!$f('#ppMonto').value && v.hay && v.limite > 0) $f('#ppMonto').placeholder = `Hasta ${L(v.limite)}`;
+    pinta();
+  }).catch(e => { const el = $f('#ppAna'); if (el) el.textContent = 'No se pudo revisar el análisis de Refinanciar: ' + (e.message || e); });
+}
+
+// ---------- Analista (en análisis): confirmar en un toque con el análisis vigente ----------
+function confirmaRefiHTML(s){
+  if (!esRefiProp(s) || s.estado !== 'en_analisis' || !es('analista') || s.analisis_tomado_por !== S.me?.id) return '';
+  return `<div id="rcBox" class="rc-box small">Revisando el análisis de Refinanciar y los pagos en Cobro…</div>`;
+}
+function enlazarConfirmaRefi(s){
+  const box = document.querySelector('#rcBox'); if (!box) return;
+  rfVigencia(s, true).then(v => {
+    if (!document.body.contains(box)) return;
+    const p = s.propuesta, cs = S.detData?.s?.id === s.id ? S.detData.s : s;
+    const mot = [...v.motivos];
+    if (p && v.hay && v.limite > 0 && +p.monto > v.limite) mot.push(`El cliente pide ${L(p.monto)}, más que el límite del análisis (${L(v.limite)})`);
+    if (cs.politica_b) mot.push('Tiene política tipo B');
+    const ok = v.hay && !mot.length;
+    const destino = !p ? 'Sin lo acordado con el cliente: al aprobar regresa al asesor para completarla.'
+      : `El cliente pide <b>${L(p.monto)}</b> a <b>${p.plazo} meses</b>, transferencia a ${esc(rfCuentaCorta(p.cuenta))}. Al aprobar pasa ${p.act_domicilio || p.act_trabajo ? `a <b>verificación</b> (${[p.act_domicilio && 'domicilio', p.act_trabajo && 'trabajo'].filter(Boolean).join(' y ')})` : '<b>directo a desembolso</b>'}.`;
+    const pagos = !v.cobro ? '' : !v.pagos.length ? `Cobro (carga del ${rfFd(v.cobro.carga_fecha)}): sin pagos registrados después del análisis.`
+      : `Cobro (carga del ${rfFd(v.cobro.carga_fecha)}): ${v.pagos.length} pago${v.pagos.length > 1 ? 's' : ''} después del análisis, ${v.tard.length ? `<b style="color:var(--red)">${v.tard.length} tardío${v.tard.length > 1 ? 's' : ''}</b>: ${v.tard.map(t => `cuota del ${rfFd(t.fecha_cuota)} pagada el ${rfFd(t.fecha_pago)} (${t.dias} días)`).join('; ')}` : 'ninguno tardío'}.`;
+    const capV = cs.saldo_capital != null && cs.saldo_capital !== '' ? +cs.saldo_capital : v.saldoCap;
+    box.className = 'rc-box small ' + (ok ? 'ok' : 'warn');
+    box.innerHTML = `<div class="rc-hd">${ok ? '✅ Puede confirmar con el análisis de Refinanciar' : v.hay ? '⚠️ Revise el análisis completo abajo' : 'Sin análisis en Refinanciar'}</div>
+      ${v.hay ? `<div>Análisis del <b>${rfFd(v.dia)}</b>${v.por ? ` por ${esc(nombre(v.por))}` : ''}: límite <b>${L(v.limite)}</b>, ${v.tardios ?? 0} tardío${v.tardios === 1 ? '' : 's'} en ${v.revisados ?? 0} pagos. ${v.vigente ? `Vale hasta el ${rfFd(v.vence)}.` : `<b style="color:var(--red)">Venció el ${rfFd(v.vence)}.</b>`}</div>` : ''}
+      ${pagos ? `<div>${pagos}${v.atraso ? ` <b style="color:var(--red)">Atraso: ${v.atraso.n} cuota${v.atraso.n > 1 ? 's' : ''} por ${L(v.atraso.monto)}.</b>` : ''}</div>` : ''}
+      <div>${destino}</div>
+      ${!ok && mot.length ? `<ul class="rc-mot">${mot.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
+      ${ok ? `<div class="grid2" style="margin-top:8px"><div><label class="f">Capital actual</label><input id="rcCap" inputmode="decimal" value="${capV != null ? capV : ''}" placeholder="L">${cs.saldo_capital == null && v.saldoCap != null ? '<div class="small muted">Del préstamo en Cobro</div>' : ''}</div>
+        <div><label class="f">Intereses al día</label><input id="rcInt" inputmode="decimal" value="${cs.saldo_intereses ?? ''}" placeholder="L"></div></div>
+        <div class="btns"><button class="btn ok" id="rcOk">${ico('check', 'sm')}Confirmar y aprobar ${L(v.limite)}</button></div>` : ''}`;
+    const b = box.querySelector('#rcOk'); if (!b) return;
+    b.onclick = () => run(b, async () => {
+      const cap = num(box.querySelector('#rcCap').value), it = num(box.querySelector('#rcInt').value);
+      if (cap == null || isNaN(cap) || box.querySelector('#rcCap').value.trim() === '') throw new Error('Escriba el capital actual del préstamo');
+      if (it == null || isNaN(it) || box.querySelector('#rcInt').value.trim() === '') throw new Error('Escriba los intereses al día (0 si no tiene)');
+      const S0 = S.detData.s;
+      if (+S0.saldo_capital !== cap || +S0.saldo_intereses !== it || S0.saldo_capital == null || S0.saldo_intereses == null){
+        await rpc('actualizar_datos_refi', { p_id:s.id, p_datos:{ saldo_capital:cap, saldo_intereses:it } });
+        Object.assign(S0, { saldo_capital:cap, saldo_intereses:it });
+      }
+      const dm = document.querySelector('#dMonto'), dn = document.querySelector('#dNota');
+      if (!dm || !document.querySelector('#dAprobar')) throw new Error('No se encontró el dictamen');
+      dm.value = v.limite; S.montoTocado = true; S.actLibre && S.actLibre();
+      if (dn && !dn.value.trim()) dn.value = `Confirmada con el análisis de Refinanciar del ${rfFd(v.dia)}.`;
+      document.querySelector('#dAprobar').click();
+    });
+  }).catch(e => { box.className = 'rc-box small warn'; box.textContent = 'No se pudo revisar el análisis de Refinanciar: ' + (e.message || e); });
+}
+// A dónde pasa la solicitud al aprobar con lo acordado (igual que dictaminar en la base): null si regresa al asesor
+function propuestaAplica(s, monto){
+  const p = s && s.propuesta;
+  if (!esRefiProp(s) || !p || s.politica_b || !(+p.monto > 0) || !(+monto >= +p.monto) || !p.cuenta) return null;
+  return p.act_domicilio || p.act_trabajo ? 'por_verificar' : 'desembolso_pendiente';
 }
