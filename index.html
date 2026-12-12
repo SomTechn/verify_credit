@@ -160,9 +160,6 @@ label.f{display:block;font-size:12px;color:var(--ink2);margin:10px 0 4px;font-we
 .pst-chk{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--muted);background:var(--card);color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px}
 .pst-p.ok .pst-chk{background:var(--green);border-color:var(--green)}.pst-p.na .pst-chk{color:var(--gray);border-style:dashed}
 .pst-t{min-width:0;flex:1}.pst-t .small{margin-top:3px}.pst-txt{margin-top:4px;padding:6px 8px;background:var(--brand2);color:var(--ink);border-radius:8px;font-size:12.5px;word-break:break-word}.pst-txt b{font-weight:600}
-.pst-vc{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:var(--green-bg,#ecfdf5);border:1px solid #bbf7d0}
-.pst-vc.falta{background:var(--amber-bg,#fffbeb);border-color:#fde68a}.pst-vc-t{display:flex;gap:8px;align-items:flex-start;min-width:0}.pst-vc-t>svg{flex:none;margin-top:3px;color:var(--green)}.pst-vc.falta .pst-vc-t>svg{color:var(--amber,#b45309)}
-.pst-vc-c{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px}.pst-vc-c .ok{color:var(--green);font-weight:600;display:inline-flex;gap:3px;align-items:center}.pst-vc-c .pend{color:var(--amber,#b45309);font-weight:600}
 .pst-banco{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:9px 0 3px;border-top:1px solid var(--line,#e2e8f0)}
 .pst-banco button{border:1.5px solid var(--line,#e2e8f0);background:var(--card);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600;color:var(--ink2)}.pst-banco button.on{border-color:var(--blue);background:var(--blue-bg);color:var(--ink)}
 .pst-fil{margin-top:10px;border:1px solid var(--line,#e2e8f0);border-radius:8px;padding:8px 10px}.pst-fil summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center}.pst-fil summary::-webkit-details-marker{display:none}.pst-fil summary::after{content:'▾';margin-left:auto;color:var(--gray)}.pst-fil[open] summary::after{content:'▴'}
@@ -597,6 +594,12 @@ body.arrastrando-kc{cursor:grabbing}
 .dt-p{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .dt-ic{font-size:20px}
 .dt-mas{margin-top:12px}.dt-mas summary{cursor:pointer}
+.ds{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--gray-bg,#f8fafc)}.ds-h{font:700 15px Poppins,Inter,sans-serif}
+.ds-bancos{display:flex;flex-wrap:wrap;gap:6px}.ds-bancos button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:600;cursor:pointer;color:inherit}
+.ds-bancos button.on{border-color:var(--green);background:var(--green-bg,#ecfdf5);color:var(--green)}.ds-nota{margin-top:4px}
+.ds-plan{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff;border:1px dashed var(--line);line-height:1.6}.ds-plan:empty{display:none}.ds-warn{color:var(--amber,#b45309);font-weight:600}
+.ds-pr{margin-top:8px;padding:10px 12px;border-radius:10px;border:1px solid #bbf7d0;background:var(--green-bg,#ecfdf5);color:var(--text,#0f172a);line-height:1.6}
+.ds-pr.falta{border-color:#fde68a;background:var(--amber-bg,#fffbeb)}.ds-pr .btns{margin-top:6px}
 .ts-l{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:4px 0}.ts-l > span:first-child{min-width:90px;color:var(--ink2)}
 /* Novedades */
 .nov-v{margin-top:12px}
@@ -1519,7 +1522,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/insoluto.js?v=2"></script>
 <script src="modulos/refi-detalle.js?v=16"></script>
 <script src="modulos/clientes.js?v=12"></script>
-<script src="modulos/caja.js?v=2"></script>
+<script src="modulos/caja.js?v=3"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
 <script src="modulos/ruta-zonas.js?v=2"></script>
@@ -1540,9 +1543,8 @@ const APP_AVISO = 'admin';
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
   { v:'2026-12-12.2330', f:'12 de diciembre de 2026', items:[
-    { i:'•', t:'El préstamo nace en VerifyCredit al desembolsar', r:['admin'],
-      d:'Primer paso para dejar YIT: cuando una solicitud nueva, de refinanciamiento o de reingreso queda desembolsada, VerifyCredit crea el préstamo Insoluto con su plan de pagos (quincenal: días 15 y fin de mes, la primera cuota al menos 10 días después; mensual: el mismo día de cada mes) y lo pone en la ficha del cliente. En caja queda el desembolso; en refinanciamientos, el pago del préstamo anterior; y en transferencias, al elegir el banco en Posteo, el traslado banco → caja. En Posteo cada tarjeta dice si el préstamo ya está en VerifyCredit, con botón para crearlo si faltó. Mientras tanto se sigue posteando en YIT para comparar saldos.' }
-  ] },
+    { i:'•', t:'Desembolso con banco y comprobante: el préstamo nace en VerifyCredit', r:['admin','analista','asesor'],
+      d:'Para confirmar un desembolso por transferencia ahora se confirma el banco de donde salió el dinero (viene marcado el de la cuenta que puso el asesor; se puede cambiar) y se sube el comprobante. Con eso VerifyCredit crea solo el préstamo Insoluto con su plan de pagos y su caja (desembolso, pago del préstamo anterior en refinanciamientos y traslado del banco a caja con el comprobante); ya no hace falta pasar por Posteo, que queda para YIT. Las cuotas caen en los días en que al cliente le pagan el salario (si le pagan semanal, los 15 y 30). La primera cuota se corre a la fecha siguiente si ya pasaron 7 días de la quincena (15 días si es mensual). Todo se cuenta con meses de 30 días, también los días de atraso, la mora y los intereses. En la solicitud desembolsada se ve el préstamo creado.' } ] },
   { v:'2026-12-12.2230', f:'12 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: el chat con el nombre del cliente', r:['asistente','asesor','admin'],
       d:'Arriba del perfil del cliente hay un botón Poner nombre: se escribe el nombre como sale en la identidad y el chat queda con ese nombre para todos (debajo se sigue viendo el nombre que el cliente tiene en WhatsApp). Al guardar se puede agregar de una vez a los contactos del teléfono; también está el botón Guardar en contactos. Tocar el nombre arriba del chat abre el perfil.' }
@@ -2338,7 +2340,7 @@ function aplicarOp(op, nuevo){
       est(s, d, { verificado_en:op.ts, verificacion_nota:a.p_nota, verificador_id:s.verificador_id || S.me.id, desembolsado_en:d === 'desembolsada' ? op.ts : s.desembolsado_en, fecha_colocacion:d === 'desembolsada' ? (a.p_fecha || diaHN(op.ts)) : s.fecha_colocacion }); return d; }
     case 'marcar_desembolsada':
       if (nuevo && !a.p_referencia) throw new Error('Indique la referencia de la transferencia');
-      evento(a.p_id, 'desembolsada', s?.estado, 'desembolsada', a.p_referencia); est(s, 'desembolsada', { desembolso_referencia:a.p_referencia, desembolsado_en:op.ts, fecha_colocacion:a.p_fecha || diaHN(op.ts) }); return;
+      evento(a.p_id, 'desembolsada', s?.estado, 'desembolsada', a.p_referencia); est(s, 'desembolsada', { desembolso_referencia:a.p_referencia || (a.p_banco ? 'Transferencia desde ' + a.p_banco : null), desembolso_banco:a.p_banco || null, desembolsado_en:op.ts, fecha_colocacion:a.p_fecha || diaHN(op.ts) }); return;
     case 'desistir': evento(a.p_id, 'desistida', s?.estado, 'desistida', a.p_motivo); est(s, 'desistida', { motivo_cierre:a.p_motivo, en_espera:false }); return;
     case 'regresar_a_revisadas': evento(a.p_id, 'regresada_revisadas', s?.estado, 'aprobada', a.p_nota); est(s, 'aprobada'); return;
     case 'poner_en_espera': if (s) Object.assign(s, { en_espera:true, espera_motivo:a.p_motivo, espera_categoria:a.p_categoria || null, espera_desde:op.ts, espera_por:S.me.id, _pend:true }); evento(a.p_id, 'en_espera', null, null, a.p_motivo); return;
@@ -7670,26 +7672,6 @@ const PST_PASOS = { desembolso:'Desembolso en el sistema general', intereses:'Pa
   ingreso:'Ingreso de fondos (banco → caja)', traslado:'Traslado de fondos (banco → caja)' };
 async function cargarPosteos(){
   try { const { data, error } = await sb.from('posteos').select('*'); if (!error) S.posteos = Object.fromEntries((data || []).map(p => [p.solicitud_id, p])); } catch(e){}
-  try { const r = await rpc('posteo_prestamos', {}); S.pstPrest = Object.fromEntries((r || []).map(x => [x.solicitud_id, x])); } catch(e){}
-}
-// Fase 1 de la salida de YIT: desde el 11-dic-2026 el préstamo insoluto nace en VerifyCredit al desembolsar, con su caja
-const PST_VC_DESDE = '2026-12-11';
-const pstVcAplica = s => ['nuevo', 'refinanciamiento', 'reingreso'].includes(s.tipo) && (diaColoc(s) || '') >= PST_VC_DESDE;
-function pstVcHTML(s){
-  if (!pstVcAplica(s)) return '';
-  const x = (S.pstPrest || {})[s.id], refi = s.tipo === 'refinanciamiento' && (+s.saldo_capital || 0) + (+s.saldo_intereses || 0) > 0, tr = s.forma_desembolso === 'transferencia';
-  if (!x){
-    const motivo = !s.plazo_meses ? 'La solicitud no tiene plazo: complételo y luego cree el préstamo.' : 'Se crea solo al desembolsar; si no aparece, créelo aquí.';
-    return `<div class="pst-vc falta"><div class="pst-vc-t">${ico('alert', 'sm')}<div><b>Aún no hay préstamo en VerifyCredit</b><div class="small muted">${motivo}</div></div></div>
-      ${s.plazo_meses ? `<button type="button" class="btn sm pri" data-pcrear="${s.id}">Crear préstamo</button>` : ''}</div>`;
-  }
-  const caja = [`<span class="ok">${ico('check', 'sm')} Desembolso</span>`,
-    refi ? (x.refi_caja ? `<span class="ok">${ico('check', 'sm')} Pago del préstamo anterior</span>` : '<span class="pend">Pago del préstamo anterior</span>') : '',
-    tr ? (x.traslado ? `<span class="ok">${ico('check', 'sm')} Traslado banco → caja</span>` : '<span class="pend">Traslado banco → caja: se registra al marcar el ingreso con su banco</span>') : ''].filter(Boolean).join('');
-  return `<div class="pst-vc"><div class="pst-vc-t">${ico('check', 'sm')}<div><b>Préstamo PR-${String(x.prestamo_id).padStart(5, '0')} creado en VerifyCredit</b>
-      <div class="small">Insoluto ${esc(x.frecuencia)} · ${x.cuotas} cuotas de ${L(x.cuota)} · tasa ${Math.round((+x.tasa_mensual || 0) * 1000) / 10}% mensual</div>
-      <div class="pst-vc-c small"><span class="muted">Caja:</span>${caja}</div></div></div>
-    <button type="button" class="btn sm ghost" data-pficha="${x.cliente_id}">Ver ficha</button></div>`;
 }
 const pstDesde = () => { try { const v = localStorage.getItem('vc_pst_desde'); if (v) return v; } catch(e){}
   const n = String(S.params?.posteo_desde || 20261109); return `${n.slice(0, 4)}-${n.slice(4, 6)}-${n.slice(6, 8)}`; };
@@ -7704,7 +7686,7 @@ const pstCopia = (v, txt) => `<span class="cpy-wrap"><b>${txt ?? L(v)}</b><butto
 function pstTexto(tipo, banco, s){ return `${tipo === 'ingreso' ? 'Ingreso' : 'Traslado'} de fondos entre ${banco} a CAJA, Préstamo aprobado (${s.nombre_cliente.trim()})`; }
 function pstCard(s){
   const p = (S.posteos || {})[s.id] || { pasos:{} }, req = pstReq(s), hechos = req.filter(k => p.pasos?.[k]).length;
-  let banco = p.banco; if (!p.solicitud_id || !banco){ try { banco = localStorage.getItem('vc_pst_banco') || 'BAC'; } catch(e){ banco = 'BAC'; } }
+  let banco = p.banco; if (!p.solicitud_id){ try { banco = localStorage.getItem('vc_pst_banco') || 'BAC'; } catch(e){ banco = 'BAC'; } }
   const prestamo = +(s.monto_solicitado || s.monto_aprobado || 0), libre = s.tipo !== 'nuevo' ? montoLibre(s) : prestamo, refi = s.tipo !== 'nuevo';
   const ct = s.forma_desembolso === 'transferencia' ? partirCuenta(s.cuenta_banco) : null;
   const paso = (k, n, cuerpo) => { const h = p.pasos?.[k];
@@ -7716,7 +7698,6 @@ function pstCard(s){
       <div class="small muted">${esc(s.codigo)} · colocado ${diaColoc(s) ? fDate(diaColoc(s) + 'T12:00') : '—'} · ${s.forma_desembolso === 'transferencia' ? ico('bank', 'sm') + ' Transferencia' : ico('cash', 'sm') + ' Efectivo'}</div>
       <div class="ln">${tipoChip(s.tipo)}${s.dni ? `<span class="small">DNI ${conCopiar(s.dni)}</span>` : ''}</div></div>
       <div class="pst-est">${p.completo_en ? `<span class="chip c-green">${ico('check', 'sm')} Posteado</span><div class="small muted">${fDT(p.completo_en)}</div>` : `<span class="chip c-amber">${hechos} de ${req.length}</span>`}</div></div>
-    ${pstVcHTML(s)}
     ${paso('desembolso', ++i, `<div class="small">Préstamo ${pstCopia(pstMonto(prestamo), L(prestamo))}${s.tipo_pago ? ' · ' + esc(s.tipo_pago) : ''}${s.plazo_meses ? ' · ' + s.plazo_meses + ' meses' : ''}</div>
       ${ct ? `<div class="small muted">Cuenta del cliente: ${esc(ct.banco || '')} ${esc(ct.cuenta || '')}</div>` : ''}`)}
     ${refi ? (+s.saldo_intereses > 0 ? paso('intereses', ++i, `<div class="small">Saldo de intereses ${pstCopia(pstMonto(s.saldo_intereses), L(s.saldo_intereses))}</div>`)
@@ -7796,16 +7777,10 @@ function pintarPosteo(){
     const r = await rpc('posteo_marcar', { p_id: id, p_paso: b.dataset.pp, p_hecho: b.dataset.h !== '1', p_banco: banco });
     (S.posteos = S.posteos || {})[id] = r; if (r?.completo_en) toast('Desembolso posteado completo');
     pintarTabs(); pintarPosteo(); }));
-  $('#main').querySelectorAll('[data-pficha]').forEach(b => b.onclick = () => abrirFichaCliente(+b.dataset.pficha));
-  $('#main').querySelectorAll('[data-pcrear]').forEach(b => b.onclick = () => run(b, async () => {
-    if (!navigator.onLine) throw new Error('Se necesita conexión para crear el préstamo');
-    const r = await rpc('prestamo_desde_solicitud', { p_sid: +b.dataset.pcrear });
-    toast(`Préstamo PR-${String(r.prestamo_id).padStart(5, '0')} creado`); await cargarPosteos(); pintarPosteo(); }));
   $('#main').querySelectorAll('[data-pb]').forEach(b => b.onclick = async () => {
     const id = +b.dataset.sid; try { localStorage.setItem('vc_pst_banco', b.dataset.pb); } catch(e){}
     const p = (S.posteos = S.posteos || {})[id];
-    if (p) { p.banco = b.dataset.pb; if (navigator.onLine) rpc('posteo_marcar', { p_id: id, p_paso: null, p_hecho: true, p_banco: b.dataset.pb })
-      .then(() => (S.pstPrest || {})[id] ? cargarPosteos().then(pintarPosteo) : null).catch(e => toast(errMsg(e), true)); }
+    if (p) { p.banco = b.dataset.pb; if (navigator.onLine) rpc('posteo_marcar', { p_id: id, p_paso: null, p_hecho: true, p_banco: b.dataset.pb }).catch(e => toast(errMsg(e), true)); }
     pintarPosteo();
   });
 }
@@ -10125,6 +10100,7 @@ function datosClienteHTML(s){
     </dl>
     ${refs.length ? `<label class="f">Referencias</label>${refs.map(r => `<div class="small">• ${esc(r.nombre)} (${esc(r.parentesco||'')}) ${r.telefono ? `<a href="tel:${esc(r.telefono)}">${esc(r.telefono)}</a>` : ''}</div>`).join('')}` : ''}
     ${s.desembolso_referencia ? `<div class="alert ok small">Desembolsada ${fDT(s.desembolsado_en)} · ${esc(s.desembolso_referencia)}</div>` : ''}
+    ${s.estado === 'desembolsada' && dsAplica(s) ? `<div id="dPrest" class="ds-pr small muted">Buscando el préstamo…</div>` : ''}
     ${s.verificacion_nota ? `<div class="alert ${s.estado==='rechazada_verificacion'?'err':'info'} small">Verificación: ${esc(s.verificacion_nota)}</div>` : ''}
     ${s.motivo_cierre ? `<div class="alert warn small">Desistió: ${esc(s.motivo_cierre)}</div>` : ''}
   </div>`;
@@ -10529,12 +10505,22 @@ function enlazarDetalle(s, c){
   if ($('#tFc')) $('#tFc').addEventListener('input', () => { const v = $('#tFc').value; $('#tFcTxt').textContent = v === hoyHN() ? 'Hoy' : v ? fDate(v + 'T12:00') : '—'; });
   if ($('#dtSubirCf')) $('#dtSubirCf').onclick = () => abrirContratoFirmado(S.detData.s);
   enlazarTasa(s);
+  if ($('#dsBox')) enlazarDs(s);
   if ($('#tOk')) $('#tOk').onclick = e => {
     const monto = s.tipo !== 'nuevo' ? montoLibre(s) : +(s.monto_solicitado || s.monto_aprobado || 0);
     let fc; try { fc = leerFechaColoc(s, 'tFc'); } catch(err){ return toast(err.message, true); }
-    if (!confirm(`¿Confirma que ya transfirió ${L(monto)} a ${s.nombre_cliente}?${s.cuenta_banco ? `\n\nCuenta: ${s.cuenta_banco}` : ''}${fc !== hoyHN() ? `\nCuenta para el ${fDate(fc + 'T12:00')}` : ''}${s.contrato_firmado_path ? '' : '\n\n⚠ Aún no se ha subido el contrato firmado.'}`)) return;
-    run(e.target, async () => { await rpc('marcar_desembolsada', { p_id: s.id, p_referencia: null, p_fecha: fc }); toast(fc === hoyHN() ? 'Desembolso confirmado' : `Desembolso confirmado · cuenta para el ${fDate(fc + 'T12:00')}`); await refrescar(); });
+    const banco = DS.banco, file = DS.archivo ? DS.archivo() : null;
+    if (!banco) return toast('Confirme el banco de donde salió la transferencia', true);
+    if (!file) return toast('Suba el comprobante de la transferencia', true);
+    if (!navigator.onLine) return toast('Se necesita conexión para subir el comprobante', true);
+    if (!confirm(`¿Confirma que ya transfirió ${L(monto)} a ${s.nombre_cliente} desde ${banco}?${s.cuenta_banco ? `\n\nCuenta del cliente: ${s.cuenta_banco}` : ''}${fc !== hoyHN() ? `\nCuenta para el ${fDate(fc + 'T12:00')}` : ''}${s.contrato_firmado_path ? '' : '\n\n⚠ Aún no se ha subido el contrato firmado.'}`)) return;
+    run(e.target, async () => {
+      const c = await dsSubir(s, file);
+      await rpc('marcar_desembolsada', { p_id: s.id, p_referencia: null, p_fecha: fc, p_banco: banco, p_comprobante_path: c.path, p_comprobante_mime: c.mime });
+      try { localStorage.setItem('vc_ds_banco', banco); } catch(err){}
+      toast(fc === hoyHN() ? 'Desembolso confirmado' : `Desembolso confirmado · cuenta para el ${fDate(fc + 'T12:00')}`); await refrescar(); });
   };
+  if ($('#dPrest')) cargarPrestSol(s);
   if ($('#tBack')) $('#tBack').onclick = async e => { const n = await pedirTexto('Regresar al asesor', 'Qué debe corregir', 'Regresar'); if (n) run(e.target, async () => { await rpc('regresar_a_revisadas', { p_id: s.id, p_nota: n }); await refrescar(); }); };
   if ($('#admEditar')) $('#admEditar').onclick = () => editorAdmin(S.detData.s, refrescar);
   if ($('#admRegresar')) $('#admRegresar').onclick = () => dialogoRegresar(s);
@@ -10740,7 +10726,7 @@ function editorAdmin(s, refrescar){
     ['Completar con el cliente y desembolso', [['monto_solicitado','Monto del crédito','num'], ['plazo_meses','Plazo (meses)','int'],
       ['forma_desembolso','Forma de desembolso','select', [['', '—'], ['efectivo','Efectivo'], ['transferencia','Transferencia']]], ['cuenta_banco','Banco y cuenta','text'],
       ['actualizar_domicilio','Actualizar domicilio','bool'], ['actualizar_trabajo','Actualizar trabajo','bool'], ['actualizar_foto','Actualizar foto','bool'],
-      ['desembolso_referencia','Referencia de desembolso','text'], ['desembolsado_en','Fecha de desembolso','datetime'], ['desembolsado_por','Desembolsado por','select', users(['asesor','admin','analista'])],
+      ['desembolso_referencia','Referencia de desembolso','text'], ['desembolso_banco','Banco de donde salió (caja)','select', [['', '—'], ...DS_BANCOS.map(b => [b, b])]], ['desembolsado_en','Fecha de desembolso','datetime'], ['desembolsado_por','Desembolsado por','select', users(['asesor','admin','analista'])],
       ['fecha_colocacion','Día de colocación','date']]],
     ['Verificación', [['verif_paso','Paso de la visita','text'], ['verificado_en','Fecha de verificación','datetime'], ['verificacion_nota','Nota de verificación','area']]],
     ['Cierre', [['motivo_cierre','Motivo de cierre','area']]]
@@ -11207,6 +11193,7 @@ function desembolsoTopHTML(s, evs){
         : fila('🔎', 'Verificador', '<span class="muted">No requirió verificación</span>', '', '')}
     </div>
     ${puedeDesembolsar() ? `<details class="dt-mas"${diaHN(s.creado_en) < inicioMesContable() ? ' open' : ''}><summary class="small">📅 Día en que cuenta la colocación: <b id="tFcTxt">${diaHN(s.creado_en) < inicioMesContable() ? 'elija el día real' : 'Hoy'}</b> (cambiar)</summary>${fechaColocHTML(s, 'tFc')}</details>
+      ${dsHTML(s)}
       <div class="btns"><button class="btn ok" id="tOk" style="font-size:17px;padding:14px 22px;flex:1">✅ Confirmar desembolso · ${L(refi ? libre : monto)}</button></div>
       ${es('analista') ? `<div class="btns" style="margin-top:6px"><button class="btn ghost sm" id="tBack">↩ Regresar al asesor</button></div>` : ''}`
       : `<div class="small muted" style="margin-top:8px">El asesor o el analista confirma el desembolso cuando haga la transferencia.</div>`}
@@ -11229,7 +11216,7 @@ function cuotasPlazoHTML(monto, pref, tipoPago, prom, plan, B, sol){
     const el = +sol?.plazo_meses || null, c = el ? insoluto(monto, tSI, el, tipoPago) : null;
     return `<label class="f" style="margin-top:14px">Cuotas para ${L(monto)} · Insoluto (francés) · tasa ${T.manSI ? 'fijada por el analista' : pref ? 'preferencial' : 'normal'} ${pctT(tSI)} mensual${insFrec(tipoPago) === 'Quincenal' ? ` (${pctT(tSI / 2)} por quincena)` : ''}</label>
       ${insTablaHTML(monto, tSI, { prom, tipoPago, elegido:el })}
-      <div class="small muted" style="margin-top:4px">${insFrec(tipoPago) === 'Quincenal' ? `Pagos quincenales (días 15 y 30${tipoPago === 'Semanal' ? '; al cliente le pagan semanal' : ''}). ` : ''}Viable si lo que paga al mes es ≤ 25% del ingreso. La última cuota puede variar unos centavos.</div>
+      <div class="small muted" style="margin-top:4px">${insFrec(tipoPago) === 'Quincenal' ? `Pagos quincenales (${tipoPago === 'Semanal' ? 'días 15 y 30, porque al cliente le pagan semanal' : 'en los días en que al cliente le pagan el salario'}). ` : ''}Viable si lo que paga al mes es ≤ 25% del ingreso. La última cuota puede variar unos centavos.</div>
       ${c ? `<details style="margin-top:8px"><summary class="small" style="cursor:pointer;font-weight:600">Plan de pagos de ${el} meses (${c.n} cuotas de ${insL(c.cuota)})</summary>${insPlanHTML(c)}</details>` : ''}`;
   }
   const elegido = +sol?.plazo_meses || null;
@@ -12464,6 +12451,94 @@ function cardK(s, dia){
 // ================== Día de colocación (selector al desembolsar) ==================
 // Inicio del mes contable en curso (del 9 al 8)
 const inicioMesContable = () => { const [y, m, d] = hoyHN().split('-').map(Number); return new Date(Date.UTC(y, m - 1 - (d < 9 ? 1 : 0), 9)).toISOString().slice(0, 10); };
+// ---------------------------------------------------------------- Fase 1 de la salida de YIT (pedido de Somar, 12-dic-2026)
+// Al confirmar una transferencia se confirma el banco (viene marcado el que puso el asesor en la cuenta del cliente) y se
+// sube el comprobante. Con eso VerifyCredit crea el préstamo insoluto con su caja (ya no se pasa por Posteo).
+const DS_DESDE = '2026-12-11', DS_BANCOS = ['BAC', 'Ficohsa', 'Atlántida', 'Banpaís', 'Banrural', 'BAC Recuperación'];
+const DS = { banco:null, archivo:null, sid:null };
+const dsAplica = s => ['nuevo', 'refinanciamiento', 'reingreso'].includes(s.tipo) && !s.importado && (s.fecha_colocacion || diaHN(s.desembolsado_en || s.creado_en) || '') >= DS_DESDE;
+const dsDias = d => (d || []).length === 2 ? `${d[0]} y ${d[1]}` : (d || []).length ? `${d[0]} de cada mes` : '—';
+const dsF = d => d ? fDate(String(d).slice(0, 10) + 'T12:00') : '—';
+const dsPct = t => +(+t * 100).toFixed(2) + '%';
+function dsHTML(s){
+  return `<div class="ds" id="dsBox">
+    <div class="ds-h">Datos del desembolso</div>
+    <label class="f">Banco de donde salió la transferencia</label>
+    <div class="ds-bancos" id="dsBancos"><span class="small muted">Cargando bancos…</span></div>
+    <div class="small muted ds-nota" id="dsNota"></div>
+    <label class="f">Comprobante de la transferencia</label>
+    <div id="dsComp"></div>
+    <div class="ds-plan small" id="dsPlan"></div>
+  </div>`;
+}
+function enlazarDs(s){
+  DS.banco = null; DS.sid = s.id; DS.archivo = clCampoArchivo($('#dsComp'), null);
+  let bancosListos = false;
+  const fecha = () => { try { return leerFechaColoc(s, 'tFc'); } catch(e){ return hoyHN(); } };
+  const pintarBancos = r => {
+    const box = $('#dsBancos'); if (!box) return;
+    const bs = (r.bancos && r.bancos.length ? r.bancos : DS_BANCOS);
+    DS.banco = r.banco_sugerido || null; bancosListos = true;
+    const nota = () => { const n = $('#dsNota'); if (n) n.textContent = !DS.banco ? 'Elija el banco.'
+      : DS.banco === r.banco_sugerido ? `Viene marcado ${DS.banco}, el banco de la cuenta que puso el asesor. Cámbielo si salió de otro.` : `Salió de ${DS.banco}.`; };
+    box.innerHTML = bs.map(b => `<button type="button" data-dsb="${esc(b)}" class="${b === DS.banco ? 'on' : ''}">${esc(b)}</button>`).join('');
+    box.querySelectorAll('[data-dsb]').forEach(b => b.onclick = () => { DS.banco = b.dataset.dsb; box.querySelectorAll('[data-dsb]').forEach(x => x.classList.toggle('on', x === b)); nota(); });
+    nota();
+  };
+  const pintarPlan = async () => {
+    const box = $('#dsPlan'); if (!box) return;
+    let r; try { r = await rpc('desembolso_previa', { p_sid: s.id, p_fecha: fecha() }); }
+    catch(e){ if (!bancosListos) pintarBancos({ bancos:DS_BANCOS, banco_sugerido:null }); box.innerHTML = ''; return; }
+    if (!bancosListos) pintarBancos(r);
+    if (!r.aplica){ box.innerHTML = ''; return; }
+    const p = r.plan;
+    box.innerHTML = p && p.cuotas ? `<b>Préstamo que se crea en VerifyCredit</b>
+      <div>Insoluto ${esc(p.frecuencia)} · ${p.cuotas} cuotas de ${L(p.cuota)} · tasa ${dsPct(p.tasa_mensual)} mensual</div>
+      <div>Cuotas en los días de pago del cliente: <b>${dsDias(p.dias_pago)}</b> · primera cuota: <b>${dsF(p.primera)}</b></div>`
+      : '<span class="ds-warn">La solicitud no tiene plazo: el préstamo no se creará solo.</span>';
+  };
+  if ($('#tFc')) $('#tFc').addEventListener('change', pintarPlan);
+  pintarPlan();
+}
+async function dsSubir(s, file){
+  const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (!esPdf && !(file.type || '').startsWith('image/')) throw new Error('Solo se aceptan imágenes o PDF');
+  if (file.size > 15 * 1024 * 1024) throw new Error('El archivo pasa de 15 MB');
+  const f = esPdf ? file : await clComprimir(file);
+  const mime = esPdf ? 'application/pdf' : (f.type || 'image/jpeg');
+  const ext = esPdf ? 'pdf' : (mime.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+  const path = `${s.id}/desembolso-${Date.now()}.${ext}`;
+  const { error } = await sb.storage.from('evidencias').upload(path, f, { contentType:mime });
+  if (error) throw error;
+  return { path, mime };
+}
+// en la solicitud desembolsada: el préstamo que nació de ella
+async function cargarPrestSol(s){
+  const box = $('#dPrest'); if (!box) return;
+  let x = null; try { x = await rpc('prestamo_de_solicitud', { p_sid: s.id }); } catch(e){ box.remove(); return; }
+  if (!box.isConnected) return;
+  const admin = rol() === 'admin';
+  if (!x){
+    box.className = 'ds-pr falta small';
+    box.innerHTML = `<b>Aún no hay préstamo en VerifyCredit</b><div>${s.plazo_meses ? 'Se crea solo al desembolsar; si no aparece, el administrador lo crea aquí.' : 'La solicitud no tiene plazo: complételo y luego cree el préstamo.'}</div>
+      ${admin && s.plazo_meses ? '<div class="btns"><button type="button" class="btn sm pri" id="dPrCrear">Crear préstamo</button></div>' : ''}`;
+    const b = $('#dPrCrear');
+    if (b) b.onclick = () => run(b, async () => { const r = await rpc('prestamo_desde_solicitud', { p_sid: s.id }); toast(`Préstamo PR-${String(r.prestamo_id).padStart(5, '0')} creado`); cargarPrestSol(s); });
+    return;
+  }
+  box.className = 'ds-pr small';
+  box.innerHTML = `<b>Préstamo PR-${String(x.id).padStart(5, '0')} en VerifyCredit</b>
+    <div>Insoluto ${esc(x.frecuencia)} · ${x.cuotas} cuotas de ${L(x.cuota)} · tasa ${dsPct(x.tasa_mensual)} mensual</div>
+    <div>Días de pago: <b>${dsDias(x.dias_pago)}</b> · primera cuota ${dsF(x.primera)} · última ${dsF(x.ultima)}</div>
+    ${x.banco ? `<div>Transferencia desde <b>${esc(x.banco)}</b>${x.traslado ? ' · traslado a caja registrado' : ''}</div>` : s.forma_desembolso === 'transferencia' ? '<div class="ds-warn">Falta el banco de donde salió (el administrador lo corrige en Editar solicitud).</div>' : ''}
+    <div class="btns">${x.comprobante ? '<button type="button" class="btn sm ghost" id="dPrComp">Ver comprobante</button>' : ''}${admin ? '<button type="button" class="btn sm ghost" id="dPrFicha">Ver ficha del cliente</button>' : ''}</div>`;
+  if ($('#dPrFicha')) $('#dPrFicha').onclick = () => abrirFichaCliente(x.cliente_id);
+  if ($('#dPrComp')) $('#dPrComp').onclick = e => run(e.target, async () => {
+    const { data, error } = await sb.storage.from('evidencias').createSignedUrl(x.comprobante, 3600);
+    if (error || !data) throw error || new Error('No se pudo abrir el comprobante');
+    clVisor([{ url:data.signedUrl, pdf:(x.comprobante_mime || '').includes('pdf') || /\.pdf$/i.test(x.comprobante), titulo:'Comprobante del desembolso', sub:esc(s.codigo || '') }]);
+  });
+}
 function fechaColocHTML(s, id, valor){
   const hoy = hoyHN(), ini = diaHN(s.creado_en) || hoy, mesAnt = ini < inicioMesContable(), v = valor || (mesAnt ? '' : hoy);
   const d = new Date(hoy + 'T12:00'); d.setDate(d.getDate() - 1); const ayer = d.toLocaleDateString('en-CA');

@@ -35,6 +35,10 @@ const CL_DOCS = [
 
 const clDia = s => String(s || '').slice(0, 10);
 const clF = d => d ? fDate(String(d).length <= 10 ? d + 'T12:00:00' : d) : '—';
+// días con meses de 30 (regla de la empresa): el 31 y el último día del mes cuentan como 30, igual que _d360 en la base de datos
+const clD30 = d => { const [y, m, x] = clDia(d).split('-').map(Number), fin = new Date(Date.UTC(y, m, 0)).getUTCDate(); return [y, m, x >= 30 || x === fin ? 30 : x]; };
+const clD360 = (a, b) => { const [y1, m1, d1] = clD30(a), [y2, m2, d2] = clD30(b); return (y2 - y1) * 360 + (m2 - m1) * 30 + (d2 - d1); };
+const clDiasTxt = d => (d || []).length === 2 ? `${d[0]} y ${d[1]}` : (d || []).length ? `${d[0]} de cada mes` : '';
 const clEntre = (a, b) => Math.round((Date.parse(clDia(b) + 'T00:00:00Z') - Date.parse(clDia(a) + 'T00:00:00Z')) / 864e5);
 const clL2 = n => n == null || n === '' || isNaN(n) ? '—' : 'L ' + Number(n).toLocaleString('es-HN', { minimumFractionDigits:2, maximumFractionDigits:2 });
 const clFc = d => { const x = clDia(d); return x ? `${x.slice(8, 10)}-${x.slice(5, 7)}-${x.slice(2, 4)}` : '—'; };
@@ -286,13 +290,13 @@ function clPlan(pr){
   const cs = pr.cuotas || [];
   const filas = cs.map((q, k) => {
     const saldo = Math.round(cs.slice(k + 1).reduce((s, x) => s + +x.capital, 0) * 100) / 100;
-    const pagCI = +(q.pagado_capital || 0) + +(q.pagado_interes || 0), d = clEntre(q.fecha, hoy);
+    const pagCI = +(q.pagado_capital || 0) + +(q.pagado_interes || 0), d = clD360(q.fecha, hoy);
     // mora: la cargada al registrar pagos; si aún no se cargó y la cuota pasa de 3 días vencida, la que corresponde hoy
     let mora = +(q.mora_cargo || 0);
     if (!mora && !q.pagada_en && d > 3) mora = clMora(+q.cuota, pr.frecuencia);
     const pend = q.pagada_en ? 0 : Math.max(+q.cuota - pagCI, 0) + Math.max(mora - +(q.pagado_mora || 0), 0);
     let est, cls, vencida = false;
-    if (q.pagada_en){ const t = clEntre(q.fecha, q.pagada_en); est = t > 0 ? `Pagada · ${t} ${t === 1 ? 'día' : 'días'} tarde` : 'Pagada'; cls = t > 3 ? 'am' : 've'; }
+    if (q.pagada_en){ const t = clD360(q.fecha, q.pagada_en); est = t > 0 ? `Pagada · ${t} ${t === 1 ? 'día' : 'días'} tarde` : 'Pagada'; cls = t > 3 ? 'am' : 've'; }
     else if (d > 0){ est = (pagCI > 0 ? 'Parcial' : 'Vencida') + ` · ${d} ${d === 1 ? 'día' : 'días'}`; cls = d > 3 ? 'ro' : 'am'; vencida = true; }
     else { est = pagCI > 0 ? 'Parcial' : 'Pendiente'; cls = 'gr'; }
     return { n:q.numero, fecha:q.fecha, cap:+q.capital, int:+q.interes, mora, moraPend:Math.max(mora - +(q.pagado_mora || 0), 0), cuota:+q.cuota,
@@ -317,12 +321,12 @@ function clRepartir(pr, fecha, monto){
   let resto = Math.round(monto * 100) / 100; const out = []; const cs = pr.cuotas || [];
   for (const q of cs){
     if (q.pagada_en || resto <= 0) continue;
-    let mc = +(q.mora_cargo || 0); if (!mc && clEntre(q.fecha, fecha) > 3) mc = clMora(+q.cuota, pr.frecuencia);
+    let mc = +(q.mora_cargo || 0); if (!mc && clD360(q.fecha, fecha) > 3) mc = clMora(+q.cuota, pr.frecuencia);
     const vm = Math.max(mc - +(q.pagado_mora || 0), 0), vi = Math.max(+q.interes - +(q.pagado_interes || 0), 0), vc = Math.max(+q.capital - +(q.pagado_capital || 0), 0);
     const am = Math.min(resto, vm); resto -= am; const ai = Math.min(resto, vi); resto -= ai; const ac = Math.min(resto, vc); resto -= ac;
     resto = Math.round(resto * 100) / 100;
     const completa = (vm - am) + (vi - ai) + (vc - ac) <= 0.005;
-    if (am + ai + ac > 0) out.push({ n:q.numero, mora:am, interes:ai, capital:ac, completa, dias:Math.max(clEntre(q.fecha, fecha), 0) });
+    if (am + ai + ac > 0) out.push({ n:q.numero, mora:am, interes:ai, capital:ac, completa, dias:Math.max(clD360(q.fecha, fecha), 0) });
     // a tiempo o antes y sobra: abono a capital (las cuotas siguientes se recalculan)
     if (resto > 0.005 && completa && fecha <= q.fecha){
       const saldo = cs.filter(x => x.numero > q.numero).reduce((s, x) => s + +x.capital - +(x.pagado_capital || 0), 0);
@@ -471,7 +475,7 @@ function clPlanHTML(st){
         ${plan.filas.map(f => `<tr><td class="muted">${f.n}</td><td>${clF(f.fecha)}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td class="n fuerte">${clL2(f.cuota)}</td><td class="n" style="font-weight:600;color:${f.pend <= 0.005 ? 'var(--green)' : f.vencida ? 'var(--red)' : 'inherit'}">${f.pend <= 0.005 ? 'Sin saldo' : clL2(f.pend)}</td><td class="n muted">${clL2(f.saldo)}</td><td><span class="cl-chip ${f.cls}">${esc(f.est)}</span></td></tr>`).join('')}
        </tbody></table></div>`;
   return `<section class="cl-card">
-    <div class="cl-hd"><div><h3>Plan de pago · ${clCodigo(p)}</h3><div class="small muted">${esc(clTipoPr(p))} · ${L(p.monto)}${plan.yit ? '' : ` · tasa ${p.modalidad === 'insoluto' && p.tasa_mensual ? `${(+p.tasa_mensual * 100).toLocaleString('es-HN')}% mensual (${(+p.tasa).toLocaleString('es-HN')}% por ${p.frecuencia === 'mensual' ? 'mes' : 'quincena'})` : `${(+p.tasa).toLocaleString('es-HN')}%`} · cuota ${clL2(plan.filas[0]?.cuota)}`}</div></div>${bajar('plan')}</div>
+    <div class="cl-hd"><div><h3>Plan de pago · ${clCodigo(p)}</h3><div class="small muted">${esc(clTipoPr(p))} · ${L(p.monto)}${plan.yit ? '' : ` · tasa ${p.modalidad === 'insoluto' && p.tasa_mensual ? `${(+p.tasa_mensual * 100).toLocaleString('es-HN')}% mensual (${(+p.tasa).toLocaleString('es-HN')}% por ${p.frecuencia === 'mensual' ? 'mes' : 'quincena'})` : `${(+p.tasa).toLocaleString('es-HN')}%`} · cuota ${clL2(plan.filas[0]?.cuota)}${p.modalidad === 'insoluto' && clDiasTxt(p.dias_pago) ? ` · días de pago ${clDiasTxt(p.dias_pago)}` : ''}`}</div></div>${bajar('plan')}</div>
     <div class="cl-res">
       <div><span class="cl-lbl">Pagado</span><b>${clL2(r.pagado)}</b></div>
       <div><span class="cl-lbl">Saldo capital</span><b>${clL2(p.estado === 'activo' ? r.saldo : 0)}</b></div>
@@ -610,7 +614,7 @@ function clAccion(st, e){
   if (a === 'dom-cambio') return dlgDomicilio(st, v, true);
   if (a === 'ubicacion') return dlgUbicacion(st, v);
   if (a === 'historial') return dlgHistorial(st, v);
-  if (a === 'nuevo-prestamo') return dlgNuevoPrestamo(st.id, () => clRefrescar(st));
+  if (a === 'nuevo-prestamo') return dlgNuevoPrestamo(st.id, () => clRefrescar(st), st.f?.cliente?.fechas_pago);
   if (a === 'bajar'){ const [k, fmt] = v.split(':'); return run(b, () => clExportar(st, k, fmt)); }
 }
 function clMontoPintar(st, nodo, a){
@@ -1067,29 +1071,38 @@ function dlgComprobante(st){
     await cerrarDialogo(w); toast('Comprobante guardado'); await clRefrescar(st);
   });
 }
-async function dlgNuevoPrestamo(clienteId, onOk){
+async function dlgNuevoPrestamo(clienteId, onOk, fechasPago){
   if (!CL.prod) CL.prod = await rpc('productos_credito_listar', {}).catch(() => []);
   const prod = CL.prod || [];
   const w = dialogo(`<h3>Nuevo préstamo</h3>
     <label class="f">Producto</label><select id="npProd">${prod.map(p => `<option value="${p.id}" data-mod="${p.modalidad}" data-frec="${p.frecuencia}" data-tasa="${p.tasa}">${esc(p.nombre)}</option>`).join('')}<option value="">Personalizado</option></select>
     <div class="grid2">
-      <div><label class="f">Modalidad</label><select id="npMod"><option value="insoluto">Insoluto (cuotas 15 y fin de mes)</option><option value="nivelado">Nivelado</option><option value="solo_interes">Solo interés</option></select></div>
+      <div><label class="f">Modalidad</label><select id="npMod"><option value="insoluto">Insoluto (cuotas en los días de pago)</option><option value="nivelado">Nivelado</option><option value="solo_interes">Solo interés</option></select></div>
       <div><label class="f">Frecuencia</label><select id="npFrec"><option value="semanal">Semanal</option><option value="quincenal">Quincenal</option><option value="mensual">Mensual</option></select></div>
       <div><label class="f">Monto</label><input id="npMonto" type="number" step="0.01" min="0"></div>
       <div><label class="f">Tasa por cuota (%)</label><input id="npTasa" type="number" step="0.01" min="0"></div>
       <div><label class="f">Plazo (número de cuotas)</label><input id="npPlazo" type="number" step="1" min="1"></div>
       <div><label class="f">Fecha de desembolso</label><input id="npFecha" type="date" value="${hoyHN()}"></div>
+      <div id="npDiasBox"><label class="f">Días en que le pagan el salario</label><input id="npDias" placeholder="Ej.: 15 y 30" value="${esc(fechasPago || '15 y 30')}"></div>
     </div>
+    <div class="small muted" id="npDiasNota">Las cuotas caen en esos días. Si le pagan semanal, van los 15 y 30. Los meses se cuentan de 30 días.</div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="npOk">Crear préstamo</button></div>`);
   const aplicarProd = () => { const o = w.querySelector('#npProd').selectedOptions[0]; if (!o || !o.value) return;
     w.querySelector('#npMod').value = o.dataset.mod; w.querySelector('#npFrec').value = o.dataset.frec; w.querySelector('#npTasa').value = o.dataset.tasa; };
-  w.querySelector('#npProd').onchange = aplicarProd; aplicarProd();
+  const verDias = () => { const ins = w.querySelector('#npMod').value === 'insoluto';
+    w.querySelector('#npDiasBox').style.display = w.querySelector('#npDiasNota').style.display = ins ? '' : 'none';
+    w.querySelector('#npDias').disabled = ['semanal'].includes(w.querySelector('#npFrec').value); };
+  w.querySelector('#npProd').onchange = () => { aplicarProd(); verDias(); }; aplicarProd(); verDias();
+  w.querySelector('#npMod').onchange = w.querySelector('#npFrec').onchange = verDias;
   w.querySelector('#npOk').onclick = b => run(b, async () => {
     const monto = +w.querySelector('#npMonto').value, tasa = +w.querySelector('#npTasa').value, plazo = +w.querySelector('#npPlazo').value;
     if (!(monto > 0) || !(tasa > 0) || !(plazo > 0)) return toast('Revise monto, tasa y plazo', true);
-    const prodId = w.querySelector('#npProd').value || null;
+    const prodId = w.querySelector('#npProd').value || null, mod = w.querySelector('#npMod').value, frec = w.querySelector('#npFrec').value;
+    const dias = (w.querySelector('#npDias').value.match(/\d+/g) || []).map(Number).filter(n => n >= 1 && n <= 31).slice(0, 2);
+    if (mod === 'insoluto' && frec !== 'semanal' && !dias.length) return toast('Escriba los días en que le pagan (ej.: 15 y 30)', true);
     await rpc('prestamo_crear', { p_cliente_id:clienteId, p_modalidad:w.querySelector('#npMod').value, p_frecuencia:w.querySelector('#npFrec').value,
-      p_monto:monto, p_tasa:tasa, p_plazo:plazo, p_fecha_desembolso:w.querySelector('#npFecha').value, p_producto_id:prodId });
+      p_monto:monto, p_tasa:tasa, p_plazo:plazo, p_fecha_desembolso:w.querySelector('#npFecha').value, p_producto_id:prodId,
+      p_dias_pago: mod === 'insoluto' ? (frec === 'semanal' ? [15, 30] : dias) : null });
     await cerrarDialogo(w); toast('Préstamo creado'); await onOk();
   });
 }

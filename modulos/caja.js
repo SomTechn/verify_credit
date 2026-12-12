@@ -45,7 +45,7 @@ const CJ_SVG = {
 // enlaces firmados de los comprobantes (bucket privado "caja"; los pagos de clientes están en "clientes")
 async function cjUrl(m){
   if (!m.comprobante_path) return null;
-  const bucket = m.origen === 'pago' ? 'clientes' : 'caja', k = bucket + ':' + m.comprobante_path;
+  const bucket = m.origen === 'pago' ? 'clientes' : /(^|\/)desembolso-/.test(m.comprobante_path) ? 'evidencias' : 'caja', k = bucket + ':' + m.comprobante_path;
   if (CJ.urls[k] && CJ.urls[k].exp > Date.now()) return CJ.urls[k].url;
   const { data, error } = await sb.storage.from(bucket).createSignedUrl(m.comprobante_path, 3600);
   if (error || !data) throw error || new Error('No se pudo abrir el comprobante');
