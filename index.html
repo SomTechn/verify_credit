@@ -1123,6 +1123,7 @@ body.nav-min .sn-vt span{display:none}
 .cb-feed b,.cb-pm b{font-weight:650}.cb-feed span:not(.cb-fd),.cb-pm div span{display:block;color:var(--muted);font-size:12px}.cb-pm div{flex:1;min-width:0}
 .cb-fd{flex:none;width:26px;height:26px;border-radius:7px;background:var(--green-bg);color:var(--green);display:grid;place-items:center}
 .cb-pmh{flex:none;min-width:52px;font-weight:700;font-variant-numeric:tabular-nums}
+.cb-lk{border:0;background:none;padding:0 2px;font:inherit;font-weight:700;color:inherit;text-decoration:underline;cursor:pointer}.cb-pres .ico{vertical-align:-2px}
 .cb-rk{display:flex;gap:10px;align-items:center;padding:5px 0;font-size:13.5px}.cb-rk span{width:18px;font-weight:800;color:var(--muted)}.cb-rk b:last-child{margin-left:auto}
 .cb-rk.me{background:var(--brand2);border-radius:7px;padding:5px 8px;margin:0 -8px;color:var(--brand)}
 .cb-pod{padding:0;overflow:hidden;border:0;box-shadow:0 8px 24px rgba(29,95,224,.18)}
@@ -1404,7 +1405,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-12.1500';
+const APP_VER = '2026-12-12.1730';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1415,6 +1416,10 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-12.1730', f:'12 de diciembre de 2026', items:[
+    { i:'•', t:'Clientes que pasan a presencial el jueves', r:['gestor','analista'],
+      d:'En Cobro, los clientes de las carteras telefónicas que el jueves tendrán más de 35 días de atraso llevan la marca roja «Pasa a presencial el jueves». Los que llegarían a eso el jueves siguiente si no pagan llevan una marca amarilla. Arriba sale un aviso con cuántos son y un botón para verlos, y hay vistas para cada grupo. Si el cliente paga antes, la marca se quita al subir el reporte.' }
+  ] },
   { v:'2026-12-12.1500', f:'12 de diciembre de 2026', items:[
     { i:'•', t:'Visitas presenciales de cobro', r:['gestor','analista'],
       d:'Desde la ficha del cliente en Cobro, el gestor telefónico programa la visita del gestor presencial: fecha, hora si la acordó, motivo y una nota. El gestor presencial ve sus visitas en «Visitas de cobro», las agrega a su ruta y, al registrar la gestión con canal Visita, la visita queda hecha. En Usuarios, el admin marca «También es gestor presencial» al usuario que hará las visitas.' },
@@ -5273,6 +5278,18 @@ const cbHoy = () => CB.d?.hoy || hoyHN();
 // Teléfonos de YIT que no son el principal (el principal es el de fecha más reciente)
 const cbTelsSec = c => (c.tl || []).filter(x => x[0] && x[0] !== tel8(c.tel));
 const cbMas = (f, n) => { const d = new Date(f + 'T12:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+// Traslado a presencial (12-dic-2026): cada jueves, los clientes de las carteras telefónicas con más de 35 días de atraso
+// ese jueves pasan a gestión presencial. El atraso se cuenta al jueves del traslado (hoy + días que faltan), con la cuota
+// pendiente más antigua del reporte. Si el cliente paga antes, deja de aparecer al subir el reporte.
+const CB_PRES_DIAS = () => +(CB.d?.params?.pres_dias ?? 35);
+const cbJueves = (n = 0) => { const h = cbHoy(), dw = new Date(h + 'T12:00').getDay(); return cbMas(h, (4 - dw + 7) % 7 + 7 * n); };
+const cbJuevesTxt = f => { const [, m, d] = String(f).split('-'); return `${f === cbHoy() ? 'hoy ' : ''}jueves ${+d} ${MESES_RF[+m - 1]}`; };
+const cbEsTelef = id => /telef/i.test(cbCN(id) || '');
+function cbPresChip(c, largo){
+  if (!c.pres) return '';
+  return c.pres.ya ? `<span class="chip c-red" title="Tendrá ${c.pres.d} días de atraso el ${cbJuevesTxt(c.pres.f)}">${ico('pin', 'sm')}Pasa a presencial el ${cbJuevesTxt(c.pres.f)}${largo ? ` · ${c.pres.d} días ese día` : ''}</span>`
+    : `<span class="chip c-amber" title="Si no paga, tendrá ${c.pres.d} días de atraso el ${cbJuevesTxt(c.pres.f)}">Pasaría a presencial el ${cbJuevesTxt(c.pres.f)}${largo ? ` · ${c.pres.d} días ese día` : ''}</span>`;
+}
 // Monto que acepta operaciones: "1500+300" → 1800. Nunca type="number" para dinero.
 function cbMonto(v){
   const s = String(v ?? '').replace(/[L,\s]/gi, '');
@@ -5298,6 +5315,12 @@ function cbPrep(){
     c.niv = q.some(x => /^(NIVEL|INSOL)/i.test(x.m)) || (!q.length && c.prest.some(p => /^(NIVEL|INSOL)/i.test(p.t)));
     c.ins = q.some(x => /^INSOL/i.test(x.m)) || (!q.length && c.prest.some(p => /^INSOL/i.test(p.t)));
     c.disp = cbSum(c.prest, p => Math.max(0, (p.cap || 0) - (p.bal || 0)));
+    // Traslado a presencial: el próximo jueves (ya) o el siguiente (si no paga)
+    c.pres = null;
+    if (c.vieja && cbEsTelef(c.cartera_id)){
+      const j1 = cbJueves(0), j2 = cbJueves(1), d1 = cbDias(c.vieja, j1), d2 = cbDias(c.vieja, j2), lim = CB_PRES_DIAS();
+      if (d1 > lim) c.pres = { ya:true, f:j1, d:d1 }; else if (d2 > lim) c.pres = { ya:false, f:j2, d:d2 };
+    }
     c.tramo = c.aldia ? 'aldia' : c.residual ? 'res' : (CB_TRAMOS.find(t => c.dias >= t[2] && c.dias <= t[3]) || [])[0];
     c.pg = c.pg || { n:0, tardios:0 };
     c.gHoy = !!c.g?.hoy; c.nunca = !c.g;
@@ -5392,6 +5415,7 @@ function cbFiltrar(){
   const F = { res:c => c.residual && !c.aldia, aldia:c => c.aldia, cartera:() => true, hoy:c => c.deHoy, hoypag:c => c.hoyPagado,
     multi:c => c.prest.length > 1, tard:c => c.pg.tardios > 0, sinhoy:c => !c.residual && !c.gHoy, nunca:c => !c.residual && c.nunca,
     prhoy:c => c.prVence, promesas:c => !!c.pr, todos:c => !c.residual, vis:c => !!c.vp,
+    pres:c => !!c.pres?.ya, pres2:c => !!c.pres && !c.pres.ya,
     olv:c => !c.residual && c.dias >= 60 && (!c.g || cbDias(String(c.g.en).slice(0, 10), cbHoy()) >= 5) };
   ls = ls.filter(F[f.v] || (c => c.tramo === f.v));
   if (q) ls = ls.filter(c => rfHn(c.nombre).includes(q) || (c.tel && telLimpio(c.tel).includes(q)) || (c.tl || []).some(x => x[0].includes(q.replace(/\D/g, '') || '~')));
@@ -5480,7 +5504,7 @@ function cbCard(c){
   const sald = c.prest.reduce((s, p) => s + (+p.bal || 0), 0);
   const amt = c.aldia ? `<b>${cbL(sald)}</b><span>saldo de capital</span>` : `<b>${cbL(c.residual ? c.res : c.ip)}</b><span>${c.residual ? 'saldo residual' : 'interés pendiente'}</span>${c.cp > 0 ? `<span>+ capital ${rfL0(c.cp)}</span>` : ''}`;
   return `<div class="mt-c ${tono} cb-c${c.gHoy ? ' cb-hecho' : ''}" data-cb="${esc(c.k)}"><div class="mt-tx">
-      <div class="mt-nm">${esc(c.nombre)}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
+      <div class="mt-nm">${esc(c.nombre)}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${cbPresChip(c)}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
       <div class="mt-meta">${c.aldia ? '' : cbMedidor(c.nq || c.cuotas.length)}${c.aldia ? 'Sin cuotas pendientes' : `${c.nq} cuota${c.nq === 1 ? '' : 's'}`} · ${atr} · ${c.ins ? 'Insoluto' : c.niv ? 'Nivelado' : 'Solo interés'}</div>
       ${g ? `<div class="mt-meta">Última gestión ${hace(g.en)} · ${esc(CB_RES[g.r]?.[0] || g.r)}${g.autor ? ' · ' + esc(g.autor.split(' ')[0]) : ''}${g.com ? ' · ' + esc(g.com.length > 60 ? g.com.slice(0, 60) + '…' : g.com) : ''}</div>` : ''}</div>
     <div class="cb-amt">${amt}</div>
@@ -5511,7 +5535,7 @@ async function pintarCobro(){
   const fq = d.fecha_cuotas, viejo = fq && fq < cbHoy();
   const k = (t, v, s, cls = '', barra = null) => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${barra != null ? `<div class="cb-kbar"><i style="width:${Math.min(100, barra)}%"></i></div>` : ''}${s ? `<span class="small">${s}</span>` : ''}</div>`;
   const cnt = v => { const p = f.v; f.v = v; const q = f.q; f.q = ''; const n = cbFiltrar().length; f.v = p; f.q = q; return n; };
-  const vistas = [['todos','En mora'], ['hoy','Cuota o promesa hoy'], ['sinhoy','Sin gestionar hoy'], ['nunca','Nunca gestionados'], ['prhoy','Promesa hoy o vencida'], ['promesas','Con promesa'], ['vis','Con visita programada'], ['olv','60+ días sin gestión en 5 días'], ...CB_TRAMOS.map(t => [t[0], t[1]]), ['multi','Más de 1 préstamo'], ['tard','Con pagos tardíos'], ['res','Saldo residual'], ['aldia','Al día'], ['cartera','Toda la cartera']];
+  const vistas = [['todos','En mora'], ['pres', `Pasan a presencial el ${cbJuevesTxt(cbJueves(0))}`], ['pres2', `Podrían pasar el ${cbJuevesTxt(cbJueves(1))}`], ['hoy','Cuota o promesa hoy'], ['sinhoy','Sin gestionar hoy'], ['nunca','Nunca gestionados'], ['prhoy','Promesa hoy o vencida'], ['promesas','Con promesa'], ['vis','Con visita programada'], ['olv','60+ días sin gestión en 5 días'], ...CB_TRAMOS.map(t => [t[0], t[1]]), ['multi','Más de 1 préstamo'], ['tard','Con pagos tardíos'], ['res','Saldo residual'], ['aldia','Al día'], ['cartera','Toda la cartera']];
   const P = d.params || {}, sig = cbSiguiente();
   const yo = cbActividad(d.yo), sinHoy = mora.filter(c => !c.gHoy).length;
   const proms = mora.filter(c => c.prVence);
@@ -5530,6 +5554,9 @@ async function pintarCobro(){
     ${CB.err && !navigator.onLine ? '<div class="alert warn small">Sin señal: mostrando lo último guardado.</div>' : ''}
     ${!fq ? `<div class="alert info">${d.carga ? 'Aún no se han cargado los archivos de cobro. Toque "Cargar archivos del día" y elija el reporte de cuotas pendientes, la lista de préstamos y el reporte de cuotas del ciclo.' : 'Aún no se han cargado los archivos de cobro.'}</div>` : `
     ${viejo ? `<div class="alert warn small">El reporte de cuotas es del ${rfFd(fq)}. ${d.carga ? 'Suba el de hoy para ver los pagos del día.' : 'Los datos se actualizan cuando se suba el reporte de hoy.'}</div>` : ''}
+    ${(() => { const n1 = cnt('pres'), n2 = cnt('pres2'); if (!n1 && !n2) return '';
+      return `<div class="alert ${n1 ? 'err' : 'warn'} small cb-pres">${ico('pin', 'sm')} ${n1 ? `<b>${n1} cliente${n1 > 1 ? 's' : ''} pasa${n1 > 1 ? 'n' : ''} a presencial el ${cbJuevesTxt(cbJueves(0))}</b> por tener más de ${CB_PRES_DIAS()} días de atraso ese día. <button class="cb-lk" data-cbv="pres">Ver</button>` : ''}
+        ${n2 ? `${n1 ? ' ' : ''}${n2} más pasaría${n2 > 1 ? 'n' : ''} el ${cbJuevesTxt(cbJueves(1))} si no pagan antes. <button class="cb-lk" data-cbv="pres2">Ver</button>` : ''}</div>`; })()}
     ${proms.filter(c => !c.gHoy).length ? `<div class="alert warn small">${proms.filter(c => !c.gHoy).length} promesa(s) de pago vencen hoy o ya vencieron sin gestión de hoy. Están primero en la lista.</div>` : ''}
     ${mias.length > 1 ? `<div class="gs-f"><select id="cbCart"><option value="">${d.todos ? 'Todas las carteras' : 'Todas mis carteras'}</option>${mias.map(c => `<option value="${c.id}" ${String(f.cart) === String(c.id) ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></div>` : ''}
     ${cbHero()}
@@ -5541,7 +5568,7 @@ async function pintarCobro(){
       ${f.ord === 'prioridad' ? '<div class="small muted" style="margin:-4px 2px 8px">Prioridad: promesas que vencen hoy, cuotas de hoy, nunca gestionados, sin gestionar hoy (más atraso primero) y al final los ya gestionados hoy.</div>' : ''}
       <div id="cbL">${cbLista(cbFiltrar())}</div></div>
       <div class="mt-side">${cbLado()}</div></div>
-    <div class="small muted" style="margin:10px 2px">No cuentan como mora: cuotas solo interés de ${rfL0(P.prest_min ?? 100)} o menos o con menos del ${P.prest_pct ?? 20}% del interés pendiente, y cuotas niveladas de menos de ${rfL0(P.niv_min ?? 200)}. Días de atraso = hoy menos la cuota pendiente más antigua.</div>`}`;
+    <div class="small muted" style="margin:10px 2px">No cuentan como mora: cuotas solo interés de ${rfL0(P.prest_min ?? 100)} o menos o con menos del ${P.prest_pct ?? 20}% del interés pendiente, y cuotas niveladas de menos de ${rfL0(P.niv_min ?? 200)}. Días de atraso = hoy menos la cuota pendiente más antigua. Pasan a presencial cada jueves los clientes de las carteras telefónicas con más de ${CB_PRES_DIAS()} días de atraso ese jueves.</div>`}`;
   if ($('#cbCargarB')) $('#cbCargarB').onclick = () => cbCargaDlg();
   if ($('#cbPlant')) $('#cbPlant').onclick = () => cbPlantillasDlg();
   if ($('#cbCobB')) $('#cbCobB').onclick = () => cbCobradoDlg();
@@ -5599,7 +5626,7 @@ function cbVistaPintar(w, k){
   const resBtns = cbResActivos().map(r => `<button type="button" data-cbr="${r}" class="${st.res === r ? 'on' : ''}">${esc(CB_RES[r]?.[0] || r)}</button>`).join('');
   const montoN = cbMonto(st.monto);
   w.querySelector('[data-b]').innerHTML = `<div class="cb-vh">
-      <div class="row cb-chips">${mods.map(x => `<span class="chip c-blue">${esc(x)}</span>`).join('')}${c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias === 0 ? 'Vence hoy' : c.dias + ' días de atraso'}</span>`}${c.aldia ? '' : `<span class="chip c-gray">${c.nq} cuota${c.nq === 1 ? '' : 's'}</span>`}${c.hq ? c.hq.pag ? '<span class="chip c-green">Cuota de hoy pagada</span>' : `<span class="chip c-amber">Cuota hoy${c.hq.est ? ' (según día de pago)' : ''}</span>` : ''}${c.prHoy && c.prHoy.estado !== 'cumplida' ? '<span class="chip c-amber">Promesa para hoy</span>' : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : ''}</div>
+      <div class="row cb-chips">${mods.map(x => `<span class="chip c-blue">${esc(x)}</span>`).join('')}${c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias === 0 ? 'Vence hoy' : c.dias + ' días de atraso'}</span>`}${c.aldia ? '' : `<span class="chip c-gray">${c.nq} cuota${c.nq === 1 ? '' : 's'}</span>`}${c.hq ? c.hq.pag ? '<span class="chip c-green">Cuota de hoy pagada</span>' : `<span class="chip c-amber">Cuota hoy${c.hq.est ? ' (según día de pago)' : ''}</span>` : ''}${c.prHoy && c.prHoy.estado !== 'cumplida' ? '<span class="chip c-amber">Promesa para hoy</span>' : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : ''}${cbPresChip(c, true)}</div>
       <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${tel ? `<a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>` : '<span class="small muted">Sin teléfono en VerifyCredit ni en YIT.</span>'}
         ${cbTelsSec(c).map(x => `<a class="mt-b gh" href="tel:${telLimpio(x[0])}" title="Secundario${x[1] ? ' · ' + esc(rfFd(x[1])) : ''}${x[2] ? ' · ' + esc(x[2]) : ''}">${ico('phone')}${esc(telFmt(x[0]))}<span class="small muted" style="margin-left:4px">sec.</span></a>`).join('')}
         ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}${soloPresencial() ? '' : `<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Solicitud de refinanciamiento</button>`}${sig ? `<button class="mt-b gh" data-cbsig>Saltar al siguiente ${ico('chevR')}</button>` : ''}</div></div>
