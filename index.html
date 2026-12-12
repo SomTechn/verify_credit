@@ -1404,7 +1404,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-12.1500';
+const APP_VER = '2026-12-12.1800';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1415,6 +1415,10 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-12.1800', f:'12 de diciembre de 2026', items:[
+    { i:'•', t:'Apodo del gestor en los mensajes de WhatsApp', r:['gestor'],
+      d:'Las plantillas de WhatsApp de Cobro ahora usan el nombre con el que se presenta cada gestor (su apodo). El admin lo pone en Usuarios, en «Nombre en los mensajes de WhatsApp». Si no tiene apodo, sale su nombre real.' }
+  ] },
   { v:'2026-12-12.1500', f:'12 de diciembre de 2026', items:[
     { i:'•', t:'Visitas presenciales de cobro', r:['gestor','analista'],
       d:'Desde la ficha del cliente en Cobro, el gestor telefónico programa la visita del gestor presencial: fecha, hora si la acordó, motivo y una nota. El gestor presencial ve sus visitas en «Visitas de cobro», las agrega a su ruta y, al registrar la gestión con canal Visita, la visita queda hecha. En Usuarios, el admin marca «También es gestor presencial» al usuario que hará las visitas.' },
@@ -5576,7 +5580,8 @@ const cbTitulo = n => String(n || '').toLowerCase().replace(/(^|\s)(\S)/g, (m, a
 const cbFechaLarga = f => f ? new Date(f + 'T12:00').toLocaleDateString('es-HN', { day:'numeric', month:'long' }) : '';
 const cbNum2 = n => Number(n || 0).toLocaleString('es-HN', { minimumFractionDigits:2, maximumFractionDigits:2 });
 function cbVars(c, prom){
-  const g = (S.me?.nombre || '').split(' ').slice(0, 2).join(' ');
+  // El gestor sale con su nombre para WhatsApp (apodo, se pone en Usuarios); si no tiene, con sus dos primeros nombres
+  const g = (S.perfiles?.[S.me?.id]?.nombre_wa || S.me?.nombre_wa || '').trim() || (S.me?.nombre || '').split(' ').slice(0, 2).join(' ');
   return { nombre:cbPrimerNombre(c.nombre), nombre_completo:cbTitulo(c.nombre), saldo:cbNum2(c.bt || c.res), interes:cbNum2(c.ip), capital:cbNum2(c.cp),
     cuotas:String(c.nq || c.cuotas.length), atraso:c.dias != null ? String(c.dias) : '', fecha_cuota:cbFechaLarga(c.vieja || c.cuotas[0]?.f), cartera:cbCN(c.cartera_id) || '',
     modalidad:c.ins ? 'insoluto' : c.niv ? 'nivelado' : 'solo interés', gestor:g, empresa:'Más Pisto', hoy:cbFechaLarga(hoyHN()),
@@ -5898,7 +5903,7 @@ function cbPlantillasDlg(){
     const e = dialogo(`<h3 style="margin-top:0">${p ? 'Editar plantilla' : 'Nueva plantilla'}</h3>
       <label class="f">Título</label><input id="plT" value="${esc(p?.titulo || '')}">
       <label class="f">Texto</label><textarea id="plX" rows="6">${esc(p?.texto || '')}</textarea>
-      <div class="small muted" style="margin-top:4px">Variables: {nombre} (primer nombre), {nombre_completo}, {saldo}, {interes}, {capital}, {cuotas}, {atraso}, {fecha_cuota}, {cartera}, {modalidad}, {gestor}, {empresa}, {promesa_fecha}, {promesa_monto}, {hoy}. Sin emojis.</div>
+      <div class="small muted" style="margin-top:4px">Variables: {nombre} (primer nombre), {nombre_completo}, {saldo}, {interes}, {capital}, {cuotas}, {atraso}, {fecha_cuota}, {cartera}, {modalidad}, {gestor} (el apodo del gestor que escribe; se pone en Usuarios), {empresa}, {promesa_fecha}, {promesa_monto}, {hoy}. Sin emojis.</div>
       <label class="chk" style="margin-top:8px"><input type="checkbox" id="plA" ${p?.activo === false ? '' : 'checked'}> Visible para los gestores</label>
       <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="plOk">Guardar</button></div>`);
     e.querySelector('#plOk').onclick = ev => run(ev.target, async () => {
@@ -13410,7 +13415,7 @@ async function pintarNotifs(recargar = true){
 function pintarUsuarios(){
   const us = Object.values(S.perfiles);
   $('#main').innerHTML = `<div class="btns" style="margin:0 0 10px"><button class="btn pri" id="uNuevo">＋ Nuevo usuario</button></div>
-    ${us.map(u => `<div class="card row">${av(u.id)}<div style="flex:1;min-width:0"><b>${esc(u.nombre)}</b> ${u.activo ? '' : '<span class="chip c-red">Inactivo</span>'}<div class="small muted">${esc(u.email||'')} · ${esc(rolTxt(u))}${u.rol === 'gestor' ? ' · ' + esc((u.carteras || []).map(carteraNombre).filter(Boolean).join(', ') || 'sin carteras') : ''}${u.avisos === 'transferencias' ? ' · 💸 recibe las transferencias por confirmar' : ''}</div><div class="small" data-pn="${u.id}"></div></div><button class="btn sm ghost" data-u="${u.id}">Editar</button></div>`).join('')}`;
+    ${us.map(u => `<div class="card row">${av(u.id)}<div style="flex:1;min-width:0"><b>${esc(u.nombre)}</b>${u.nombre_wa ? ` <span class="chip c-blue" title="Nombre en los mensajes de WhatsApp">WhatsApp: ${esc(u.nombre_wa)}</span>` : ''} ${u.activo ? '' : '<span class="chip c-red">Inactivo</span>'}<div class="small muted">${esc(u.email||'')} · ${esc(rolTxt(u))}${u.rol === 'gestor' ? ' · ' + esc((u.carteras || []).map(carteraNombre).filter(Boolean).join(', ') || 'sin carteras') : ''}${u.avisos === 'transferencias' ? ' · 💸 recibe las transferencias por confirmar' : ''}</div><div class="small" data-pn="${u.id}"></div></div><button class="btn sm ghost" data-u="${u.id}">Editar</button></div>`).join('')}`;
   rpc('push_estado_usuarios').then(d => { const m = {}; (d || []).forEach(x => m[x.user_id] = x);
     document.querySelectorAll('[data-pn]').forEach(el => { const x = m[el.dataset.pn], u = S.perfiles[el.dataset.pn]; if (!u || !u.activo) return;
       el.innerHTML = x ? `<span style="color:var(--green)">🔔 Notificaciones activas · ${x.dispositivos} dispositivo${x.dispositivos > 1 ? 's' : ''} · ${fDT(x.ultimo)}</span>` : '<span style="color:var(--red);font-weight:600">🔕 Sin notificaciones: no recibe avisos</span>'; }); }).catch(() => {});
@@ -13419,6 +13424,8 @@ function pintarUsuarios(){
   $('#uNuevo').onclick = () => {
     const w = dialogo(`<h3>Nuevo usuario</h3>
       <label class="f">Nombre</label><input id="uN"><label class="f">Correo</label><input id="uE" type="email">
+      <label class="f">Nombre en los mensajes de WhatsApp (apodo)</label><input id="uNwa" value="" placeholder="Vacío: sale su nombre real">
+      <div class="small muted">Es el nombre con el que se presenta en las plantillas de WhatsApp: {gestor} en Cobro y {verificador} en Por verificar. Si se deja vacío, sale su nombre real.</div>
       <label class="f">Contraseña temporal (mín. 6)</label><input id="uP" type="text"><div class="small muted">Al entrar por primera vez, el usuario deberá crear su propia contraseña.</div>
       <label class="f">Rol</label><select id="uR">${Object.entries(ROL).map(([k,v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       ${usrRolExtraHTML(null, 'u')}
@@ -13426,15 +13433,16 @@ function pintarUsuarios(){
       <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="uOk">Crear</button></div>`);
     usrRolExtraEnlazar(w, 'u', 'uR');
     w.querySelector('#uOk').onclick = e => run(e.target, async () => {
-      const correo = $('#uE').value.trim().toLowerCase(), av = $('#uAv').value, rolN = $('#uR').value, carts = usrCarteras(w, 'u'), extra = usrRolesExtra(w, 'u', rolN), ger = extra.length > 0;
+      const correo = $('#uE').value.trim().toLowerCase(), av = $('#uAv').value, rolN = $('#uR').value, carts = usrCarteras(w, 'u'), extra = usrRolesExtra(w, 'u', rolN), ger = extra.length > 0, nwa = $('#uNwa').value.trim();
       if (rolN === 'gestor' && !carts.length) throw new Error('Marque al menos una cartera para el gestor');
       // El gestor se crea como asesor y de inmediato se cambia a gestor con sus carteras
       await fnUsuarios({ accion:'crear', nombre: $('#uN').value, email: $('#uE').value, password: $('#uP').value, rol: rolN === 'gestor' ? 'asesor' : rolN });
       cerrarDialogo(w); await cargarPerfiles();
       const nu = Object.values(S.perfiles).find(x => (x.email || '').toLowerCase() === correo);
-      if (!nu && (av !== 'rol' || rolN === 'gestor' || ger)) toast('Usuario creado. Abra Editar para terminar de configurarlo.', true);
+      if (!nu && (av !== 'rol' || rolN === 'gestor' || ger || nwa)) toast('Usuario creado. Abra Editar para terminar de configurarlo.', true);
       if (nu){
         if (rolN === 'gestor') await rpc('configurar_gestor', { p_id: nu.id, p_carteras: carts });
+        if (nwa) await rpc('guardar_nombre_wa', { p_usuario: nu.id, p_nombre: nwa });
         if (ger) await rpc('fijar_roles_extra', { p_id: nu.id, p_roles: extra });
         if (av !== 'rol') await rpc('fijar_avisos', { p_id: nu.id, p_avisos: av });
         await cargarPerfiles();
@@ -13446,6 +13454,8 @@ function pintarUsuarios(){
     const u = S.perfiles[b.dataset.u];
     const w = dialogo(`<h3>${esc(u.nombre)}</h3>
       <label class="f">Nombre</label><input id="eN" value="${esc(u.nombre)}">
+      <label class="f">Nombre en los mensajes de WhatsApp (apodo)</label><input id="eNwa" value="${esc(u.nombre_wa || '')}" placeholder="Vacío: sale como ${esc(u.rol === 'gestor' ? u.nombre.split(' ').slice(0, 2).join(' ') : primerNombre(u.nombre))}">
+      <div class="small muted">Es el nombre con el que se presenta en las plantillas de WhatsApp: {gestor} en Cobro y {verificador} en Por verificar. Si se deja vacío, sale su nombre real.</div>
       <label class="f">Rol</label><select id="eR">${Object.entries(ROL).map(([k,v]) => `<option value="${k}" ${u.rol===k?'selected':''}>${v}</option>`).join('')}</select>
       ${usrRolExtraHTML(u, 'e')}
       <label class="f">Notificaciones</label><select id="eAv"><option value="rol"${u.avisos !== 'transferencias' ? ' selected' : ''}>Las de su rol</option><option value="transferencias"${u.avisos === 'transferencias' ? ' selected' : ''}>Solo transferencias por confirmar (gerente)</option></select>
@@ -13465,6 +13475,8 @@ function pintarUsuarios(){
       if (rolN === 'gestor') await rpc('configurar_gestor', { p_id: u.id, p_carteras: carts });
       else { const extra = usrRolesExtra(w, 'e', rolN);
         if (!usrMismosRoles(extra, u.roles_extra)) await rpc('fijar_roles_extra', { p_id: u.id, p_roles: extra }); }
+      const nwa = $('#eNwa').value.trim();
+      if (nwa !== (u.nombre_wa || '').trim()) await rpc('guardar_nombre_wa', { p_usuario: u.id, p_nombre: nwa || null });
       if ($('#eAv').value !== (u.avisos || 'rol')) await rpc('fijar_avisos', { p_id: u.id, p_avisos: $('#eAv').value });
       if (rolN !== 'admin' && $('#eGps').checked !== !!u.ver_gps) await rpc('fijar_ver_gps', { p_id: u.id, p_valor: $('#eGps').checked });
       if ($('#eWa').checked !== !!u.ver_whatsapp) await rpc('fijar_ver_whatsapp', { p_id: u.id, p_valor: $('#eWa').checked });
