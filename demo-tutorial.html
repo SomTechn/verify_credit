@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="VerifyCredit"><meta name="application-name" content="VerifyCredit">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({})},from:()=>({}),rpc:async()=>({}),channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){},storage:{from:()=>({createSignedUrl:async()=>({data:null}),upload:async()=>({})})},functions:{invoke:async()=>({data:null})}})}</script>
 <style>
 :root{
   /* Código de color por rol (dónde está la solicitud) */
