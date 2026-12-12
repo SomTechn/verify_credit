@@ -63,11 +63,11 @@ function calFila(f, etHTML, cls){
 function calArgs(){
   const f = CAL.f, hoy = hoyHN(), y = +hoy.slice(0, 4), m = +hoy.slice(5, 7) - 1;
   const desde = f.meses === 0 ? '2025-01-01' : new Date(y, m - f.meses, f.agrupar === 'mes' ? 1 : 9, 12).toLocaleDateString('en-CA');
-  const mt = f.monto ? CAL_MONTO[f.monto] : null;
+  const lista = v => v ? mfL(v) : null;
   return {
-    p_desde: desde, p_hasta: null, p_agrupar: f.agrupar, p_frecuencia: f.frecuencia || null, p_modalidad: f.modalidad || null,
-    p_monto_min: mt ? mt[0] : null, p_monto_max: mt ? mt[1] : null, p_asesor: f.asesor || null, p_analista: f.analista || null,
-    p_verificador: f.verificador || null, p_tipo_sol: f.tipo || null
+    p_desde: desde, p_hasta: null, p_agrupar: f.agrupar, p_frecuencias: lista(f.frecuencia), p_modalidades: lista(f.modalidad),
+    p_bandas: lista(f.monto), p_asesores: lista(f.asesor), p_analistas: lista(f.analista),
+    p_verificadores: lista(f.verificador), p_tipos_sol: lista(f.tipo)
   };
 }
 function calEsqueleto(){
@@ -100,7 +100,7 @@ async function calidadPintar(){
 // ---------------------------------------------------------------- pantalla
 function calControles(op){
   const f = CAL.f, chip = (k, v, t) => `<button data-cf="${k}" data-v="${v}" class="${String(f[k]) === String(v) ? 'on' : ''}">${t}</button>`;
-  const sel = (k, t, opts) => `<label>${t}<select data-cs="${k}"><option value="">Todos</option>${opts.map(([v, x]) => `<option value="${esc(v)}"${f[k] === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
+  const sel = (k, t, opts) => `<label>${t}${mfHtml(`data-cs="${k}"`, 'Todos', opts, f[k])}</label>`;
   const personas = l => (l || []).map(x => [x.id, x.nombre]);
   const hayFiltro = ['frecuencia', 'modalidad', 'tipo', 'monto', 'asesor', 'analista', 'verificador'].some(k => f[k]);
   return `<div class="cal-ctl">
@@ -175,7 +175,7 @@ function calNota(meta){
 }
 function calEventos(el){
   el.querySelectorAll('[data-cf]').forEach(b => b.onclick = () => { const k = b.dataset.cf; CAL.f[k] = k === 'meses' ? +b.dataset.v : b.dataset.v; calidadPintar(); });
-  el.querySelectorAll('[data-cs]').forEach(s => s.onchange = () => { CAL.f[s.dataset.cs] = s.value; calidadPintar(); });
+  el.querySelectorAll('[data-cs]').forEach(s => s.onchange = () => { CAL.f[s.dataset.cs] = s.dataset.v || ''; calidadPintar(); });
   el.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { CAL.dim = b.dataset.cd; calRender(); });
   $('#calMas') && ($('#calMas').onclick = () => { CAL.abierto = !CAL.abierto; calRender(); });
   $('#calLimpiar') && ($('#calLimpiar').onclick = () => { Object.assign(CAL.f, { frecuencia: '', modalidad: '', tipo: '', monto: '', asesor: '', analista: '', verificador: '' }); calidadPintar(); });

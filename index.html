@@ -950,6 +950,7 @@ body.nav-min .sn-vt span{display:none}
 /* Mi trabajo */
 .mt-hdr{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:2px 0 14px}
 .mt-hdr h2{margin:0;font:800 22px Poppins,Inter,sans-serif;color:var(--ink)}
+.mt-srch.cb-srch{margin:2px 0 10px;min-width:0}
 .mt-srch{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-width:min(330px,100%);color:var(--muted)}
 .mt-srch input{border:0;outline:0;background:none;padding:10px 0;font-size:14px;width:100%;color:var(--ink)}
 .mt-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
@@ -1322,13 +1323,33 @@ body.nav-min .sn-vt span{display:none}
 .vs-atajos{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.vs-atajos button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font:600 12px Inter,sans-serif;color:var(--ink2);cursor:pointer}.vs-atajos button:hover{border-color:var(--brand);color:var(--brand)}
 .vs-mot{grid-template-columns:repeat(2,1fr)}.vs-mot button{text-align:left;padding:8px 10px}
 .vs-c .chip{text-transform:none}
+/* Filtro de varias opciones */
+.msel{position:relative;display:block;width:100%;min-width:0}
+.msel-b{width:100%;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;line-height:1.25}
+.msel-b:focus-visible,.msel.on .msel-b{border-color:var(--brand);outline:0}
+.msel.act .msel-b{border-color:var(--brand);background:var(--brand2)}
+.msel-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msel-ch{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;color:var(--ink2);transition:transform .15s}
+.msel.on .msel-ch{transform:rotate(180deg)}
+.msel-pop{position:fixed;z-index:9999;max-width:min(380px,calc(100vw - 16px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(10,42,102,.18);padding:6px;font-size:14px}
+.msel-l{max-height:min(320px,50vh);overflow:auto;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.msel-o{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;margin:0;font-weight:500;font-size:14px;color:var(--ink)}
+.msel-o:hover{background:var(--brand2)}
+.msel-o input{width:17px;height:17px;flex:none;margin:0;padding:0;accent-color:var(--brand)}
+.msel-all{font-weight:700}
+.msel-f{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:4px;padding:8px 4px 2px}
+.gs-f .msel,.msel.auto{width:auto;min-width:200px;max-width:100%}
+.hf .msel-b{padding:7px 9px;font-size:13.5px}
+.cb-hf .msel-b{padding:8px 10px;font-size:13.5px}
+.nh-top .msel{flex:1 1 220px;max-width:340px}
+.vtool .msel{width:auto;min-width:190px}.vtool .msel-b{padding:7px 10px}
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=2">
 <link rel="stylesheet" href="modulos/clientes.css?v=11">
-<link rel="stylesheet" href="modulos/caja.css?v=1">
-<link rel="stylesheet" href="modulos/incobrables.css?v=1">
-<link rel="stylesheet" href="modulos/calidad.css?v=2">
+<link rel="stylesheet" href="modulos/caja.css?v=2">
+<link rel="stylesheet" href="modulos/incobrables.css?v=2">
+<link rel="stylesheet" href="modulos/calidad.css?v=3">
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=2">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 </head>
@@ -1396,16 +1417,16 @@ body.nav-min .sn-vt span{display:none}
 <script src="modulos/comun/insoluto.js?v=2"></script>
 <script src="modulos/refi-detalle.js?v=16"></script>
 <script src="modulos/clientes.js?v=11"></script>
-<script src="modulos/caja.js?v=1"></script>
-<script src="modulos/incobrables.js?v=1"></script>
-<script src="modulos/calidad.js?v=10"></script>
+<script src="modulos/caja.js?v=2"></script>
+<script src="modulos/incobrables.js?v=2"></script>
+<script src="modulos/calidad.js?v=11"></script>
 <script src="modulos/ruta-zonas.js?v=2"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-12.1930';
+const APP_VER = '2026-12-12.2000';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1416,6 +1437,10 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-12.2000', f:'12 de diciembre de 2026', items:[
+    { i:'•', t:'Filtros con varias opciones', r:['gestor','analista','asesor'],
+      d:'Los filtros de lista (carteras, gestores, asesores, verificadores, estados y otros) ahora dejan marcar varias opciones a la vez. Si no marca ninguna, se ven todas. Las metas y los totales suman lo que eligió. En Cobro, el buscador de clientes ahora está justo encima de la lista.' }
+  ] },
   { v:'2026-12-12.1930', f:'12 de diciembre de 2026', items:[
     { i:'•', t:'Préstamos viejos con residual ya no cuentan en el atraso', r:['gestor','analista'],
       d:'En Cobro, si un cliente tiene dos préstamos activos y el viejo solo tiene un residual (saldo de capital menor a L 5, con centavos o algo de intereses), las cuotas de ese préstamo ya no cuentan en los días de atraso ni en la marca de traslado a presencial. En la ficha salen en gris como «Préstamo con residual».' } ] },
@@ -1946,6 +1971,78 @@ const S = { user:null, me:null, perfiles:{}, params:{}, sols:[], com:{}, tab:nul
 // ================== Utilidades ==================
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ----- Filtro de varias opciones (12-dic-2026) -----
+// Valor = '' (todas) o los valores elegidos separados por coma. Se comporta como un <select>: .value y evento "change" al cerrar.
+const mfL = v => v == null || v === '' ? [] : String(v).split(',').filter(x => x !== '');
+const mfIn = (v, x) => { const l = mfL(v); return !l.length || l.includes(String(x)); };
+const mfSel = (v, x) => mfL(v).includes(String(x));
+// attrs: atributos del contenedor (id="..." o data-x="..."); opts: [[valor, texto], ...]
+function mfHtml(attrs, todos, opts, v, extra = ''){
+  const sel = mfL(v).filter(x => opts.some(o => String(o[0]) === x));
+  return `<div class="msel${sel.length ? ' act' : ''}" ${attrs} data-mf data-todos="${esc(todos)}" data-v="${esc(sel.join(','))}" data-o="${esc(JSON.stringify(opts.map(o => [String(o[0]), String(o[1])])))}" ${extra}>
+    <button type="button" class="msel-b" aria-haspopup="true" aria-expanded="false"><span class="msel-t">${esc(mfTexto(todos, opts, sel))}</span><svg class="msel-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>`;
+}
+function mfTexto(todos, opts, sel){
+  if (!sel.length) return todos;
+  const t = sel.map(x => (opts.find(o => String(o[0]) === x) || [x, x])[1]);
+  return t.join(', ');
+}
+function mfOpts(w){ try { return JSON.parse(w.dataset.o || '[]'); } catch(e){ return []; } }
+const MF = { w:null, pop:null, ini:'' };
+function mfCerrar(aplicar = true){
+  const w = MF.w, pop = MF.pop; if (!w) return;
+  MF.w = null; MF.pop = null; pop?.remove();
+  w.classList.remove('on'); w.querySelector('.msel-b')?.setAttribute('aria-expanded', 'false');
+  if (aplicar && w.dataset.v !== MF.ini && w.isConnected){ w.value = w.dataset.v; w.dispatchEvent(new Event('change', { bubbles:true })); }
+}
+function mfPos(){
+  const w = MF.w, pop = MF.pop; if (!w || !pop) return;
+  if (!w.isConnected){ MF.w = null; MF.pop = null; pop.remove(); return; }
+  const r = w.querySelector('.msel-b').getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth;
+  pop.style.minWidth = Math.max(220, r.width) + 'px';
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(r.left, vw - pw - 8)) + 'px';
+  pop.style.top = (r.bottom + 4 + ph > vh - 8 && r.top - ph - 4 > 8 ? r.top - ph - 4 : r.bottom + 4) + 'px';
+}
+function mfAbrir(w){
+  if (MF.w === w){ mfCerrar(); return; }
+  mfCerrar();
+  const opts = mfOpts(w), todos = w.dataset.todos || 'Todas';
+  MF.w = w; MF.ini = w.dataset.v || '';
+  const pop = document.createElement('div'); pop.className = 'msel-pop'; pop.setAttribute('role', 'listbox'); pop.setAttribute('aria-multiselectable', 'true');
+  const pintar = () => {
+    const sel = mfL(w.dataset.v);
+    pop.innerHTML = `<label class="msel-o msel-all"><input type="checkbox" data-mfo="" ${sel.length ? '' : 'checked'}><span>${esc(todos)}</span></label>
+      <div class="msel-l">${opts.map(([v, t]) => `<label class="msel-o"><input type="checkbox" data-mfo="${esc(v)}" ${sel.includes(v) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
+      <div class="msel-f"><span class="small muted">${sel.length ? `${sel.length} de ${opts.length}` : 'Sin filtro'}</span><button type="button" class="btn sm pri" data-mfok>Listo</button></div>`;
+  };
+  pintar();
+  pop.addEventListener('change', e => {
+    const i = e.target.closest('[data-mfo]'); if (!i) return;
+    let sel = mfL(w.dataset.v);
+    if (i.dataset.mfo === '') sel = [];
+    else { sel = sel.filter(x => x !== i.dataset.mfo); if (i.checked) sel.push(i.dataset.mfo); }
+    sel = opts.map(o => o[0]).filter(x => sel.includes(x));
+    if (sel.length === opts.length && opts.length > 1) sel = [];   // todas marcadas = sin filtro
+    w.dataset.v = sel.join(',');
+    w.querySelector('.msel-t').textContent = mfTexto(todos, opts, sel);
+    w.classList.toggle('act', !!sel.length);
+    pop.querySelectorAll('[data-mfo]').forEach(c => { c.checked = c.dataset.mfo === '' ? !sel.length : sel.includes(c.dataset.mfo); });
+    const n = pop.querySelector('.msel-f span'); if (n) n.textContent = sel.length ? `${sel.length} de ${opts.length}` : 'Sin filtro';
+  });
+  pop.addEventListener('click', e => { if (e.target.closest('[data-mfok]')) mfCerrar(); });
+  document.body.appendChild(pop); MF.pop = pop;
+  w.classList.add('on'); w.querySelector('.msel-b').setAttribute('aria-expanded', 'true');
+  mfPos();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.msel-b');
+  if (b){ e.preventDefault(); mfAbrir(b.closest('.msel')); return; }
+  if (MF.pop && !MF.pop.contains(e.target)) mfCerrar();
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && MF.w){ e.stopPropagation(); mfCerrar(); } }, true);
+window.addEventListener('scroll', e => { if (MF.pop && !MF.pop.contains(e.target)) mfPos(); }, true);
+window.addEventListener('resize', () => mfPos());
 const L = n => n == null || n === '' || isNaN(n) ? '—' : 'L ' + Number(n).toLocaleString('es-HN', {minimumFractionDigits:0, maximumFractionDigits:2});
 const num = v => { const n = parseFloat(String(v ?? '').replace(/[, L]/g,'')); return isNaN(n) ? null : n; };
 const fDate = d => d ? new Date(d).toLocaleDateString('es-HN', {timeZone:TZ, day:'2-digit', month:'short', year:'numeric'}) : '—';
@@ -4525,7 +4622,7 @@ function gestorPasos(s){
 function gestorFiltrar(){
   const f = G.f, q = norm(f.q);
   return G.sols.filter(s => f.v === 'todas' ? true : f.v === 'proceso' ? !CERRADAS.includes(s.estado) : f.v === 'desembolsadas' ? s.estado === 'desembolsada' : !!G_FIN[s.estado])
-    .filter(s => !f.cart || s.cartera_id === +f.cart).filter(s => !f.mias || s.es_mia)
+    .filter(s => mfIn(f.cart, s.cartera_id)).filter(s => !f.mias || s.es_mia)
     .filter(s => !q || norm(`${s.nombre_cliente} ${s.codigo} ${s.dni || ''} ${s.telefono || ''}`).includes(q));
 }
 function gestorCard(s){
@@ -4550,7 +4647,7 @@ function pintarGestor(){
     ${G.err && !navigator.onLine ? '<div class="alert warn small">Sin señal: mostrando lo último guardado.</div>' : G.err && !G.cargado ? `<div class="alert err small">No se pudo cargar: ${esc(G.err)}</div>` : ''}
     <div class="mt-kpis">${k('En proceso', abiertas)}${k('Desembolsadas este mes', desMes, 'g')}${k('Registradas por mí este mes', mesMias)}</div>
     <div class="gs-f"><div class="seg">${vs.map(([v, t]) => `<button data-gv="${v}" class="${f.v === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-      ${mias.length > 1 ? `<select id="gsCart"><option value="">Todas mis carteras</option>${mias.map(c => `<option value="${c.id}" ${+f.cart === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>` : ''}
+      ${mias.length > 1 ? mfHtml('id="gsCart"', 'Todas mis carteras', mias.map(c => [c.id, c.nombre]), f.cart) : ''}
       <label class="chk"><input type="checkbox" id="gsMias" ${f.mias ? 'checked' : ''}> Solo las que registré</label></div>
     <div class="mt-sec">${{ proceso:'En proceso', desembolsadas:'Desembolsadas', cerradas:'Cerradas sin desembolso', todas:'Todas' }[f.v]} <small>${ls.length} solicitud(es)</small></div>
     <div id="gsL">${ls.length ? ls.map(gestorCard).join('') : `<div class="empty">${f.q ? 'No hay resultados para la búsqueda.' : f.v === 'proceso' ? 'No hay solicitudes de su cartera en proceso.' : 'No hay solicitudes en esta vista.'}</div>`}</div>
@@ -4707,7 +4804,7 @@ function nvLeyenda(st){
 }
 function nvRowsVisibles(){
   const d = NV.d; if (!d) return [];
-  return (d.rows || []).filter(r => !NV.f.cart || String(r.cartera_id || 0) === String(NV.f.cart));
+  return (d.rows || []).filter(r => mfIn(NV.f.cart, r.cartera_id || 0));
 }
 const NV_VISTAS = [['hoy','Para hoy'],['pendiente','Sin gestionar'],['gestion','En gestión'],['acepta','Aceptaron sin solicitud'],['solicitud','Solicitudes'],['nointeresa','No les interesa'],['todos','Todos']];
 function nvFiltrar(rows){
@@ -4745,9 +4842,9 @@ function nvCard(r){
     <div class="mt-acc">${r.telefono ? `<a class="mt-b gh ic" href="tel:${telLimpio(r.telefono)}" title="Llamar" data-stop>${ico('phone')}</a>${waUrl(r) ? `<a class="mt-b gh ic" href="${waUrl(r)}" target="_blank" rel="noopener" title="WhatsApp" data-stop>${ico('msg')}</a>` : ''}` : ''}<button class="mt-b" data-nvg="${r.id}" data-stop>Gestionar</button></div></div>`;
 }
 function nvTablaCarteras(rows){
-  const d = NV.d, ids = d.todos ? (d.carteras || []).map(c => c.id) : (d.mias || []);
+  const d = NV.d, sel = mfL(NV.f.cart), ids = (d.todos ? (d.carteras || []).map(c => c.id) : (d.mias || [])).filter(id => !sel.length || sel.includes(String(id)));
   const filas = ids.map(id => ({ t:carteraNombre(id) || (d.carteras || []).find(c => c.id === id)?.nombre || 'Cartera ' + id, st:nvStats(rows.filter(r => r.cartera_id === id)) }));
-  if (d.todos){ const sin = rows.filter(r => !r.cartera_id); if (nvBase(sin).length) filas.push({ t:'Sin cartera', st:nvStats(sin) }); }
+  if (d.todos && (!sel.length || sel.includes('0'))){ const sin = rows.filter(r => !r.cartera_id); if (nvBase(sin).length) filas.push({ t:'Sin cartera', st:nvStats(sin) }); }
   if (!filas.length || (!d.todos && filas.length < 2)) return '';
   const tot = nvStats(rows.filter(r => !d.todos || ids.includes(r.cartera_id) || !r.cartera_id));
   const fila = (t, st, b) => `<tr${b ? ' class="nv-tot"' : ''}><td>${b ? '<b>' + t + '</b>' : esc(t)}</td><td class="num">${st.n}</td><td class="nv-av"><div class="row" style="gap:8px">${nvBarra(st, 8)}<b>${nvPct(st.gest, st.n)}%</b></div><span class="small muted">${st.gest} de ${st.n}</span></td><td class="num">${st.contact}</td><td class="num">${st.acepta}</td><td class="num">${st.sols}</td><td class="num"><b style="color:var(--green)">${st.camb}</b></td><td class="num">${st.noint}</td><td class="num">${rfL0(st.saldoCamb)}</td></tr>`;
@@ -4788,10 +4885,10 @@ async function pintarNivelado(){
     ${NV.err && !navigator.onLine ? '<div class="alert warn small">Sin señal: mostrando lo último guardado.</div>' : ''}
     ${!todosR.length ? `<div class="alert info">${d.carga ? 'Aún no se ha cargado el listado de préstamos solo interés. Toque "Cargar listado" y elija el Excel de la lista de préstamos.' : 'Aún no hay clientes asignados en la campaña.'}</div>` : `
     <div class="small muted" style="margin:-4px 2px 10px">Aplican los préstamos solo interés con ${P.antig ?? 12} meses o más desde el desembolso, o con ${P.sin_abono ?? 6} meses o más que no han abonado a capital.</div>
-    ${mias.length > 1 ? `<div class="gs-f"><select id="nvCart"><option value="">${d.todos ? 'Todas las carteras' : 'Todas mis carteras'}</option>${mias.map(c => `<option value="${c.id}" ${String(f.cart) === String(c.id) ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}${d.todos && todosR.some(r => !r.cartera_id) ? `<option value="0" ${f.cart === '0' ? 'selected' : ''}>Sin cartera</option>` : ''}</select></div>` : ''}
+    ${mias.length > 1 ? `<div class="gs-f">${mfHtml('id="nvCart"', d.todos ? 'Todas las carteras' : 'Todas mis carteras', mias.map(c => [c.id, c.nombre]).concat(d.todos && todosR.some(r => !r.cartera_id) ? [['0', 'Sin cartera']] : []), f.cart)}</div>` : ''}
     <div class="mt-kpis nv-kpis">${k('Aplican', st.n, rfL0(st.saldo) + ' adeudado (capital + intereses + mora)')}${k('Gestionados', nvPct(st.gest, st.n) + '%', `${st.gest} de ${st.n}`)}${k('Contactados', st.contact, st.gest ? nvPct(st.contact, st.gest) + '% de los gestionados' : '')}${k('Aceptaron', st.acepta, st.contact ? nvPct(st.acepta, st.contact) + '% de los contactados' : '')}${k('Solicitudes', st.sols, st.proc ? st.proc + ' en proceso' : '')}${k('Cambiados a nivelado', st.camb, rfL0(st.saldoCamb), 'g')}</div>
-    <div class="card nv-av-g"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Avance ${f.cart ? 'de la cartera' : d.todos ? 'general' : 'de su cartera'}</b><span class="small muted">${nvPct(st.camb, st.n)}% ya cambiados</span></div>${nvBarra(st, 14)}${nvLeyenda(st)}</div>
-    ${!f.cart ? nvTablaCarteras(todosR) : ''}
+    <div class="card nv-av-g"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Avance ${f.cart ? (mfL(f.cart).length > 1 ? 'de las carteras elegidas' : 'de la cartera') : d.todos ? 'general' : 'de su cartera'}</b><span class="small muted">${nvPct(st.camb, st.n)}% ya cambiados</span></div>${nvBarra(st, 14)}${nvLeyenda(st)}</div>
+    ${mfL(f.cart).length !== 1 ? nvTablaCarteras(f.cart ? rows : todosR) : ''}
     ${d.todos ? nvTablaGestores() : ''}
     <div class="nv-vs">${vistas.filter(([v]) => cnt[v] || ['hoy','pendiente','todos'].includes(v) || f.v === v).map(([v, t]) => `<button data-nvv="${v}" class="${f.v === v ? 'on' : ''}${v === 'hoy' && cnt[v] ? ' al' : ''}">${t} <b>${cnt[v]}</b></button>`).join('')}</div>
     <div class="mt-sec">${esc(vistas.find(x => x[0] === f.v)?.[1] || '')} <small>${ls.length} cliente(s)</small></div>
@@ -5377,7 +5474,7 @@ function cbMetaHoy(ids){
 // Carteras de un gestor (el propio gestor usa las suyas)
 const cbCartsDe = uid => (CB.d?.gestores || []).find(g => g.id === uid)?.carteras || (uid === CB.d?.yo ? CB.d?.mias || [] : []);
 const cbMias = () => { const d = CB.d; return (d.carteras || []).filter(c => d.todos || (d.mias || []).includes(c.id)); };
-const cbAlcance = () => CB.f.cart ? [+CB.f.cart] : CB.d.todos ? null : (CB.d.mias || []);
+const cbAlcance = () => CB.f.cart ? mfL(CB.f.cart).map(Number) : CB.d.todos ? null : (CB.d.mias || []);
 const cbGestor = id => (CB.d.gestores || []).filter(g => (g.carteras || []).includes(id)).map(g => g.nombre).join(', ');
 const cbSoyGestor = () => !CB.d?.todos;
 // Cambia de pestaña dentro de cobro (si el usuario la tiene)
@@ -5465,7 +5562,7 @@ function cbHero(){
   const metaF = sis ? sis.meta : est.meta, metaC = sis?.metaC ?? null, cob = sis ? sis.im : est.cob;
   const pF = cbPct(cob, metaF), pC = metaC ? cbPct(cob, metaC) : null, hab = cbHabiles(ci.fin);
   const base = metaC || metaF, falta = Math.max(0, base - cob);
-  const quien = cbSoyGestor() ? '' : CB.f.cart ? ' · ' + esc(sis ? sis.rs.map(r => r.nombre).join(', ') : cbCN(CB.f.cart) || '') : '';
+  const quien = cbSoyGestor() ? '' : CB.f.cart ? ' · ' + esc(sis ? sis.rs.map(r => r.nombre).join(', ') : mfL(CB.f.cart).map(cbCN).filter(Boolean).join(', ')) : '';
   const barra = (t, v, p, cls) => `<div class="cb-hb2"><div class="cb-hb2-t"><span>${t}</span><b>${rfL0(v)} · ${p.toFixed(1)}%</b></div><div class="cb-pbar ${cls}"><i style="width:${Math.min(100, p)}%"></i>${cls === 'c' ? '<b style="left:85%"><span>85%</span></b>' : ''}</div></div>`;
   return `<div class="cb-hero"><div class="cb-hero-t">${cbSoyGestor() ? 'Mi meta del ciclo' : 'Meta del ciclo'} · ${rfFd(ci.ini)} al ${rfFd(ci.fin)}${quien}</div>
     <div class="cb-hero-n">${rfL0(cob)} <span>cobrados${sis ? ` según el sistema al ${rfFd(sis.fecha)}` : ' (estimado)'}</span></div>
@@ -5581,7 +5678,7 @@ async function pintarCobro(){
   m.innerHTML = `<div class="mt-hdr"><div><h2>${gestor ? `Hola, ${esc(nombreYo)}` : 'Cobro'}</h2><div class="muted small">${d.todos ? 'Todas las carteras' : mias.length ? esc(mias.map(c => c.nombre).join(' · ')) : 'Sin carteras asignadas'}${fq ? ` · reporte de cuotas del ${rfFd(fq)}` : ''}</div></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">${sig ? `<button class="mt-b cb-sig" id="cbSig">${ico('play')}Siguiente sin gestionar</button>` : ''}
         ${d.carga ? `<button class="mt-b gh" id="cbCargarB">${ico('file')}Cargar archivos del día</button>` : ''}${d.carga ? `<button class="mt-b gh" id="cbCobB">${ico('cash')}Cobrado del sistema</button><button class="mt-b gh" id="cbMetaB">${ico('chart')}Meta del sistema</button>` : ''}${d.todos && d.carga ? `<button class="mt-b gh" id="cbPlant">${ico('msg')}Plantillas</button>` : ''}${d.admin ? `<button class="mt-b gh" id="cbResB">${ico('sliders')}Resultados de gestión</button>` : ''}</div>
-      <div class="mt-srch">${ico('search', 'sm')}<input id="cbQ" placeholder="Buscar cliente o teléfono" value="${esc(f.q)}"></div></div>
+</div>
     ${CB.err && !navigator.onLine ? '<div class="alert warn small">Sin señal: mostrando lo último guardado.</div>' : ''}
     ${!fq ? `<div class="alert info">${d.carga ? 'Aún no se han cargado los archivos de cobro. Toque "Cargar archivos del día" y elija el reporte de cuotas pendientes, la lista de préstamos y el reporte de cuotas del ciclo.' : 'Aún no se han cargado los archivos de cobro.'}</div>` : `
     ${viejo ? `<div class="alert warn small">El reporte de cuotas es del ${rfFd(fq)}. ${d.carga ? 'Suba el de hoy para ver los pagos del día.' : 'Los datos se actualizan cuando se suba el reporte de hoy.'}</div>` : ''}
@@ -5589,14 +5686,15 @@ async function pintarCobro(){
       return `<div class="alert ${n1 ? 'err' : 'warn'} small cb-pres">${ico('pin', 'sm')} ${n1 ? `<b>${n1} cliente${n1 > 1 ? 's' : ''} pasa${n1 > 1 ? 'n' : ''} a presencial el ${cbJuevesTxt(cbJueves(0))}</b> por tener más de ${CB_PRES_DIAS()} días de atraso ese día. <button class="cb-lk" data-cbv="pres">Ver</button>` : ''}
         ${n2 ? `${n1 ? ' ' : ''}${n2} más pasaría${n2 > 1 ? 'n' : ''} el ${cbJuevesTxt(cbJueves(1))} si no pagan antes. <button class="cb-lk" data-cbv="pres2">Ver</button>` : ''}</div>`; })()}
     ${proms.filter(c => !c.gHoy).length ? `<div class="alert warn small">${proms.filter(c => !c.gHoy).length} promesa(s) de pago vencen hoy o ya vencieron sin gestión de hoy. Están primero en la lista.</div>` : ''}
-    ${mias.length > 1 ? `<div class="gs-f"><select id="cbCart"><option value="">${d.todos ? 'Todas las carteras' : 'Todas mis carteras'}</option>${mias.map(c => `<option value="${c.id}" ${String(f.cart) === String(c.id) ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></div>` : ''}
+    ${mias.length > 1 ? `<div class="gs-f">${mfHtml('id="cbCart"', d.todos ? 'Todas las carteras' : 'Todas mis carteras', mias.map(c => [c.id, c.nombre]), f.cart)}</div>` : ''}
     ${cbHero()}
     ${gestor ? kpisGestor : kpisMora}
-    ${!gestor && !f.cart ? cbTablaCarteras() : ''}
+    ${!gestor && mfL(f.cart).length !== 1 ? cbTablaCarteras() : ''}
     <div class="mt-cols"><div class="mt-main">
       <div class="nv-vs">${vistas.map(([v, t]) => [v, t, cnt(v)]).filter(([v, , n]) => n || ['todos','sinhoy'].includes(v) || f.v === v).map(([v, t, n]) => `<button data-cbv="${v}" class="${f.v === v ? 'on' : ''}${v === 'prhoy' && n ? ' al' : ''}">${t} <b>${n}</b></button>`).join('')}
         <select id="cbOrd" class="cb-ord"><option value="prioridad" ${f.ord === 'prioridad' ? 'selected' : ''}>Prioridad</option><option value="atraso" ${f.ord === 'atraso' ? 'selected' : ''}>Más días de atraso</option><option value="interes" ${f.ord === 'interes' ? 'selected' : ''}>Mayor interés pendiente</option><option value="nombre" ${f.ord === 'nombre' ? 'selected' : ''}>Nombre</option></select></div>
       ${f.ord === 'prioridad' ? '<div class="small muted" style="margin:-4px 2px 8px">Prioridad: promesas que vencen hoy, cuotas de hoy, nunca gestionados, sin gestionar hoy (más atraso primero) y al final los ya gestionados hoy.</div>' : ''}
+      <div class="mt-srch cb-srch">${ico('search', 'sm')}<input id="cbQ" placeholder="Buscar cliente o teléfono" value="${esc(f.q)}"></div>
       <div id="cbL">${cbLista(cbFiltrar())}</div></div>
       <div class="mt-side">${cbLado()}</div></div>
     <div class="small muted" style="margin:10px 2px">No cuentan como mora: cuotas solo interés de ${rfL0(P.prest_min ?? 100)} o menos o con menos del ${P.prest_pct ?? 20}% del interés pendiente, y cuotas niveladas de menos de ${rfL0(P.niv_min ?? 200)}, ni las de un préstamo viejo con saldo de capital menor a ${rfL0(CB_RES_CAP())} cuando el cliente tiene otro préstamo activo. Días de atraso = hoy menos la cuota pendiente más antigua. Pasan a presencial cada jueves los clientes de las carteras telefónicas con más de ${CB_PRES_DIAS()} días de atraso ese jueves.</div>`}`;
@@ -6199,7 +6297,7 @@ async function pintarCobroSup(){
   const totP = { hn:cbSum(carts, r => r.p.hoy_n), hm:cbSum(carts, r => r.p.hoy_m), cn:cbSum(carts, r => r.p.cic_n), cm:cbSum(carts, r => r.p.cic_m), cmi:cbSum(carts, r => r.p.cic_mi), hmi:cbSum(carts, r => r.p.hoy_mi) };
   const mias = cbMias();
   m.innerHTML = `<div class="mt-hdr"><div><h2>Supervisión de cobro</h2><div class="muted small"><span class="cb-live"><i></i>En vivo</span> · ${cbFechaLarga(hoy)} · <span id="cbsAct">actualizado ${hace(new Date(CB.at).toISOString())}</span></div></div>
-      <div class="row" style="gap:8px;flex-wrap:wrap">${mias.length > 1 ? `<select id="cbsCart" style="width:auto"><option value="">Todas las carteras</option>${mias.map(c => `<option value="${c.id}" ${String(f.cart) === String(c.id) ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>` : ''}
+      <div class="row" style="gap:8px;flex-wrap:wrap">${mias.length > 1 ? mfHtml('id="cbsCart"', 'Todas las carteras', mias.map(c => [c.id, c.nombre]), f.cart, 'style="width:auto;min-width:200px"') : ''}
         ${d.carga ? `<button class="mt-b gh" id="cbsCob">${ico('cash')}Cobrado del sistema</button><button class="mt-b gh" id="cbsCarga">${ico('file')}Cargar archivos del día</button>` : ''}
         <button class="mt-b gh" id="cbsHist">${ico('clock')}Historial de gestiones</button>${d.admin ? `<button class="mt-b gh" id="cbsRes">${ico('sliders')}Resultados de gestión</button>` : ''}</div></div>
     ${CB.err ? `<div class="alert warn small">${esc(CB.err)}</div>` : ''}
@@ -6260,8 +6358,9 @@ async function pintarCobroHoy(){
   if (!d){ m.innerHTML = `<div class="alert err">No se pudo cargar el cobro${CB.err ? ': ' + esc(CB.err) : ''}.</div>`; return; }
   const gestor = cbSoyGestor(), mias = cbMias(), hoy = cbHoy();
   const gsAll = (d.gestores || []).filter(g => d.todos || g.id === d.yo);
-  const gsel = !gestor && CH.g ? gsAll.find(g => g.id === CH.g) : null;
-  const ids = gsel ? (gsel.carteras || []) : gestor ? (CB.f.cart ? [+CB.f.cart] : d.mias || []) : cbAlcance();
+  const gsels = !gestor && CH.g ? gsAll.filter(g => mfSel(CH.g, g.id)) : [];
+  const gsel = gsels.length ? { nombre:gsels.map(g => g.nombre).join(', '), carteras:[...new Set(gsels.flatMap(g => g.carteras || []))] } : null;
+  const ids = gsel ? gsel.carteras : gestor ? (CB.f.cart ? mfL(CB.f.cart).map(Number) : d.mias || []) : cbAlcance();
   const mh = cbMetaHoy(ids);
   const ord = (a, b) => a.prio - b.prio || (b.dias ?? -1) - (a.dias ?? -1) || b.ip - a.ip;
   const L = { pend:mh.pend.filter(c => !c.gHoy).sort(ord), hechos:mh.pend.filter(c => c.gHoy).sort(ord), pagados:mh.pagados.slice().sort((a, b) => a.nombre.localeCompare(b.nombre)), todos:mh.set.slice().sort(ord) };
@@ -6277,16 +6376,16 @@ async function pintarCobroHoy(){
     if (!filas.length) return '';
     return `<div class="mt-sec">Meta del día por gestor <small>toque un gestor para ver sus clientes</small></div><div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t nv-t"><thead><tr><th>Gestor</th><th>Gestionados / meta</th><th class="num">Por gestionar</th><th class="num">Ya pagaron</th><th class="num">Gestiones hoy</th></tr></thead>
       <tbody>${filas.map(({ g, h, a }) => { const p = h.meta ? Math.min(100, h.hechas / h.meta * 100) : 0;
-        return `<tr data-chg="${g.id}" style="cursor:pointer${CH.g === g.id ? ';background:var(--brand2)' : ''}"><td><b>${esc(g.nombre)}</b><div class="small muted">${esc((g.carteras || []).map(cbCN).filter(Boolean).join(', '))}</div></td>
+        return `<tr data-chg="${g.id}" style="cursor:pointer${mfSel(CH.g, g.id) ? ';background:var(--brand2)' : ''}"><td><b>${esc(g.nombre)}</b><div class="small muted">${esc((g.carteras || []).map(cbCN).filter(Boolean).join(', '))}</div></td>
           <td class="nv-av">${h.meta ? `<div class="row" style="gap:8px"><div class="nv-bar" style="height:8px;min-width:70px"><i style="width:${p}%;background:${h.hechas >= h.meta ? 'var(--green)' : 'var(--brand)'}"></i></div><b>${h.hechas}</b><span class="muted">/${h.meta}</span></div>` : '<span class="muted">Sin cuotas ni promesas hoy</span>'}</td>
           <td class="num">${h.meta - h.hechas}</td><td class="num">${h.pagados.length}</td><td class="num">${a.n}</td></tr>`; }).join('')}</tbody></table></div>`;
   })();
   const ls = filtro(L[CH.v] || L.pend), npg = Math.max(1, Math.ceil(ls.length / CB_PP)); if (CH.pag > npg) CH.pag = npg;
   const sig = L.pend[0];
-  m.innerHTML = `<div class="mt-hdr"><div><h2>Gestiones de hoy</h2><div class="muted small">${cbFechaLarga(hoy)}${gsel ? ' · ' + esc(gsel.nombre) : gestor ? '' : ' · ' + (CB.f.cart ? esc(cbCN(CB.f.cart)) : 'todo el equipo')}</div></div>
+  m.innerHTML = `<div class="mt-hdr"><div><h2>Gestiones de hoy</h2><div class="muted small">${cbFechaLarga(hoy)}${gsel ? ' · ' + esc(gsel.nombre) : gestor ? '' : ' · ' + (CB.f.cart ? esc(mfL(CB.f.cart).map(cbCN).filter(Boolean).join(', ')) : 'todo el equipo')}</div></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">${sig ? `<button class="mt-b cb-sig" id="chSig">${ico('play')}Siguiente por gestionar</button>` : ''}
-        ${!gestor ? `<select id="chG" style="width:auto"><option value="">Todo el equipo</option>${gsAll.map(g => `<option value="${g.id}" ${CH.g === g.id ? 'selected' : ''}>${esc(g.nombre)}</option>`).join('')}</select>` : ''}
-        ${mias.length > 1 && !gsel ? `<select id="chCart" style="width:auto"><option value="">${d.todos ? 'Todas las carteras' : 'Todas mis carteras'}</option>${mias.map(c => `<option value="${c.id}" ${String(CB.f.cart) === String(c.id) ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>` : ''}</div>
+        ${!gestor ? mfHtml('id="chG"', 'Todo el equipo', gsAll.map(g => [g.id, g.nombre]), CH.g, 'style="width:auto;min-width:200px"') : ''}
+        ${mias.length > 1 && !gsel ? mfHtml('id="chCart"', d.todos ? 'Todas las carteras' : 'Todas mis carteras', mias.map(c => [c.id, c.nombre]), CB.f.cart, 'style="width:auto;min-width:200px"') : ''}</div>
       <div class="mt-srch">${ico('search', 'sm')}<input id="chQ" placeholder="Buscar cliente o teléfono" value="${esc(CH.q)}"></div></div>
     ${!d.fecha_cuotas ? '<div class="alert info">Aún no se han cargado los archivos de cobro.</div>' : ''}
     ${d.fecha_cuotas && !d.hoy_real ? `<div class="alert warn small">Aún no se ha subido el reporte de cuotas del ciclo de hoy: las cuotas de hoy se calculan con el día de pago de la lista de préstamos${d.fecha_cuotas === hoy ? ' y el reporte de cuotas pendientes de hoy' : ''}. Al subir los archivos de hoy se sabe exactamente quién ya pagó.</div>` : ''}
@@ -6302,7 +6401,7 @@ async function pintarCobroHoy(){
   if ($('#chSig')) $('#chSig').onclick = () => cbDetalle(sig.k);
   if ($('#chG')) $('#chG').onchange = e => { CH.g = e.target.value; CH.pag = 1; pintarCobroHoy(); };
   if ($('#chCart')) $('#chCart').onchange = e => { CB.f.cart = e.target.value; CH.pag = 1; pintarCobroHoy(); };
-  m.querySelectorAll('[data-chg]').forEach(r => r.onclick = () => { CH.g = CH.g === r.dataset.chg ? '' : r.dataset.chg; CH.pag = 1; pintarCobroHoy(); });
+  m.querySelectorAll('[data-chg]').forEach(r => r.onclick = () => { const l = mfL(CH.g), x = r.dataset.chg; CH.g = (l.includes(x) ? l.filter(y => y !== x) : l.concat(x)).join(','); CH.pag = 1; pintarCobroHoy(); });
   m.querySelectorAll('[data-chv]').forEach(b => b.onclick = () => { CH.v = b.dataset.chv; CH.pag = 1; pintarCobroHoy(); });
   m.querySelectorAll('[data-chpag]').forEach(b => b.onclick = () => { if (b.disabled) return; CH.pag = +b.dataset.chpag; pintarCobroHoy(); const l = $('#chL'); if (l) window.scrollTo({ top:l.getBoundingClientRect().top + window.scrollY - 90, behavior:'smooth' }); });
   const qi = $('#chQ'); if (qi) qi.oninput = e => { CH.q = e.target.value; CH.pag = 1; clearTimeout(CH.t); CH.t = setTimeout(() => { pintarCobroHoy(); const n = $('#chQ'); if (n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
@@ -6324,10 +6423,10 @@ async function pintarCobroHist(){
     <div class="nv-vs" style="margin-top:4px"><button data-chir="${hoy}|${hoy}" class="${rango(hoy, hoy)}">Hoy</button><button data-chir="${cbMas(hoy, -1)}|${cbMas(hoy, -1)}" class="${rango(cbMas(hoy, -1), cbMas(hoy, -1))}">Ayer</button>
       <button data-chir="${cbMas(hoy, -6)}|${hoy}" class="${rango(cbMas(hoy, -6), hoy)}">Últimos 7 días</button><button data-chir="${ini}|${hoy}" class="${rango(ini, hoy)}">Ciclo actual</button><button data-chir="${cbMas(hoy, -29)}|${hoy}" class="${rango(cbMas(hoy, -29), hoy)}">Últimos 30 días</button></div>
     <div class="cb-hf"><div><label>Desde</label><input type="date" id="chiD" value="${CHI.desde}" max="${hoy}"></div><div><label>Hasta</label><input type="date" id="chiH" value="${CHI.hasta}" max="${hoy}"></div>
-      ${gestor ? '' : `<div><label>Gestor</label><select id="chiG"><option value="">Todos</option>${(d.gestores || []).map(g => `<option value="${g.id}" ${CHI.g === g.id ? 'selected' : ''}>${esc(g.nombre)}</option>`).join('')}${CHI.d ? (CHI.d.por_autor || []).filter(a => a.a && !(d.gestores || []).some(g => g.id === a.a)).map(a => `<option value="${a.a}" ${CHI.g === a.a ? 'selected' : ''}>${esc(a.nombre || 'Otro')}</option>`).join('') : ''}</select></div>`}
-      <div><label>Resultado</label><select id="chiR"><option value="">Todos</option>${Object.entries(CB_RES).map(([r, [t]]) => `<option value="${r}" ${CHI.r === r ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
-      <div><label>Canal</label><select id="chiC"><option value="">Todos</option>${Object.entries(CB_CANAL_TODOS).map(([c, [t]]) => `<option value="${c}" ${CHI.canal === c ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-      ${mias.length > 1 ? `<div><label>Cartera</label><select id="chiK"><option value="">Todas</option>${mias.map(c => `<option value="${c.id}" ${String(CHI.cart) === String(c.id) ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></div>` : ''}</div>
+      ${gestor ? '' : `<div><label>Gestor</label>${mfHtml('id="chiG"', 'Todos', (d.gestores || []).map(g => [g.id, g.nombre]).concat(CHI.d ? (CHI.d.por_autor || []).filter(a => a.a && !(d.gestores || []).some(g => g.id === a.a)).map(a => [a.a, a.nombre || 'Otro']) : []).concat(mfL(CHI.g).filter(x => !(d.gestores || []).some(g => g.id === x) && !(CHI.d?.por_autor || []).some(a => a.a === x)).map(x => [x, S.perfiles?.[x]?.nombre || 'Otro'])), CHI.g)}</div>`}
+      <div><label>Resultado</label>${mfHtml('id="chiR"', 'Todos', Object.entries(CB_RES).map(([r, [t]]) => [r, t]), CHI.r)}</div>
+      <div><label>Canal</label>${mfHtml('id="chiC"', 'Todos', Object.entries(CB_CANAL_TODOS).map(([c, [t]]) => [c, t]), CHI.canal)}</div>
+      ${mias.length > 1 ? `<div><label>Cartera</label>${mfHtml('id="chiK"', 'Todas', mias.map(c => [c.id, c.nombre]), CHI.cart)}</div>` : ''}</div>
     <div id="chiOut"><div class="empty">Cargando…</div></div>`;
   const recargar = () => { CHI.pag = 1; chiCargar(); };
   m.querySelectorAll('[data-chir]').forEach(b => b.onclick = () => { [CHI.desde, CHI.hasta] = b.dataset.chir.split('|'); CHI.pag = 1; pintarCobroHist(); });
@@ -6343,8 +6442,8 @@ async function pintarCobroHist(){
 async function chiCargar(){
   const n = ++CHI.n, out = $('#chiOut'); if (out && CHI.d) out.style.opacity = '.55';
   try {
-    CHI.d = await rpc('cobro_historial', { p_desde:CHI.desde, p_hasta:CHI.hasta, p_gestor:CHI.g || null, p_resultado:CHI.r || null, p_canal:CHI.canal || null,
-      p_cartera:CHI.cart ? +CHI.cart : null, p_q:CHI.q.trim() || null, p_pag:CHI.pag });
+    CHI.d = await rpc('cobro_historial', { p_desde:CHI.desde, p_hasta:CHI.hasta, p_gestores:CHI.g ? mfL(CHI.g) : null, p_resultados:CHI.r ? mfL(CHI.r) : null, p_canales:CHI.canal ? mfL(CHI.canal) : null,
+      p_carteras:CHI.cart ? mfL(CHI.cart).map(Number) : null, p_q:CHI.q.trim() || null, p_pag:CHI.pag });
     CHI.err = null;
   } catch(e){ CHI.err = errMsg(e); }
   if (n !== CHI.n || S.tab !== 'cobrohist') return;
@@ -6365,12 +6464,12 @@ function chiPintar(){
       <div class="h2">${fDT(g.en)}${g.autor ? ' · ' + esc(g.autor) : ''}${det ? ' · ' + esc(det) : ''}</div>${g.com ? `<p>${esc(g.com)}</p>` : ''}</div>`; };
   out.innerHTML = `<div class="mt-kpis">${k('Gestiones', h.total || 0, `${rfFd(h.desde)} al ${rfFd(h.hasta)}`)}${k('Clientes gestionados', h.clientes || 0)}
       ${k('Contacto efectivo', h.total ? Math.round(nCon / h.total * 100) + '%' : '—', `${nCon} de ${h.total || 0} gestiones`)}${k('Pagos reportados', rfL0(h.pagos?.monto || 0), `${h.pagos?.n || 0} gestiones "Ya pagó"`, h.pagos?.n ? 'g' : '')}</div>
-    ${(h.por_res || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${h.por_res.map(x => `<span class="chip ${CB_RES[x.r]?.[1] || 'c-gray'} cb-chipf${CHI.r === x.r ? ' on' : ''}" data-chif="${esc(x.r)}">${esc(CB_RES[x.r]?.[0] || x.r)} · ${x.n}</span>`).join('')}</div>` : ''}
-    ${!gestor && (h.por_autor || []).length > 1 ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${h.por_autor.map(a => `<span class="chip c-blue cb-chipf${CHI.g === a.a ? ' on' : ''}" data-chia="${a.a}">${esc(a.nombre || 'Sin nombre')} · ${a.n}</span>`).join('')}</div>` : ''}
+    ${(h.por_res || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${h.por_res.map(x => `<span class="chip ${CB_RES[x.r]?.[1] || 'c-gray'} cb-chipf${mfSel(CHI.r, x.r) ? ' on' : ''}" data-chif="${esc(x.r)}">${esc(CB_RES[x.r]?.[0] || x.r)} · ${x.n}</span>`).join('')}</div>` : ''}
+    ${!gestor && (h.por_autor || []).length > 1 ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${h.por_autor.map(a => `<span class="chip c-blue cb-chipf${mfSel(CHI.g, a.a) ? ' on' : ''}" data-chia="${a.a}">${esc(a.nombre || 'Sin nombre')} · ${a.n}</span>`).join('')}</div>` : ''}
     ${!h.total ? '<div class="empty">No hay gestiones con estos filtros.</div>' : cbPager(h.total, CHI.pag, 'data-chipg') + (h.filas || []).map(fila).join('') + cbPager(h.total, CHI.pag, 'data-chipg')}`;
   out.querySelectorAll('[data-chipg]').forEach(b => b.onclick = () => { if (b.disabled) return; CHI.pag = +b.dataset.chipg; chiCargar(); window.scrollTo({ top:out.getBoundingClientRect().top + window.scrollY - 90, behavior:'smooth' }); });
-  out.querySelectorAll('[data-chif]').forEach(b => b.onclick = () => { CHI.r = CHI.r === b.dataset.chif ? '' : b.dataset.chif; CHI.pag = 1; pintarCobroHist(); });
-  out.querySelectorAll('[data-chia]').forEach(b => b.onclick = () => { CHI.g = CHI.g === b.dataset.chia ? '' : b.dataset.chia; CHI.pag = 1; pintarCobroHist(); });
+  out.querySelectorAll('[data-chif]').forEach(b => b.onclick = () => { const l = mfL(CHI.r), x = b.dataset.chif; CHI.r = (l.includes(x) ? l.filter(y => y !== x) : l.concat(x)).join(','); CHI.pag = 1; pintarCobroHist(); });
+  out.querySelectorAll('[data-chia]').forEach(b => b.onclick = () => { const l = mfL(CHI.g), x = b.dataset.chia; CHI.g = (l.includes(x) ? l.filter(y => y !== x) : l.concat(x)).join(','); CHI.pag = 1; pintarCobroHist(); });
   out.querySelectorAll('[data-cbk]').forEach(b => b.onclick = () => cbDetalle(b.dataset.cbk));
 }
 // ----- Carga de archivos del día -----
@@ -7428,7 +7527,7 @@ function pstFiltrar(lista){
     if (r && (d < r[0] || d > r[1])) return false;
     if (PST.tipo && s.tipo !== PST.tipo) return false;
     if (PST.forma && s.forma_desembolso !== PST.forma) return false;
-    if (PST.ase && s.asesor_id !== PST.ase) return false;
+    if (!mfIn(PST.ase, s.asesor_id)) return false;
     if (PST.banco && pstBancoDe(s) !== PST.banco) return false;
     const mp = +(s.monto_solicitado || s.monto_aprobado || 0);
     if (PST.m1 !== '' && mp < +PST.m1) return false;
@@ -7515,7 +7614,7 @@ function pintarPosteo(){
         ${chips('tipo', { t:'Tipo', o:[['', 'Todos'], ['nuevo', 'Nuevo'], ['refinanciamiento', 'Refinanciamiento'], ['reingreso', 'Reingreso']] })}
         ${chips('forma', { t:'Desembolso', o:[['', 'Todos'], ['transferencia', '🏦 Transferencia'], ['efectivo', '💵 Efectivo']] })}
         ${bancosUsados.length ? chips('banco', { t:'Banco de origen', o:[['', 'Todos'], ...bancosUsados.map(b => [b, b])] }) : ''}
-        <div class="pst-fl"><span class="small muted">Asesor</span><select id="pstAse"><option value="">Todos</option>${asesores.map(([id, n]) => `<option value="${id}" ${PST.ase === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+        <div class="pst-fl"><span class="small muted">Asesor</span>${mfHtml('id="pstAse" style="max-width:340px"', 'Todos', asesores, PST.ase)}</div>
         ${chips('ord', { t:'Orden', o:[['viejas', 'Más viejas primero'], ['recientes', 'Más recientes'], ['monto', 'Mayor préstamo']] })}
         <div class="pst-fl"><span class="small muted">Inicio del control</span><div class="pst-rg"><input type="date" id="pstDesde" value="${pstDesde()}" max="${hoyHN()}"><button class="btn sm ghost" id="pstLote">Marcar anteriores como posteadas…</button></div></div>
         ${nAct ? '<div class="btns" style="margin-top:6px"><button class="btn sm ghost" id="pstLimpiar">Quitar filtros</button></div>' : ''}
@@ -8257,7 +8356,7 @@ function pintarVerificar(lista, extra){
   S.vOrden = S.vOrden || 'antig'; S.vVista = S.vVista || 'lista'; if (S.vVerif == null) S.vVerif = '';
   const vs = Object.values(S.perfiles).filter(p => p.rol === 'verificador' && p.activo);
   const sinAsig = lista.filter(s => !s.verificador_id && !s.en_espera).length;
-  if (es('analista','asesor') && S.vVerif) lista = lista.filter(s => S.vVerif === 'sin' ? !s.verificador_id : (s.verificador_id === S.vVerif || s.verificador_trabajo_id === S.vVerif));
+  if (es('analista','asesor') && S.vVerif) lista = lista.filter(s => mfL(S.vVerif).some(v => v === 'sin' ? !s.verificador_id : (s.verificador_id === v || s.verificador_trabajo_id === v)));
   const conPt = lista.filter(s => puntoVerif(s) && !s.en_espera), sinPt = lista.filter(s => !puntoVerif(s) || s.en_espera);
   let cuerpo = '', nota = '';
   if (S.vVista === 'mapa'){
@@ -8285,9 +8384,9 @@ function pintarVerificar(lista, extra){
       <div class="seg"><button data-vo="antig" class="${S.vOrden==='antig'?'on':''}">Antigüedad</button><button data-vo="cerca" class="${S.vOrden==='cerca'?'on':''}">Cercanía</button><button data-vo="sector" class="${S.vOrden==='sector'?'on':''}">Sector</button></div>
       <div class="seg" style="white-space:nowrap"><button data-vv="lista" class="${S.vVista==='lista'?'on':''}">${ico('list', 'sm')} Lista</button><button data-vv="mapa" class="${S.vVista==='mapa'?'on':''}">${ico('map', 'sm')} Mapa</button></div>
       <button class="btn sm ghost" id="vYo">📍 ${S.miPos ? 'Actualizar mi ubicación' : 'Mi ubicación'}</button>
-      ${es('analista','asesor') ? `<select id="vVerif"><option value="">Todos los verificadores</option><option value="sin" ${S.vVerif==='sin'?'selected':''}>Sin asignar</option>${vs.map(p => `<option value="${p.id}" ${S.vVerif===p.id?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select>` : ''}
+      ${es('analista','asesor') ? `${mfHtml('id="vVerif"', 'Todos los verificadores', [['sin', 'Sin asignar']].concat(vs.map(p => [p.id, p.nombre])), S.vVerif)}` : ''}
     </div>
-    ${es('analista','asesor') && sinAsig && S.vVerif !== 'sin' ? `<div class="alert warn" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">👤 <b>${sinAsig} sin verificador asignado</b><button class="btn sm pri" id="vVerSin" style="margin-left:auto">Ver y asignar</button></div>` : ''}
+    ${es('analista','asesor') && sinAsig && !mfSel(S.vVerif, 'sin') ? `<div class="alert warn" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">👤 <b>${sinAsig} sin verificador asignado</b><button class="btn sm pri" id="vVerSin" style="margin-left:auto">Ver y asignar</button></div>` : ''}
     ${extra}${nota}
     ${sinCoord ? `<div class="small muted" style="margin:-2px 2px 8px">⚠ ${sinCoord} solicitud(es) sin coordenadas: ábrala y complete "Ubicación para verificación".</div>` : ''}
     ${lista.length ? cuerpo : '<div class="empty">No hay solicitudes aquí.</div>'}`;
@@ -12568,13 +12667,13 @@ function hFiltrar(){
     if ((f.desde || f.hasta) && !dia) return false;
     if (f.desde && dia < f.desde) return false;
     if (f.hasta && dia > f.hasta) return false;
-    if (f.estado === 'abiertas' ? CERRADAS.includes(s.estado) : f.estado === 'cerradas' ? !CERRADAS.includes(s.estado) : f.estado === 'espera' ? !s.en_espera : f.estado && s.estado !== f.estado) return false;
-    if (f.tipo && s.tipo !== f.tipo) return false;
-    if (f.asesor && s.asesor_id !== f.asesor) return false;
-    if (f.verificador && (f.verificador === 'sin' ? s.verificador_id : s.verificador_id !== f.verificador)) return false;
-    if (f.forma && s.forma_desembolso !== f.forma) return false;
-    if (f.origen && (f.origen === 'excel') !== !!s.importado) return false;
-    if (f.canal && (s.tipo !== 'nuevo' || (f.canal === 'revisar' ? s.origen_canal && !s.origen_asumido : s.origen_canal !== f.canal))) return false;
+    if (f.estado && !mfL(f.estado).some(e => e === 'abiertas' ? !CERRADAS.includes(s.estado) : e === 'cerradas' ? CERRADAS.includes(s.estado) : e === 'espera' ? s.en_espera : s.estado === e)) return false;
+    if (!mfIn(f.tipo, s.tipo)) return false;
+    if (!mfIn(f.asesor, s.asesor_id)) return false;
+    if (f.verificador && !mfL(f.verificador).some(v => v === 'sin' ? !s.verificador_id : s.verificador_id === v)) return false;
+    if (!mfIn(f.forma, s.forma_desembolso)) return false;
+    if (!mfIn(f.origen, s.importado ? 'excel' : 'app')) return false;
+    if (f.canal && (s.tipo !== 'nuevo' || !mfL(f.canal).some(c => c === 'revisar' ? !s.origen_canal || s.origen_asumido : s.origen_canal === c))) return false;
     if (q && ![s.nombre_cliente, s.codigo, s.dni, s.telefono, sectorDe(s), ciudadDe(s)].some(v => norm(v || '').includes(q))) return false;
     return true;
   });
@@ -12611,13 +12710,13 @@ function pintarHistorial(){
         <div><label>Fecha de</label><select data-hf="base">${opt('cierre','Cierre / desembolso',f.base)}${opt('solicitud','Solicitud (creación)',f.base)}</select></div>
         <div><label>Desde</label><input type="date" data-hf="desde" value="${f.desde}"></div>
         <div><label>Hasta</label><input type="date" data-hf="hasta" value="${f.hasta}"></div>
-        <div><label>Estado</label><select data-hf="estado">${opt('','Todos',f.estado)}${opt('abiertas','Abiertas (en proceso)',f.estado)}${opt('cerradas','Cerradas',f.estado)}${opt('espera','En espera',f.estado)}${Object.entries(EST).map(([k, v]) => opt(k, v.t, f.estado)).join('')}</select></div>
-        <div><label>Tipo</label><select data-hf="tipo">${opt('','Todos',f.tipo)}${Object.entries(TIPO).map(([k, t]) => opt(k, t, f.tipo)).join('')}</select></div>
-        <div><label>Asesor</label><select data-hf="asesor">${opt('','Todos',f.asesor)}${users(['asesor','admin']).map(p => opt(p.id, p.nombre, f.asesor)).join('')}</select></div>
-        <div><label>Verificador</label><select data-hf="verificador">${opt('','Todos',f.verificador)}${opt('sin','Sin verificador',f.verificador)}${users(['verificador']).map(p => opt(p.id, p.nombre, f.verificador)).join('')}</select></div>
-        <div><label>Forma de desembolso</label><select data-hf="forma">${opt('','Todas',f.forma)}${opt('efectivo','Efectivo',f.forma)}${opt('transferencia','Transferencia',f.forma)}</select></div>
-        <div><label>Cómo llegó (nuevos)</label><select data-hf="canal">${opt('','Todos',f.canal)}${opt('revisar','⚠ Por revisar (asumido o sin dato)',f.canal)}${Object.entries(CANAL).map(([k, t]) => opt(k, t, f.canal)).join('')}</select></div>
-        <div><label>Origen</label><select data-hf="origen">${opt('','App + histórico Excel',f.origen)}${opt('app','Solo app',f.origen)}${opt('excel','Solo histórico Excel',f.origen)}</select></div>
+        <div><label>Estado</label>${mfHtml('data-hf="estado"', 'Todos', [['abiertas', 'Abiertas (en proceso)'], ['cerradas', 'Cerradas'], ['espera', 'En espera']].concat(Object.entries(EST).map(([k, v]) => [k, v.t])), f.estado)}</div>
+        <div><label>Tipo</label>${mfHtml('data-hf="tipo"', 'Todos', Object.entries(TIPO), f.tipo)}</div>
+        <div><label>Asesor</label>${mfHtml('data-hf="asesor"', 'Todos', users(['asesor','admin']).map(p => [p.id, p.nombre]), f.asesor)}</div>
+        <div><label>Verificador</label>${mfHtml('data-hf="verificador"', 'Todos', [['sin', 'Sin verificador']].concat(users(['verificador']).map(p => [p.id, p.nombre])), f.verificador)}</div>
+        <div><label>Forma de desembolso</label>${mfHtml('data-hf="forma"', 'Todas', [['efectivo', 'Efectivo'], ['transferencia', 'Transferencia']], f.forma)}</div>
+        <div><label>Cómo llegó (nuevos)</label>${mfHtml('data-hf="canal"', 'Todos', [['revisar', '⚠ Por revisar (asumido o sin dato)']].concat(Object.entries(CANAL)), f.canal)}</div>
+        <div><label>Origen</label>${mfHtml('data-hf="origen"', 'App + histórico Excel', [['app', 'App'], ['excel', 'Histórico Excel']], f.origen)}</div>
         <div style="grid-column:span 2"><label>Buscar</label><input data-hf="q" value="${esc(f.q)}" placeholder="Nombre, código, identidad, teléfono o sector"></div>
         <div style="display:flex;gap:6px"><button class="btn sm ghost" id="hLimpiar">Limpiar</button><button class="btn sm pri" id="hCsv">⬇ Excel (CSV)</button></div>
       </div></details>
@@ -13168,7 +13267,7 @@ async function pintarReferidos(){
   const meses = [5,4,3,2,1,0].map(i => { const x = new Date(dc.getFullYear(), dc.getMonth() - i, 1, 12); return [`m:${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`, `9 ${MESES_C[x.getMonth()]}–8 ${MESES_C[(x.getMonth()+1)%12]}`]; });
   const [d0, d1] = f.per === 'todo' ? ['0000-00-00', '9999-12-31'] : rango(f.per);
   const q = norm(f.q);
-  const lista = S.sols.filter(s => s.id > 0 && esReferido(s.origen_canal) && (!f.tipo || s.origen_canal === f.tipo))
+  const lista = S.sols.filter(s => s.id > 0 && esReferido(s.origen_canal) && mfIn(f.tipo, s.origen_canal))
     .filter(s => { const x = diaHN(s.creado_en); return x >= d0 && x <= d1; })
     .filter(s => !q || norm(referidor(s) + ' ' + s.nombre_cliente).includes(q))
     .sort((a, b) => new Date(b.creado_en) - new Date(a.creado_en));
@@ -13230,7 +13329,7 @@ async function pintarReferidos(){
       <div class="kpi" style="border-top:3px solid var(--green)"><div class="l" style="color:var(--green)">Bonos pagados</div><div class="v" style="font-size:21px">${L(totPag)}</div><div class="s">${pagados.length} bono(s)</div></div></div>` : ''}
     <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0 10px">
       <div class="seg" id="refVista" style="flex:none;flex-wrap:wrap">${vistas.map(([k, t]) => `<button data-v="${k}" class="${f.vista === k ? 'on' : ''}" style="white-space:nowrap;padding:8px 12px">${t}</button>`).join('')}</div>
-      ${f.vista !== 'cac' ? `<select id="refTipo" style="width:auto;flex:none"><option value="">Clientes y empleados</option><option value="referido_cliente" ${f.tipo === 'referido_cliente' ? 'selected' : ''}>Solo clientes</option><option value="referido_empleado" ${f.tipo === 'referido_empleado' ? 'selected' : ''}>Solo empleados</option></select>
+      ${f.vista !== 'cac' ? `${mfHtml('id="refTipo" style="width:auto;flex:none;min-width:200px"', 'Clientes y empleados', [['referido_cliente', 'Clientes'], ['referido_empleado', 'Empleados']], f.tipo)}
       <input id="refQ" type="search" placeholder="Buscar nombre…" value="${esc(f.q)}" style="flex:1;min-width:160px">` : ''}</div>
     <div id="refCuerpo">${cuerpo}</div>`;
   const M = $('#main');
@@ -13395,7 +13494,7 @@ async function nhCargar(mas){
   if (NH.cargando) return; NH.cargando = true; NH.err = '';
   try {
     let q = sb.from('push_historial').select('*').order('enviado_en', { ascending:false }).order('id', { ascending:false }).limit(NH_PAG);
-    if (NH.persona) q = q.eq('user_id', NH.persona);
+    if (NH.persona) q = q.in('user_id', mfL(NH.persona));
     if (NH.tipo !== 'todas') q = q.eq('origen', NH.tipo);
     if (NH.noLlego) q = q.eq('entregados', 0);
     if (mas && NH.filas.length) q = q.lt('enviado_en', NH.filas[NH.filas.length - 1].enviado_en);
@@ -13431,7 +13530,7 @@ async function pintarNotifs(recargar = true){
   const gente = Object.values(S.perfiles).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
   const cab = () => `<h3 style="margin:0 0 4px">Notificaciones enviadas</h3>
     <div class="small muted" style="margin-bottom:10px">Cada notificación que la app envió, con la fecha y hora en que se envió y a quién. El historial empieza el 25 de noviembre de 2026.</div>
-    <div class="nh-top"><select id="nhPer"><option value="">Todas las personas</option>${gente.map(p => `<option value="${p.id}"${NH.persona === p.id ? ' selected' : ''}>${esc(p.nombre || p.email || p.id)}${p.activo ? '' : ' (inactivo)'}</option>`).join('')}</select>
+    <div class="nh-top">${mfHtml('id="nhPer"', 'Todas las personas', gente.map(p => [p.id, `${p.nombre || p.email || p.id}${p.activo ? '' : ' (inactivo)'}`]), NH.persona)}
       <label class="chk" style="margin:0"><input type="checkbox" id="nhNo"${NH.noLlego ? ' checked' : ''}> Solo las que no llegaron</label>
       <button class="btn ghost sm" id="nhAct">${ico('refresh')} Actualizar</button></div>
     <div class="filters">${NH_FILTROS.map(([k, t]) => `<button data-nht="${k}" class="${NH.tipo === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
@@ -14310,11 +14409,11 @@ async function pintarBancoLugares(){
   const L = await cargarLugares(true); if (!$('#blAdmin')) return;
   const ciudades = [...new Set(L.map(x => x.ciudad))].sort((a, b) => a.localeCompare(b, 'es'));
   const t = norm(BL.q);
-  const f = L.filter(x => (!BL.ciudad || x.ciudad === BL.ciudad) && (!t || norm([x.colonia, x.sector, x.ciudad, x.departamento].join(' ')).includes(t)))
+  const f = L.filter(x => mfIn(BL.ciudad, x.ciudad) && (!t || norm([x.colonia, x.sector, x.ciudad, x.departamento].join(' ')).includes(t)))
     .sort((a, b) => a.ciudad.localeCompare(b.ciudad, 'es') || (a.sector || '').localeCompare(b.sector || '', 'es') || a.colonia.localeCompare(b.colonia, 'es'));
   box.innerHTML = `<div class="small muted" style="margin-bottom:8px">Es la lista que ve el asesor al llenar la hoja de solicitud. Cuando un asesor escribe una colonia que no está, se agrega sola. Aquí puede corregir, borrar, agregar o importar desde Excel.</div>
     <div class="row" style="gap:6px;flex-wrap:wrap"><input id="blQ" placeholder="Buscar colonia, sector o ciudad" value="${esc(BL.q)}" style="flex:2;min-width:160px">
-      <select id="blC" style="flex:1;min-width:130px"><option value="">Todas las ciudades (${L.length})</option>${ciudades.map(c => `<option ${c === BL.ciudad ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+      ${mfHtml('id="blC" style="flex:1;min-width:130px"', `Todas las ciudades (${L.length})`, ciudades.map(c => [c, c]), BL.ciudad)}</div>
     <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm pri" id="blNuevo">${ico('plus')} Agregar colonia</button><button class="btn sm" id="blImp">${ico('file')} Importar desde Excel</button></div>
     <div class="small muted" style="margin:8px 0 4px">${f.length} resultado${f.length === 1 ? '' : 's'}</div>
     <div class="bl-l">${f.slice(0, BL.pag).map(x => `<div class="bl-r"><div><b>${esc(x.colonia)}</b><div class="small muted">${esc(x.sector || 'Sin sector')} · ${esc(x.ciudad)} · ${esc(x.departamento || '')}${x.usos ? ` · usada ${x.usos} ${x.usos === 1 ? 'vez' : 'veces'}` : ''}</div></div>
@@ -14332,7 +14431,7 @@ async function pintarBancoLugares(){
 }
 function blEditar(x){
   const w = dialogo(`<h3>${x ? 'Editar colonia' : 'Agregar colonia'}</h3>
-    ${lugarCampo('bl', x ? { depto:x.departamento, ciudad:x.ciudad, sector:x.sector, colonia:x.colonia } : { ciudad: BL.ciudad })}
+    ${lugarCampo('bl', x ? { depto:x.departamento, ciudad:x.ciudad, sector:x.sector, colonia:x.colonia } : { ciudad: mfL(BL.ciudad).length === 1 ? BL.ciudad : '' })}
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="blOk">Guardar</button></div>`);
   const box = w.querySelector('.lg'); box.querySelector('[data-lgr]').previousElementSibling.remove(); box.querySelector('[data-lgr]').remove();
   lugarEnlazar(box);
