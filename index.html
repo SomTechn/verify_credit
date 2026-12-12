@@ -1387,7 +1387,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-12.0210';
+const APP_VER = '2026-12-12.0225';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1398,9 +1398,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
-  { v:'2026-12-12.0210', f:'11 de diciembre de 2026', pop:false, items:[
+  { v:'2026-12-12.0225', f:'11 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Coincidencias: el asesor las ve hasta crear la solicitud', r:['admin'],
-      d:'Al crear una solicitud, el asesor ya no ve las tarjetas Coincidencias ni Sistema anterior. Las ve en el detalle de la solicitud ya creada, así que si decide no seguir con el cliente la cierra con «Cliente desistió / cerrar» y el motivo queda registrado. El analista y el admin las siguen viendo al crear.' }] },
+      d:'Al crear una solicitud, el asesor ya no ve las tarjetas Coincidencias ni Sistema anterior, el estado de la última solicitud del cliente ni el aviso de cartera de rechazo en YIT. Las ve en el detalle de la solicitud ya creada, así que si decide no seguir con el cliente la cierra con «Cliente desistió / cerrar» y el motivo queda registrado. El analista y el admin las siguen viendo al crear.' }] },
   { v:'2026-12-11.2225', f:'11 de diciembre de 2026', items:[
     { i:'•', t:'La solicitud de refinanciamiento trae el análisis de Refinanciar', r:['asesor','analista','admin'],
       d:'Si el analista ya hizo el análisis del cliente en Refinanciar, al abrir la solicitud de refinanciamiento o reingreso se llenan solos la fecha de ingreso, el último aumento, el límite actual, la tasa actual, la forma de pago, el historial de pagos y el ingreso promedio. Solo pasa si la solicitud todavía no tiene pagos ni ingresos. Revise los datos antes de enviarla.' }] },
@@ -4269,9 +4269,11 @@ function nuevaSolicitudDlg(pre = {}){
   w.querySelectorAll('#nTipo button').forEach(b => b.onclick = () => { tipo = b.dataset.v; pintarTipo(); });
   w.querySelectorAll('#nCart [data-c]').forEach(b => b.onclick = () => { elegirCart(b.dataset.c); q('#nCartHelp').textContent = ''; });
   if (gestor && misCart.length === 1) elegirCart(misCart[0].id);
-  // Pedido de Somar (11-dic-2026): el asesor no ve las coincidencias ni el Sistema anterior al crear la solicitud.
-  // Las ve en el detalle, ya creada, para que si la rechaza quede registrada con su motivo. Analista y admin las siguen viendo aquí.
+  // Pedido de Somar (11-dic-2026): al crear la solicitud el asesor no ve las coincidencias, el Sistema anterior, el estado de la
+  // última solicitud del cliente ni el aviso de cartera de rechazo de YIT. Lo ve en el detalle, ya creada, para que si la rechaza
+  // quede registrada con su motivo. Analista y admin lo siguen viendo aquí.
   const sinCoin = gestor || rol() === 'asesor';
+  const nsActualAsesor = a => rol() === 'asesor' && a?.rechazo ? '' : nsActualHTML(a);
   const coin = () => { if (!sinCoin){ q('#nCoin').innerHTML = coincidencias({ id:0, nombre_cliente: q('#nNombre').value, telefono: q('#nTel').value, dni: q('#nDni').value }); histNueva(w); } };
   q('#nNombre').oninput = coin; q('#nTel').oninput = coin;
   const abrirResto = () => { if (q('#nResto').classList.contains('hidden')){ q('#nResto').classList.remove('hidden'); q('#nOk').disabled = false; pintarTipo(); } };
@@ -4294,7 +4296,7 @@ function nuevaSolicitudDlg(pre = {}){
         if (!pre.tipo) tipo = gestor && tipos.some(t => t[0] === 'refinanciamiento') ? 'refinanciamiento' : '';
         if (enc.cartera_sugerida && (!gestor || (G.mias || []).includes(+enc.cartera_sugerida))){ elegirCart(enc.cartera_sugerida); q('#nCartHelp').textContent = 'Última cartera del cliente en YIT. Cámbiela si corresponde.'; }
         pintarTipo();
-        q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('user', 'sm')}<div><b>Sin solicitudes en VerifyCredit, pero ya es cliente en YIT</b><div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}No puede ser préstamo nuevo.</div></div></div>${nsActualHTML(ac)}`;
+        q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('user', 'sm')}<div><b>Sin solicitudes en VerifyCredit, pero ya es cliente en YIT</b><div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}No puede ser préstamo nuevo.</div></div></div>${nsActualAsesor(ac)}`;
         q('#nNombre').focus(); coin(); return;
       }
       q('#nEnc').innerHTML = `<div class="ns-enc no">${ico('user', 'sm')}<div><b>Cliente sin solicitudes anteriores</b><div class="small muted">Ingrese los datos del cliente.</div></div></div>`;
@@ -4315,10 +4317,10 @@ function nuevaSolicitudDlg(pre = {}){
     pintarTipo();   // si ya es cliente, quita la opción Nuevo
     if (enc.cartera_sugerida && (!gestor || (G.mias || []).includes(+enc.cartera_sugerida))){ elegirCart(enc.cartera_sugerida); q('#nCartHelp').textContent = 'Última cartera del cliente. Cámbiela si corresponde.'; }
     q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('checksq', 'sm')}<div><b>Cliente encontrado</b> · ${enc.n} solicitud${enc.n > 1 ? 'es' : ''} anterior${enc.n > 1 ? 'es' : ''}
-        <div class="small">Última: ${esc(u.codigo || '')} · ${esc(TIPO[u.tipo] || u.tipo || '')} · ${esc(EST[u.estado]?.t || u.estado || '')} · ${fDate(u.fecha)}${u.desembolsada ? ` · último desembolso ${fDate(u.desembolsada)}` : ''}</div>
+        <div class="small">Última: ${esc(u.codigo || '')} · ${esc(TIPO[u.tipo] || u.tipo || '')}${rol() === 'asesor' ? '' : ` · ${esc(EST[u.estado]?.t || u.estado || '')}`} · ${fDate(u.fecha)}${u.desembolsada ? ` · último desembolso ${fDate(u.desembolsada)}` : ''}</div>
         <div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}${copia.length ? 'Al crear se copian ' + copia.join(' y ') + ' de la solicitud anterior.' : ''}</div></div></div>
       ${ab ? `<div class="alert ${gestor ? 'err' : 'warn'} small" style="margin-top:8px">Este cliente ya tiene la solicitud <b>${esc(ab.codigo)}</b> en proceso (${esc(EST[ab.estado]?.t || ab.estado)}).
-        ${gestor ? 'No se puede registrar otra mientras esa siga abierta.' : ab.id ? `<a href="#" data-verab="${ab.id}">Ver esa solicitud</a>` : ''}</div>` : ''}${gestor ? '' : nsActualHTML(enc.actual)}`;
+        ${gestor ? 'No se puede registrar otra mientras esa siga abierta.' : ab.id ? `<a href="#" data-verab="${ab.id}">Ver esa solicitud</a>` : ''}</div>` : ''}${gestor ? '' : nsActualAsesor(enc.actual)}`;
     q('#nOk').dataset.bloq = ab && gestor ? '1' : ''; q('#nOk').disabled = !tipo || !!(ab && gestor);
     const va = q('[data-verab]'); if (va) va.onclick = async ev => { ev.preventDefault(); await cerrarDialogo(w); abrirDetalle(+va.dataset.verab); };
     coin();
