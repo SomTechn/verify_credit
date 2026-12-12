@@ -347,3 +347,63 @@ create or replace function public.posteo_prestamos() returns table (solicitud_id
 revoke execute on function public._presta_desde_solicitud(bigint), public._presta_traslado_desembolso(bigint), public._presta_cliente_sol(solicitudes),
   public._presta_tras_desembolso(), public._presta_tras_posteo_banco() from public, anon, authenticated;
 grant execute on function public.prestamo_desde_solicitud(bigint), public.posteo_prestamos() to authenticated;
+
+-- ---------- ficha del cliente: cada préstamo dice de qué solicitud nació (igual que antes + solicitud_id)
+CREATE OR REPLACE FUNCTION public.cliente_ficha(p_id bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_tel text; v_nombre text;
+begin
+  if not _nuc_puede_ver() then raise exception 'Sin permiso'; end if;
+  select telefono, nombre into v_tel, v_nombre from clientes where id = p_id;
+  if v_nombre is null then raise exception 'Cliente no encontrado'; end if;
+  return jsonb_build_object(
+    'cliente', (select to_jsonb(c) from clientes c where c.id = p_id),
+    'gerencia', _nuc_es_gerencia(),
+    'domicilios', (select coalesce(jsonb_agg(to_jsonb(d) || jsonb_build_object(
+        'n_historial', (select count(*) from clientes_domicilios h where h.cliente_id = p_id and h.tipo = d.tipo and not h.vigente)
+      ) order by d.tipo), '[]') from clientes_domicilios d where d.cliente_id = p_id and d.vigente),
+    'archivos', (select coalesce(jsonb_agg(jsonb_build_object(
+        'id', a.id, 'tipo', a.tipo, 'path', a.path, 'nombre', a.nombre, 'mime', a.mime, 'monto', a.monto,
+        'periodo', a.periodo, 'vence_en', a.vence_en, 'domicilio_id', a.domicilio_id, 'subido_en', a.subido_en
+      ) order by a.subido_en), '[]') from clientes_archivos a where a.cliente_id = p_id and a.activo),
+    'referencias', (select coalesce(jsonb_agg(to_jsonb(r) order by r.id), '[]') from clientes_referencias r where r.cliente_id = p_id),
+    'limite_historial', (select coalesce(jsonb_agg(jsonb_build_object(
+        'limite_anterior', h.limite_anterior, 'limite_nuevo', h.limite_nuevo, 'motivo', h.motivo,
+        'por', (select nombre from perfiles where id = h.cambiado_por), 'en', h.creado_en
+      ) order by h.creado_en desc), '[]') from clientes_limite_historial h where h.cliente_id = p_id),
+    'prestamos', (select coalesce(jsonb_agg(jsonb_build_object(
+        'id', pr.id, 'modalidad', pr.modalidad, 'frecuencia', pr.frecuencia, 'monto', pr.monto, 'tasa', pr.tasa,
+        'plazo', pr.plazo, 'fecha_desembolso', pr.fecha_desembolso, 'estado', pr.estado,
+        'origen', pr.origen, 'notas', pr.notas, 'solicitud_id', pr.solicitud_id, 'tasa_mensual', pr.tasa_mensual,
+        'saldo_capital', pr.saldo_capital, 'saldo_cuotas', pr.saldo_cuotas, 'saldo_mora', pr.saldo_mora,
+        'saldo_total', pr.saldo_total, 'saldo_en', pr.saldo_en,
+        'pagos_tardios', (select count(distinct g.abono_id) from prestamos_pagos g where g.prestamo_id = pr.id and g.dias_tarde > 3),
+        'cuotas', (select coalesce(jsonb_agg(jsonb_build_object(
+            'numero', q.numero, 'fecha', q.fecha, 'capital', q.capital, 'interes', q.interes, 'cuota', q.cuota,
+            'cap_pendiente', q.cap_pendiente, 'int_pendiente', q.int_pendiente, 'mora', q.mora,
+            'pagado_capital', q.pagado_capital, 'pagado_interes', q.pagado_interes, 'pagado_mora', q.pagado_mora,
+            'mora_cargo', q.mora_cargo, 'pagada_en', q.pagada_en
+          ) order by q.numero), '[]') from prestamos_cuotas q where q.prestamo_id = pr.id),
+        'abonos', (select coalesce(jsonb_agg(jsonb_build_object(
+            'id', a.id, 'fecha', a.fecha, 'monto', a.monto, 'banco', a.banco, 'descripcion', a.descripcion,
+            'comprobante_path', a.comprobante_path, 'comprobante_mime', a.comprobante_mime, 'excedente', a.excedente,
+            'conciliado', a.conciliado, 'anulado', a.anulado, 'motivo_anulacion', a.motivo_anulacion, 'anulado_en', a.anulado_en,
+            'editado_en', a.editado_en,
+            'capital', (select coalesce(sum(g.capital), 0) from prestamos_pagos g where g.abono_id = a.id),
+            'interes', (select coalesce(sum(g.interes), 0) from prestamos_pagos g where g.abono_id = a.id),
+            'mora', (select coalesce(sum(g.mora), 0) from prestamos_pagos g where g.abono_id = a.id),
+            'abono_capital', (select coalesce(sum(g.capital), 0) from prestamos_pagos g where g.abono_id = a.id and g.cuota_numero is null),
+            'dias_tarde', (select coalesce(max(g.dias_tarde), 0) from prestamos_pagos g where g.abono_id = a.id),
+            'cuotas', (select coalesce(jsonb_agg(g.cuota_numero order by g.cuota_numero), '[]') from prestamos_pagos g where g.abono_id = a.id and g.cuota_numero is not null)
+          ) order by a.fecha desc, a.id desc), '[]') from prestamos_abonos a where a.prestamo_id = pr.id)
+      ) order by (pr.estado = 'activo') desc, pr.fecha_desembolso desc), '[]') from prestamos pr where pr.cliente_id = p_id),
+    'solicitudes', (select coalesce(jsonb_agg(jsonb_build_object(
+        'id', s.id, 'estado', s.estado, 'nombre_cliente', s.nombre_cliente, 'creado_en', s.creado_en
+      ) order by s.creado_en desc), '[]')
+      from solicitudes s where nullif(trim(v_tel), '') is not null and s.telefono = v_tel)
+  );
+end $function$;

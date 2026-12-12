@@ -334,7 +334,9 @@ function clRepartir(pr, fecha, monto){
   return { filas:out, sobra:resto };
 }
 const clCodigo = pr => 'PR-' + String(pr.id).padStart(5, '0');
-const clTipoPr = pr => (pr.modalidad === 'nivelado' ? 'Nivelado' : 'Solo interés') + ' ' + pr.frecuencia;
+const clTipoPr = pr => ({ nivelado:'Nivelado', insoluto:'Insoluto', solo_interes:'Solo interés' }[pr.modalidad] || pr.modalidad) + ' ' + pr.frecuencia;
+// Solicitud de la que nació el préstamo (fase 1: se crea al desembolsar)
+const clSolDe = pr => pr.solicitud_id ? ((typeof S !== 'undefined' && S.sols || []).find(s => s.id === pr.solicitud_id)?.codigo || 'S-' + pr.solicitud_id) : '';
 const CL_EST = { activo:['az', 'Activo'], cancelado:['gr', 'Cancelado'], refinanciado:['vi', 'Refinanciado'] };
 
 // ---- HTML de la ficha
@@ -445,7 +447,7 @@ function clPrestamosHTML(st){
       const venc = plan.yit ? plan.filas.length : plan.filas.filter(f => f.vencida).length;
       return `<button class="cl-pr${i === st.sel ? ' on' : ''}" data-a="sel-prestamo" data-v="${i}" aria-pressed="${i === st.sel}">
         <span class="num">${i + 1}</span>
-        <span class="t"><b>${clCodigo(p)} · ${esc(clTipoPr(p))}</b><span>Desembolsado ${clF(p.fecha_desembolso)} · ${L(p.monto)}${plan.yit ? '' : ` · ${(p.cuotas || []).length} cuotas`}</span></span>
+        <span class="t"><b>${clCodigo(p)} · ${esc(clTipoPr(p))}</b><span>Desembolsado ${clF(p.fecha_desembolso)} · ${L(p.monto)}${plan.yit ? '' : ` · ${(p.cuotas || []).length} cuotas`}${clSolDe(p) ? ` · de la solicitud ${esc(clSolDe(p))}` : ''}</span></span>
         <span class="ch">
           ${+p.pagos_tardios ? `<span class="cl-chip am" title="Más de 3 días de atraso">${p.pagos_tardios} ${+p.pagos_tardios === 1 ? 'pago tardío' : 'pagos tardíos'}</span>` : (p.abonos || []).some(a => !a.anulado) ? '<span class="cl-chip ve">Sin pagos tardíos</span>' : ''}
           ${p.estado === 'activo' && venc ? `<span class="cl-chip ro">${venc} ${venc === 1 ? 'vencida' : 'vencidas'}</span>` : ''}
@@ -469,7 +471,7 @@ function clPlanHTML(st){
         ${plan.filas.map(f => `<tr><td class="muted">${f.n}</td><td>${clF(f.fecha)}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td class="n fuerte">${clL2(f.cuota)}</td><td class="n" style="font-weight:600;color:${f.pend <= 0.005 ? 'var(--green)' : f.vencida ? 'var(--red)' : 'inherit'}">${f.pend <= 0.005 ? 'Sin saldo' : clL2(f.pend)}</td><td class="n muted">${clL2(f.saldo)}</td><td><span class="cl-chip ${f.cls}">${esc(f.est)}</span></td></tr>`).join('')}
        </tbody></table></div>`;
   return `<section class="cl-card">
-    <div class="cl-hd"><div><h3>Plan de pago · ${clCodigo(p)}</h3><div class="small muted">${esc(clTipoPr(p))} · ${L(p.monto)}${plan.yit ? '' : ` · tasa ${(+p.tasa).toLocaleString('es-HN')}% · cuota ${clL2(plan.filas[0]?.cuota)}`}</div></div>${bajar('plan')}</div>
+    <div class="cl-hd"><div><h3>Plan de pago · ${clCodigo(p)}</h3><div class="small muted">${esc(clTipoPr(p))} · ${L(p.monto)}${plan.yit ? '' : ` · tasa ${p.modalidad === 'insoluto' && p.tasa_mensual ? `${(+p.tasa_mensual * 100).toLocaleString('es-HN')}% mensual (${(+p.tasa).toLocaleString('es-HN')}% por ${p.frecuencia === 'mensual' ? 'mes' : 'quincena'})` : `${(+p.tasa).toLocaleString('es-HN')}%`} · cuota ${clL2(plan.filas[0]?.cuota)}`}</div></div>${bajar('plan')}</div>
     <div class="cl-res">
       <div><span class="cl-lbl">Pagado</span><b>${clL2(r.pagado)}</b></div>
       <div><span class="cl-lbl">Saldo capital</span><b>${clL2(p.estado === 'activo' ? r.saldo : 0)}</b></div>
@@ -1071,7 +1073,7 @@ async function dlgNuevoPrestamo(clienteId, onOk){
   const w = dialogo(`<h3>Nuevo préstamo</h3>
     <label class="f">Producto</label><select id="npProd">${prod.map(p => `<option value="${p.id}" data-mod="${p.modalidad}" data-frec="${p.frecuencia}" data-tasa="${p.tasa}">${esc(p.nombre)}</option>`).join('')}<option value="">Personalizado</option></select>
     <div class="grid2">
-      <div><label class="f">Modalidad</label><select id="npMod"><option value="nivelado">Nivelado</option><option value="solo_interes">Solo interés</option></select></div>
+      <div><label class="f">Modalidad</label><select id="npMod"><option value="insoluto">Insoluto (cuotas 15 y fin de mes)</option><option value="nivelado">Nivelado</option><option value="solo_interes">Solo interés</option></select></div>
       <div><label class="f">Frecuencia</label><select id="npFrec"><option value="semanal">Semanal</option><option value="quincenal">Quincenal</option><option value="mensual">Mensual</option></select></div>
       <div><label class="f">Monto</label><input id="npMonto" type="number" step="0.01" min="0"></div>
       <div><label class="f">Tasa por cuota (%)</label><input id="npTasa" type="number" step="0.01" min="0"></div>
@@ -1156,7 +1158,7 @@ function dlgPago(st, abonoId){
     if (!base || !(m > 0)){ q('#pgPrev').innerHTML = edit ? '' : ''; return; }
     const r = clRepartir(base, f, m);
     q('#pgPrev').innerHTML = `<div class="cl-lbl" style="margin-bottom:4px">Así se aplicaría</div><div class="cl-tabla"><table style="min-width:420px"><thead><tr><th>Cuota</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th>Queda</th></tr></thead><tbody>
-      ${r.filas.map(x => x.abonoCapital ? `<tr><td><b>Abono a capital</b></td><td class="n fuerte">${clL2(x.capital)}</td><td class="n">—</td><td class="n">—</td><td><span class="small muted">${p.modalidad === 'nivelado' ? 'Reduce el plazo' : 'Baja el interés'}</span></td></tr>` : `<tr><td>#${x.n}${x.dias ? ` <span class="small muted">(${x.dias} d)</span>` : ''}</td><td class="n">${clL2(x.capital)}</td><td class="n">${clL2(x.interes)}</td><td class="n">${x.mora ? clL2(x.mora) : '—'}</td><td><span class="cl-chip ${x.completa ? 've' : 'am'}">${x.completa ? 'Pagada' : 'Parcial'}</span></td></tr>`).join('')}
+      ${r.filas.map(x => x.abonoCapital ? `<tr><td><b>Abono a capital</b></td><td class="n fuerte">${clL2(x.capital)}</td><td class="n">—</td><td class="n">—</td><td><span class="small muted">${p.modalidad !== 'solo_interes' ? 'Reduce el plazo' : 'Baja el interés'}</span></td></tr>` : `<tr><td>#${x.n}${x.dias ? ` <span class="small muted">(${x.dias} d)</span>` : ''}</td><td class="n">${clL2(x.capital)}</td><td class="n">${clL2(x.interes)}</td><td class="n">${x.mora ? clL2(x.mora) : '—'}</td><td><span class="cl-chip ${x.completa ? 've' : 'am'}">${x.completa ? 'Pagada' : 'Parcial'}</span></td></tr>`).join('')}
       </tbody></table></div>${r.sobra > 0 ? `<div class="cl-aviso am" style="margin-top:6px">${CL_SVG.alerta}<span>Saldo a favor: ${clL2(r.sobra)}</span></div>` : ''}
       ${f < (p.abonos || []).filter(x => !x.anulado).map(x => x.fecha).sort().pop() ? '' : ''}`;
   };
@@ -1227,7 +1229,7 @@ function dlgDetalleAbono(st, id){
     ${a.descripcion ? `<div style="margin-top:10px">${fila('Descripción', esc(a.descripcion))}</div>` : ''}
     <div class="cl-lbl" style="margin:14px 0 4px">Cuotas que cubre y cómo se aplicó</div>
     ${det.length ? `<div class="cl-dp-ls">${det.map(g => {
-        const atr = g.cuota == null ? `<span class="small muted">${p.modalidad === 'nivelado' ? 'Reduce el plazo' : 'Baja el interés'}</span>`
+        const atr = g.cuota == null ? `<span class="small muted">${p.modalidad !== 'solo_interes' ? 'Reduce el plazo' : 'Baja el interés'}</span>`
           : +g.dias_tarde > 0 ? `<span class="cl-chip ${+g.dias_tarde > 3 ? 'am' : 'gr'}">${g.dias_tarde} ${+g.dias_tarde === 1 ? 'día' : 'días'} tarde</span>` : '<span class="cl-chip ve">A tiempo</span>';
         return `<div class="cl-dp-it">
           <div class="hd"><b>${g.cuota == null ? 'Abono a capital' : `Cuota #${g.cuota}`}</b>${g.cuota != null ? `<span class="small muted">vencía ${clF(g.fecha_cuota)}</span>` : ''}<span class="tot">${clL2(g.total ?? g.capital)}</span></div>

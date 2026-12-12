@@ -160,6 +160,9 @@ label.f{display:block;font-size:12px;color:var(--ink2);margin:10px 0 4px;font-we
 .pst-chk{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--muted);background:var(--card);color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px}
 .pst-p.ok .pst-chk{background:var(--green);border-color:var(--green)}.pst-p.na .pst-chk{color:var(--gray);border-style:dashed}
 .pst-t{min-width:0;flex:1}.pst-t .small{margin-top:3px}.pst-txt{margin-top:4px;padding:6px 8px;background:var(--brand2);color:var(--ink);border-radius:8px;font-size:12.5px;word-break:break-word}.pst-txt b{font-weight:600}
+.pst-vc{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:var(--green-bg,#ecfdf5);border:1px solid #bbf7d0}
+.pst-vc.falta{background:var(--amber-bg,#fffbeb);border-color:#fde68a}.pst-vc-t{display:flex;gap:8px;align-items:flex-start;min-width:0}.pst-vc-t>svg{flex:none;margin-top:3px;color:var(--green)}.pst-vc.falta .pst-vc-t>svg{color:var(--amber,#b45309)}
+.pst-vc-c{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px}.pst-vc-c .ok{color:var(--green);font-weight:600;display:inline-flex;gap:3px;align-items:center}.pst-vc-c .pend{color:var(--amber,#b45309);font-weight:600}
 .pst-banco{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:9px 0 3px;border-top:1px solid var(--line,#e2e8f0)}
 .pst-banco button{border:1.5px solid var(--line,#e2e8f0);background:var(--card);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600;color:var(--ink2)}.pst-banco button.on{border-color:var(--blue);background:var(--blue-bg);color:var(--ink)}
 .pst-fil{margin-top:10px;border:1px solid var(--line,#e2e8f0);border-radius:8px;padding:8px 10px}.pst-fil summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center}.pst-fil summary::-webkit-details-marker{display:none}.pst-fil summary::after{content:'▾';margin-left:auto;color:var(--gray)}.pst-fil[open] summary::after{content:'▴'}
@@ -1515,7 +1518,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
 <script src="modulos/refi-detalle.js?v=16"></script>
-<script src="modulos/clientes.js?v=11"></script>
+<script src="modulos/clientes.js?v=12"></script>
 <script src="modulos/caja.js?v=2"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
@@ -1525,7 +1528,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-12.2230';
+const APP_VER = '2026-12-12.2330';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1536,6 +1539,10 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-12.2330', f:'12 de diciembre de 2026', items:[
+    { i:'•', t:'El préstamo nace en VerifyCredit al desembolsar', r:['admin'],
+      d:'Primer paso para dejar YIT: cuando una solicitud nueva, de refinanciamiento o de reingreso queda desembolsada, VerifyCredit crea el préstamo Insoluto con su plan de pagos (quincenal: días 15 y fin de mes, la primera cuota al menos 10 días después; mensual: el mismo día de cada mes) y lo pone en la ficha del cliente. En caja queda el desembolso; en refinanciamientos, el pago del préstamo anterior; y en transferencias, al elegir el banco en Posteo, el traslado banco → caja. En Posteo cada tarjeta dice si el préstamo ya está en VerifyCredit, con botón para crearlo si faltó. Mientras tanto se sigue posteando en YIT para comparar saldos.' }
+  ] },
   { v:'2026-12-12.2230', f:'12 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: el chat con el nombre del cliente', r:['asistente','asesor','admin'],
       d:'Arriba del perfil del cliente hay un botón Poner nombre: se escribe el nombre como sale en la identidad y el chat queda con ese nombre para todos (debajo se sigue viendo el nombre que el cliente tiene en WhatsApp). Al guardar se puede agregar de una vez a los contactos del teléfono; también está el botón Guardar en contactos. Tocar el nombre arriba del chat abre el perfil.' }
@@ -7663,6 +7670,26 @@ const PST_PASOS = { desembolso:'Desembolso en el sistema general', intereses:'Pa
   ingreso:'Ingreso de fondos (banco → caja)', traslado:'Traslado de fondos (banco → caja)' };
 async function cargarPosteos(){
   try { const { data, error } = await sb.from('posteos').select('*'); if (!error) S.posteos = Object.fromEntries((data || []).map(p => [p.solicitud_id, p])); } catch(e){}
+  try { const r = await rpc('posteo_prestamos', {}); S.pstPrest = Object.fromEntries((r || []).map(x => [x.solicitud_id, x])); } catch(e){}
+}
+// Fase 1 de la salida de YIT: desde el 11-dic-2026 el préstamo insoluto nace en VerifyCredit al desembolsar, con su caja
+const PST_VC_DESDE = '2026-12-11';
+const pstVcAplica = s => ['nuevo', 'refinanciamiento', 'reingreso'].includes(s.tipo) && (diaColoc(s) || '') >= PST_VC_DESDE;
+function pstVcHTML(s){
+  if (!pstVcAplica(s)) return '';
+  const x = (S.pstPrest || {})[s.id], refi = s.tipo === 'refinanciamiento' && (+s.saldo_capital || 0) + (+s.saldo_intereses || 0) > 0, tr = s.forma_desembolso === 'transferencia';
+  if (!x){
+    const motivo = !s.plazo_meses ? 'La solicitud no tiene plazo: complételo y luego cree el préstamo.' : 'Se crea solo al desembolsar; si no aparece, créelo aquí.';
+    return `<div class="pst-vc falta"><div class="pst-vc-t">${ico('alert', 'sm')}<div><b>Aún no hay préstamo en VerifyCredit</b><div class="small muted">${motivo}</div></div></div>
+      ${s.plazo_meses ? `<button type="button" class="btn sm pri" data-pcrear="${s.id}">Crear préstamo</button>` : ''}</div>`;
+  }
+  const caja = [`<span class="ok">${ico('check', 'sm')} Desembolso</span>`,
+    refi ? (x.refi_caja ? `<span class="ok">${ico('check', 'sm')} Pago del préstamo anterior</span>` : '<span class="pend">Pago del préstamo anterior</span>') : '',
+    tr ? (x.traslado ? `<span class="ok">${ico('check', 'sm')} Traslado banco → caja</span>` : '<span class="pend">Traslado banco → caja: se registra al marcar el ingreso con su banco</span>') : ''].filter(Boolean).join('');
+  return `<div class="pst-vc"><div class="pst-vc-t">${ico('check', 'sm')}<div><b>Préstamo PR-${String(x.prestamo_id).padStart(5, '0')} creado en VerifyCredit</b>
+      <div class="small">Insoluto ${esc(x.frecuencia)} · ${x.cuotas} cuotas de ${L(x.cuota)} · tasa ${Math.round((+x.tasa_mensual || 0) * 1000) / 10}% mensual</div>
+      <div class="pst-vc-c small"><span class="muted">Caja:</span>${caja}</div></div></div>
+    <button type="button" class="btn sm ghost" data-pficha="${x.cliente_id}">Ver ficha</button></div>`;
 }
 const pstDesde = () => { try { const v = localStorage.getItem('vc_pst_desde'); if (v) return v; } catch(e){}
   const n = String(S.params?.posteo_desde || 20261109); return `${n.slice(0, 4)}-${n.slice(4, 6)}-${n.slice(6, 8)}`; };
@@ -7677,7 +7704,7 @@ const pstCopia = (v, txt) => `<span class="cpy-wrap"><b>${txt ?? L(v)}</b><butto
 function pstTexto(tipo, banco, s){ return `${tipo === 'ingreso' ? 'Ingreso' : 'Traslado'} de fondos entre ${banco} a CAJA, Préstamo aprobado (${s.nombre_cliente.trim()})`; }
 function pstCard(s){
   const p = (S.posteos || {})[s.id] || { pasos:{} }, req = pstReq(s), hechos = req.filter(k => p.pasos?.[k]).length;
-  let banco = p.banco; if (!p.solicitud_id){ try { banco = localStorage.getItem('vc_pst_banco') || 'BAC'; } catch(e){ banco = 'BAC'; } }
+  let banco = p.banco; if (!p.solicitud_id || !banco){ try { banco = localStorage.getItem('vc_pst_banco') || 'BAC'; } catch(e){ banco = 'BAC'; } }
   const prestamo = +(s.monto_solicitado || s.monto_aprobado || 0), libre = s.tipo !== 'nuevo' ? montoLibre(s) : prestamo, refi = s.tipo !== 'nuevo';
   const ct = s.forma_desembolso === 'transferencia' ? partirCuenta(s.cuenta_banco) : null;
   const paso = (k, n, cuerpo) => { const h = p.pasos?.[k];
@@ -7689,6 +7716,7 @@ function pstCard(s){
       <div class="small muted">${esc(s.codigo)} · colocado ${diaColoc(s) ? fDate(diaColoc(s) + 'T12:00') : '—'} · ${s.forma_desembolso === 'transferencia' ? ico('bank', 'sm') + ' Transferencia' : ico('cash', 'sm') + ' Efectivo'}</div>
       <div class="ln">${tipoChip(s.tipo)}${s.dni ? `<span class="small">DNI ${conCopiar(s.dni)}</span>` : ''}</div></div>
       <div class="pst-est">${p.completo_en ? `<span class="chip c-green">${ico('check', 'sm')} Posteado</span><div class="small muted">${fDT(p.completo_en)}</div>` : `<span class="chip c-amber">${hechos} de ${req.length}</span>`}</div></div>
+    ${pstVcHTML(s)}
     ${paso('desembolso', ++i, `<div class="small">Préstamo ${pstCopia(pstMonto(prestamo), L(prestamo))}${s.tipo_pago ? ' · ' + esc(s.tipo_pago) : ''}${s.plazo_meses ? ' · ' + s.plazo_meses + ' meses' : ''}</div>
       ${ct ? `<div class="small muted">Cuenta del cliente: ${esc(ct.banco || '')} ${esc(ct.cuenta || '')}</div>` : ''}`)}
     ${refi ? (+s.saldo_intereses > 0 ? paso('intereses', ++i, `<div class="small">Saldo de intereses ${pstCopia(pstMonto(s.saldo_intereses), L(s.saldo_intereses))}</div>`)
@@ -7768,10 +7796,16 @@ function pintarPosteo(){
     const r = await rpc('posteo_marcar', { p_id: id, p_paso: b.dataset.pp, p_hecho: b.dataset.h !== '1', p_banco: banco });
     (S.posteos = S.posteos || {})[id] = r; if (r?.completo_en) toast('Desembolso posteado completo');
     pintarTabs(); pintarPosteo(); }));
+  $('#main').querySelectorAll('[data-pficha]').forEach(b => b.onclick = () => abrirFichaCliente(+b.dataset.pficha));
+  $('#main').querySelectorAll('[data-pcrear]').forEach(b => b.onclick = () => run(b, async () => {
+    if (!navigator.onLine) throw new Error('Se necesita conexión para crear el préstamo');
+    const r = await rpc('prestamo_desde_solicitud', { p_sid: +b.dataset.pcrear });
+    toast(`Préstamo PR-${String(r.prestamo_id).padStart(5, '0')} creado`); await cargarPosteos(); pintarPosteo(); }));
   $('#main').querySelectorAll('[data-pb]').forEach(b => b.onclick = async () => {
     const id = +b.dataset.sid; try { localStorage.setItem('vc_pst_banco', b.dataset.pb); } catch(e){}
     const p = (S.posteos = S.posteos || {})[id];
-    if (p) { p.banco = b.dataset.pb; if (navigator.onLine) rpc('posteo_marcar', { p_id: id, p_paso: null, p_hecho: true, p_banco: b.dataset.pb }).catch(e => toast(errMsg(e), true)); }
+    if (p) { p.banco = b.dataset.pb; if (navigator.onLine) rpc('posteo_marcar', { p_id: id, p_paso: null, p_hecho: true, p_banco: b.dataset.pb })
+      .then(() => (S.pstPrest || {})[id] ? cargarPosteos().then(pintarPosteo) : null).catch(e => toast(errMsg(e), true)); }
     pintarPosteo();
   });
 }
