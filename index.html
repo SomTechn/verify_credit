@@ -1304,8 +1304,28 @@ body.nav-min .sn-vt span{display:none}
 .wa-ok{color:var(--green)} .wa-warn{color:var(--amber, #b45309)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wa-vacio{margin:auto}
+/* Perfil del cliente (asistente de crédito) */
+.wa-wrap.con-perfil{grid-template-columns:minmax(240px,320px) minmax(0,1fr) minmax(300px,350px)}
+.wa-perfil{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0;max-height:calc(100vh - 150px);overflow:auto}
+.wa-pf-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wa-pasos{display:flex;gap:6px;flex-wrap:wrap}
+.wa-paso{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.wa-paso.ok{background:var(--green-bg);border-color:transparent;color:var(--green)}
+.wa-pf-g{display:flex;flex-direction:column;gap:2px} .wa-pf-g .grid2{gap:8px}
+.wa-pf-sec{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--ink2);margin-top:8px}
+.wa-pf-pasar{border-top:1px solid var(--line);padding-top:10px;margin-top:4px;display:flex;flex-direction:column;gap:6px}
+.wa-pf-pasar.listo{background:var(--green-bg);border:1px solid transparent;border-radius:10px;padding:10px}
+.wa-pf-ok{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--green)}
+.wa-pf-pasar #wpPasar{width:100%;justify-content:center}
+.wa-pf-est{font-weight:700;padding:6px 10px;border-radius:8px;background:var(--bg)} .wa-pf-est.ok{background:var(--green-bg);color:var(--green);display:flex;gap:6px;align-items:center} .wa-pf-est.no{background:var(--bg);color:var(--ink2)}
+.wa-pf-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:4px 0;font-size:14px} .wa-pf-dl dt{color:var(--muted);display:flex;gap:4px;align-items:center} .wa-pf-dl dd{margin:0}
+.wa-pf-nota{background:var(--bg);border-radius:8px;padding:6px 8px}
+.wa-pase{align-self:center;font-size:12px;color:var(--green);background:var(--green-bg);padding:3px 12px;border-radius:10px;margin:6px 0;text-align:center}
+.wa-noap{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.wa-lista .filters{flex-wrap:wrap}
+@media (max-width: 1240px){ .wa-wrap.con-perfil{grid-template-columns:minmax(240px,320px) minmax(0,1fr)} .wa-wrap.con-perfil .wa-perfil{grid-column:2;max-height:none} }
 @media (max-width: 760px){
-  .wa-wrap{grid-template-columns:1fr}
+  .wa-wrap,.wa-wrap.con-perfil{grid-template-columns:1fr} .wa-wrap.con-perfil .wa-perfil{grid-column:auto}
   .wa-wrap.con-chat .wa-lista{display:none} .wa-wrap:not(.con-chat) .wa-chat{display:none}
   .wa-back{display:inline-flex} .wa-items{max-height:none} .wa-msjs{max-height:none}
   .wa-b{max-width:88%}
@@ -1405,7 +1425,7 @@ body.nav-min .sn-vt span{display:none}
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-12.1930';
+const APP_VER = '2026-12-12.2000';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1416,6 +1436,10 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-12.2000', f:'12 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: la asistente de crédito revisa a los clientes nuevos', r:['asistente','asesor','admin'],
+      d:'Los clientes que escriben por WhatsApp pasan primero por la asistente de crédito. En cada chat, a la derecha, llena el perfil del cliente: trabajo, salario y sector donde vive. Cuando los tres están, sale «Perfil completo» y el botón «Pasar a la asesora»: la conversación queda a nombre de la asesora y le llega un aviso. Si no cumple, la marca como «No aplica» con el motivo. La lista tiene vistas Por filtrar, Perfil completo, Con asesora y No aplica; la asesora ve sus chats en «Míos». En Usuarios hay un rol nuevo: Asistente de crédito.' }
+  ] },
   { v:'2026-12-12.1930', f:'12 de diciembre de 2026', items:[
     { i:'•', t:'Préstamos viejos con residual ya no cuentan en el atraso', r:['gestor','analista'],
       d:'En Cobro, si un cliente tiene dos préstamos activos y el viejo solo tiene un residual (saldo de capital menor a L 5, con centavos o algo de intereses), las cuotas de ese préstamo ya no cuentan en los días de atraso ni en la marca de traslado a presencial. En la ficha salen en gris como «Préstamo con residual».' } ] },
@@ -3047,9 +3071,10 @@ function tabsRol(){
   const m = { asesor:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','proceso','verificar',...(asesorDesembolsa() ? ['desembolsos'] : []),'todas','refi','nivelado','historial','stats'],
     analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','nivelado','incobrables','referidos','historial','stats'],
     verificador:['trabajo','verificar','tablero','verificadas','historial','stats'],
+    asistente:['whatsapp'],
     gestor:['cobro','cobrohoy','visitas','ruta','cobrohist','gestor','nivelado'],
     admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','nivelado','incobrables','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
-  let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : m[rol()];
+  let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : (m[rol()] || []);
   if (soloPresencial()) lista = [...lista, ...['visitas','ruta'].filter(x => !lista.includes(x))];   // gestor presencial (verificador que también visita clientes de cobro)
   if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
   if (['asesor','analista','gestor','admin'].includes(rol()) && !lista.includes('tutoriales')) lista = [...lista, 'tutoriales'];   // videos de entrenamiento
@@ -3809,6 +3834,7 @@ async function vtClick(e){
 
 // ================== Roles adicionales, carteras y gestores de cobro ==================
 ROL.gestor = 'Gestor de cobro';
+ROL.asistente = 'Asistente de crédito';   // solo ve WhatsApp: filtra a los clientes nuevos y los pasa a la asesora
 const esGerente = (u = S.me) => (u?.roles_extra || []).includes('gerente');
 // Gestor presencial: visita a los clientes de cobro que le programan los gestores telefónicos (roles_extra 'presencial'; no aplica al rol gestor)
 const esPresencial = (u = S.me) => !!u && u.rol !== 'gestor' && (u.roles_extra || []).includes('presencial');
@@ -6482,6 +6508,7 @@ function usrRolExtraHTML(u, pfx){
   return `<div id="${pfx}Cart" class="${rolSel === 'gestor' ? '' : 'hidden'}"><label class="f">Carteras que gestiona</label>
       <div class="cart-op">${carterasLista().map(c => `<label class="chk cart-chk"><input type="checkbox" data-uc="${c.id}" ${(u?.carteras || []).includes(c.id) ? 'checked' : ''}> ${esc(c.nombre)}</label>`).join('')}</div>
       <div class="small muted">Verá solo las solicitudes de estas carteras y podrá registrar refinanciamientos y reingresos. No ve el análisis.</div></div>
+    <div id="${pfx}AsiN" class="alert info small ${rolSel === 'asistente' ? '' : 'hidden'}" style="margin-top:8px">Solo ve la sección WhatsApp: revisa el trabajo, el salario y el sector de los clientes nuevos y pasa la conversación a la asesora. Se le activa el permiso de ver los chats de WhatsApp.</div>
     <label class="chk ${['analista','asesor','admin'].includes(rolSel) ? '' : 'hidden'}" id="${pfx}GerL" style="margin-top:10px"><input type="checkbox" id="${pfx}Ger" ${esGerente(u) ? 'checked' : ''}> También es gerente</label>
     <label class="chk ${rolSel === 'gestor' ? 'hidden' : ''}" id="${pfx}PresL" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="${pfx}Pres" ${esPresencial(u) ? 'checked' : ''}> <span><b>También es gestor presencial</b><br><span class="small muted">Los gestores de cobro le programan visitas desde la ficha del cliente. Ve sus visitas en «Visitas de cobro» y en «Mi ruta», y registra la gestión de cada visita. Sigue con su rol (por ejemplo verificador).</span></span></label>`;
 }
@@ -6496,7 +6523,9 @@ const usrMismosRoles = (a, b) => [...(a || [])].sort().join(',') === [...(b || [
 function usrRolExtraEnlazar(w, pfx, selId){
   const sel = w.querySelector('#' + selId), upd = () => { w.querySelector('#' + pfx + 'Cart').classList.toggle('hidden', sel.value !== 'gestor');
     w.querySelector('#' + pfx + 'GerL').classList.toggle('hidden', !['analista','asesor','admin'].includes(sel.value));
-    w.querySelector('#' + pfx + 'PresL')?.classList.toggle('hidden', sel.value === 'gestor'); };
+    w.querySelector('#' + pfx + 'PresL')?.classList.toggle('hidden', sel.value === 'gestor');
+    w.querySelector('#' + pfx + 'AsiN')?.classList.toggle('hidden', sel.value !== 'asistente');
+    const wa = w.querySelector('#eWa'); if (wa && sel.value === 'asistente') wa.checked = true; };
   sel.addEventListener('change', upd); upd();
 }
 const usrCarteras = (w, pfx) => [...w.querySelectorAll(`#${pfx}Cart [data-uc]`)].filter(x => x.checked).map(x => +x.dataset.uc);
@@ -13490,12 +13519,14 @@ function pintarUsuarios(){
       const correo = $('#uE').value.trim().toLowerCase(), av = $('#uAv').value, rolN = $('#uR').value, carts = usrCarteras(w, 'u'), extra = usrRolesExtra(w, 'u', rolN), ger = extra.length > 0, nwa = $('#uNwa').value.trim();
       if (rolN === 'gestor' && !carts.length) throw new Error('Marque al menos una cartera para el gestor');
       // El gestor se crea como asesor y de inmediato se cambia a gestor con sus carteras
-      await fnUsuarios({ accion:'crear', nombre: $('#uN').value, email: $('#uE').value, password: $('#uP').value, rol: rolN === 'gestor' ? 'asesor' : rolN });
+      await fnUsuarios({ accion:'crear', nombre: $('#uN').value, email: $('#uE').value, password: $('#uP').value, rol: ['gestor','asistente'].includes(rolN) ? 'asesor' : rolN });
       cerrarDialogo(w); await cargarPerfiles();
       const nu = Object.values(S.perfiles).find(x => (x.email || '').toLowerCase() === correo);
-      if (!nu && (av !== 'rol' || rolN === 'gestor' || ger || nwa)) toast('Usuario creado. Abra Editar para terminar de configurarlo.', true);
+      if (!nu && (av !== 'rol' || rolN === 'gestor' || rolN === 'asistente' || ger || nwa)) toast('Usuario creado. Abra Editar para terminar de configurarlo.', true);
       if (nu){
         if (rolN === 'gestor') await rpc('configurar_gestor', { p_id: nu.id, p_carteras: carts });
+        // La asistente de crédito se crea como asesor y de inmediato se cambia, con el permiso de ver los chats de WhatsApp
+        if (rolN === 'asistente'){ await rpc('actualizar_perfil', { p_id: nu.id, p_nombre: nu.nombre, p_rol: 'asistente', p_activo: true }); await rpc('fijar_ver_whatsapp', { p_id: nu.id, p_valor: true }); }
         if (nwa) await rpc('guardar_nombre_wa', { p_usuario: nu.id, p_nombre: nwa });
         if (ger) await rpc('fijar_roles_extra', { p_id: nu.id, p_roles: extra });
         if (av !== 'rol') await rpc('fijar_avisos', { p_id: nu.id, p_avisos: av });
@@ -13533,7 +13564,8 @@ function pintarUsuarios(){
       if (nwa !== (u.nombre_wa || '').trim()) await rpc('guardar_nombre_wa', { p_usuario: u.id, p_nombre: nwa || null });
       if ($('#eAv').value !== (u.avisos || 'rol')) await rpc('fijar_avisos', { p_id: u.id, p_avisos: $('#eAv').value });
       if (rolN !== 'admin' && $('#eGps').checked !== !!u.ver_gps) await rpc('fijar_ver_gps', { p_id: u.id, p_valor: $('#eGps').checked });
-      if ($('#eWa').checked !== !!u.ver_whatsapp) await rpc('fijar_ver_whatsapp', { p_id: u.id, p_valor: $('#eWa').checked });
+      const verWa = rolN === 'asistente' || $('#eWa').checked;
+      if (verWa !== !!u.ver_whatsapp) await rpc('fijar_ver_whatsapp', { p_id: u.id, p_valor: verWa });
       if ($('#eP').value) await fnUsuarios({ accion:'password', user_id: u.id, password: $('#eP').value });
       cerrarDialogo(w); await cargarPerfiles(); pintarUsuarios(); toast('Guardado');
     });
@@ -14433,7 +14465,7 @@ const PB_RES = { califica:['✅ Precalifica','c-green'], tipo_b:['🅱️ Tipo B
 const pbVe = () => es('asesor', 'analista');
 const pbTel8 = t => String(t || '').replace(/\D/g, '').slice(-8);
 async function pbCargar(){
-  if (!S.me || !pbVe()) return;
+  if (!S.me || !(pbVe() || waVe())) return;
   if (PB.cargando){ PB.otraVez = true; return; }   // llegó un cambio mientras cargaba: se vuelve a cargar al terminar
   PB.cargando = true;
   try {
@@ -14463,7 +14495,7 @@ function pbCambio(p){
   clearTimeout(pbT); pbT = setTimeout(pbCargar, 400);
 }
 // Respaldo: si la conexión en vivo se cortó (teléfono bloqueado, sin señal), se revisa solo cada cierto tiempo
-setInterval(() => { if (!S.me || document.hidden || !pbVe()) return;
+setInterval(() => { if (!S.me || document.hidden || !(pbVe() || waVe())) return;
   if (PB.pendPintar) pbRepintar();
   if (S.tab === 'prospectos' ? Date.now() - (PB.at || 0) > 30000 : Date.now() - (PB.at || 0) > 120000) pbCargar(); }, 10000);
 async function pbActualizar(id, cambios, sinPintar){
@@ -14563,7 +14595,7 @@ function pintarProspectos(){
 // ================== WhatsApp: bandeja de conversaciones del bot (CRM, fase 2: solo lectura) ==================
 // Solo la ven los usuarios con perfiles.ver_whatsapp (lo concede el administrador en Usuarios).
 // Las tablas wa_conversaciones / wa_mensajes y las fotos (bucket privado wa-media) también lo exigen en la base de datos.
-const WA = { convs:[], cargado:false, cargando:false, error:null, sel:null, msjs:{}, urls:{}, q:'', filtro:'todos', bor:{} };
+const WA = { convs:[], cargado:false, cargando:false, error:null, sel:null, msjs:{}, urls:{}, q:'', filtro:null, bor:{}, pf:{}, ases:{} };
 const waVe = () => !!S.me?.ver_whatsapp && !S.verComo;
 const waTel8 = t => String(t || '').replace(/\D/g, '').slice(-8);
 const waTelFmt = t => { const d = String(t || '').replace(/\D/g, ''); const l = d.slice(-8); return (d.length > 8 ? '+' + d.slice(0, d.length - 8) + ' ' : '') + l.slice(0, 4) + '-' + l.slice(4); };
@@ -14611,7 +14643,7 @@ async function waAbrir(tel){
 // Repinta sin perder el lugar; si hay una ventana abierta o se escribe en la búsqueda, espera
 function waRepintar(){
   if (S.tab !== 'whatsapp' || !$('#sheet').classList.contains('hidden')) return;
-  if ((S.dlgs || []).some(w => w.isConnected) || ['waQ','waTx'].includes(document.activeElement?.id)){ WA.pendPintar = true; return; }
+  if ((S.dlgs || []).some(w => w.isConnected) || ['waQ','waTx'].includes(document.activeElement?.id) || document.activeElement?.closest?.('.wa-perfil')){ WA.pendPintar = true; return; }
   WA.pendPintar = false; pintarWhatsapp();
 }
 let waT = null;
@@ -14650,13 +14682,14 @@ function waVentana(tel){
   return { abierta:true, txt:`Ventana de 24 h abierta · quedan ${h ? h + ' h ' : ''}${mi} min` };
 }
 function waEtiqueta(c){
-  const p = PB.lista.find(x => waTel8(x.telefono) === waTel8(c.telefono));
-  if (p?.estado === 'nuevo') return ['Expediente completo','c-green'];
-  if (p?.estado === 'contactado') return ['Contactado','c-amber'];
+  const p = PB.lista.find(x => waTel8(x.telefono) === waTel8(c.telefono)), et = waEtapa(c);
   if (p?.estado === 'convertido') return ['Con solicitud','c-violet'];
-  if (c.atendido_por) return ['Lo atiende ' + (S.perfiles[c.atendido_por]?.nombre || 'un asesor').split(' ')[0],'c-amber'];
-  if (c.ultimo_autor === 'asesor') return ['Asesor','c-amber'];
-  return ['Con bot','c-blue'];
+  if (et === 'asesora') return ['Con ' + waNom1(c.atendido_por),'c-violet'];
+  if (et === 'no_aplica') return ['No aplica','c-gray'];
+  const pf = WA.pf[c.telefono] || waPerfil(c), n = waNPasos(pf);
+  if (n === 3) return ['Perfil completo','c-green'];
+  if (c.atendido_por) return [`Lo atiende ${waNom1(c.atendido_por)} · ${n} de 3`,'c-amber'];
+  return [`Por filtrar · ${n} de 3`,'c-blue'];
 }
 function waItem(c){
   const [et, cl] = waEtiqueta(c), nom = c.nombre || waTelFmt(c.telefono);
@@ -14694,49 +14727,60 @@ function waPie(tel, c){
 function waChat(tel){
   const c = WA.convs.find(x => x.telefono === tel) || { telefono:tel };
   const nom = c.nombre || waTelFmt(tel), ms = WA.msjs[tel];
-  const p = PB.lista.find(x => waTel8(x.telefono) === waTel8(tel));
   const fotos = (ms || []).filter(m => m.tipo === 'image' && m.media_path && WA.urls[m.media_path]);
-  let dia = '', cuerpo = '';
+  let dia = '', cuerpo = '', pase = c.etapa && c.pasado_en ? new Date(c.pasado_en) : null;
+  const paseTxt = () => c.etapa === 'asesora' ? `${esc(waNom1(c.pasado_por))} le pasó la conversación a ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')} · ${fDT(c.pasado_en)}`
+    : `${esc(waNom1(c.pasado_por))} lo marcó como No aplica · ${fDT(c.pasado_en)}`;
   (ms || []).forEach(m => {
     const d = new Date(m.enviado_en).toLocaleDateString('es-HN', { weekday:'long', day:'numeric', month:'long' });
+    if (pase && new Date(m.enviado_en) > pase){ cuerpo += `<div class="wa-pase">${paseTxt()}</div>`; pase = null; }
     if (d !== dia){ dia = d; cuerpo += `<div class="wa-dia">${esc(d)}</div>`; }
     cuerpo += waBurbuja(m);
   });
-  const ficha = p ? `<div class="wa-ficha"><div class="wa-fi-h"><b>${esc(p.nombre || 'Prospecto')}</b>${PB_RES[p.resultado] ? `<span class="chip ${PB_RES[p.resultado][1]}">${PB_RES[p.resultado][0]}</span>` : ''}<span class="chip ${(PB_EST[p.estado] || ['', 'c-gray'])[1]}">${(PB_EST[p.estado] || [p.estado])[0]}</span></div>
-      <div class="small muted">${[p.dni, p.empresa, p.ingreso_pago ? L(p.ingreso_pago) + (p.tipo_pago ? ' ' + String(p.tipo_pago).toLowerCase() : '') : '', [p.sector, p.ciudad].filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}</div>
-      <button class="btn sm ghost" data-waprosp>${ico('inbox','sm')}Ver en Prospectos</button></div>` : '';
+  if (pase && ms) cuerpo += `<div class="wa-pase">${paseTxt()}</div>`;
   return `<div class="wa-chat-h"><button class="btn ghost sm wa-back" data-waback aria-label="Volver a los chats">${ico('chevL')}</button>
       <div class="av" style="background:${avColor(tel)}">${esc(iniciales(nom))}</div>
       <div class="wa-chat-t"><b>${esc(nom)}</b><small>${esc(waTelFmt(tel))}${fotos.length ? ` · ${fotos.length} foto${fotos.length > 1 ? 's' : ''}` : ''}</small></div>
       <span class="chip ${c.atendido_por ? 'c-amber' : 'c-blue'}">${c.atendido_por ? 'Lo atiende ' + esc(S.perfiles[c.atendido_por]?.nombre || 'un asesor') : 'Lo atiende el bot'}</span>
       ${c.atendido_por ? `<button class="btn sm ghost" data-waac="soltar">${ico('refresh','sm')}Devolver al bot</button>` : `<button class="btn sm pri" data-waac="tomar">${ico('user','sm')}Tomar conversación</button>`}</div>
-    ${ficha}
     <div class="wa-msjs" id="waMsjs">${ms ? (cuerpo || '<div class="empty">Sin mensajes.</div>') : '<div class="empty">Cargando conversación…</div>'}</div>
     ${waPie(tel, c)}`;
 }
+// Vistas de la lista: la asistente trabaja en «Por filtrar» y «Perfil completo»; la asesora en «Míos»
+function waFiltros(){
+  const pf = c => WA.pf[c.telefono] || waPerfil(c), fil = c => waEtapa(c) === 'filtro';
+  const f = [['filtro','Por filtrar', c => fil(c) && !waCompleto(pf(c))], ['completo','Perfil completo', c => fil(c) && waCompleto(pf(c))],
+    ['asesora','Con asesora', c => waEtapa(c) === 'asesora'], ['noaplica','No aplica', c => waEtapa(c) === 'no_aplica']];
+  if (rol() !== 'asistente') f.unshift(['mios','Míos', c => c.atendido_por === S.me?.id]);
+  return [...f, ['sinleer','Sin leer', c => c.no_leidos > 0], ['todos','Todos', () => true]];
+}
 function pintarWhatsapp(alFinal){
-  if (!waVe()) return;
+  if (!waVe()){ if (S.tab === 'whatsapp') $('#main').innerHTML = '<div class="empty">Su usuario no tiene acceso a los chats de WhatsApp. El administrador lo activa en Usuarios.</div>'; return; }
   if (!WA.cargado && !WA.cargando && !WA.error) waCargar();
-  if (!PB.cargado && !PB.cargando && pbVe()) pbCargar();
+  if (!PB.cargado && !PB.cargando && (pbVe() || waVe())) pbCargar();
+  if (!WA.filtro) WA.filtro = rol() === 'asistente' ? 'filtro' : rol() === 'asesor' ? 'mios' : 'todos';
   const q = WA.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
-  let lista = WA.filtro === 'sinleer' ? WA.convs.filter(c => c.no_leidos > 0) : WA.convs;
+  const F = waFiltros(), fsel = F.find(f => f[0] === WA.filtro) || F[0];
+  let lista = WA.convs.filter(fsel[2]);
   if (q) lista = lista.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.ultimo_texto || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.telefono).includes(qd)));
   const prevScroll = $('#waMsjs') ? $('#waMsjs').scrollTop : null;
   $('#main').innerHTML = `<div class="wa-wrap${WA.sel ? ' con-chat' : ''}">
     <section class="wa-lista" aria-label="Conversaciones">
       <div class="search"><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}">${navigator.onLine && !S.rtCaido ? '<span class="pb-vivo"><i></i>En vivo</span>' : '<span class="pb-vivo off"><i></i>Sin conexión</span>'}</div>
-      <div class="filters"><button data-waf="todos" class="${WA.filtro === 'todos' ? 'on' : ''}">Todos · ${WA.convs.length}</button><button data-waf="sinleer" class="${WA.filtro === 'sinleer' ? 'on' : ''}">Sin leer${waSinLeer() ? ' · ' + waSinLeer() : ''}</button></div>
+      <div class="filters">${F.map(([k, t, f]) => { const n = WA.convs.filter(f).length; return `<button data-waf="${k}" class="${fsel[0] === k ? 'on' : ''}">${t}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>
       ${WA.error ? `<div class="alert warn small">${esc(WA.error)}</div>` : ''}
-      ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items">${lista.map(waItem).join('')}</div>` : `<div class="empty">${q ? 'Ningún chat coincide.' : 'Todavía no hay conversaciones.'}</div>`}
+      ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items">${lista.map(waItem).join('')}</div>` : `<div class="empty">${q ? 'Ningún chat coincide.' : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
     </section>
     <section class="wa-chat" aria-label="Conversación">${WA.sel ? waChat(WA.sel) : '<div class="empty wa-vacio">Elija una conversación para verla.</div>'}</section>
+    ${WA.sel ? waPerfilPanel(WA.sel) : ''}
   </div>`;
+  if ($('#main .wa-perfil')) $('#main .wa-wrap').classList.add('con-perfil');
   const box = $('#waMsjs'); if (box) box.scrollTop = alFinal || prevScroll == null ? box.scrollHeight : prevScroll;
   const qi = $('#waQ'); qi.oninput = () => { WA.q = qi.value; const c = qi.selectionStart; pintarWhatsapp(); const n = $('#waQ'); n.focus(); n.setSelectionRange(c, c); };
   $('#main').querySelectorAll('[data-waf]').forEach(b => b.onclick = () => { WA.filtro = b.dataset.waf; pintarWhatsapp(); });
   $('#main').querySelectorAll('[data-wa]').forEach(b => b.onclick = () => waAbrir(b.dataset.wa));
   const bk = $('#main [data-waback]'); if (bk) bk.onclick = () => { WA.sel = null; pintarWhatsapp(); };
-  const vp = $('#main [data-waprosp]'); if (vp) vp.onclick = () => { S.tab = 'prospectos'; PB.filtro = 'todos'; PB.q = waTel8(WA.sel); pintarTabs(); pintar(); window.scrollTo(0, 0); };
+  if (WA.sel) waPerfilEnlazar(WA.sel);
   const tel = WA.sel, tx = $('#waTx'), env = $('#waEnv');
   if (tx){ tx.oninput = () => { WA.bor[tel] = tx.value; };
     tx.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); env.click(); } }; }
@@ -14754,6 +14798,168 @@ function pintarWhatsapp(alFinal){
     toast(ac === 'tomar' ? 'Conversación tomada: el bot ya no le contesta a este cliente' : 'Conversación devuelta al bot');
     pintarWhatsapp(); waCargar();
   }));
+}
+
+// ================== WhatsApp: la asistente de crédito filtra a los clientes nuevos antes de la asesora ==================
+// Perfil del cliente: trabajo (empresa), salario (monto y frecuencia) y sector donde vive (ciudad y sector o colonia).
+// Con el perfil completo, la asistente pasa la conversación a la asesora: queda a nombre de ella y le llega un aviso.
+const WA_FREC = ['Quincenal','Mensual','Semanal'];
+const WA_NOAP = ['Vive fuera de la zona','Salario menor al mínimo','No tiene trabajo formal','Poca antigüedad','No respondió'];
+const waEtapa = c => c?.etapa === 'asesora' || c?.etapa === 'no_aplica' ? c.etapa : 'filtro';
+const waLead = tel => PB.lista.find(x => waTel8(x.telefono) === waTel8(tel));
+// Perfil guardado o, si todavía no hay, lo que el bot anotó del cliente
+function waPerfil(c){
+  const g = c?.perfil || {};
+  if (Object.keys(g).length) return { ...g };
+  const p = waLead(c?.telefono); if (!p) return {};
+  const fr = WA_FREC.find(f => f.toLowerCase() === String(p.tipo_pago || '').toLowerCase());
+  const o = { empresa:p.empresa, antiguedad:p.antiguedad, salario:p.ingreso_pago ? +p.ingreso_pago : null, frecuencia:fr, ciudad:p.ciudad, sector:p.sector, delBot:true };
+  Object.keys(o).forEach(k => { if (o[k] == null || o[k] === '') delete o[k]; });
+  return Object.keys(o).length > 1 ? o : {};
+}
+const waTiene = v => v != null && String(v).trim() !== '';
+const waPasos = pf => ({ trabajo: waTiene(pf.empresa), salario: +pf.salario > 0 && waTiene(pf.frecuencia), sector: waTiene(pf.ciudad) && (waTiene(pf.sector) || waTiene(pf.colonia)) });
+const waCompleto = pf => { const x = waPasos(pf); return x.trabajo && x.salario && x.sector; };
+const waNPasos = pf => Object.values(waPasos(pf)).filter(Boolean).length;
+// Ingreso al mes contra el mínimo (mismos parámetros del análisis)
+function waIngresoNota(pf){
+  const P = S.params || {}, m = +pf.salario; if (!(m > 0) || !pf.frecuencia) return null;
+  const f = pf.frecuencia === 'Quincenal' ? (P.factor_quincenal || 2) : pf.frecuencia === 'Semanal' ? (P.factor_semanal || 4.33) : 1;
+  const mes = Math.round(m * f), min = +P.ingreso_minimo || 0, minB = tipoBActiva() ? +(P.tipob_ingreso_min ?? 10000) : min;
+  if (!min) return { t:`Unos ${L(mes)} al mes`, c:'muted' };
+  if (mes >= min) return { t:`Unos ${L(mes)} al mes: cumple el ingreso mínimo de ${L(min)}`, c:'wa-ok' };
+  if (mes >= minB) return { t:`Unos ${L(mes)} al mes: abajo del mínimo de ${L(min)}, entraría como cliente tipo B`, c:'wa-warn' };
+  return { t:`Unos ${L(mes)} al mes: abajo del ingreso mínimo de ${L(min)}`, c:'wa-warn' };
+}
+// Asesoras que pueden recibir la conversación (la que tiene menos chats a su nombre va primero)
+function waAsesoras(){
+  const n = id => WA.convs.filter(c => c.atendido_por === id && waEtapa(c) === 'asesora').length;
+  return Object.values(S.perfiles || {}).filter(u => u.activo && u.rol === 'asesor').sort((a, b) => (!!b.ver_whatsapp - !!a.ver_whatsapp) || n(a.id) - n(b.id) || (a.nombre || '').localeCompare(b.nombre || ''));
+}
+const waPuedeFiltrar = () => waVe() && ['asistente','admin','analista','asesor'].includes(rol());
+const waNom1 = id => (S.perfiles[id]?.nombre || 'la asesora').split(' ')[0];
+function waPerfilResumen(pf){
+  const sal = +pf.salario > 0 ? `${L(+pf.salario)} ${String(pf.frecuencia || '').toLowerCase()}` : '';
+  return [[ 'briefcase', 'Trabajo', [pf.empresa, pf.puesto, pf.antiguedad].filter(waTiene).join(' · ') ], [ 'cash', 'Salario', sal ], [ 'pin', 'Vive en', [pf.colonia, pf.sector, pf.ciudad].filter(waTiene).join(', ') ]];
+}
+function waPerfilPanel(tel){
+  const c = WA.convs.find(x => x.telefono === tel); if (!c) return '';
+  const et = waEtapa(c), pf = WA.pf[tel] || (WA.pf[tel] = waPerfil(c)), ps = waPasos(pf), n = waNPasos(pf), listo = n === 3;
+  const p = waLead(tel), lead = p && pbVe() ? `<button class="btn sm ghost" data-waprosp>${ico('inbox','sm')}Ver en Prospectos</button>` : '';
+  const pasos = `<div class="wa-pasos">${[['trabajo','Trabajo'],['salario','Salario'],['sector','Sector']].map(([k, t]) => `<span class="wa-paso${ps[k] ? ' ok' : ''}">${ps[k] ? '✓' : '○'} ${t}</span>`).join('')}</div>`;
+  if (et !== 'filtro' || !waPuedeFiltrar()){
+    const quien = c.pasado_por ? `${et === 'asesora' ? 'Lo pasó' : 'Lo revisó'} ${esc(waNom1(c.pasado_por))}${c.pasado_en ? ' · ' + fDT(c.pasado_en) : ''}` : '';
+    const cab = et === 'asesora' ? `<div class="wa-pf-est ok">${ico('check','sm')} Con ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')}</div>`
+      : et === 'no_aplica' ? `<div class="wa-pf-est no">No aplica${c.no_aplica_motivo ? ': ' + esc(c.no_aplica_motivo) : ''}</div>`
+      : `<div class="wa-pf-est">${listo ? 'Perfil completo' : `Perfil en revisión · ${n} de 3`}</div>`;
+    return `<aside class="wa-perfil" aria-label="Perfil del cliente"><div class="wa-pf-h"><b>Perfil del cliente</b></div>${cab}
+      ${quien ? `<div class="small muted">${quien}</div>` : ''}
+      <dl class="wa-pf-dl">${waPerfilResumen(pf).map(([i, t, v]) => `<dt>${ico(i,'sm')} ${t}</dt><dd>${v ? esc(v) : '<span class="muted">Sin dato</span>'}</dd>`).join('')}</dl>
+      ${pf.nota ? `<div class="small wa-pf-nota">🗒 ${esc(pf.nota)}</div>` : ''}
+      ${waPuedeFiltrar() && et !== 'filtro' && rol() !== 'asesor' ? `<button class="btn sm ghost" data-wapf="volver">${ico('refresh','sm')}Volver a revisar</button>` : ''}${lead}</aside>`;
+  }
+  const ing = waIngresoNota(pf), ases = waAsesoras(), selA = WA.ases[tel] || ases.find(u => u.ver_whatsapp)?.id || ases[0]?.id || '';
+  const sinAcc = ases.find(u => u.id === selA && !u.ver_whatsapp);
+  return `<aside class="wa-perfil" aria-label="Perfil del cliente">
+    <div class="wa-pf-h"><b>Perfil del cliente</b><span class="chip ${listo ? 'c-green' : 'c-blue'}">${listo ? 'Completo' : n + ' de 3'}</span></div>
+    ${pasos}
+    ${pf.delBot ? '<div class="small muted">Datos que dio al bot: confírmelos con el cliente.</div>' : ''}
+    <div class="wa-pf-g">
+      <div class="wa-pf-sec">${ico('briefcase','sm')} Trabajo</div>
+      ${comboHTML('wpEmp', 'Empresa donde trabaja', pf.empresa, 'Buscar o escribir la empresa')}
+      <div class="grid2"><div><label class="f">Puesto</label><input id="wpPue" value="${esc(pf.puesto || '')}" placeholder="Opcional"></div><div><label class="f">Antigüedad</label><input id="wpAnt" value="${esc(pf.antiguedad || '')}" placeholder="Ej. 2 años"></div></div>
+      <div class="wa-pf-sec">${ico('cash','sm')} Salario</div>
+      <div class="grid2"><div><label class="f">Salario por pago (L)</label><input id="wpSal" type="number" min="0" step="100" inputmode="numeric" value="${+pf.salario > 0 ? +pf.salario : ''}" placeholder="Ej. 6500"></div>
+        <div><label class="f">Le pagan</label><select id="wpFre"><option value="">Elegir…</option>${WA_FREC.map(f => `<option${pf.frecuencia === f ? ' selected' : ''}>${f}</option>`).join('')}</select></div></div>
+      ${ing ? `<div class="small ${ing.c}" id="wpIng">${esc(ing.t)}</div>` : '<div class="small" id="wpIng"></div>'}
+      <div class="wa-pf-sec">${ico('pin','sm')} Sector donde vive</div>
+      <div class="grid2">${comboHTML('wpCiu', 'Ciudad', pf.ciudad)}${comboHTML('wpSec', 'Sector', pf.sector)}</div>
+      ${comboHTML('wpCol', 'Barrio o colonia', pf.colonia, 'Opcional si ya puso el sector')}
+      <label class="f">Nota para la asesora</label><textarea id="wpNota" rows="2" maxlength="300" placeholder="Opcional: lo que conviene que sepa">${esc(pf.nota || '')}</textarea>
+    </div>
+    <div class="wa-pf-pasar${listo ? ' listo' : ''}">
+      ${listo ? `<div class="wa-pf-ok">${ico('check','sm')} Perfil completo: listo para pasarlo a la asesora</div>` : `<div class="small muted">Falta: ${[!ps.trabajo && 'trabajo', !ps.salario && 'salario', !ps.sector && 'sector'].filter(Boolean).join(', ')}.</div>`}
+      <label class="f">Pasar a</label><select id="wpAse">${ases.map(u => `<option value="${u.id}"${u.id === selA ? ' selected' : ''}>${esc(u.nombre)}${u.ver_whatsapp ? '' : ' (sin acceso a WhatsApp)'}</option>`).join('') || '<option value="">No hay asesoras activas</option>'}</select>
+      ${sinAcc ? '<div class="small wa-warn">Esta asesora no tiene el permiso «Ver los chats de WhatsApp del bot». El administrador lo activa en Usuarios.</div>' : ''}
+      <button class="btn pri" id="wpPasar" ${listo && selA && !sinAcc ? '' : 'disabled'}>${ico('send','sm')}Pasar a la asesora</button>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ghost" id="wpGuardar">Guardar perfil</button><button class="btn sm ghost" id="wpNo" style="color:var(--red)">No aplica</button>${lead}</div>
+    </div>
+  </aside>`;
+}
+function waPerfilLeer(box){
+  const v = id => (box.querySelector('#' + id)?.value || '').trim(), cb = k => (box.querySelector(`[data-cb="${k}"] [data-cbi]`)?.value || '').trim();
+  const o = { empresa:cb('wpEmp'), puesto:v('wpPue'), antiguedad:v('wpAnt'), salario:+v('wpSal') || null, frecuencia:v('wpFre'), ciudad:cb('wpCiu'), sector:cb('wpSec'), colonia:cb('wpCol'), nota:v('wpNota') };
+  Object.keys(o).forEach(k => { if (o[k] == null || o[k] === '') delete o[k]; });
+  return o;
+}
+function waPerfilEnlazar(tel){
+  const box = $('#main .wa-perfil'); if (!box) return;
+  const vp = box.querySelector('[data-waprosp]'); if (vp) vp.onclick = () => { S.tab = 'prospectos'; PB.filtro = 'todos'; PB.q = waTel8(tel); pintarTabs(); pintar(); window.scrollTo(0, 0); };
+  const vo = box.querySelector('[data-wapf="volver"]');
+  if (vo) vo.onclick = e => run(e.currentTarget, async () => { await rpc('wa_volver_a_filtro', { p_tel: tel }); const c = WA.convs.find(x => x.telefono === tel); if (c){ c.etapa = 'filtro'; c.no_aplica_motivo = null; } toast('El cliente volvió a revisión'); pintarWhatsapp(); waCargar(); });
+  if (!box.querySelector('#wpPasar')) return;
+  const L2 = () => S.lugares || [], E = () => S.empresas || [], igual = (a, b) => norm(a || '') === norm(b || ''), cbv = k => (box.querySelector(`[data-cb="${k}"] [data-cbi]`)?.value || '').trim();
+  if (!S.lugares) cargarLugares(); if (!S.empresas) cargarEmpresas();
+  comboEnlazar(box.querySelector('[data-cb="wpEmp"]'), () => E().map(x => ({ v:x.nombre, sub:[x.rubro, x.ciudad].filter(Boolean).join(' · ') })));
+  comboEnlazar(box.querySelector('[data-cb="wpCiu"]'), () => { const m = new Map(); Object.values(CIUDADES_BASE).flat().forEach(c => m.set(norm(c), { v:c })); L2().forEach(x => { if (!m.has(norm(x.ciudad))) m.set(norm(x.ciudad), { v:x.ciudad }); }); return [...m.values()]; });
+  comboEnlazar(box.querySelector('[data-cb="wpSec"]'), () => { const c = cbv('wpCiu'), m = new Map(); L2().filter(x => x.sector && (!c || igual(x.ciudad, c))).forEach(x => m.set(norm(x.sector), { v:x.sector })); return [...m.values()].sort((a, b) => a.v.localeCompare(b.v, 'es')); });
+  comboEnlazar(box.querySelector('[data-cb="wpCol"]'), () => { const c = cbv('wpCiu'), se = cbv('wpSec');
+    return L2().filter(x => (!c || igual(x.ciudad, c)) && (!se || igual(x.sector, se) || !x.sector)).sort((a, b) => (b.usos - a.usos) || a.colonia.localeCompare(b.colonia, 'es')).map(x => ({ v:x.colonia, sub:[x.sector, c ? '' : x.ciudad].filter(Boolean).join(' · '), x })); },
+    o => { if (!o?.x) return; const s = box.querySelector('[data-cb="wpSec"] [data-cbi]'), ci = box.querySelector('[data-cb="wpCiu"] [data-cbi]'); if (o.x.sector && s) s.value = o.x.sector; if (ci && !ci.value) ci.value = o.x.ciudad; actualizar(); });
+  // Al escribir se actualiza el avance (sin repintar el formulario)
+  const actualizar = () => {
+    const pf = waPerfilLeer(box); if (WA.pf[tel]?.delBot) pf.delBot = true; WA.pf[tel] = pf;
+    const ps = waPasos(pf), n = waNPasos(pf), listo = n === 3;
+    box.querySelectorAll('.wa-paso').forEach((el, i) => { const k = ['trabajo','salario','sector'][i]; el.classList.toggle('ok', ps[k]); el.textContent = (ps[k] ? '✓ ' : '○ ') + ['Trabajo','Salario','Sector'][i]; });
+    const ch = box.querySelector('.wa-pf-h .chip'); ch.className = 'chip ' + (listo ? 'c-green' : 'c-blue'); ch.textContent = listo ? 'Completo' : n + ' de 3';
+    const ing = waIngresoNota(pf), ei = box.querySelector('#wpIng'); ei.className = 'small ' + (ing?.c || ''); ei.textContent = ing?.t || '';
+    const pz = box.querySelector('.wa-pf-pasar'); pz.classList.toggle('listo', listo);
+    const msg = pz.firstElementChild;
+    msg.outerHTML = listo ? `<div class="wa-pf-ok">${ico('check','sm')} Perfil completo: listo para pasarlo a la asesora</div>` : `<div class="small muted">Falta: ${[!ps.trabajo && 'trabajo', !ps.salario && 'salario', !ps.sector && 'sector'].filter(Boolean).join(', ')}.</div>`;
+    const sa = box.querySelector('#wpAse'), u = S.perfiles[sa.value];
+    box.querySelector('#wpPasar').disabled = !(listo && sa.value && u?.ver_whatsapp);
+    const c = WA.convs.find(x => x.telefono === tel); if (c) pintarItem(c);
+  };
+  box.addEventListener('input', actualizar); box.addEventListener('change', actualizar);
+  box.querySelector('#wpAse').onchange = () => { WA.ases[tel] = box.querySelector('#wpAse').value; pintarWhatsapp(); };
+  const guardarLocal = pf => { const c = WA.convs.find(x => x.telefono === tel); if (c) c.perfil = { ...pf }; delete WA.pf[tel]; };
+  box.querySelector('#wpGuardar').onclick = e => run(e.currentTarget, async () => {
+    const pf = waPerfilLeer(box); await rpc('wa_guardar_perfil', { p_tel: tel, p_perfil: pf }); guardarLocal(pf);
+    toast(waCompleto(pf) ? 'Perfil guardado: ya está completo' : `Perfil guardado · ${waNPasos(pf)} de 3`); pintarWhatsapp();
+  });
+  box.querySelector('#wpNo').onclick = e => run(e.currentTarget, async () => {
+    const c = WA.convs.find(x => x.telefono === tel), pf = waPerfilLeer(box);
+    const m = await waMotivoNoAplica(c?.nombre || waTelFmt(tel)); if (!m) return;
+    await rpc('wa_no_aplica', { p_tel: tel, p_motivo: m, p_perfil: pf }); guardarLocal(pf);
+    if (c){ c.etapa = 'no_aplica'; c.no_aplica_motivo = m; c.pasado_por = S.me.id; c.pasado_en = new Date().toISOString(); }
+    toast('Marcado como No aplica'); pintarWhatsapp(); waCargar();
+  });
+  box.querySelector('#wpPasar').onclick = e => run(e.currentTarget, async () => {
+    const pf = waPerfilLeer(box), ase = box.querySelector('#wpAse').value, c = WA.convs.find(x => x.telefono === tel);
+    if (!waCompleto(pf)) throw new Error('Complete trabajo, salario y sector antes de pasarlo');
+    if (!confirm(`¿Pasar a ${c?.nombre || waTelFmt(tel)} a ${S.perfiles[ase]?.nombre || 'la asesora'}? La conversación queda a su nombre y le llega un aviso.`)) return;
+    // Si el bot todavía le contesta, primero se toma la conversación (el bot deja de responderle)
+    if (!c?.atendido_por) await waFn({ accion:'tomar', telefono:tel });
+    await rpc('wa_pasar_asesora', { p_tel: tel, p_asesora: ase, p_perfil: pf }); guardarLocal(pf);
+    if (c){ Object.assign(c, { etapa:'asesora', atendido_por:ase, pasado_por:S.me.id, pasado_en:new Date().toISOString() }); }
+    toast(`Listo: ${waNom1(ase)} ya tiene la conversación`); pintarWhatsapp(); waCargar();
+  });
+}
+function pintarItem(c){
+  const el = $('#main')?.querySelector(`.wa-it[data-wa="${CSS.escape(c.telefono)}"] .wa-it-3 .chip`); if (!el) return;
+  const [t, cl] = waEtiqueta(c); el.className = 'chip ' + cl; el.textContent = t;
+}
+function waMotivoNoAplica(nom){
+  return new Promise(res => {
+    let listo = false; const fin = v => { if (listo) return; listo = true; res(v); };
+    const w = dialogo(`<h3>No aplica: ${esc(nom)}</h3><div class="small muted">Elija el motivo o escríbalo. El cliente no recibe ningún mensaje.</div>
+      <div class="wa-noap">${WA_NOAP.map(m => `<button class="btn sm ghost" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+      <label class="f">Motivo</label><input id="wnM" maxlength="300" placeholder="Ej. vive en Tela">
+      <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn bad" id="wnOk">Marcar No aplica</button></div>`);
+    const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); fin(null); } }); obs.observe(document.body, { childList:true });
+    w.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { w.querySelector('#wnM').value = b.dataset.m; });
+    w.querySelector('#wnOk').onclick = () => { const m = w.querySelector('#wnM').value.trim(); if (!m) return toast('Elija o escriba el motivo', true); cerrarDialogo(w); fin(m); };
+  });
 }
 
 // ================== Tiempo real ==================
