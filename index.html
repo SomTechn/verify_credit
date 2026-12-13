@@ -3295,7 +3295,10 @@ function tabsRol(){
     gestor:['cobro','cobrohoy','visitas','ruta','cobrohist','cobrorep','gestor','nivelado'],
     admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','nivelado','incobrables','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
   let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : (m[rol()] || []);
-  if (soloPresencial()) lista = [...lista, ...['visitas','ruta'].filter(x => !lista.includes(x))];   // gestor presencial (verificador que también visita clientes de cobro)
+  if (soloPresencial()) lista = [...lista, ...['visitas','ruta'].filter(x => !lista.includes(x))];
+  // Supervisor de cobros: todo Cobro (todas las carteras). Supervisor de créditos: todo el proceso de crédito y las estadísticas
+  if (esSupCob()) lista = [...lista, ...['cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','nivelado','incobrables'].filter(x => !lista.includes(x))];
+  if (esSupCred()) lista = [...lista, ...['tablero','todas','historial','stats'].filter(x => !lista.includes(x))];   // gestor presencial (verificador que también visita clientes de cobro)
   if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
   if (['asesor','analista','gestor','admin'].includes(rol()) && !lista.includes('tutoriales')) lista = [...lista, 'tutoriales'];   // videos de entrenamiento
   return lista.map(k => T[k]);
@@ -4060,7 +4063,10 @@ const esGerente = (u = S.me) => (u?.roles_extra || []).includes('gerente');
 const esPresencial = (u = S.me) => !!u && u.rol !== 'gestor' && (u.roles_extra || []).includes('presencial');
 // Solo presencial en cobro: su rol (p. ej. verificador) no ve Cobro; solo sus visitas y su ruta
 const soloPresencial = () => esPresencial() && !['admin','analista','asesor'].includes(rol()) && !gerenteAct();
-const rolTxt = (u = S.me) => (ROL[u?.rol] || u?.rol || '') + (esGerente(u) ? ' · Gerente' : '') + (esPresencial(u) ? ' · Gestor presencial' : '');
+// Supervisores (roles adicionales): de cobros (cualquier rol, también gestor) y de créditos (cualquier rol menos gestor)
+const esSupCob = (u = S.me) => !!u && (u.roles_extra || []).includes('sup_cobros');
+const esSupCred = (u = S.me) => !!u && u.rol !== 'gestor' && (u.roles_extra || []).includes('sup_creditos');
+const rolTxt = (u = S.me) => (ROL[u?.rol] || u?.rol || '') + (esGerente(u) ? ' · Gerente' : '') + (esPresencial(u) ? ' · Gestor presencial' : '') + (esSupCob(u) ? ' · Supervisor de cobros' : '') + (esSupCred(u) ? ' · Supervisor de créditos' : '');
 const esGestor = () => rol() === 'gestor';
 const puedeCrear = () => es('asesor') || esGestor();
 const CARTERAS_DEF = [{ id:2, nombre:'Gestión Telefónica' }, { id:3, nombre:'Gestión Presencial' }, { id:4, nombre:'Gestión Telefónica #2' }, { id:6, nombre:'Mora Temprana' }];
@@ -6075,8 +6081,8 @@ const vsMias = () => (VS.d?.visitas || []).filter(v => v.g === S.me?.id);
 const vsParaHoy = () => vsMias().filter(v => v.estado === 'pendiente' && v.fecha <= hoyHN());
 const vsPresenciales = () => CB.d?.presenciales || [];
 // ¿Puede programar visitas? Gestores de cobro, analista, gerente y admin; el presencial no se las programa a sí mismo
-const vsPuedeProgramar = () => !soloPresencial() && (esGestor() || es('analista'));
-const vsPuedeCancelar = v => v.estado === 'pendiente' && (es('analista') || v.por_id === S.me?.id || (esGestor() && cbCartsDe(S.me?.id).includes(v.cartera_id)));
+const vsPuedeProgramar = () => !soloPresencial() && (esGestor() || es('analista') || esSupCob());
+const vsPuedeCancelar = v => v.estado === 'pendiente' && (es('analista') || esSupCob() || v.por_id === S.me?.id || (esGestor() && cbCartsDe(S.me?.id).includes(v.cartera_id)));
 
 // Caja «Visita presencial» de la ficha de Cobro (h = historial del cliente; null mientras carga)
 function vsFicha(w, c, h){
@@ -6874,13 +6880,18 @@ function usrRolExtraHTML(u, pfx){
       <div class="small muted">Verá solo las solicitudes de estas carteras y podrá registrar refinanciamientos y reingresos. No ve el análisis.</div></div>
     <div id="${pfx}AsiN" class="alert info small ${rolSel === 'asistente' ? '' : 'hidden'}" style="margin-top:8px">Solo ve la sección WhatsApp: pide a los clientes nuevos la identidad, los comprobantes o estados de cuenta, el sector y la empresa, y pasa la conversación a la asesora. Se le activa el permiso de ver los chats de WhatsApp.</div>
     <label class="chk ${['analista','asesor','admin'].includes(rolSel) ? '' : 'hidden'}" id="${pfx}GerL" style="margin-top:10px"><input type="checkbox" id="${pfx}Ger" ${esGerente(u) ? 'checked' : ''}> También es gerente</label>
-    <label class="chk ${rolSel === 'gestor' ? 'hidden' : ''}" id="${pfx}PresL" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="${pfx}Pres" ${esPresencial(u) ? 'checked' : ''}> <span><b>También es gestor presencial</b><br><span class="small muted">Los gestores de cobro le programan visitas desde la ficha del cliente. Ve sus visitas en «Visitas de cobro» y en «Mi ruta», y registra la gestión de cada visita. Sigue con su rol (por ejemplo verificador).</span></span></label>`;
+    <label class="chk ${rolSel === 'gestor' ? 'hidden' : ''}" id="${pfx}PresL" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="${pfx}Pres" ${esPresencial(u) ? 'checked' : ''}> <span><b>También es gestor presencial</b><br><span class="small muted">Los gestores de cobro le programan visitas desde la ficha del cliente. Ve sus visitas en «Visitas de cobro» y en «Mi ruta», y registra la gestión de cada visita. Sigue con su rol (por ejemplo verificador).</span></span></label>
+    <label class="chk ${rolSel === 'admin' ? 'hidden' : ''}" id="${pfx}SupCL" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="${pfx}SupC" ${esSupCob(u) ? 'checked' : ''}> <span><b>Supervisor de cobros</b><br><span class="small muted">Ve todas las carteras en Cobro, la supervisión, los reportes y las visitas. Puede subir los archivos del día, la meta y lo cobrado, cambiar la cartera de un cliente y programar visitas. Si es gestor, sigue con su cartera.</span></span></label>
+    <label class="chk ${['gestor','admin'].includes(rolSel) ? 'hidden' : ''}" id="${pfx}SupKL" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="${pfx}SupK" ${esSupCred(u) ? 'checked' : ''}> <span><b>Supervisor de créditos</b><br><span class="small muted">Ve todas las solicitudes con sus montos, el tablero, las estadísticas con la calidad de colocación y el historial de clientes, y puede reasignar verificadores. No dictamina ni desembolsa.</span></span></label>`;
 }
-// Roles adicionales que se guardan: gerente (analista, asesor, admin) y gestor presencial (cualquier rol menos gestor de cobro)
+// Roles adicionales que se guardan: gerente (analista, asesor, admin), gestor presencial (cualquier rol menos gestor de cobro),
+// supervisor de cobros (cualquier rol) y supervisor de créditos (cualquier rol menos gestor de cobro)
 function usrRolesExtra(w, pfx, rolN){
   const r = [];
   if (w.querySelector('#' + pfx + 'Ger')?.checked && ['analista','asesor','admin'].includes(rolN)) r.push('gerente');
   if (w.querySelector('#' + pfx + 'Pres')?.checked && rolN !== 'gestor') r.push('presencial');
+  if (w.querySelector('#' + pfx + 'SupC')?.checked && rolN !== 'admin') r.push('sup_cobros');
+  if (w.querySelector('#' + pfx + 'SupK')?.checked && !['gestor','admin'].includes(rolN)) r.push('sup_creditos');
   return r;
 }
 const usrMismosRoles = (a, b) => [...(a || [])].sort().join(',') === [...(b || [])].sort().join(',');
@@ -6888,6 +6899,8 @@ function usrRolExtraEnlazar(w, pfx, selId){
   const sel = w.querySelector('#' + selId), upd = () => { w.querySelector('#' + pfx + 'Cart').classList.toggle('hidden', sel.value !== 'gestor');
     w.querySelector('#' + pfx + 'GerL').classList.toggle('hidden', !['analista','asesor','admin'].includes(sel.value));
     w.querySelector('#' + pfx + 'PresL')?.classList.toggle('hidden', sel.value === 'gestor');
+    w.querySelector('#' + pfx + 'SupCL')?.classList.toggle('hidden', sel.value === 'admin');
+    w.querySelector('#' + pfx + 'SupKL')?.classList.toggle('hidden', ['gestor','admin'].includes(sel.value));
     w.querySelector('#' + pfx + 'AsiN')?.classList.toggle('hidden', sel.value !== 'asistente');
     const wa = w.querySelector('#eWa'); if (wa && sel.value === 'asistente') wa.checked = true; };
   sel.addEventListener('change', upd); upd();
@@ -8571,7 +8584,7 @@ function pintar(){
 }
 function asignarHTML(s){
   const trab = itemAplica(s, 'trabajo') && itemAplica(s, 'domicilio');
-  if (es('analista','asesor')){
+  if (es('analista','asesor') || esSupCred()){
     const vs = Object.values(S.perfiles).filter(p => p.rol === 'verificador' && p.activo);
     return `<div class="asig" data-stop><label style="display:block">${trab ? '🏠 Domicilio' : 'Verificador'}: <select data-asig="${s.id}"><option value="">— Sin asignar —</option>${vs.map(p => `<option value="${p.id}" ${p.id === s.verificador_id ? 'selected' : ''}>${esc(p.nombre)}${enAlm(p.id) ? ' · en almuerzo' : ''}</option>`).join('')}</select></label>
       ${trab ? `<label style="display:block;margin-top:4px">🏢 Trabajo: <select data-asigt="${s.id}"><option value="">El mismo del domicilio</option>${vs.map(p => `<option value="${p.id}" ${p.id === s.verificador_trabajo_id ? 'selected' : ''}>${esc(p.nombre)}${enAlm(p.id) ? ' · en almuerzo' : ''}</option>`).join('')}</select></label>` : ''}</div>`;
@@ -9386,7 +9399,7 @@ function hsFilaGenerica(tipo, r, m, i){
 }
 
 // ---------- Búsqueda (detalle de la solicitud y Nueva solicitud) ----------
-const hsPuede = () => ['admin','analista','asesor'].includes(rol()) && !esGestor();
+const hsPuede = () => (['admin','analista','asesor'].includes(rol()) || esSupCred()) && !esGestor();
 async function hsBuscar(dni, nombre, tels){
   const k = [String(dni || '').replace(/\D/g, ''), norm(nombre), (tels || []).map(x => x.t + x.rol).sort().join(',')].join('|');
   const c = HS.cache[k]; if (c && Date.now() - c.at < 300000) return c.r;
@@ -13247,7 +13260,7 @@ async function pintarStats(){
     op(rpc('estadisticas', { p_desde: p0, p_hasta: p1 })), op(rpc('estadisticas_tiempos', { p_desde: p0, p_hasta: p1 })), op(rpc('reporte_tiempos', { p_desde: d0, p_hasta: d1 })),
     op(rpc('estadisticas_tiempos', { p_desde: s7a, p_hasta: s7b })), op(rpc('reporte_tiempos', { p_desde: s7a, p_hasta: s7b }))]); }
   catch(e){ return $('#stBody').innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; }
-  const P = S.params, hoy = hoyHN(), dFinR = dFin || d1, sinMonto = rol() === 'verificador';   // el verificador no ve montos
+  const P = S.params, hoy = hoyHN(), dFinR = dFin || d1, sinMonto = rol() === 'verificador' && !esSupCred();   // el verificador no ve montos (el supervisor de créditos sí)
   const fRango = `${fDate(d0 + 'T12:00')} – ${fDate(dFinR + 'T12:00')}`;
   // Variación contra el mismo período del mes anterior (píldora verde si mejora, roja si empeora)
   const pill = (act, ant, malo, pts) => {
@@ -13392,7 +13405,7 @@ async function pintarStats(){
   // ======== Pestañas: cada indicador aparece en un solo lugar ========
   const TABS = [['resumen', 'Resumen'], ['colocacion', 'Colocación'], ['calidad', 'Calidad'], ['solicitudes', 'Solicitudes'], ['tiempos', 'Tiempos'], ['personas', 'Personas'], ['visitas', 'Visitas']];
   if (sinMonto) TABS.splice(0, TABS.length, ...TABS.filter(t => !['colocacion','personas'].includes(t[0])));
-  if (sinMonto || !es('analista')) TABS.splice(0, TABS.length, ...TABS.filter(t => t[0] !== 'calidad'));   // la calidad de colocación la ven solo administrador y analista
+  if (sinMonto || !(es('analista') || esSupCred())) TABS.splice(0, TABS.length, ...TABS.filter(t => t[0] !== 'calidad'));   // la calidad de colocación la ven solo administrador y analista
   if (!TABS.some(t => t[0] === S.statsTab)) S.statsTab = 'resumen';
   const vistas = {
     resumen: () => heroHTML + tiempoHTML + notaCmp,
@@ -14059,9 +14072,10 @@ function pintarUsuarios(){
       const rolN = $('#eR').value, carts = usrCarteras(w, 'e');
       if (rolN === 'gestor' && !carts.length) throw new Error('Marque al menos una cartera para el gestor');
       await rpc('actualizar_perfil', { p_id: u.id, p_nombre: $('#eN').value, p_rol: rolN, p_activo: $('#eA').checked });
-      if (rolN === 'gestor') await rpc('configurar_gestor', { p_id: u.id, p_carteras: carts });
-      else { const extra = usrRolesExtra(w, 'e', rolN);
-        if (!usrMismosRoles(extra, u.roles_extra)) await rpc('fijar_roles_extra', { p_id: u.id, p_roles: extra }); }
+      const extra = usrRolesExtra(w, 'e', rolN);
+      if (rolN === 'gestor'){ await rpc('configurar_gestor', { p_id: u.id, p_carteras: carts });   // conserva solo «Supervisor de cobros»
+        if (!usrMismosRoles(extra, esSupCob(u) ? ['sup_cobros'] : [])) await rpc('fijar_roles_extra', { p_id: u.id, p_roles: extra }); }
+      else if (!usrMismosRoles(extra, u.roles_extra)) await rpc('fijar_roles_extra', { p_id: u.id, p_roles: extra });
       const nwa = $('#eNwa').value.trim();
       if (nwa !== (u.nombre_wa || '').trim()) await rpc('guardar_nombre_wa', { p_usuario: u.id, p_nombre: nwa || null });
       if ($('#eAv').value !== (u.avisos || 'rol')) await rpc('fijar_avisos', { p_id: u.id, p_avisos: $('#eAv').value });
