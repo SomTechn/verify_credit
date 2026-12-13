@@ -238,7 +238,7 @@ function dlgNuevoCliente(){
 async function abrirFichaCliente(id){
   const w = dialogo(clSkFicha(), { pantalla:'Cliente' });
   w.classList.add('cl-ficha');
-  const st = { id, w, sel:0 };
+  const st = { id, w, sel:-1, hist:false };
   w.querySelector('.dlg-in').addEventListener('click', e => clAccion(st, e));
   w.querySelector('.dlg-in').addEventListener('change', e => clCambio(st, e));
   await clCargar(st);
@@ -250,7 +250,7 @@ async function clCargar(st){
     st.tels = clTelsLista(f.cliente, tels);
     await clFirmar([f.cliente.foto_path, ...f.archivos.map(a => a.path), ...f.prestamos.flatMap(p => [p.desembolso_comprobante_path, ...(p.abonos || []).map(a => a.comprobante_path)])]).catch(() => {});
     st.ubic = await clUbicaciones(f);
-    st.f = f; if (st.sel >= f.prestamos.length) st.sel = 0;
+    st.f = f; if (st.sel < 0 || st.sel >= f.prestamos.length || (!st.hist && clCerrado(f.prestamos[st.sel]))) st.sel = clSelInicial(st);
     clPintar(st);
   } catch(e){ if (st.w.isConnected) st.w.querySelector('.dlg-in').innerHTML = `<div class="cl-card"><div class="alert err">${esc(errMsg(e))}</div></div>`; }
 }
@@ -365,6 +365,9 @@ const clTipoPr = pr => ({ nivelado:'Nivelado', insoluto:'Insoluto', solo_interes
 const clSolDe = pr => pr.solicitud_id ? ((typeof S !== 'undefined' && S.sols || []).find(s => s.id === pr.solicitud_id)?.codigo || 'S-' + pr.solicitud_id) : '';
 const CL_APROB = { Precalificando:'az', Aprobado:'ve', Bloqueado:'ro', Vetado:'ro' };
 const CL_EST = { activo:['az', 'Activo'], cancelado:['gr', 'Cancelado'], refinanciado:['vi', 'Refinanciado'] };
+// Préstamos cerrados (cancelados o refinanciados): solo se ven al abrir el historial de préstamos
+const clCerrado = p => p.estado === 'cancelado' || p.estado === 'refinanciado';
+function clSelInicial(st){ const ps = st.f.prestamos, i = ps.findIndex(p => !clCerrado(p)); return i >= 0 ? i : (st.hist && ps.length ? 0 : -1); }
 
 // ---- HTML de la ficha
 function clFichaHTML(st){
@@ -483,13 +486,11 @@ function clCreditoHTML(st){
   </section>`;
 }
 function clPrestamosHTML(st){
-  const ps = st.f.prestamos;
-  return `<section class="cl-card">
-    <div class="cl-hd"><h3>Préstamos</h3><div class="acc"><span class="small muted" style="align-self:center">${ps.length} ${ps.length === 1 ? 'registrado' : 'registrados'}</span>${puedeEditarCliente() ? '<button class="btn sm pri" data-a="nuevo-prestamo">Nuevo préstamo</button>' : ''}</div></div>
-    ${ps.length ? `<div class="cl-prs">${ps.map((p, i) => { const plan = clPlan(p), r = clResumen(p, plan), e = CL_EST[p.estado] || ['gr', p.estado];
+  const ps = st.f.prestamos, abiertos = ps.map((p, i) => [p, i]).filter(([p]) => !clCerrado(p)), cerrados = ps.map((p, i) => [p, i]).filter(([p]) => clCerrado(p));
+  const fila = ([p, i], k) => { const plan = clPlan(p), r = clResumen(p, plan), e = CL_EST[p.estado] || ['gr', p.estado];
       const venc = plan.yit && !plan.completo ? plan.filas.length : plan.filas.filter(f => f.vencida).length;
       return `<button class="cl-pr${i === st.sel ? ' on' : ''}" data-a="sel-prestamo" data-v="${i}" aria-pressed="${i === st.sel}">
-        <span class="num">${i + 1}</span>
+        <span class="num">${k + 1}</span>
         <span class="t"><b>${clCodigo(p)} · ${esc(clTipoPr(p))}</b><span>Desembolsado ${clF(p.fecha_desembolso)} · ${L(p.monto)}${plan.yit && !plan.completo ? '' : ` · ${(p.cuotas || []).length} cuotas`}${clSolDe(p) ? ` · de la solicitud ${esc(clSolDe(p))}` : ''}</span></span>
         <span class="ch">
           ${+p.pagos_tardios ? `<span class="cl-chip am" title="Más de 3 días de atraso">${p.pagos_tardios} ${+p.pagos_tardios === 1 ? 'pago tardío' : 'pagos tardíos'}</span>` : (p.abonos || []).some(a => !a.anulado) ? '<span class="cl-chip ve">Sin pagos tardíos</span>' : ''}
@@ -498,7 +499,11 @@ function clPrestamosHTML(st){
         </span>
         <span class="sal"><b>${clL2(p.estado === 'activo' ? r.saldo : 0)}</b><span>Saldo capital</span></span>
         <span class="cl-chip ${e[0]}">${e[1]}</span>
-      </button>`; }).join('')}</div>` : '<div class="empty">Sin préstamos.</div>'}
+      </button>`; };
+  return `<section class="cl-card">
+    <div class="cl-hd"><h3>Préstamos</h3><div class="acc"><span class="small muted" style="align-self:center">${abiertos.length} ${abiertos.length === 1 ? 'activo' : 'activos'}</span>${cerrados.length ? `<button class="cl-mini" data-a="prestamos-historial" aria-expanded="${!!st.hist}">${st.hist ? 'Ocultar historial' : `Historial de préstamos (${cerrados.length})`}</button>` : ''}${puedeEditarCliente() ? '<button class="btn sm pri" data-a="nuevo-prestamo">Nuevo préstamo</button>' : ''}</div></div>
+    ${abiertos.length ? `<div class="cl-prs">${abiertos.map(fila).join('')}</div>` : `<div class="empty">${cerrados.length ? 'Sin préstamos activos. Los anteriores están en el historial de préstamos.' : 'Sin préstamos.'}</div>`}
+    ${st.hist && cerrados.length ? `<div class="cl-prhist"><div class="cl-lbl">Historial de préstamos · ${cerrados.length} ${cerrados.length === 1 ? 'cerrado' : 'cerrados'}</div><div class="cl-prs">${cerrados.map(fila).join('')}</div></div>` : ''}
   </section>`;
 }
 function clPlanHTML(st){
@@ -645,8 +650,12 @@ function clComprobantesHTML(st, d){
 function clAccion(st, e){
   const b = e.target.closest('[data-a]'); if (!b || !st.f) return;
   const a = b.dataset.a, v = b.dataset.v;
-  if (a === 'sel-prestamo'){ st.sel = +v; st.w.querySelectorAll('.cl-pr').forEach((x, i) => { x.classList.toggle('on', i === st.sel); x.setAttribute('aria-pressed', i === st.sel); });
+  if (a === 'sel-prestamo'){ st.sel = +v; st.w.querySelectorAll('.cl-pr').forEach(x => { const on = +x.dataset.v === st.sel; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
     st.w.querySelector('#clPlan').innerHTML = clPlanHTML(st); st.w.querySelector('#clPagos').innerHTML = clPagosHTML(st); return; }
+  if (a === 'prestamos-historial'){ st.hist = !st.hist; if (!st.hist && st.sel >= 0 && clCerrado(st.f.prestamos[st.sel])) st.sel = clSelInicial(st);
+    const sec = b.closest('.cl-card'); if (sec) sec.outerHTML = clPrestamosHTML(st);
+    st.w.querySelector('#clPlan').innerHTML = clPlanHTML(st); st.w.querySelector('#clPagos').innerHTML = clPagosHTML(st);
+    if (st.hist) st.w.querySelector('.cl-prhist')?.scrollIntoView({ block:'nearest', behavior:'smooth' }); return; }
   if (a === 'ver') return clVerArchivo(st, +v);
   if (a === 'cartera-cambiar' || a === 'cartera-cancelar'){ st.cartEd = a === 'cartera-cambiar'; const el = st.w.querySelector('.cl-cartera'); if (el) el.outerHTML = clCarteraHTML(st); return; }
   if (a === 'cartera-guardar'){ const sel = st.w.querySelector('#clCartSel'); if (!sel) return;

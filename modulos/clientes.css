@@ -283,3 +283,4 @@
 .tl-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tl-num{font:700 16px Poppins,Inter,sans-serif;font-variant-numeric:tabular-nums}
 .tl-acc{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;margin-left:-6px}
+.cl-prhist{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line,#dfe6ef)}.cl-prhist>.cl-lbl{display:block;margin-bottom:8px}
