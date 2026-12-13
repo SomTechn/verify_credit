@@ -1521,7 +1521,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
 <script src="modulos/refi-detalle.js?v=16"></script>
-<script src="modulos/clientes.js?v=12"></script>
+<script src="modulos/clientes.js?v=13"></script>
 <script src="modulos/caja.js?v=3"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
@@ -1531,7 +1531,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-12.2330';
+const APP_VER = '2026-12-13.0000';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1542,6 +1542,10 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-13.0000', f:'13 de diciembre de 2026', items:[
+    { i:'•', t:'La ficha del cliente se llena sola con la solicitud', r:['admin','analista','asesor','gestor'],
+      d:'Al desembolsar, el perfil de crédito toma de la solicitud el límite, el ingreso promedio del análisis, la tasa por cuota y las fechas de pago. El contrato firmado que se subió a la solicitud aparece en los documentos del cliente, y la ubicación de casa y trabajo se toma de la verificación. En el plan de pago hay un botón para ver el comprobante con que se hizo el desembolso.' }
+  ]},
   { v:'2026-12-12.2330', f:'12 de diciembre de 2026', items:[
     { i:'•', t:'Desembolso con banco y comprobante: el préstamo nace en VerifyCredit', r:['admin','analista','asesor'],
       d:'Para confirmar un desembolso por transferencia ahora se confirma el banco de donde salió el dinero (viene marcado el de la cuenta que puso el asesor; se puede cambiar) y se sube el comprobante. Con eso VerifyCredit crea solo el préstamo Insoluto con su plan de pagos y su caja (desembolso, pago del préstamo anterior en refinanciamientos y traslado del banco a caja con el comprobante); ya no hace falta pasar por Posteo, que queda para YIT. Las cuotas caen en los días en que al cliente le pagan el salario (si le pagan semanal, los 15 y 30). La primera cuota se corre a la fecha siguiente si ya pasaron 7 días de la quincena (15 días si es mensual). Todo se cuenta con meses de 30 días, también los días de atraso, la mora y los intereses. En la solicitud desembolsada se ve el préstamo creado.' } ] },

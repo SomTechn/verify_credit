@@ -76,11 +76,14 @@ const clEsPdf = a => (a.mime || '').includes('pdf') || /\.pdf$/i.test(a.path || 
 const clSk = (w = '100%', h = 14, r = 6, b) => `<span class="sk${b ? ' sk-b' : ''}" style="width:${w};height:${h}px;border-radius:${r}px"></span>`;
 
 // Enlaces firmados de los archivos (privados): se piden en lote y se guardan 50 minutos
+// Los archivos que vienen de la solicitud (contrato firmado, comprobante del desembolso) llevan el prefijo 'ev:' y viven en 'evidencias'.
 async function clFirmar(paths){
   const falta = [...new Set((paths || []).filter(p => p && !(CL.urls[p] && CL.urls[p].exp > Date.now())))];
-  for (let i = 0; i < falta.length; i += 100){
-    const { data } = await sb.storage.from('clientes').createSignedUrls(falta.slice(i, i + 100), 3600);
-    (data || []).forEach(d => { if (d.signedUrl && d.path) CL.urls[d.path] = { url:d.signedUrl, exp:Date.now() + 50 * 60e3 }; });
+  for (const [bucket, lista, pre] of [['clientes', falta.filter(p => !p.startsWith('ev:')), ''], ['evidencias', falta.filter(p => p.startsWith('ev:')).map(p => p.slice(3)), 'ev:']]){
+    for (let i = 0; i < lista.length; i += 100){
+      const { data } = await sb.storage.from(bucket).createSignedUrls(lista.slice(i, i + 100), 3600);
+      (data || []).forEach(d => { if (d.signedUrl && d.path) CL.urls[pre + d.path] = { url:d.signedUrl, exp:Date.now() + 50 * 60e3 }; });
+    }
   }
 }
 const clUrl = p => p && CL.urls[p] ? CL.urls[p].url : null;
@@ -245,7 +248,7 @@ async function clCargar(st){
     const [f, ex, tels] = await Promise.all([rpc('cliente_ficha', { p_id:st.id }), rpc('cliente_ficha_extra', { p_id:st.id }).catch(() => null), rpc('cliente_telefonos', { p_id:st.id }).catch(() => null)]);
     st.ex = ex || { abonos:{} };
     st.tels = clTelsLista(f.cliente, tels);
-    await clFirmar([f.cliente.foto_path, ...f.archivos.map(a => a.path), ...f.prestamos.flatMap(p => (p.abonos || []).map(a => a.comprobante_path))]).catch(() => {});
+    await clFirmar([f.cliente.foto_path, ...f.archivos.map(a => a.path), ...f.prestamos.flatMap(p => [p.desembolso_comprobante_path, ...(p.abonos || []).map(a => a.comprobante_path)])]).catch(() => {});
     st.f = f; if (st.sel >= f.prestamos.length) st.sel = 0;
     clPintar(st);
   } catch(e){ if (st.w.isConnected) st.w.querySelector('.dlg-in').innerHTML = `<div class="cl-card"><div class="alert err">${esc(errMsg(e))}</div></div>`; }
@@ -433,8 +436,8 @@ function clCreditoHTML(st){
     <div class="cl-hd"><h3>Perfil de crédito</h3>${ed ? '<div class="acc"><button class="cl-mini" data-a="perfil">Editar perfil</button><button class="cl-mini" data-a="limite">Cambiar límite</button></div>' : ''}</div>
     <div class="cl-kpis">
       <div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito</div><div class="v">${L(c.limite_credito)}</div><div class="s">Disponible ${L(Math.max(+c.limite_credito - usado, 0))}</div></div>
-      <div class="cl-kpi"><div class="cl-lbl">Ingreso promedio</div><div class="v">${ing.prom != null ? L(Math.round(ing.prom)) : '—'}</div>
-        <div class="s" style="${vc && vc.cls !== 've' ? `color:var(--${vc.cls === 'ro' ? 'red' : 'amber'});font-weight:600` : ''}">${!ing.n ? 'Sin comprobantes' : vc && vc.dias < 0 ? 'Comprobantes vencidos' : vc && vc.cls === 'am' ? `Comprobantes vencen en ${vc.dias} ${vc.dias === 1 ? 'día' : 'días'}` : `De ${ing.n} ${ing.n === 1 ? 'comprobante' : 'comprobantes'}`}</div></div>
+      <div class="cl-kpi"><div class="cl-lbl">Ingreso promedio</div><div class="v">${ing.prom != null ? L(Math.round(ing.prom)) : +c.ingreso_verificado > 0 ? L(c.ingreso_verificado) : '—'}</div>
+        <div class="s" style="${vc && vc.cls !== 've' ? `color:var(--${vc.cls === 'ro' ? 'red' : 'amber'});font-weight:600` : ''}">${!ing.n ? (+c.ingreso_verificado > 0 ? 'Según el análisis de la solicitud' : 'Sin comprobantes') : vc && vc.dias < 0 ? 'Comprobantes vencidos' : vc && vc.cls === 'am' ? `Comprobantes vencen en ${vc.dias} ${vc.dias === 1 ? 'día' : 'días'}` : `De ${ing.n} ${ing.n === 1 ? 'comprobante' : 'comprobantes'}`}</div></div>
       <div class="cl-kpi"><div class="cl-lbl">Tasa aprobada</div><div class="v">${c.tasa_aprobada != null ? (+c.tasa_aprobada).toLocaleString('es-HN') + '%' : '—'}</div><div class="s">Por cuota</div></div>
       <div class="cl-kpi"><div class="cl-lbl">Fechas de pago</div><div class="v" style="font-size:${(c.fechas_pago || '').length > 10 ? 15 : 21}px">${esc(c.fechas_pago || '—')}</div><div class="s">De cada mes</div></div>
     </div>
@@ -465,7 +468,7 @@ function clPrestamosHTML(st){
 function clPlanHTML(st){
   const p = st.f.prestamos[st.sel]; if (!p) return '';
   const plan = clPlan(p), r = clResumen(p, plan);
-  const bajar = k => `<div class="acc"><button class="cl-mini" data-a="bajar" data-v="${k}:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="${k}:img">${CL_SVG.bajar} Imagen</button></div>`;
+  const bajar = k => `<div class="acc">${k === 'plan' && p.desembolso_comprobante_path ? `<button class="cl-mini" data-a="ver-desembolso" title="Comprobante con que se hizo el desembolso">Ver comprobante del desembolso</button>` : ''}<button class="cl-mini" data-a="bajar" data-v="${k}:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="${k}:img">${CL_SVG.bajar} Imagen</button></div>`;
   const tabla = plan.yit
     ? `<div class="cl-nota">Importado de YIT el ${clF(p.saldo_en)}. Solo cuotas vencidas a esa fecha.</div>
        ${plan.filas.length ? `<div class="cl-tabla"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital pend.</th><th class="n">Interés pend.</th><th class="n">Mora</th><th>Días vencida</th></tr></thead><tbody>
@@ -575,9 +578,9 @@ function clComprobantesHTML(st, d){
         ${clMontoComp(a, ed)}
       </div>`; }).join('')}</div>` : '<div class="small muted" style="margin-top:6px">Sin comprobantes.</div>'}
     <div class="cl-ingreso">
-      <div><div class="cl-lbl">Ingreso promedio</div><b>${ing.prom != null ? L(Math.round(ing.prom)) : '—'}</b></div>
+      <div><div class="cl-lbl">Ingreso promedio</div><b>${ing.prom != null ? L(Math.round(ing.prom)) : +st.f.cliente.ingreso_verificado > 0 ? L(st.f.cliente.ingreso_verificado) : '—'}</b></div>
       <div><div class="cl-lbl">Antigüedad laboral</div><b style="font-size:15px">${d.fecha_ingreso ? clTiempo(clMeses(d.fecha_ingreso)) : '—'}</b></div>
-      <div style="grid-column:1/-1;font-size:11.5px;color:var(--brand-dk)">${ing.vencidos ? 'Con comprobantes vencidos' : 'Comprobantes vigentes'}</div>
+      <div style="grid-column:1/-1;font-size:11.5px;color:var(--brand-dk)">${!ing.n ? (+st.f.cliente.ingreso_verificado > 0 ? 'Según el análisis de la solicitud' : 'Sin comprobantes') : ing.vencidos ? 'Con comprobantes vencidos' : 'Comprobantes vigentes'}</div>
     </div>`;
 }
 
@@ -589,6 +592,7 @@ function clAccion(st, e){
     st.w.querySelector('#clPlan').innerHTML = clPlanHTML(st); st.w.querySelector('#clPagos').innerHTML = clPagosHTML(st); return; }
   if (a === 'ver') return clVerArchivo(st, +v);
   if (a === 'ver-perfil'){ const u = clUrl(st.f.cliente.foto_path); if (u) clVisor([{ url:u, titulo:'Foto de perfil', sub:st.f.cliente.nombre }]); else if (puedeEditarCliente()) clSubir(st, 'foto_perfil'); return; }
+  if (a === 'ver-desembolso') return clVerDesembolso(st);
   if (a === 'subir') return clSubir(st, v);
   if (a === 'monto-editar'){ const ar = (st.f.archivos || []).find(x => x.id === +v); if (!ar) return;
     const t = document.createElement('template'); t.innerHTML = clMontoComp(ar, true, true); const lb = t.content.firstElementChild; b.replaceWith(lb);
@@ -1223,6 +1227,12 @@ function clVerAbono(st, id){
   const p = st.f.prestamos[st.sel], a = (p?.abonos || []).find(x => x.id === id); if (!a || !a.comprobante_path) return;
   clVisor([{ url:clUrl(a.comprobante_path), pdf:(a.comprobante_mime || '').includes('pdf') || /\.pdf$/i.test(a.comprobante_path),
     titulo:`Comprobante de pago · ${clCodigo(p)}`, sub:`${clF(a.fecha)} · ${clL2(a.monto)} · ${a.banco}${a.descripcion ? ' · ' + a.descripcion : ''}` }]);
+}
+function clVerDesembolso(st){
+  const p = st.f.prestamos[st.sel]; if (!p || !p.desembolso_comprobante_path) return;
+  const u = clUrl(p.desembolso_comprobante_path); if (!u) return toast('No se pudo abrir el comprobante. Intenta de nuevo.', true);
+  clVisor([{ url:u, pdf:(p.desembolso_comprobante_mime || '').includes('pdf') || /\.pdf$/i.test(p.desembolso_comprobante_path),
+    titulo:`Comprobante del desembolso · ${clCodigo(p)}`, sub:[clF(p.fecha_desembolso), L(p.monto), p.desembolso_banco].filter(Boolean).join(' · ') }]);
 }
 // Detalle de un pago: cuotas que cubre y cómo se repartió, quién lo posteó y cuándo
 function dlgDetalleAbono(st, id){
