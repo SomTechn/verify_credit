@@ -257,11 +257,13 @@ async function abrirFichaCliente(id){
 }
 async function clCargar(st){
   try {
+    const famP = typeof famCargar === 'function' ? famCargar(st) : null;   // familia y referencias (familia.js)
     const [f, ex, tels, ev] = await Promise.all([rpc('cliente_ficha', { p_id:st.id }), rpc('cliente_ficha_extra', { p_id:st.id }).catch(() => null), rpc('cliente_telefonos', { p_id:st.id }).catch(() => null), rpc('cliente_domicilio_eventos', { p_cliente_id:st.id }).catch(() => [])]);
     st.ex = ex || { abonos:{} }; st.ev = ev || [];
     st.tels = clTelsLista(f.cliente, tels);
     await clFirmar([f.cliente.foto_path, ...f.archivos.map(a => a.path), ...f.prestamos.flatMap(p => [p.desembolso_comprobante_path, ...(p.abonos || []).map(a => a.comprobante_path)])]).catch(() => {});
     st.ubic = await clUbicaciones(f);
+    await famP;
     st.f = f; if (st.sel < 0 || st.sel >= f.prestamos.length || (!st.hist && clCerrado(f.prestamos[st.sel]))) st.sel = clSelInicial(st);
     clPintar(st);
   } catch(e){ if (st.w.isConnected) st.w.querySelector('.dlg-in').innerHTML = `<div class="cl-card"><div class="alert err">${esc(errMsg(e))}</div></div>`; }
@@ -385,7 +387,7 @@ function clSelInicial(st){ const ps = st.f.prestamos, i = ps.findIndex(p => !clC
 // ---- HTML de la ficha
 function clFichaHTML(st){
   return `<div class="cl-grid">
-    <div class="cl-izq">${clPerfilHTML(st)}${clDatosHTML(st)}${clRefsHTML(st)}${clDocsHTML(st)}</div>
+    <div class="cl-izq">${clPerfilHTML(st)}${clDatosHTML(st)}${typeof famFichaHTML === 'function' ? famFichaHTML(st) : clRefsHTML(st)}${clDocsHTML(st)}</div>
     <div class="cl-centro">${clCreditoHTML(st)}${clPrestamosHTML(st)}<div id="clPlan">${clPlanHTML(st)}</div><div id="clPagos">${clPagosHTML(st)}</div></div>
     <div class="cl-der">${clDomHTML(st, 'casa')}${clDomHTML(st, 'trabajo')}</div>
   </div>`;
@@ -739,6 +741,7 @@ function clComprobantesHTML(st, d){
 function clAccion(st, e){
   const b = e.target.closest('[data-a]'); if (!b || !st.f) return;
   const a = b.dataset.a, v = b.dataset.v;
+  if (a.startsWith('fam-') && typeof famAccion === 'function') return famAccion(st, b);
   if (a === 'sel-prestamo'){ st.sel = +v; st.w.querySelectorAll('.cl-pr').forEach(x => { const on = +x.dataset.v === st.sel; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
     st.w.querySelector('#clPlan').innerHTML = clPlanHTML(st); st.w.querySelector('#clPagos').innerHTML = clPagosHTML(st); return; }
   if (a === 'prestamos-historial'){ st.hist = !st.hist; if (!st.hist && st.sel >= 0 && clCerrado(st.f.prestamos[st.sel])) st.sel = clSelInicial(st);

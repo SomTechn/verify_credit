@@ -1462,6 +1462,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=2">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/cobro-wa.css?v=2">
+<link rel="stylesheet" href="modulos/familia.css?v=1">
 </head>
 <body>
 
@@ -1527,18 +1528,19 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/insoluto.js?v=2"></script>
 <script src="modulos/refi-detalle.js?v=16"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=22"></script>
+<script src="modulos/clientes.js?v=23"></script>
 <script src="modulos/caja.js?v=4"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
 <script src="modulos/ruta-zonas.js?v=2"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
-<script src="modulos/cobro-wa.js?v=2"></script>
+<script src="modulos/cobro-wa.js?v=3"></script>
+<script src="modulos/familia.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-13.1100';
+const APP_VER = '2026-12-13.1200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1549,6 +1551,11 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-13.1200', f:'13 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'Ayuda para localizar en Cobro', r:['gestor','asesor','analista'],
+      d:'En la vista del cliente sale la lista de sus familiares y referencias con número. «Pedirle que nos escriba» abre WhatsApp con un mensaje que no menciona la deuda ni montos. Cada persona se puede contactar una vez por semana, de lunes a sábado de 8 a 8 y domingo de 9 a 1, y quien pide no ser contactado no se vuelve a contactar. Todo queda en el historial del cliente como «Tercero recibió mensaje». Al aval sí se le puede cobrar, después de gestionar al cliente.' },
+    { i:'•', t:'Familia y referencias en la ficha del cliente', r:['admin'],
+      d:'La tarjeta de referencias ahora es «Familia y referencias»: familiares confirmados (clientes o no) con cómo va cada uno, quién es aval, las referencias de la hoja de solicitud y los posibles familiares que encuentra el sistema (por referencias, quién lo recomendó y apellidos), para confirmar o descartar. «Ver árbol» muestra la familia por generaciones.' }]},
   { v:'2026-12-13.1100', f:'13 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Recortar y girar los documentos al subirlos', r:['asesor', 'analista', 'gestor'],
       d:'Al subir una foto del DNI, el contrato, la autorización o un comprobante, se abre un editor: los puntos azules ya vienen puestos en las orillas del documento, se pueden mover para dejar solo el documento, y con «Girar» se endereza si vino de lado o al revés. Se guarda la imagen ya recortada. Los PDF se suben igual que antes.' }]},
@@ -5819,7 +5826,7 @@ function cbCard(c){
   const sald = c.prest.reduce((s, p) => s + (+p.bal || 0), 0);
   const amt = c.aldia ? `<b>${cbL(sald)}</b><span>saldo de capital</span>` : `<b>${cbL(c.residual ? c.res : c.ip)}</b><span>${c.residual ? 'saldo residual' : 'interés pendiente'}</span>${c.cp > 0 ? `<span>+ capital ${rfL0(c.cp)}</span>` : ''}`;
   return `<div class="mt-c ${tono} cb-c${c.gHoy ? ' cb-hecho' : ''}" data-cb="${esc(c.k)}"><div class="mt-tx">
-      <div class="mt-nm">${esc(c.nombre)}${cbwChip(c)}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${cbPresChip(c)}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
+      <div class="mt-nm">${esc(c.nombre)}${cbwChip(c)}${typeof famChip === 'function' ? famChip(c) : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${cbPresChip(c)}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
       <div class="mt-meta">${c.aldia ? '' : cbMedidor(c.nq || c.cuotas.length)}${c.aldia ? 'Sin cuotas pendientes' : `${c.nq} cuota${c.nq === 1 ? '' : 's'}`} · ${atr} · ${c.ins ? 'Insoluto' : c.niv ? 'Nivelado' : 'Solo interés'}</div>
       ${g ? `<div class="mt-meta">Última gestión ${hace(g.en)} · ${esc(CB_RES[g.r]?.[0] || g.r)}${g.autor ? ' · ' + esc(g.autor.split(' ')[0]) : ''}${g.com ? ' · ' + esc(g.com.length > 60 ? g.com.slice(0, 60) + '…' : g.com) : ''}</div>` : ''}</div>
     <div class="cb-amt">${amt}</div>
@@ -5976,6 +5983,7 @@ function cbVistaPintar(w, k){
         <label class="f">Comentario</label><textarea id="cbCom" rows="3" placeholder="Qué dijo el cliente">${esc(st.com)}</textarea>
         <div class="btns"><button class="btn ok" id="cbGuardar" ${st.res ? '' : 'disabled'}>${ico('check', 'sm')} Guardar</button>${sig ? `<button class="btn pri" id="cbGuardarSig" ${st.res ? '' : 'disabled'}>Guardar y siguiente</button>` : ''}</div></div>
       <div id="cbVisBox"></div>
+      <div id="cbFamBox"></div>
       <div id="cbPrBox"></div>
     </div></div>
     <div class="cb-tablas">
@@ -6062,6 +6070,7 @@ function cbVistaPintar(w, k){
   cbHistorial(w, c);
   rtUbicCard(w, c);
   cbwPintar(w, c);
+  if (typeof famCobroPintar === 'function') famCobroPintar(w, c);
 }
 async function cbHistorial(w, c){
   let h;
