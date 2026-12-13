@@ -1454,7 +1454,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=2">
-<link rel="stylesheet" href="modulos/clientes.css?v=12">
+<link rel="stylesheet" href="modulos/clientes.css?v=13">
 <link rel="stylesheet" href="modulos/caja.css?v=2">
 <link rel="stylesheet" href="modulos/incobrables.css?v=2">
 <link rel="stylesheet" href="modulos/calidad.css?v=3">
@@ -1547,7 +1547,9 @@ const APP_AVISO = 'admin';
 const NOVEDADES = [
   { v:'2026-12-13.0500', f:'13 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Ficha del cliente con el perfil de YIT',
-      d:'La ficha ahora muestra la nota de crédito, la nota de contacto, el tipo de cliente, el estado, la cartera del perfil, el salario y las prestaciones del trabajo y el tipo de vivienda. En los clientes copiados de YIT dice desde cuándo son clientes y cuándo se copió su perfil.' }]},
+      d:'La ficha ahora muestra la nota de crédito, la nota de contacto, el tipo de cliente, el estado, la cartera del perfil, el salario y las prestaciones del trabajo y el tipo de vivienda. En los clientes copiados de YIT dice desde cuándo son clientes y cuándo se copió su perfil.' },
+    { i:'•', t:'Estado del cliente y préstamos completos de YIT',
+      d:'El perfil de crédito muestra si el cliente está activo o inactivo y su aprobación (precalificando, aprobado, bloqueado o vetado), y se puede editar junto con la nota de crédito. Los préstamos copiados de YIT muestran el plan completo con días de atraso y balance, y la lista de todos sus pagos con su documento.' }]},
   { v:'2026-12-13.0400', f:'13 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Supervisor de cobros y supervisor de créditos', r:['admin'],
       d:'En Usuarios → Editar hay dos opciones nuevas. «Supervisor de cobros» ve todas las carteras en Cobro, la supervisión, los reportes y las visitas, y puede subir los archivos del día, la meta y lo cobrado, cambiar la cartera de un cliente y programar visitas (si es gestor, sigue con su cartera). «Supervisor de créditos» ve todas las solicitudes con sus montos, el tablero, las estadísticas con la calidad de colocación y el historial de clientes, y puede reasignar verificadores; no dictamina ni desembolsa.' }]},

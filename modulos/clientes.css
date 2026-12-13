@@ -125,6 +125,7 @@
 .cl-doc.vacio .th{background:transparent;color:var(--ink2)}
 
 /* perfil de crédito */
+.cl-estcli{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 10px}.cl-estcli>div{display:flex;align-items:center;gap:8px}.cl-estcli .cl-lbl{margin:0}
 .cl-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .cl-kpi{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .cl-kpi .v{font:800 21px/1.2 Poppins,Inter,sans-serif;margin-top:4px}
@@ -154,6 +155,7 @@
 .cl-tabla td{padding:8px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);white-space:nowrap}
 .cl-tabla .n{text-align:right;font-variant-numeric:tabular-nums}
 .cl-tabla .fuerte{font-weight:700}
+.cl-tabla.compacta table{min-width:0;font-size:12.5px}.cl-tabla.compacta th,.cl-tabla.compacta td{padding:7px 5px}
 .cl-nota{font-size:12.5px;color:var(--ink2);background:var(--bg);border-radius:10px;padding:9px 12px;margin-bottom:10px}
 
 /* domicilios */
