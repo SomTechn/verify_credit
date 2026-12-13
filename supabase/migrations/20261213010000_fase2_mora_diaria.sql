@@ -41,6 +41,8 @@ begin
       raise warning 'Mora diaria: préstamo %: %', r.id, sqlerrm;
     end;
   end loop;
+  -- promesas de cobro: se cierran también con los pagos de VerifiCrédito, aunque ese día no se suba el reporte de YIT
+  begin perform _cobro_evaluar_promesas(_presta_hoy()); exception when others then raise warning 'Promesas: %', sqlerrm; end;
   return jsonb_build_object('prestamos', v_p, 'nuevas_moras', v_n, 'fecha', _presta_hoy());
 end $$;
 
