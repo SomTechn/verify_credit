@@ -1524,7 +1524,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
 <script src="modulos/refi-detalle.js?v=16"></script>
-<script src="modulos/clientes.js?v=16"></script>
+<script src="modulos/clientes.js?v=17"></script>
 <script src="modulos/caja.js?v=3"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
@@ -1534,7 +1534,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-13.0400';
+const APP_VER = '2026-12-13.0500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1545,6 +1545,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-13.0500', f:'13 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'Ficha del cliente con el perfil de YIT',
+      d:'La ficha ahora muestra la nota de crédito, la nota de contacto, el tipo de cliente, el estado, la cartera del perfil, el salario y las prestaciones del trabajo y el tipo de vivienda. En los clientes copiados de YIT dice desde cuándo son clientes y cuándo se copió su perfil.' }]},
   { v:'2026-12-13.0400', f:'13 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Supervisor de cobros y supervisor de créditos', r:['admin'],
       d:'En Usuarios → Editar hay dos opciones nuevas. «Supervisor de cobros» ve todas las carteras en Cobro, la supervisión, los reportes y las visitas, y puede subir los archivos del día, la meta y lo cobrado, cambiar la cartera de un cliente y programar visitas (si es gestor, sigue con su cartera). «Supervisor de créditos» ve todas las solicitudes con sus montos, el tablero, las estadísticas con la calidad de colocación y el historial de clientes, y puede reasignar verificadores; no dictamina ni desembolsa.' }]},

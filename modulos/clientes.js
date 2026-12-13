@@ -369,7 +369,10 @@ function clPerfilHTML(st){
   if (venc) chips.push(`<span class="cl-chip ro">${venc} ${venc === 1 ? 'cuota vencida' : 'cuotas vencidas'}</span>`);
   if (st.f.prestamos.some(p => p.estado === 'activo')) chips.push('<span class="cl-chip az">Con préstamo activo</span>');
   if (c.activo === false) chips.push('<span class="cl-chip gr">Inactivo</span>');
-  if (/bloqueado/i.test(c.notas || '')) chips.push('<span class="cl-chip am">Bloqueado en YIT</span>');
+  if (/bloqueado/i.test((c.notas || '') + ' ' + (c.nota_credito || ''))) chips.push('<span class="cl-chip am">Crédito bloqueado</span>');
+  if (c.tipo_cliente) chips.push(`<span class="cl-chip az">Tipo ${esc(c.tipo_cliente)}</span>`);
+  if (c.estado_credito) chips.push(`<span class="cl-chip gr">${esc(c.estado_credito)}</span>`);
+  if (c.privado) chips.push('<span class="cl-chip vi">Privado</span>');
   if (c.es_prueba) chips.unshift('<span class="cl-chip vi">Perfil de prueba</span>');
   return `<section class="cl-card">
     <div class="cl-foto">
@@ -378,7 +381,9 @@ function clPerfilHTML(st){
     </div>
     <h2 class="cl-nombre">${esc(c.nombre)}</h2>
     ${c.cod_yit ? `<div class="small muted">Código YIT · ${esc(c.cod_yit)}</div>` : ''}
-    <div class="cl-antig"><span>Registrado ${clF(c.creado_en)}</span>${c.creado_en ? `<span class="cl-chip az">${clAntiguedad(c.creado_en)} de antigüedad</span>` : ''}</div>
+    ${(() => { const desde = c.yit_registrado_en && (!c.creado_en || c.yit_registrado_en < c.creado_en) ? c.yit_registrado_en : c.creado_en;
+      return `<div class="cl-antig"><span>${desde === c.yit_registrado_en && c.yit_registrado_en ? 'Cliente desde' : 'Registrado'} ${clF(desde)}</span>${desde ? `<span class="cl-chip az">${clAntiguedad(desde)} de antigüedad</span>` : ''}</div>`; })()}
+    ${c.yit_copiado_en ? `<div class="small muted" style="margin-top:2px">Perfil copiado de YIT el ${clF(c.yit_copiado_en)}</div>` : ''}
     ${chips.length ? `<div class="cl-chips">${chips.join('')}</div>` : ''}
     ${clCarteraHTML(st)}
   </section>`;
@@ -402,6 +407,7 @@ function clDatosHTML(st){
       <div class="cl-2">${v('Nacimiento', c.fecha_nacimiento ? clF(c.fecha_nacimiento) : '—')}${v('Edad', c.fecha_nacimiento ? clEdad(c.fecha_nacimiento) : '—')}</div>
       ${v('Sexo', c.sexo === 'M' ? 'Masculino' : c.sexo === 'F' ? 'Femenino' : '—')}
       ${v('Correo', esc(c.correo || '—'))}
+      ${c.nota_contacto ? v('Nota de contacto', `<span style="font-weight:500;white-space:pre-wrap">${esc(c.nota_contacto)}</span>`) : ''}
       ${v('Referente', !c.referente_nombre ? '—' : st.ex && st.ex.referente_cliente_id
         ? `<button class="cl-refbtn" data-a="referente" data-v="${st.ex.referente_cliente_id}" title="Ver perfil del referente">${esc(c.referente_nombre)}${CL_SVG.der}</button>${c.referente_telefono ? `<span class="small muted"> · ${esc(c.referente_telefono)}</span>` : ''}<div class="small" style="color:var(--green);font-weight:600">Es cliente</div>`
         : esc(c.referente_nombre) + (c.referente_telefono ? ` · ${esc(c.referente_telefono)}` : ''))}
@@ -453,6 +459,7 @@ function clCreditoHTML(st){
       <div class="cl-kpi"><div class="cl-lbl">Tasa aprobada</div><div class="v">${c.tasa_aprobada != null ? (+c.tasa_aprobada).toLocaleString('es-HN') + '%' : '—'}</div><div class="s">Por cuota</div></div>
       <div class="cl-kpi"><div class="cl-lbl">Fechas de pago</div><div class="v" style="font-size:${(c.fechas_pago || '').length > 10 ? 15 : 21}px">${esc(c.fechas_pago || '—')}</div><div class="s">De cada mes</div></div>
     </div>
+    ${c.nota_credito ? `<div class="cl-notas"><div class="cl-lbl" style="margin-bottom:3px">Nota de crédito</div>${esc(c.nota_credito)}</div>` : ''}
     ${c.notas ? `<div class="cl-notas"><div class="cl-lbl" style="margin-bottom:3px">Notas</div>${esc(c.notas)}</div>` : ''}
     ${lh.length ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer;color:var(--ink2)">Historial de cambios de límite (${lh.length})</summary>
       <div class="cl-tabla" style="margin-top:6px"><table style="min-width:420px"><tbody>${lh.map(h => `<tr><td>${clFH(h.en)}</td><td>${L(h.limite_anterior)} → ${L(h.limite_nuevo)}</td><td class="small muted">${esc([h.motivo, h.por].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
@@ -558,8 +565,9 @@ function clDomHTML(st, tipo){
     </div>
     ${esT ? `<div class="cl-dir">${esc(d.empresa || 'Empresa sin nombre')}</div>
       <div class="cl-dir-s">${esc([d.cargo, d.fecha_ingreso ? `desde ${clF(d.fecha_ingreso)} (${clTiempo(clMeses(d.fecha_ingreso))})` : ''].filter(Boolean).join(' · ') || 'Sin cargo ni fecha de ingreso')}</div>
+      ${d.salario != null || d.prestaciones != null ? `<div class="cl-dir-s">${esc([d.salario != null ? `Salario ${L(d.salario)}` : '', d.prestaciones === true ? 'con prestaciones' : d.prestaciones === false ? 'sin prestaciones' : ''].filter(Boolean).join(' · '))}</div>` : ''}
       ${d.direccion || lugar ? `<div class="cl-dir-s">${esc([d.direccion, lugar].filter(Boolean).join(' · '))}</div>` : ''}`
-    : `<div class="cl-dir">${esc(d.direccion || 'Sin dirección escrita')}</div><div class="cl-dir-s">${esc(lugar || '—')}</div>`}
+    : `<div class="cl-dir">${esc(d.direccion || lugar || 'Sin dirección escrita')}</div>${d.direccion ? `<div class="cl-dir-s">${esc(lugar || '—')}</div>` : ''}${d.tipo_vivienda ? `<div class="cl-dir-s">Vivienda: ${esc(d.tipo_vivienda)}</div>` : ''}`}
     ${d.referencia ? `<div class="cl-dir-s">Referencia: ${esc(d.referencia)}</div>` : ''}
     <div class="small muted" style="margin-top:4px">Desde ${clF(d.desde)}</div>
     <div class="cl-fotos">
