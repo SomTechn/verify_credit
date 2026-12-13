@@ -1454,7 +1454,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=2">
-<link rel="stylesheet" href="modulos/clientes.css?v=16">
+<link rel="stylesheet" href="modulos/clientes.css?v=17">
 <link rel="stylesheet" href="modulos/caja.css?v=2">
 <link rel="stylesheet" href="modulos/incobrables.css?v=2">
 <link rel="stylesheet" href="modulos/calidad.css?v=3">
@@ -1525,7 +1525,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
 <script src="modulos/refi-detalle.js?v=16"></script>
-<script src="modulos/clientes.js?v=20"></script>
+<script src="modulos/clientes.js?v=21"></script>
 <script src="modulos/caja.js?v=3"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
@@ -1536,7 +1536,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-13.0900';
+const APP_VER = '2026-12-13.1000';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1547,6 +1547,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-13.1000', f:'13 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'Fechas de pago por frecuencia en el perfil de crédito',
+      d:'En «Editar perfil» primero se elige si al cliente le pagan semanal, quincenal o mensual. Semanal: se elige el día de la semana. Quincenal: se pone la primera fecha y la segunda se calcula sola (15 días después, o antes si pasa del 30). Mensual: el día del mes. Al desembolsar, la frecuencia se toma de la hoja de solicitud.' }]},
   { v:'2026-12-13.0800', f:'13 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Cobro por WhatsApp desde VerifiCrédito',
       d:'Cada cliente de Cobro tiene el botón «Recordatorio»: manda por WhatsApp el recordatorio de pago aprobado por Meta, con 5 segundos para deshacer, y queda registrado como gestión. Al abrir al cliente se ve su chat de WhatsApp a la par de «Registrar gestión» (en computadora, con la lista de clientes a la izquierda). Si el cliente contesta, queda como contactado. Una foto del cliente se puede marcar como comprobante y abre «Ya pagó» con la foto adjunta, y «Ya pagó» permite agregar una promesa por el resto. Por ahora funciona para quien tenga un número de WhatsApp asignado (el número de pruebas es de admin).' }]},

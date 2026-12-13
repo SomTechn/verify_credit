@@ -294,3 +294,7 @@
 .cl-gesbtn{width:100%;justify-content:center;display:inline-flex;align-items:center;gap:7px}
 .cl-gesbtn[disabled]{opacity:.55;cursor:not-allowed}
 .cl-gesest{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* Perfil de crédito: fechas de pago por frecuencia */
+.cl-fpago{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px}
+.cl-fpago .grid2{margin-top:2px}
+.cl-calc{background:var(--card);color:var(--ink);font-weight:600;cursor:default}

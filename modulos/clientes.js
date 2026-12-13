@@ -39,6 +39,17 @@ const clF = d => d ? fDate(String(d).length <= 10 ? d + 'T12:00:00' : d) : '—'
 const clD30 = d => { const [y, m, x] = clDia(d).split('-').map(Number), fin = new Date(Date.UTC(y, m, 0)).getUTCDate(); return [y, m, x >= 30 || x === fin ? 30 : x]; };
 const clD360 = (a, b) => { const [y1, m1, d1] = clD30(a), [y2, m2, d2] = clD30(b); return (y2 - y1) * 360 + (m2 - m1) * 30 + (d2 - d1); };
 const clDiasTxt = d => (d || []).length === 2 ? `${d[0]} y ${d[1]}` : (d || []).length ? `${d[0]} de cada mes` : '';
+// Fechas de pago del perfil: frecuencia (semanal, quincenal, mensual) y días. Quincenal: la segunda es 15 días después (o antes si pasa del 30), igual que en la hoja de solicitud.
+const CL_FRECS = [['semanal', 'Semanal'], ['quincenal', 'Quincenal'], ['mensual', 'Mensual']];
+const CL_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const clQuincena = d => { const a = Math.min(30, Math.max(1, d)), b = a + 15 <= 30 ? a + 15 : a - 15; return [Math.min(a, b), Math.max(a, b)]; };
+function clFechasLeer(c){
+  const t = c?.fechas_pago || '', n = (t.match(/\d{1,2}/g) || []).map(Number).filter(x => x >= 1 && x <= 31);
+  const sem = CL_SEMANA.find(d => norm(t).includes(norm(d))) || '';
+  const frec = c?.frecuencia_pago || (sem && !n.length ? 'semanal' : n.length >= 2 ? 'quincenal' : n.length === 1 ? 'mensual' : '');
+  return { frec, sem, d1: n.length ? Math.min(...n) : null };
+}
+const clFechasSub = c => { const f = clFechasLeer(c).frec; return f === 'semanal' ? 'Semanal · cada semana' : f === 'quincenal' ? 'Quincenal · de cada mes' : f === 'mensual' ? 'Mensual · de cada mes' : 'De cada mes'; };
 const clEntre = (a, b) => Math.round((Date.parse(clDia(b) + 'T00:00:00Z') - Date.parse(clDia(a) + 'T00:00:00Z')) / 864e5);
 const clL2 = n => n == null || n === '' || isNaN(n) ? '—' : 'L ' + Number(n).toLocaleString('es-HN', { minimumFractionDigits:2, maximumFractionDigits:2 });
 const clFc = d => { const x = clDia(d); return x ? `${x.slice(8, 10)}-${x.slice(5, 7)}-${x.slice(2, 4)}` : '—'; };
@@ -522,7 +533,7 @@ function clCreditoHTML(st){
       <div class="cl-kpi"><div class="cl-lbl">Ingreso promedio</div><div class="v">${ing.prom != null ? L(Math.round(ing.prom)) : +c.ingreso_verificado > 0 ? L(c.ingreso_verificado) : '—'}</div>
         <div class="s" style="${vc && vc.cls !== 've' ? `color:var(--${vc.cls === 'ro' ? 'red' : 'amber'});font-weight:600` : ''}">${!ing.n ? (+c.ingreso_verificado > 0 ? 'Según el análisis de la solicitud' : 'Sin comprobantes') : vc && vc.dias < 0 ? 'Comprobantes vencidos' : vc && vc.cls === 'am' ? `Comprobantes vencen en ${vc.dias} ${vc.dias === 1 ? 'día' : 'días'}` : `De ${ing.n} ${ing.n === 1 ? 'comprobante' : 'comprobantes'}`}</div></div>
       <div class="cl-kpi"><div class="cl-lbl">Tasa aprobada</div><div class="v">${c.tasa_aprobada != null ? (+c.tasa_aprobada).toLocaleString('es-HN') + '%' : '—'}</div><div class="s">Por cuota</div></div>
-      <div class="cl-kpi"><div class="cl-lbl">Fechas de pago</div><div class="v" style="font-size:${(c.fechas_pago || '').length > 10 ? 15 : 21}px">${esc(c.fechas_pago || '—')}</div><div class="s">De cada mes</div></div>
+      <div class="cl-kpi"><div class="cl-lbl">Fechas de pago</div><div class="v" style="font-size:${(c.fechas_pago || '').length > 10 ? 15 : 21}px">${esc(c.fechas_pago || '—')}</div><div class="s">${clFechasSub(c)}</div></div>
     </div>
     ${c.nota_credito ? `<div class="cl-notas"><div class="cl-lbl" style="margin-bottom:3px">Nota de crédito</div>${esc(c.nota_credito)}</div>` : ''}
     ${c.notas ? `<div class="cl-notas"><div class="cl-lbl" style="margin-bottom:3px">Notas</div>${esc(c.notas)}</div>` : ''}
@@ -768,7 +779,7 @@ function clAccion(st, e){
   if (a === 'dom-cambio') return dlgDomicilio(st, v, true);
   if (a === 'ubicacion') return dlgUbicacion(st, v);
   if (a === 'historial') return dlgHistorial(st, v);
-  if (a === 'nuevo-prestamo') return dlgNuevoPrestamo(st.id, () => clRefrescar(st), st.f?.cliente?.fechas_pago);
+  if (a === 'nuevo-prestamo') return dlgNuevoPrestamo(st.id, () => clRefrescar(st), /\d/.test(st.f?.cliente?.fechas_pago || '') ? st.f.cliente.fechas_pago : '');
   if (a === 'bajar'){ const [k, fmt] = v.split(':'); return run(b, () => clExportar(st, k, fmt)); }
 }
 function clMontoPintar(st, nodo, a){
@@ -1082,21 +1093,48 @@ function dlgDatosCliente(st){
   });
 }
 function dlgPerfilCredito(st){
-  const c = st.f.cliente;
+  const c = st.f.cliente, fp = clFechasLeer(c);
   const w = dialogo(`<h3>Perfil de crédito</h3>
     <div class="grid2">
       <div><label class="f">Estado del cliente</label><select id="pActivo"><option value="true" ${c.activo !== false ? 'selected' : ''}>Activo</option><option value="false" ${c.activo === false ? 'selected' : ''}>Inactivo</option></select></div>
       <div><label class="f">Aprobación</label><select id="pAprob"><option value="">Sin definir</option>${['Precalificando', 'Aprobado', 'Bloqueado', 'Vetado'].map(x => `<option ${c.estado_credito === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
     </div>
-    <div class="grid2">
-      <div><label class="f">Tasa aprobada por cuota (%)</label><input id="pTasa" type="number" step="0.01" min="0" value="${c.tasa_aprobada ?? ''}"></div>
-      <div><label class="f">Fechas de pago</label><input id="pFechas" placeholder="Ej.: 15 y 30" value="${esc(c.fechas_pago || '')}"></div>
+    <label class="f">Tasa aprobada por cuota (%)</label><input id="pTasa" type="number" step="0.01" min="0" value="${c.tasa_aprobada ?? ''}">
+    <div class="cl-fpago">
+      <div class="cl-lbl" style="margin-bottom:2px">Fechas de pago</div>
+      <label class="f">Frecuencia de pago</label><select id="pFrec"><option value="">Sin definir</option>${CL_FRECS.map(([k, t]) => `<option value="${k}" ${fp.frec === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <div class="grid2" id="pDiasRow">
+        <div id="pSemBox"><label class="f">Día de pago</label><select id="pSem"><option value="">Elija el día…</option>${CL_SEMANA.map(d => `<option ${fp.sem === d ? 'selected' : ''}>${d}</option>`).join('')}</select></div>
+        <div id="pD1Box"><label class="f" id="pD1L">Primera fecha</label><input id="pD1" type="number" step="1" min="1" max="31" inputmode="numeric" placeholder="Ej.: 15" value="${fp.d1 || ''}"></div>
+        <div id="pD2Box"><label class="f">Segunda fecha <span class="muted">(se calcula sola)</span></label><input id="pD2" readonly tabindex="-1" class="cl-calc" placeholder="—"></div>
+      </div>
+      <div class="small muted" id="pFechasTxt" style="margin-top:4px"></div>
     </div>
     <label class="f">Nota de crédito</label><textarea id="pNotaCr" rows="4">${esc(c.nota_credito || '')}</textarea>
     <label class="f">Notas</label><textarea id="pNotas" rows="3">${esc(c.notas || '')}</textarea>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="pOk">Guardar</button></div>`);
-  w.querySelector('#pOk').onclick = b => run(b, async () => {
-    await rpc('cliente_guardar', { p_id:st.id, p_campos:{ tasa_aprobada:w.querySelector('#pTasa').value.trim(), fechas_pago:w.querySelector('#pFechas').value.trim(), notas:w.querySelector('#pNotas').value.trim(),
+  const q = x => w.querySelector(x);
+  const verFechas = () => {
+    const f = q('#pFrec').value, d = parseInt(q('#pD1').value, 10), ok = d >= 1 && d <= 31;
+    q('#pSemBox').style.display = f === 'semanal' ? '' : 'none';
+    q('#pD1Box').style.display = f === 'quincenal' || f === 'mensual' ? '' : 'none';
+    q('#pD2Box').style.display = f === 'quincenal' ? '' : 'none';
+    q('#pDiasRow').style.display = f ? '' : 'none';
+    q('#pD1L').textContent = f === 'quincenal' ? 'Primera fecha' : 'Día del mes';
+    q('#pD1').max = f === 'quincenal' ? 30 : 31;
+    q('#pD2').value = f === 'quincenal' && ok && d <= 30 ? clQuincena(d).find(x => x !== d) : '';
+    const sem = q('#pSem').value;
+    q('#pFechasTxt').textContent = f === 'quincenal' && ok && d <= 30 ? `Le pagan el ${clQuincena(d).join(' y el ')} de cada mes.`
+      : f === 'mensual' && ok ? `Le pagan el ${d} de cada mes.` : f === 'semanal' && sem ? `Le pagan cada ${sem.toLowerCase()}.` : '';
+  };
+  q('#pFrec').onchange = verFechas; q('#pD1').oninput = verFechas; q('#pSem').onchange = verFechas; verFechas();
+  q('#pOk').onclick = b => run(b, async () => {
+    const f = q('#pFrec').value, d = parseInt(q('#pD1').value, 10), sem = q('#pSem').value;
+    let fechas = null;
+    if (f === 'semanal'){ if (!sem) return toast('Elija el día de la semana en que le pagan', true); fechas = sem; }
+    if (f === 'quincenal'){ if (!(d >= 1 && d <= 30)) return toast('Escriba la primera fecha de pago (1 a 30)', true); fechas = clQuincena(d).join(' y '); }
+    if (f === 'mensual'){ if (!(d >= 1 && d <= 31)) return toast('Escriba el día del mes en que le pagan (1 a 31)', true); fechas = String(d); }
+    await rpc('cliente_guardar', { p_id:st.id, p_campos:{ tasa_aprobada:q('#pTasa').value.trim(), frecuencia_pago:f, fechas_pago:fechas ?? '', notas:q('#pNotas').value.trim(),
       activo:w.querySelector('#pActivo').value, estado_credito:w.querySelector('#pAprob').value, nota_credito:w.querySelector('#pNotaCr').value.trim() } });
     await cerrarDialogo(w); toast('Perfil guardado'); await clRefrescar(st);
   });
