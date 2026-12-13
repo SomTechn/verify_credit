@@ -249,9 +249,17 @@ async function clCargar(st){
     st.ex = ex || { abonos:{} };
     st.tels = clTelsLista(f.cliente, tels);
     await clFirmar([f.cliente.foto_path, ...f.archivos.map(a => a.path), ...f.prestamos.flatMap(p => [p.desembolso_comprobante_path, ...(p.abonos || []).map(a => a.comprobante_path)])]).catch(() => {});
+    st.ubic = await clUbicaciones(f);
     st.f = f; if (st.sel >= f.prestamos.length) st.sel = 0;
     clPintar(st);
   } catch(e){ if (st.w.isConnected) st.w.querySelector('.dlg-in').innerHTML = `<div class="cl-card"><div class="alert err">${esc(errMsg(e))}</div></div>`; }
+}
+// Ubicación del momento de cada pago y desembolso (solo admin y quien tiene permiso de ver GPS)
+async function clUbicaciones(f){
+  if (typeof verGps !== 'function' || !verGps()) return {};
+  const ab = f.prestamos.flatMap(p => (p.abonos || []).map(a => a.id)), sol = f.prestamos.map(p => p.solicitud_id).filter(Boolean);
+  if (!ab.length && !sol.length) return {};
+  try { const r = await rpc('ubicacion_momento_ver', { p_abonos:ab, p_solicitudes:sol }); return Object.fromEntries((r || []).map(u => [u.evento + ':' + u.ref, u])); } catch(e){ return {}; }
 }
 async function clRefrescar(st){ await clCargar(st); CL.lista = null; }
 function clPintar(st){
@@ -473,7 +481,7 @@ function clPlanHTML(st){
   const p = st.f.prestamos[st.sel]; if (!p) return '';
   const plan = clPlan(p), r = clResumen(p, plan);
   const subirDs = !p.desembolso_comprobante_path && p.origen === 'propio' && p.solicitud_id && p.desembolso_forma === 'transferencia' && clPuedeDesembolso(st);
-  const bajar = k => `<div class="acc">${k === 'plan' && p.desembolso_comprobante_path ? `<button class="cl-mini" data-a="ver-desembolso" title="Comprobante con que se hizo el desembolso">Ver comprobante del desembolso</button>` : ''}${k === 'plan' && subirDs ? `<button class="cl-mini" data-a="subir-desembolso" title="Este desembolso se hizo sin subir el comprobante">Subir comprobante del desembolso</button>` : ''}<button class="cl-mini" data-a="bajar" data-v="${k}:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="${k}:img">${CL_SVG.bajar} Imagen</button></div>`;
+  const bajar = k => `<div class="acc">${k === 'plan' && p.desembolso_comprobante_path ? `<button class="cl-mini" data-a="ver-desembolso" title="Comprobante con que se hizo el desembolso">Ver comprobante del desembolso</button>` : ''}${k === 'plan' && st.ubic?.['desembolso:' + p.solicitud_id]?.lat != null ? `<a class="cl-mini" target="_blank" rel="noopener" href="${linkMapa(st.ubic['desembolso:' + p.solicitud_id].lat, st.ubic['desembolso:' + p.solicitud_id].lng)}" title="Dónde estaba quien confirmó el desembolso">Ubicación del desembolso</a>` : ''}${k === 'plan' && subirDs ? `<button class="cl-mini" data-a="subir-desembolso" title="Este desembolso se hizo sin subir el comprobante">Subir comprobante del desembolso</button>` : ''}<button class="cl-mini" data-a="bajar" data-v="${k}:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="${k}:img">${CL_SVG.bajar} Imagen</button></div>`;
   const tabla = plan.yit
     ? `<div class="cl-nota">Importado de YIT el ${clF(p.saldo_en)}. Solo cuotas vencidas a esa fecha.</div>
        ${plan.filas.length ? `<div class="cl-tabla"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital pend.</th><th class="n">Interés pend.</th><th class="n">Mora</th><th>Días vencida</th></tr></thead><tbody>
@@ -1206,10 +1214,12 @@ function dlgPago(st, abonoId){
     if (!edit && !file) return toast('Suba el comprobante del pago', true);
     const mot = q('#pgMot') ? q('#pgMot').value.trim() : '';
     if (pideMotivo && !mot) return toast('Escriba el motivo del cambio', true);
+    const ubic = edit ? null : gpsMomento();
     const comp = file ? await clSubirStorage(st.id, 'pago', file) : null;
     const r = edit
       ? await rpc('prestamo_abono_editar', { p_abono_id:a.id, p_fecha:f, p_monto:m, p_banco:banco, p_descripcion:q('#pgD').value.trim() || null, p_motivo:mot || null, p_comprobante_path:comp?.path || null, p_comprobante_mime:comp?.mime || null })
       : await rpc('prestamo_pago_registrar', { p_prestamo_id:p.id, p_fecha:f, p_monto:m, p_banco:banco, p_descripcion:q('#pgD').value.trim() || null, p_comprobante_path:comp.path, p_comprobante_mime:comp.mime, p_cancelacion:!!(cancOn && canc) });
+    if (!edit && r?.id) guardarUbicMomento('pago', r.id, ubic);
     await cerrarDialogo(w);
     toast((edit ? 'Pago actualizado' : r && r.cancelado ? 'Pago registrado. El préstamo quedó cancelado' : 'Pago registrado') + (r && +r.excedente > 0 ? `. Quedó ${clL2(r.excedente)} a favor del cliente` : ''));
     await clRefrescar(st);
@@ -1278,7 +1288,8 @@ function dlgDetalleAbono(st, id){
     ['Posteado por', `${esc(ex.por || 'Carga inicial del sistema')} · ${clFH(ex.creado_en)}`],
     a.editado_en ? ['Editado por', `${esc(ex.editado_por || '—')} · ${clFH(a.editado_en)}`] : null,
     a.conciliado ? ['Conciliado por', `${esc(ex.conciliado_por || '—')} · ${clFH(ex.conciliado_en)}`] : null,
-    a.anulado ? ['Anulado por', `${esc(ex.anulado_por || '—')} · ${clFH(a.anulado_en)}${a.motivo_anulacion ? ' · ' + esc(a.motivo_anulacion) : ''}`] : null
+    a.anulado ? ['Anulado por', `${esc(ex.anulado_por || '—')} · ${clFH(a.anulado_en)}${a.motivo_anulacion ? ' · ' + esc(a.motivo_anulacion) : ''}`] : null,
+    st.ubic?.['pago:' + a.id] ? ['Ubicación al registrarlo', ubicMomentoHTML(st.ubic['pago:' + a.id])] : null
   ].filter(Boolean);
   const est = a.anulado ? '<span class="cl-chip ro">Anulado</span>' : a.conciliado ? '<span class="cl-chip ve">Conciliado</span>' : '<span class="cl-chip gr">Sin conciliar</span>';
   const w = dialogo(`<h3>Detalle del pago · ${clCodigo(p)}</h3>
