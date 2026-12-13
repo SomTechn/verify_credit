@@ -472,7 +472,8 @@ function clPrestamosHTML(st){
 function clPlanHTML(st){
   const p = st.f.prestamos[st.sel]; if (!p) return '';
   const plan = clPlan(p), r = clResumen(p, plan);
-  const bajar = k => `<div class="acc">${k === 'plan' && p.desembolso_comprobante_path ? `<button class="cl-mini" data-a="ver-desembolso" title="Comprobante con que se hizo el desembolso">Ver comprobante del desembolso</button>` : ''}<button class="cl-mini" data-a="bajar" data-v="${k}:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="${k}:img">${CL_SVG.bajar} Imagen</button></div>`;
+  const subirDs = !p.desembolso_comprobante_path && p.origen === 'propio' && p.solicitud_id && p.desembolso_forma === 'transferencia' && clPuedeDesembolso(st);
+  const bajar = k => `<div class="acc">${k === 'plan' && p.desembolso_comprobante_path ? `<button class="cl-mini" data-a="ver-desembolso" title="Comprobante con que se hizo el desembolso">Ver comprobante del desembolso</button>` : ''}${k === 'plan' && subirDs ? `<button class="cl-mini" data-a="subir-desembolso" title="Este desembolso se hizo sin subir el comprobante">Subir comprobante del desembolso</button>` : ''}<button class="cl-mini" data-a="bajar" data-v="${k}:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="${k}:img">${CL_SVG.bajar} Imagen</button></div>`;
   const tabla = plan.yit
     ? `<div class="cl-nota">Importado de YIT el ${clF(p.saldo_en)}. Solo cuotas vencidas a esa fecha.</div>
        ${plan.filas.length ? `<div class="cl-tabla"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital pend.</th><th class="n">Interés pend.</th><th class="n">Mora</th><th>Días vencida</th></tr></thead><tbody>
@@ -602,6 +603,7 @@ function clAccion(st, e){
       toast(r && r.cambiados ? 'Cartera cambiada' : 'No había préstamos activos para cambiar'); if (typeof CB !== 'undefined') CB.cargado = false; await clRefrescar(st); }); }
   if (a === 'ver-perfil'){ const u = clUrl(st.f.cliente.foto_path); if (u) clVisor([{ url:u, titulo:'Foto de perfil', sub:st.f.cliente.nombre }]); else if (puedeEditarCliente()) clSubir(st, 'foto_perfil'); return; }
   if (a === 'ver-desembolso') return clVerDesembolso(st);
+  if (a === 'subir-desembolso') return dlgSubirDesembolso(st);
   if (a === 'subir') return clSubir(st, v);
   if (a === 'monto-editar'){ const ar = (st.f.archivos || []).find(x => x.id === +v); if (!ar) return;
     const t = document.createElement('template'); t.innerHTML = clMontoComp(ar, true, true); const lb = t.content.firstElementChild; b.replaceWith(lb);
@@ -1242,6 +1244,30 @@ function clVerDesembolso(st){
   const u = clUrl(p.desembolso_comprobante_path); if (!u) return toast('No se pudo abrir el comprobante. Intenta de nuevo.', true);
   clVisor([{ url:u, pdf:(p.desembolso_comprobante_mime || '').includes('pdf') || /\.pdf$/i.test(p.desembolso_comprobante_path),
     titulo:`Comprobante del desembolso · ${clCodigo(p)}`, sub:[clF(p.fecha_desembolso), L(p.monto), p.desembolso_banco].filter(Boolean).join(' · ') }]);
+}
+const clPuedeDesembolso = st => (typeof rol === 'function' && ['admin', 'asesor', 'analista'].includes(rol())) || !!(st.f && st.f.gerencia);
+// Desembolso por transferencia que se hizo sin comprobante: subirlo después (y el banco si falta)
+function dlgSubirDesembolso(st){
+  const p = st.f.prestamos[st.sel]; if (!p || !p.solicitud_id) return;
+  let archivo = null;
+  const w = dialogo(`<h3>Comprobante del desembolso</h3>
+    <div class="small muted">${clCodigo(p)} · ${clF(p.fecha_desembolso)} · ${L(p.monto)}</div>
+    ${p.desembolso_banco ? `<div class="small">Banco: <b>${esc(p.desembolso_banco)}</b></div>`
+      : `<label class="f">Banco de donde salió la transferencia</label><select id="sdBanco"><option value="">Elija el banco</option>${DS_BANCOS.map(b => `<option>${esc(b)}</option>`).join('')}</select>`}
+    <label class="f">Comprobante de la transferencia</label>
+    <button type="button" class="btn ghost" id="sdArch">Elegir imagen o PDF</button>
+    <div class="small muted" id="sdNom">Ningún archivo elegido</div>
+    <div class="small muted">También queda en caja, en el movimiento del desembolso.</div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="sdOk">Guardar</button></div>`);
+  w.querySelector('#sdArch').onclick = async () => { const f = (await clElegir('image/*,application/pdf'))[0]; if (!f) return; archivo = f; w.querySelector('#sdNom').textContent = f.name; };
+  w.querySelector('#sdOk').onclick = b => run(b, async () => {
+    const banco = p.desembolso_banco || w.querySelector('#sdBanco').value;
+    if (!banco) return toast('Elija el banco de donde salió la transferencia', true);
+    if (!archivo) return toast('Elija el comprobante de la transferencia', true);
+    const c = await dsSubir({ id:p.solicitud_id }, archivo);
+    await rpc('desembolso_comprobante_completar', { p_sid:p.solicitud_id, p_banco:banco, p_comprobante_path:c.path, p_comprobante_mime:c.mime });
+    await cerrarDialogo(w); toast('Comprobante del desembolso guardado'); await clRefrescar(st);
+  });
 }
 // Detalle de un pago: cuotas que cubre y cómo se repartió, quién lo posteó y cuándo
 function dlgDetalleAbono(st, id){

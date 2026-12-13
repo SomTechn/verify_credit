@@ -1524,7 +1524,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
 <script src="modulos/refi-detalle.js?v=16"></script>
-<script src="modulos/clientes.js?v=14"></script>
+<script src="modulos/clientes.js?v=15"></script>
 <script src="modulos/caja.js?v=3"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
@@ -1534,7 +1534,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-13.0100';
+const APP_VER = '2026-12-13.0200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1545,6 +1545,10 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-13.0200', f:'13 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'Subir el comprobante de un desembolso que se hizo sin él', r:['admin','analista','asesor'],
+      d:'Si un préstamo se desembolsó por transferencia sin subir el comprobante, en la ficha del cliente (Plan de pago) o en la solicitud aparece el botón para subirlo, con el banco si falta. Queda también en caja, en el movimiento del desembolso.' },
+  ]},
   { v:'2026-12-13.0100', f:'13 de diciembre de 2026', items:[
     { i:'•', t:'Cobro trabaja también con los préstamos de VerifiCrédito', r:['admin','analista','gestor'],
       d:'Los préstamos que nacen al desembolsar entran solos a una cartera y aparecen en Cobro, Gestiones de hoy, Visitas y Mi ruta junto con los de YIT, marcados como VerifiCrédito. Cuando el cliente ya pagó, el gestor registra el pago con banco y comprobante: se aplica primero a mora, luego a intereses y capital de la cuota más vieja, y entra a caja sin conciliar.' },
@@ -12671,6 +12675,26 @@ async function dsSubir(s, file){
   if (error) throw error;
   return { path, mime };
 }
+// desembolso por transferencia hecho sin comprobante: subirlo después (y el banco si falta)
+function dsSubirDespues(s, x, listo){
+  let archivo = null;
+  const w = dialogo(`<h3>Comprobante del desembolso</h3>
+    <div class="small muted">${esc(s.codigo || '')} · ${esc(s.nombre_cliente || '')}</div>
+    ${x.banco ? `<div class="small">Banco: <b>${esc(x.banco)}</b></div>`
+      : `<label class="f">Banco de donde salió la transferencia</label><select id="sdBanco"><option value="">Elija el banco</option>${DS_BANCOS.map(b => `<option>${esc(b)}</option>`).join('')}</select>`}
+    <label class="f">Comprobante de la transferencia</label>
+    <input id="sdArch" type="file" accept="image/*,application/pdf">
+    <div class="small muted">También queda en caja, en el movimiento del desembolso.</div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="sdOk">Guardar</button></div>`);
+  w.querySelector('#sdOk').onclick = b => run(b, async () => {
+    const banco = x.banco || w.querySelector('#sdBanco').value, f = w.querySelector('#sdArch').files[0];
+    if (!banco) return toast('Elija el banco de donde salió la transferencia', true);
+    if (!f) return toast('Elija el comprobante de la transferencia', true);
+    const c = await dsSubir(s, f);
+    await rpc('desembolso_comprobante_completar', { p_sid:s.id, p_banco:banco, p_comprobante_path:c.path, p_comprobante_mime:c.mime });
+    await cerrarDialogo(w); toast('Comprobante del desembolso guardado'); if (listo) listo();
+  });
+}
 // en la solicitud desembolsada: el préstamo que nació de ella
 async function cargarPrestSol(s){
   const box = $('#dPrest'); if (!box) return;
@@ -12690,8 +12714,10 @@ async function cargarPrestSol(s){
     <div>Insoluto ${esc(x.frecuencia)} · ${x.cuotas} cuotas de ${L(x.cuota)} · tasa ${dsPct(x.tasa_mensual)} mensual</div>
     <div>Días de pago: <b>${dsDias(x.dias_pago)}</b> · primera cuota ${dsF(x.primera)} · última ${dsF(x.ultima)}</div>
     ${x.banco ? `<div>Transferencia desde <b>${esc(x.banco)}</b>${x.traslado ? ' · traslado a caja registrado' : ''}</div>` : s.forma_desembolso === 'transferencia' ? '<div class="ds-warn">Falta el banco de donde salió (el administrador lo corrige en Editar solicitud).</div>' : ''}
-    <div class="btns">${x.comprobante ? '<button type="button" class="btn sm ghost" id="dPrComp">Ver comprobante</button>' : ''}${admin ? '<button type="button" class="btn sm ghost" id="dPrFicha">Ver ficha del cliente</button>' : ''}</div>`;
+    ${!x.comprobante && s.forma_desembolso === 'transferencia' ? '<div class="ds-warn">Este desembolso no tiene el comprobante de la transferencia.</div>' : ''}
+    <div class="btns">${x.comprobante ? '<button type="button" class="btn sm ghost" id="dPrComp">Ver comprobante</button>' : s.forma_desembolso === 'transferencia' && ['admin', 'asesor', 'analista'].includes(rol()) ? '<button type="button" class="btn sm pri" id="dPrSubir">Subir comprobante</button>' : ''}${admin ? '<button type="button" class="btn sm ghost" id="dPrFicha">Ver ficha del cliente</button>' : ''}</div>`;
   if ($('#dPrFicha')) $('#dPrFicha').onclick = () => abrirFichaCliente(x.cliente_id);
+  if ($('#dPrSubir')) $('#dPrSubir').onclick = () => dsSubirDespues(s, x, () => cargarPrestSol(s));
   if ($('#dPrComp')) $('#dPrComp').onclick = e => run(e.target, async () => {
     const { data, error } = await sb.storage.from('evidencias').createSignedUrl(x.comprobante, 3600);
     if (error || !data) throw error || new Error('No se pudo abrir el comprobante');
