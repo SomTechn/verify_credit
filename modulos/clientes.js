@@ -262,7 +262,7 @@ async function clCargar(st){
     st.ex = ex || { abonos:{} }; st.ev = ev || [];
     st.tels = clTelsLista(f.cliente, tels);
     await clFirmar([f.cliente.foto_path, ...f.archivos.map(a => a.path), ...f.prestamos.flatMap(p => [p.desembolso_comprobante_path, ...(p.abonos || []).map(a => a.comprobante_path)])]).catch(() => {});
-    st.ubic = await clUbicaciones(f);
+    [st.ubic, st.refi] = await Promise.all([clUbicaciones(f), clRefiDe(f.cliente)]);
     await famP;
     st.f = f; if (st.sel < 0 || st.sel >= f.prestamos.length || (!st.hist && clCerrado(f.prestamos[st.sel]))) st.sel = clSelInicial(st);
     clPintar(st);
@@ -274,6 +274,11 @@ async function clUbicaciones(f){
   const ab = f.prestamos.flatMap(p => (p.abonos || []).map(a => a.id)), sol = f.prestamos.map(p => p.solicitud_id).filter(Boolean);
   if (!ab.length && !sol.length) return {};
   try { const r = await rpc('ubicacion_momento_ver', { p_abonos:ab, p_solicitudes:sol }); return Object.fromEntries((r || []).map(u => [u.evento + ':' + u.ref, u])); } catch(e){ return {}; }
+}
+// Nivel y límite del cliente en Refinanciar (refi_clientes, clave = nombre): para las marcas del plan de pago
+async function clRefiDe(c){
+  if (!c || typeof rfKey !== 'function') return null;
+  try { const r = await sb.from('refi_clientes').select('nivel,limite,analisis').eq('clave', rfKey(c.nombre)).maybeSingle(); return r?.data || null; } catch(e){ return null; }
 }
 async function clRefrescar(st){ await clCargar(st); CL.lista = null; }
 function clPintar(st){
@@ -316,7 +321,7 @@ function clPlan(pr){
       const bal = +(q.yit_balance || 0), cap = +(q.capital || 0), int = +(q.interes || 0), mora = +(q.mora || 0);
       const dias = bal > 0.005 ? Math.max(+(q.yit_dias || 0), q.fecha < hoy ? clEntre(q.fecha, hoy) : 0) : 0;
       return { n:q.numero, fecha:q.fecha, cap, int, mora, total: Math.round(((solo ? 0 : cap) + int + mora) * 100) / 100, bal, dias,
-        vencida: bal > 0.005 && q.fecha < hoy, pagada: bal <= 0.005 };
+        vencida: bal > 0.005 && q.fecha < hoy, pagada: bal <= 0.005, capPend: bal <= 0.005 || solo ? 0 : Math.min(cap, bal) };
     }) };
   }
   if (pr.origen === 'importado_yit'){
@@ -335,7 +340,7 @@ function clPlan(pr){
     else if (d > 0){ est = (pagCI > 0 ? 'Parcial' : 'Vencida') + ` · ${d} ${d === 1 ? 'día' : 'días'}`; cls = d > 3 ? 'ro' : 'am'; vencida = true; }
     else { est = pagCI > 0 ? 'Parcial' : 'Pendiente'; cls = 'gr'; }
     return { n:q.numero, fecha:q.fecha, cap:+q.capital, int:+q.interes, mora, moraPend:Math.max(mora - +(q.pagado_mora || 0), 0), cuota:+q.cuota,
-      saldo:Math.max(saldo, 0), est, cls, vencida, pagada:!!q.pagada_en, pend };
+      saldo:Math.max(saldo, 0), est, cls, vencida, pagada:!!q.pagada_en, pend, capPend: q.pagada_en ? 0 : Math.max(+q.capital - +(q.pagado_capital || 0), 0) };
   });
   return { yit:false, filas };
 }
@@ -348,6 +353,71 @@ function clResumen(pr, plan){
   return { pagado,
     saldo: Math.max((pr.cuotas || []).reduce((s, q) => s + +q.capital - +(q.pagado_capital || 0), 0), 0),
     cuotas:`${plan.filas.filter(f => f.pagada).length} de ${(pr.cuotas || []).length}`, mora: plan.filas.reduce((s, f) => s + f.moraPend, 0) };
+}
+// ---- marcas del plan de pago: cuotas atrasadas, cuota desde la que alcanza el mínimo para refinanciar y cuota del aumento de límite
+// Refinanciar: disponible = límite − saldo de capital (de este préstamo y de los otros activos) ≥ disponible mínimo (Parámetros, L 2,000).
+//   Límite: el del perfil de crédito; si no tiene, el de Refinanciar; si tampoco, el monto del préstamo (como en Refinanciar).
+//   Es dinámico: se parte del saldo de capital de hoy (ya baja con abonos a capital) y se resta el capital pendiente de cada cuota.
+// Aumento de límite: como en Refinanciar, cuando el préstamo pasa de refi_meses_aumento × 30 días (90) y no antes de
+//   aum_dias_ultimo (90) desde el último aumento; no aplica si en Refinanciar el cliente está en nivel Máximo.
+const clMasDias = (f, n) => { const d = new Date(String(f).slice(0, 10) + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+function clMarcas(st, p, plan){
+  const P = (typeof S !== 'undefined' && S.params) || {}, c = st.f.cliente, hoy = hoyHN();
+  const out = { atr: plan.filas.filter(f => f.vencida).length, refi:null, aum:null };
+  if (p.estado !== 'activo') return out;
+  const min = +(P.disponible_minimo ?? 2000), rf = st.refi || {};
+  const lim = +c.limite_credito > 0 ? +c.limite_credito : +rf.limite > 0 ? +rf.limite : +p.monto, limDe = +c.limite_credito > 0 ? 'perfil' : +rf.limite > 0 ? 'refi' : 'monto';
+  const otros = st.f.prestamos.filter(o => o !== p && o.estado === 'activo').reduce((s, o) => s + clResumen(o, clPlan(o)).saldo, 0);
+  const s0 = clResumen(p, plan).saldo, dispHoy = lim - s0 - otros;
+  const fs = plan.yit && !plan.completo ? [] : plan.filas;
+  // saldo de capital que queda después de cada cuota
+  let ult = -1; fs.forEach((f, i) => { if (f.pagada) ult = i; });
+  const prog = fs.map((f, i, a) => plan.solo ? s0 : plan.completo ? a.slice(i + 1).reduce((s, x) => s + x.cap, 0) : f.saldo);
+  let acum = 0;
+  const tras = fs.map((f, i) => { if (i < ult) return prog[i]; if (i === ult) return Math.min(prog[i], s0); acum += f.capPend || 0; return Math.max(s0 - acum, 0); });
+  const k = tras.findIndex(x => lim - x - otros >= min - 0.005);
+  out.refi = { lim, limDe, min, otros, dispHoy, ya: dispHoy >= min - 0.005, i:k, n: k >= 0 ? fs[k].n : null, fecha: k >= 0 ? fs[k].fecha : null,
+    disp: k >= 0 ? lim - tras[k] - otros : null, falta: Math.max(min - dispHoy, 0), desdeInicio: lim - +p.monto - otros >= min - 0.005 };
+  // aumento de límite
+  if (+rf.nivel === 100){ out.aum = { max:true }; return out; }
+  const dAum = (+(P.refi_meses_aumento ?? 3)) * 30, dUlt = +(P.aum_dias_ultimo ?? 90);
+  let fecha = p.fecha_desembolso ? clMasDias(p.fecha_desembolso, dAum + 1) : null;
+  const subidas = (st.f.limite_historial || []).filter(h => +h.limite_anterior > 0 && +h.limite_nuevo > +h.limite_anterior).map(h => String(h.en).slice(0, 10));
+  if (rf.analisis?.ultimo_aumento) subidas.push(String(rf.analisis.ultimo_aumento).slice(0, 10));
+  const ultAum = subidas.sort().pop() || null, porUlt = ultAum ? clMasDias(ultAum, dUlt) : null;
+  if (porUlt && (!fecha || porUlt > fecha)) fecha = porUlt;
+  if (!fecha) return out;
+  const j = fs.findIndex(f => f.fecha >= fecha);
+  out.aum = { fecha, ya: fecha <= hoy, i:j, n: j >= 0 ? fs[j].n : null, cuotaFecha: j >= 0 ? fs[j].fecha : null, porUlt: porUlt === fecha ? ultAum : null, meses: dAum / 30, nivel: rf.nivel ?? null };
+  return out;
+}
+// clase y etiqueta de una fila del plan
+function clMarcaFila(m, i, f){
+  const cls = [f.vencida ? 'q-atr' : '', m.refi && m.refi.i === i ? 'q-refi' : '', m.aum && !m.aum.max && m.aum.i === i ? 'q-aum' : ''].filter(Boolean).join(' ');
+  const tags = (m.refi && m.refi.i === i ? `<span class="cl-qtag refi" title="Desde esta cuota el disponible llega a ${clL2(m.refi.disp)}">Refinanciar</span>` : '')
+    + (m.aum && !m.aum.max && m.aum.i === i ? `<span class="cl-qtag aum" title="Cumple el tiempo para aumento de límite el ${clF(m.aum.fecha)}">Aumento de límite</span>` : '');
+  return { cls, tags };
+}
+// leyenda de colores con lo que significa cada marca para este préstamo
+function clLeyendaHTML(m, plan){
+  if (!m.refi && !m.atr) return '';
+  const r = m.refi, a = m.aum, partes = [];
+  partes.push(`<div class="cl-ley-i"><span class="sw atr"></span><span><b>Atrasada</b>${m.atr ? ` · ${m.atr} ${m.atr === 1 ? 'cuota' : 'cuotas'}` : ' · ninguna'}</span></div>`);
+  if (r){
+    const limTxt = `límite ${L(r.lim)}${r.limDe === 'refi' ? ' (de Refinanciar)' : r.limDe === 'monto' ? ' (sin límite en el perfil: se usa el monto del préstamo)' : ''}${r.otros > 0.005 ? `, menos ${clL2(r.otros)} de otros préstamos activos` : ''}`;
+    const txt = r.ya
+      ? `ya tiene ${clL2(r.dispHoy)} disponible${r.n != null ? (r.desdeInicio && r.i === 0 ? ' desde el desembolso' : ` desde la cuota #${r.n}`) : ''} (mínimo ${L(r.min)}; ${limTxt})`
+      : r.n != null ? `desde la cuota #${r.n} (${clF(r.fecha)}) tendría ${clL2(r.disp)} disponible (mínimo ${L(r.min)}; ${limTxt})`
+      : plan.yit && !plan.completo ? `hoy le faltan ${clL2(r.falta)} de capital por pagar para llegar al mínimo de ${L(r.min)} (${limTxt})`
+      : `con este plan no llega al mínimo de ${L(r.min)} (${limTxt})`;
+    partes.push(`<div class="cl-ley-i"><span class="sw refi"></span><span><b>Mínimo para refinanciar</b> · ${txt}</span></div>`);
+  }
+  if (a){
+    const txt = a.max ? 'en Refinanciar está en su límite máximo: no aplica'
+      : `${a.ya ? 'cumple' : 'cumplirá'} el tiempo el ${clF(a.fecha)}${a.porUlt ? ` (90 días desde el último aumento, ${clF(a.porUlt)})` : ` (más de ${a.meses} ${a.meses === 1 ? 'mes' : 'meses'} del desembolso)`}${a.n != null ? ` · cuota #${a.n}` : plan.yit && !plan.completo ? '' : ' · después de la última cuota'}${a.nivel ? ` · hoy en ${a.nivel}%` : ''}. Debe estar al día`;
+    partes.push(`<div class="cl-ley-i"><span class="sw aum"></span><span><b>Aumento de límite</b> · ${txt}</span></div>`);
+  }
+  return `<div class="cl-ley">${partes.join('')}</div>`;
 }
 // lo que hace falta para quedar al día a una fecha (cuotas vencidas o que vencen ese día, con su mora)
 function clParaAlDia(pr, fecha){
@@ -567,23 +637,23 @@ function clPrestamosHTML(st){
 }
 function clPlanHTML(st){
   const p = st.f.prestamos[st.sel]; if (!p) return '';
-  const plan = clPlan(p), r = clResumen(p, plan);
+  const plan = clPlan(p), r = clResumen(p, plan), m = clMarcas(st, p, plan), ley = clLeyendaHTML(m, plan);
   const subirDs = !p.desembolso_comprobante_path && p.origen === 'propio' && p.solicitud_id && p.desembolso_forma === 'transferencia' && clPuedeDesembolso(st);
   const bajar = k => `<div class="acc">${k === 'plan' && p.desembolso_comprobante_path ? `<button class="cl-mini" data-a="ver-desembolso" title="Comprobante con que se hizo el desembolso">Ver comprobante del desembolso</button>` : ''}${k === 'plan' && st.ubic?.['desembolso:' + p.solicitud_id]?.lat != null ? `<a class="cl-mini" style="text-decoration:none" target="_blank" rel="noopener" href="${linkMapa(st.ubic['desembolso:' + p.solicitud_id].lat, st.ubic['desembolso:' + p.solicitud_id].lng)}" title="Dónde estaba quien confirmó el desembolso">Ubicación del desembolso</a>` : ''}${k === 'plan' && subirDs ? `<button class="cl-mini" data-a="subir-desembolso" title="Este desembolso se hizo sin subir el comprobante">Subir comprobante del desembolso</button>` : ''}<button class="cl-mini" data-a="bajar" data-v="${k}:pdf">${CL_SVG.bajar} PDF</button><button class="cl-mini" data-a="bajar" data-v="${k}:img">${CL_SVG.bajar} Imagen</button></div>`;
   const tot = k => plan.filas.reduce((s, f) => s + f[k], 0);
   const tabla = plan.completo
     ? `<div class="cl-nota">Copiado de YIT el ${clF(p.saldo_en)} con el plan completo y todos sus pagos.${plan.solo ? ' Préstamo de solo interés: cada cuota muestra el saldo de capital de ese periodo.' : ''}${p.notas && /residuo|redondeo/i.test(p.notas) ? ' ' + esc(p.notas.replace(/^Copiado de YIT[^.]*\.\s*/, '')) : ''}</div>
        <div class="cl-tabla compacta"><table><thead><tr><th>#</th><th>Fecha</th><th>Atraso</th><th class="n">${plan.solo ? 'Saldo de capital' : 'Capital'}</th><th class="n">Interés</th><th class="n">Mora</th>${plan.solo ? '' : '<th class="n">Total</th>'}<th class="n">Balance</th></tr></thead><tbody>
-        ${plan.filas.map(f => `<tr><td class="muted">${f.n}</td><td>${clFc(f.fecha)}</td><td>${f.dias > 0 ? `<span class="cl-chip ${f.dias > 3 ? 'ro' : 'am'}">${f.dias} ${f.dias === 1 ? 'día' : 'días'}</span>` : f.pagada ? '<span class="cl-chip ve">Sin saldo</span>' : '<span class="muted">0</span>'}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td>${plan.solo ? '' : `<td class="n fuerte">${clL2(f.total)}</td>`}<td class="n" style="font-weight:600;color:${f.bal <= 0.005 ? 'var(--green)' : f.vencida ? 'var(--red)' : 'inherit'}">${clL2(f.bal)}</td></tr>`).join('')}
+        ${plan.filas.map((f, i) => { const mk = clMarcaFila(m, i, f); return `<tr class="${mk.cls}"><td class="muted">${f.n}</td><td>${clFc(f.fecha)}${mk.tags}</td><td>${f.dias > 0 ? `<span class="cl-chip ${f.dias > 3 ? 'ro' : 'am'}">${f.dias} ${f.dias === 1 ? 'día' : 'días'}</span>` : f.pagada ? '<span class="cl-chip ve">Sin saldo</span>' : '<span class="muted">0</span>'}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td>${plan.solo ? '' : `<td class="n fuerte">${clL2(f.total)}</td>`}<td class="n" style="font-weight:600;color:${f.bal <= 0.005 ? 'var(--green)' : f.vencida ? 'var(--red)' : 'inherit'}">${clL2(f.bal)}</td></tr>`; }).join('')}
         <tr style="font-weight:700"><td></td><td>Total</td><td></td><td class="n">${plan.solo ? '' : clL2(tot('cap'))}</td><td class="n">${clL2(tot('int'))}</td><td class="n">${clL2(tot('mora'))}</td>${plan.solo ? '' : `<td class="n">${clL2(tot('total'))}</td>`}<td class="n">${clL2(tot('bal'))}</td></tr>
        </tbody></table></div>`
     : plan.yit
     ? `<div class="cl-nota">Importado de YIT el ${clF(p.saldo_en)}. Solo cuotas vencidas a esa fecha.</div>
        ${plan.filas.length ? `<div class="cl-tabla"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital pend.</th><th class="n">Interés pend.</th><th class="n">Mora</th><th>Días vencida</th></tr></thead><tbody>
-        ${plan.filas.map((f, i) => `<tr><td class="muted">${i + 1}</td><td>${clF(f.fecha)}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td><span class="cl-chip ${f.dias > 3 ? 'ro' : 'am'}">${f.dias} ${f.dias === 1 ? 'día' : 'días'}</span></td></tr>`).join('')}
+        ${plan.filas.map((f, i) => `<tr class="${f.dias > 0 ? 'q-atr' : ''}"><td class="muted">${i + 1}</td><td>${clF(f.fecha)}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td><span class="cl-chip ${f.dias > 3 ? 'ro' : 'am'}">${f.dias} ${f.dias === 1 ? 'día' : 'días'}</span></td></tr>`).join('')}
        </tbody></table></div>` : '<div class="empty">Sin cuotas vencidas.</div>'}`
     : `<div class="cl-tabla"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Cuota</th><th class="n">Pendiente de la cuota</th><th class="n">Saldo capital</th><th>Estado</th></tr></thead><tbody>
-        ${plan.filas.map(f => `<tr><td class="muted">${f.n}</td><td>${clF(f.fecha)}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td class="n fuerte">${clL2(f.cuota)}</td><td class="n" style="font-weight:600;color:${f.pend <= 0.005 ? 'var(--green)' : f.vencida ? 'var(--red)' : 'inherit'}">${f.pend <= 0.005 ? 'Sin saldo' : clL2(f.pend)}</td><td class="n muted">${clL2(f.saldo)}</td><td><span class="cl-chip ${f.cls}">${esc(f.est)}</span></td></tr>`).join('')}
+        ${plan.filas.map((f, i) => { const mk = clMarcaFila(m, i, f); return `<tr class="${mk.cls}"><td class="muted">${f.n}</td><td>${clF(f.fecha)}${mk.tags}</td><td class="n">${clL2(f.cap)}</td><td class="n">${clL2(f.int)}</td><td class="n">${f.mora ? clL2(f.mora) : '—'}</td><td class="n fuerte">${clL2(f.cuota)}</td><td class="n" style="font-weight:600;color:${f.pend <= 0.005 ? 'var(--green)' : f.vencida ? 'var(--red)' : 'inherit'}">${f.pend <= 0.005 ? 'Sin saldo' : clL2(f.pend)}</td><td class="n muted">${clL2(f.saldo)}</td><td><span class="cl-chip ${f.cls}">${esc(f.est)}</span></td></tr>`; }).join('')}
        </tbody></table></div>`;
   return `<section class="cl-card">
     <div class="cl-hd"><div><h3>Plan de pago · ${clCodigo(p)}</h3><div class="small muted">${plan.completo && p.yit_tipo ? `${esc(p.yit_tipo)} en YIT` : esc(clTipoPr(p))} · ${L(p.monto)}${plan.yit ? '' : ` · tasa ${p.modalidad === 'insoluto' && p.tasa_mensual ? `${(+p.tasa_mensual * 100).toLocaleString('es-HN')}% mensual (${(+p.tasa).toLocaleString('es-HN')}% por ${p.frecuencia === 'mensual' ? 'mes' : 'quincena'})` : `${(+p.tasa).toLocaleString('es-HN')}%`} · cuota ${clL2(plan.filas[0]?.cuota)}${p.modalidad === 'insoluto' && clDiasTxt(p.dias_pago) ? ` · días de pago ${clDiasTxt(p.dias_pago)}` : ''}`}</div></div>${bajar('plan')}</div>
@@ -593,7 +663,7 @@ function clPlanHTML(st){
       <div><span class="cl-lbl">Cuotas</span><b>${esc(r.cuotas)}</b></div>
       <div><span class="cl-lbl">Mora</span><b style="${r.mora > 0 ? 'color:var(--red)' : ''}">${clL2(r.mora)}</b></div>
     </div>
-    ${tabla}
+    ${ley}${tabla}
   </section>`;
 }
 const clCuotasTxt = a => { const c = [...new Set((a.cuotas || []).filter(x => x != null))]; return !c.length ? (+a.abono_capital ? 'Capital' : '—') : c.length === 1 ? '#' + c[0] : `#${c[0]} a #${c[c.length - 1]}`; };

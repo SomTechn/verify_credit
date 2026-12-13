@@ -300,3 +300,21 @@
 .cl-fpago{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px}
 .cl-fpago .grid2{margin-top:2px}
 .cl-calc{background:var(--card);color:var(--ink);font-weight:600;cursor:default}
+/* plan de pago: cuotas atrasadas, mínimo para refinanciar y aumento de límite */
+.cl-tabla tr.q-atr td{background:var(--red-bg)}
+.cl-tabla tr.q-refi td{background:var(--green-bg)}
+.cl-tabla tr.q-aum td{background:var(--violet-bg)}
+.cl-tabla tr.q-atr.q-refi td,.cl-tabla tr.q-atr.q-aum td{background:var(--red-bg)}
+.cl-tabla tr.q-refi td:first-child{box-shadow:inset 4px 0 0 var(--green)}
+.cl-tabla tr.q-aum td:first-child{box-shadow:inset 4px 0 0 var(--violet)}
+.cl-tabla tr.q-refi.q-aum td:first-child{box-shadow:inset 4px 0 0 var(--green),inset 8px 0 0 var(--violet)}
+.cl-qtag{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;vertical-align:1px;color:var(--card)}
+.cl-qtag.refi{background:var(--green)}
+.cl-qtag.aum{background:var(--violet)}
+.cl-ley{display:flex;flex-direction:column;gap:5px;margin:2px 0 10px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-size:12.5px;color:var(--ink2)}
+.cl-ley-i{display:flex;gap:8px;align-items:flex-start;line-height:1.35}
+.cl-ley-i b{color:var(--ink)}
+.cl-ley .sw{flex:none;width:14px;height:14px;border-radius:4px;margin-top:1px}
+.cl-ley .sw.atr{background:var(--red-bg);border:1px solid var(--red)}
+.cl-ley .sw.refi{background:var(--green-bg);border:1px solid var(--green)}
+.cl-ley .sw.aum{background:var(--violet-bg);border:1px solid var(--violet)}
