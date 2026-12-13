@@ -318,3 +318,4 @@
 .cl-ley .sw.atr{background:var(--red-bg);border:1px solid var(--red)}
 .cl-ley .sw.refi{background:var(--green-bg);border:1px solid var(--green)}
 .cl-ley .sw.aum{background:var(--violet-bg);border:1px solid var(--violet)}
+.cl-ley .sw:not(.atr):not(.refi):not(.aum){border:1px solid var(--line)}

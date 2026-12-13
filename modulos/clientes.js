@@ -393,9 +393,10 @@ function clMarcas(st, p, plan){
 }
 // clase y etiqueta de una fila del plan
 function clMarcaFila(m, i, f){
-  const cls = [f.vencida ? 'q-atr' : '', m.refi && m.refi.i === i ? 'q-refi' : '', m.aum && !m.aum.max && m.aum.i === i ? 'q-aum' : ''].filter(Boolean).join(' ');
+  const aumFila = m.aum && !m.aum.max && !m.aum.ya && m.aum.i === i;   // el aumento solo se marca mientras la fecha no ha llegado
+  const cls = [f.vencida ? 'q-atr' : '', m.refi && m.refi.i === i ? 'q-refi' : '', aumFila ? 'q-aum' : ''].filter(Boolean).join(' ');
   const tags = (m.refi && m.refi.i === i ? `<span class="cl-qtag refi" title="Desde esta cuota el disponible llega a ${clL2(m.refi.disp)}">Refinanciar</span>` : '')
-    + (m.aum && !m.aum.max && m.aum.i === i ? `<span class="cl-qtag aum" title="Cumple el tiempo para aumento de límite el ${clF(m.aum.fecha)}">Aumento de límite</span>` : '');
+    + (aumFila ? `<span class="cl-qtag aum" title="Cumple el tiempo para aumento de límite el ${clF(m.aum.fecha)}">Aumento de límite</span>` : '');
   return { cls, tags };
 }
 // leyenda de colores con lo que significa cada marca para este préstamo
@@ -414,8 +415,8 @@ function clLeyendaHTML(m, plan){
   }
   if (a){
     const txt = a.max ? 'en Refinanciar está en su límite máximo: no aplica'
-      : `${a.ya ? 'ya cumple el tiempo desde el' : 'cumplirá el tiempo el'} ${clF(a.fecha)}${a.porUlt ? ` (90 días desde el último aumento, ${clF(a.porUlt)})` : ` (más de ${a.meses} ${a.meses === 1 ? 'mes' : 'meses'} del desembolso)`}${a.n != null ? ` · cuota #${a.n}` : plan.yit && !plan.completo ? '' : ' · después de la última cuota'}${a.nivel ? ` · hoy en ${a.nivel}%` : ''}. Debe estar al día`;
-    partes.push(`<div class="cl-ley-i"><span class="sw aum"></span><span><b>Aumento de límite</b> · ${txt}</span></div>`);
+      : `${a.ya ? 'ya cumplió el tiempo el' : 'cumplirá el tiempo el'} ${clF(a.fecha)}${a.porUlt ? ` (90 días desde el último aumento, ${clF(a.porUlt)})` : ` (más de ${a.meses} ${a.meses === 1 ? 'mes' : 'meses'} del desembolso)`}${a.ya ? ' · ya no se marca en el plan' : a.n != null ? ` · cuota #${a.n}` : plan.yit && !plan.completo ? '' : ' · después de la última cuota'}${a.nivel ? ` · hoy en ${a.nivel}%` : ''}. Debe estar al día`;
+    partes.push(`<div class="cl-ley-i"><span class="sw${a.max || a.ya ? '' : ' aum'}"></span><span><b>Aumento de límite</b> · ${txt}</span></div>`);
   }
   return `<div class="cl-ley">${partes.join('')}</div>`;
 }

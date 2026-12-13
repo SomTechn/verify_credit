@@ -1454,7 +1454,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=2">
-<link rel="stylesheet" href="modulos/clientes.css?v=19">
+<link rel="stylesheet" href="modulos/clientes.css?v=20">
 <link rel="stylesheet" href="modulos/recorte.css?v=1">
 <link rel="stylesheet" href="modulos/caja.css?v=2">
 <link rel="stylesheet" href="modulos/incobrables.css?v=2">
@@ -1528,7 +1528,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/insoluto.js?v=2"></script>
 <script src="modulos/refi-detalle.js?v=16"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=24"></script>
+<script src="modulos/clientes.js?v=25"></script>
 <script src="modulos/caja.js?v=4"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
@@ -1540,7 +1540,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-13.1300';
+const APP_VER = '2026-12-13.1400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1551,6 +1551,10 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-13.1400', f:'13 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'Aumento de límite en el plan de pago', r:['admin','analista','asesor','gestor'],
+      d:'La cuota del aumento de límite solo se marca en morado mientras esa fecha no ha llegado. Si el cliente ya cumplió el tiempo, la leyenda lo dice pero la fila ya no se colorea.' }
+  ]},
   { v:'2026-12-13.1300', f:'13 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Colores en el plan de pago de la ficha', r:['admin','analista','asesor','gestor'],
       d:'En el plan de pago del préstamo, las cuotas atrasadas salen en rojo suave. En verde se marca la cuota desde la que el cliente ya tendría el disponible mínimo para refinanciar (se recalcula si abona a capital) y en morado la cuota en que cumple el tiempo para aumento de límite, si en Refinanciar no está en su límite máximo. Arriba del plan hay una leyenda con lo que significa cada color.' } ] },
