@@ -245,8 +245,8 @@ async function abrirFichaCliente(id){
 }
 async function clCargar(st){
   try {
-    const [f, ex, tels] = await Promise.all([rpc('cliente_ficha', { p_id:st.id }), rpc('cliente_ficha_extra', { p_id:st.id }).catch(() => null), rpc('cliente_telefonos', { p_id:st.id }).catch(() => null)]);
-    st.ex = ex || { abonos:{} };
+    const [f, ex, tels, ev] = await Promise.all([rpc('cliente_ficha', { p_id:st.id }), rpc('cliente_ficha_extra', { p_id:st.id }).catch(() => null), rpc('cliente_telefonos', { p_id:st.id }).catch(() => null), rpc('cliente_domicilio_eventos', { p_cliente_id:st.id }).catch(() => [])]);
+    st.ex = ex || { abonos:{} }; st.ev = ev || [];
     st.tels = clTelsLista(f.cliente, tels);
     await clFirmar([f.cliente.foto_path, ...f.archivos.map(a => a.path), ...f.prestamos.flatMap(p => [p.desembolso_comprobante_path, ...(p.abonos || []).map(a => a.comprobante_path)])]).catch(() => {});
     st.ubic = await clUbicaciones(f);
@@ -579,13 +579,44 @@ function clPagosHTML(st){
     : `<div class="empty">${p.origen === 'importado_yit' ? 'Pagos registrados en YIT.' : 'Sin pagos.'}</div>`}
   </section>`;
 }
+// Verificaciones y cambios de cada dirección (copiados de YIT o registrados en VerifyCredit)
+function clEventos(st, tipo, evento){ return (st.ev || []).filter(e => e.tipo === tipo && (!evento || e.evento === evento)); }
+function clModoTxt(m){ return m === 'Presencial' ? 'En persona' : m || 'Sin modo'; }
+function clVerifLinea(st, tipo){
+  const v = clEventos(st, tipo, 'verificacion')[0]; if (!v) return '';
+  return `<div class="cl-verif">${CL_SVG.ok}<span><b>Última verificación:</b> ${clFH(v.en)} · ${esc(clModoTxt(v.modo))}${v.usuario ? ' · ' + esc(v.usuario) : ''}</span></div>`;
+}
+function clVersionTxt(d){
+  d = d || {};
+  const lugar = [d.barrio, d.sector, d.ciudad, d.departamento].filter(Boolean).join(', ');
+  return [d.nombre, d.puesto, lugar, d.referencia ? 'Ref.: ' + d.referencia : '', d.tipo_propiedad ? 'Vivienda: ' + d.tipo_propiedad : '', d.salario ? 'Salario ' + L(d.salario) : '', d.prestaciones ? 'Prestaciones: ' + d.prestaciones : '', d.antiguedad ? 'Desde ' + clF(d.antiguedad) : ''].filter(Boolean).join(' · ');
+}
+function clEventosHTML(st, tipo){
+  const vs = clEventos(st, tipo, 'verificacion'), cs = clEventos(st, tipo, 'version');
+  if (!vs.length && !cs.length) return '';
+  const vH = vs.map(v => { const coord = v.lat != null && v.lng != null;
+    return `<div class="it"><span class="pt act"></span><div style="flex:1;min-width:0">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${clFH(v.en)}</b><span class="cl-chip ${v.modo === 'Presencial' ? 've' : 'az'}">${esc(clModoTxt(v.modo))}</span></div>
+      <div class="small muted">${v.usuario ? 'Verificó ' + esc(v.usuario) : 'Sin nombre de quien verificó'}</div>
+      ${v.nota ? `<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(v.nota)}</div>` : ''}
+      <div class="small muted" style="margin-top:4px">${coord ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${v.lat},${v.lng}">${ico('map', 'sm')} Ver ubicación (${(+v.lat).toFixed(6)}, ${(+v.lng).toFixed(6)})</a>` : 'Sin coordenadas registradas'}</div>
+    </div></div>`; }).join('');
+  const cH = cs.map(c => { const d = c.datos || {};
+    return `<div class="it"><span class="pt${d.actual ? ' act' : ''}"></span><div style="flex:1;min-width:0">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${clFH(c.en)}</b>${d.actual ? '<span class="cl-chip ve">Actual</span>' : d.original ? '<span class="cl-chip gr">Original</span>' : ''}</div>
+      <div class="small muted">${esc(clVersionTxt(d) || 'Sin detalle')}</div>
+      ${c.nota ? `<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(c.nota)}</div>` : ''}
+      ${c.usuario ? `<div class="small muted" style="margin-top:4px">Registró ${esc(c.usuario)}</div>` : ''}
+    </div></div>`; }).join('');
+  return `${vs.length ? `<h4 class="cl-hist-t">Verificaciones (${vs.length})</h4>${vH}` : ''}${cs.length ? `<h4 class="cl-hist-t">Cambios de la dirección (${cs.length})</h4>${cH}` : ''}`;
+}
 function clDomHTML(st, tipo){
   const d = clDom(st, tipo), ed = puedeEditarCliente(), esT = tipo === 'trabajo';
   const titulo = esT ? 'Trabajo' : 'Domicilio actual', nombre = esT ? 'trabajo' : 'domicilio';
   if (!d) return `<section class="cl-card"><div class="cl-hd"><h3>${titulo}</h3></div>
     <div class="empty" style="padding:18px 8px">Sin ${nombre} registrado.</div>
     ${ed ? `<button class="btn pri" style="width:100%;justify-content:center" data-a="dom-editar" data-v="${tipo}">Agregar ${nombre}</button>` : ''}</section>`;
-  const hist = +d.n_historial || 0;
+  const hist = (+d.n_historial || 0) + clEventos(st, tipo).length;
   const vu = d.ubicacion_en ? clVence(clMasAnio(d.ubicacion_en)) : null;
   const aviso = !d.ubicacion_en
     ? `<div class="cl-aviso am">${CL_SVG.alerta}<span><b>Sin ubicación</b></span></div>`
@@ -599,6 +630,7 @@ function clDomHTML(st, tipo){
       ${ed ? `<button class="cl-mini" data-a="dom-editar" data-v="${tipo}">Editar</button><button class="cl-mini" data-a="dom-cambio" data-v="${tipo}">Cambió de ${nombre}</button>` : ''}
     </div></div>
     ${aviso}
+    ${clVerifLinea(st, tipo)}
     ${tieneMapa ? `<div class="cl-mapa" data-lat="${d.lat}" data-lng="${d.lng}" data-color="${esT ? '#E4630B' : '#1877F2'}" role="img" aria-label="Mapa del ${nombre}"></div>` : `<div class="cl-mapa sin">Sin ubicación en el mapa</div>`}
     <div class="cl-dom-acc">
       ${ed ? `<button class="btn pri sm" data-a="ubicacion" data-v="${tipo}">${CL_SVG.mira} Actualizar ubicación</button>` : ''}
@@ -1123,7 +1155,8 @@ async function dlgHistorial(st, tipo){
   try {
     const hs = await rpc('cliente_domicilio_historial', { p_cliente_id:st.id, p_tipo:tipo }) || [];
     const box = w.querySelector('#hBox'); if (!box) return;
-    box.innerHTML = hs.length ? hs.map(h => {
+    const evH = clEventosHTML(st, tipo);
+    box.innerHTML = evH + (evH ? `<h4 class="cl-hist-t">${esT ? 'Trabajos' : 'Direcciones'} (${hs.length})</h4>` : '') + (hs.length ? hs.map(h => {
       const lugar = [h.direccion, h.colonia, h.sector, h.ciudad].filter(Boolean).join(', ');
       return `<div class="it"><span class="pt${h.vigente ? ' act' : ''}"></span><div style="flex:1;min-width:0">
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(esT ? (h.empresa || 'Empresa sin nombre') : (lugar || 'Sin dirección'))}</b><span class="cl-chip ${h.vigente ? 've' : 'gr'}">${h.vigente ? 'Actual' : 'Anterior'}</span></div>
@@ -1131,7 +1164,7 @@ async function dlgHistorial(st, tipo){
         <div class="small muted" style="margin-top:4px">${h.vigente ? 'Desde ' + clF(h.desde) : `${clF(h.desde)} a ${clF(h.hasta)}`}${h.motivo_cambio ? ' · ' + esc(h.motivo_cambio) : ''}</div>
         <div class="small muted">Registrado ${clFH(h.creado_en)}</div>
         <div class="small muted">${h.n_fotos} ${+h.n_fotos === 1 ? 'foto' : 'fotos'}${esT ? ` · ${h.n_comprobantes} ${+h.n_comprobantes === 1 ? 'comprobante' : 'comprobantes'}` : ''}${h.ubicacion_en ? ' · ubicación del ' + clFH(h.ubicacion_en) : ''}</div>
-      </div></div>`; }).join('') : '<div class="empty">Sin registros.</div>';
+      </div></div>`; }).join('') : '<div class="empty">Sin registros.</div>');
   } catch(e){ const box = w.querySelector('#hBox'); if (box) box.innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; }
 }
 function dlgComprobante(st){
