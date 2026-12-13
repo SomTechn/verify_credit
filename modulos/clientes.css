@@ -288,3 +288,9 @@
 .tl-num{font:700 16px Poppins,Inter,sans-serif;font-variant-numeric:tabular-nums}
 .tl-acc{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;margin-left:-6px}
 .cl-prhist{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line,#dfe6ef)}.cl-prhist>.cl-lbl{display:block;margin-bottom:8px}
+
+/* Gestión de cobro desde la ficha */
+.cl-gestion{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.cl-gesbtn{width:100%;justify-content:center;display:inline-flex;align-items:center;gap:7px}
+.cl-gesbtn[disabled]{opacity:.55;cursor:not-allowed}
+.cl-gesest{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

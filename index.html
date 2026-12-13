@@ -1454,7 +1454,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=2">
-<link rel="stylesheet" href="modulos/clientes.css?v=15">
+<link rel="stylesheet" href="modulos/clientes.css?v=16">
 <link rel="stylesheet" href="modulos/caja.css?v=2">
 <link rel="stylesheet" href="modulos/incobrables.css?v=2">
 <link rel="stylesheet" href="modulos/calidad.css?v=3">
@@ -1525,7 +1525,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
 <script src="modulos/refi-detalle.js?v=16"></script>
-<script src="modulos/clientes.js?v=19"></script>
+<script src="modulos/clientes.js?v=20"></script>
 <script src="modulos/caja.js?v=3"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
@@ -1536,7 +1536,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-13.0800';
+const APP_VER = '2026-12-13.0900';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -5993,7 +5993,8 @@ function cbVistaPintar(w, k){
   if (q('#cbPm')) q('#cbPm').oninput = e => { const n = cbMonto(e.target.value); st.monto = e.target.value; const v = q('#cbPmv'); v.textContent = !e.target.value ? 'Puede escribir operaciones: 1500+300' : n == null ? 'Monto no válido' : '= ' + cbL(n); v.className = 'small ' + (n == null && e.target.value ? 'cb-err' : 'muted'); };
   if (q('[data-cbsig]')) q('[data-cbsig]').onclick = () => { guardarSt(); cbVistaPintar(w, sig.k); w.scrollTop = 0; };
   if (q('[data-cbwa]')) q('[data-cbwa]').onclick = () => { guardarSt(); cbWhatsApp(c, st, () => { const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; }); };
-  if (q('[data-cbficha]')) q('[data-cbficha]').onclick = () => { guardarSt(); abrirFichaCliente(c.cid); };
+  // Si la gestión se abrió desde la ficha de este mismo cliente, "Abrir ficha" vuelve a esa ficha
+  if (q('[data-cbficha]')) q('[data-cbficha]').onclick = () => { guardarSt(); if (w._fichaCid && w._fichaCid === c.cid) return cerrarDialogo(w); abrirFichaCliente(c.cid); };
   if (q('[data-cbrefi]')) q('[data-cbrefi]').onclick = e => { guardarSt(); cbRefiDlg(c, st, w, e.currentTarget); };
   const guardar = async (siguiente, btn) => run(btn, async () => {
     guardarSt();

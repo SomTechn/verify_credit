@@ -267,6 +267,7 @@ function clPintar(st){
   const t = st.w.querySelector('.dlg-top b'); if (t) t.textContent = st.f.cliente.nombre;
   st.w.querySelector('.dlg-in').innerHTML = clFichaHTML(st);
   clMapas(st);
+  clGestionCargar(st);
 }
 
 function clSkFicha(){
@@ -402,7 +403,51 @@ function clPerfilHTML(st){
     ${c.yit_copiado_en ? `<div class="small muted" style="margin-top:2px">Perfil copiado de YIT el ${clF(c.yit_copiado_en)}</div>` : ''}
     ${chips.length ? `<div class="cl-chips">${chips.join('')}</div>` : ''}
     ${clCarteraHTML(st)}
+    ${clGestionHTML(st)}
   </section>`;
+}
+// ---- Gestión de cobro desde la ficha: abre la misma vista de Cobro (registrar gestión, WhatsApp si tiene número, historial).
+// Solo para quien tiene Cobro; el cliente debe estar en los datos de cobro que el servidor le deja ver (sus carteras).
+const clVeCobro = () => typeof cbDetalle === 'function' && typeof tabsRol === 'function' && tabsRol().some(x => x[0] === 'cobro');
+function clCobroDe(st){
+  if (!clVeCobro() || !CB.d) return null;
+  const c = st.f.cliente, k = String(c.cod_yit || '').trim() || rfKey(c.nombre), ls = CB.d.clientes || [];
+  return ls.find(x => x.cid === st.id) || ls.find(x => x.k === k) || null;
+}
+function clGestionHTML(st){
+  if (!clVeCobro()) return '';
+  const x = clCobroDe(st), carg = CB.cargado && CB.d;
+  const est = !x ? '' : x.aldia ? '<span class="cl-chip ve">Al día</span>' : x.residual ? '<span class="cl-chip gr">Saldo residual</span>'
+    : `<span class="cl-chip ${x.dias > 60 ? 'ro' : x.dias > 7 ? 'am' : 'az'}">${x.dias === 0 ? 'Vence hoy' : x.dias + (x.dias === 1 ? ' día' : ' días') + ' de atraso'}</span>${x.bt > 0 ? `<span class="small muted">${clL2(x.bt)} en mora</span>` : ''}`;
+  const ult = x && x.g && x.g.en ? `<div class="small muted">Última gestión ${clFH(x.g.en)}${x.g.r && typeof CB_RES !== 'undefined' && CB_RES[x.g.r] ? ' · ' + esc(CB_RES[x.g.r][0]) : ''}${x.g.autor ? ' · ' + esc(x.g.autor) : ''}</div>` : '';
+  const prom = x && x.pr ? `<div class="small muted">Promesa ${x.pr.monto ? clL2(x.pr.monto) + ' ' : ''}para el ${clF(x.pr.fecha)}</div>` : '';
+  return `<div class="cl-gestion">
+    <button class="btn pri cl-gesbtn" data-a="gestion"${carg && !x ? ' disabled' : ''}>${ico('phone', 'sm')} Abrir gestión de cobro</button>
+    ${CB.cargado && !CB.d ? '<div class="small muted">No se pudo cargar Cobro. Toque el botón para intentar de nuevo.</div>' : !carg ? '<div class="small muted">Buscando al cliente en Cobro…</div>' : x ? `<div class="cl-gesest">${est}</div>${prom}${ult}` : '<div class="small muted">No aparece en Cobro: no tiene cuotas ni préstamos en el último reporte, o no es de sus carteras.</div>'}
+  </div>`;
+}
+function clGestionRepintar(st){ const el = st.w.isConnected && st.w.querySelector('.cl-gestion'); if (el && st.f) el.outerHTML = clGestionHTML(st); }
+// Carga los datos de cobro una vez, sin detener la ficha
+async function clGestionCargar(st){
+  if (!clVeCobro() || (CB.cargado && CB.d)) return;
+  CL.cbCarga = CL.cbCarga || cbCargar(true).finally(() => { CL.cbCarga = null; });
+  await CL.cbCarga; clGestionRepintar(st);
+}
+async function clAbrirGestion(st){
+  if (!CB.cargado || !CB.d){ await clGestionCargar(st); }
+  const x = clCobroDe(st);
+  if (!x){ clGestionRepintar(st); return toast(CB.err ? 'No se pudo cargar Cobro: ' + CB.err : 'Este cliente no aparece en Cobro', true); }
+  // La gestión es una pantalla de Cobro: la ficha se cierra mientras tanto. Si la ficha se abrió desde la vista de Cobro,
+  // se vuelve a esa vista con este cliente; si no, al cerrar la gestión se abre la ficha otra vez, ya actualizada.
+  const id = st.id, previa = (S.dlgs || []).find(v => v.classList?.contains('cb-vista'));
+  await cerrarDialogo(st.w);
+  cbDetalle(x.k);
+  if (previa) return;
+  const vw = (S.dlgs || []).find(v => v.classList?.contains('cb-vista'));
+  if (!vw) return;
+  vw._fichaCid = id;
+  const obs = new MutationObserver(() => { if (!vw.isConnected){ obs.disconnect(); abrirFichaCliente(id); } });
+  obs.observe(document.body, { childList:true });
 }
 function clCarteraHTML(st){
   const k = st.ex && st.ex.cartera, ed = st.ex && st.ex.cartera_editable && typeof carterasLista === 'function', cambios = (st.ex && st.ex.cartera_cambios) || [];
@@ -689,6 +734,7 @@ function clAccion(st, e){
     st.w.querySelector('#clPlan').innerHTML = clPlanHTML(st); st.w.querySelector('#clPagos').innerHTML = clPagosHTML(st);
     if (st.hist) st.w.querySelector('.cl-prhist')?.scrollIntoView({ block:'nearest', behavior:'smooth' }); return; }
   if (a === 'ver') return clVerArchivo(st, +v);
+  if (a === 'gestion') return run(b, () => clAbrirGestion(st));
   if (a === 'cartera-cambiar' || a === 'cartera-cancelar'){ st.cartEd = a === 'cartera-cambiar'; const el = st.w.querySelector('.cl-cartera'); if (el) el.outerHTML = clCarteraHTML(st); return; }
   if (a === 'cartera-guardar'){ const sel = st.w.querySelector('#clCartSel'); if (!sel) return;
     if (st.ex.cartera && +sel.value === st.ex.cartera.id){ st.cartEd = false; const el = st.w.querySelector('.cl-cartera'); if (el) el.outerHTML = clCarteraHTML(st); return; }
