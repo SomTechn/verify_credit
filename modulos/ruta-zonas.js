@@ -94,11 +94,13 @@ function rzBase(){
     const u = RT.ubi.get(c.k + '|' + t), lx = u?.u?.sector || u?.u?.ciudad ? u.u : u?.s;
     const uv = RT.ubi.get(c.k + '|dom')?.uv || RT.ubi.get(c.k + '|trab')?.uv || null;
     return { c, t, pt, zc: z.c, zs: z.s, secTxt: lx?.sector || '', ciuTxt: lx?.ciudad || '', uv,
-      reciente: !!(uv && cbDias(String(uv).slice(0, 10), hoy) < sinV), enRuta: enRuta.has(c.k) };
+      reciente: !!(uv && cbDias(String(uv).slice(0, 10), hoy) < sinV), enRuta: enRuta.has(c.k),
+      roja: !!(pt && typeof zrEsRoja === 'function' && zrEsRoja(pt)) };
   });
 }
 function rzPasaFiltro(x){
   const c = x.c;
+  if (x.roja) return false;   // zona roja: se llama o se visita acompañado, no entra a la ruta
   if (RZ.sinVis && x.reciente) return false;
   if (RZ.f === 'todos') return true;
   if (c.aldia || c.residual) return false;

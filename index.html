@@ -1461,6 +1461,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <link rel="stylesheet" href="modulos/calidad.css?v=3">
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=2">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
+<link rel="stylesheet" href="modulos/zonas-rojas.css?v=1">
 <link rel="stylesheet" href="modulos/cobro-wa.css?v=2">
 <link rel="stylesheet" href="modulos/familia.css?v=1">
 </head>
@@ -1532,15 +1533,16 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/caja.js?v=4"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
-<script src="modulos/ruta-zonas.js?v=2"></script>
+<script src="modulos/ruta-zonas.js?v=3"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
+<script src="modulos/zonas-rojas.js?v=1"></script>
 <script src="modulos/cobro-wa.js?v=3"></script>
 <script src="modulos/familia.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-13.1400';
+const APP_VER = '2026-12-13.1500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1551,6 +1553,14 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-13.1500', f:'13 de diciembre de 2026', pop:true, items:[
+    { i:'•', t:'Zonas rojas y de precaución', r:['admin','analista','asesor'],
+      d:'En Cobro > Mi ruta > Zonas, el administrador puede marcar un sector, o una zona marcada dibujada aparte, como zona roja o de precaución, con el motivo, una nota y la fecha para revisarla. Una solicitud de cliente nuevo con el domicilio en zona roja muestra el aviso y no se puede aprobar sin una excepción del administrador; refinanciamientos y aumentos solo muestran el aviso.' },
+    { i:'•', t:'Zonas: vista Créditos', r:['admin','analista'],
+      d:'En Zonas, el botón Créditos muestra por sector las solicitudes de los últimos 6 meses, lo desembolsado, qué parte tiene 30 días o más de atraso y cuántas se rechazaron en la visita.' },
+    { i:'•', t:'Plan sugerido para hoy en Mi ruta', r:['gestor','admin','analista'],
+      d:'Cada gestor de calle puede tener sus sectores asignados. Mi ruta sugiere las promesas de pago de hoy y los clientes con más atraso sin visita en esos sectores, y los agrega a la ruta con un toque. Los clientes en zona roja no se sugieren: se llaman o se visitan acompañados.' }
+  ]},
   { v:'2026-12-13.1400', f:'13 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Aumento de límite en el plan de pago', r:['admin','analista','asesor','gestor'],
       d:'La cuota del aumento de límite solo se marca en morado mientras esa fecha no ha llegado. Si el cliente ya cumplió el tiempo, la leyenda lo dice pero la fila ya no se colorea.' }
@@ -3272,7 +3282,8 @@ async function cargarSolicitudesCambios(conComentarios){
   } catch(e){ return false; }
 }
 async function cargarSolicitudes(completa, conComentarios){
-  if (esGestor()) return;   // el gestor no lee la tabla: usa gestor_datos()
+  if (esGestor()) return;
+  zrSolCargar();   // el gestor no lee la tabla: usa gestor_datos()
   if (!completa && S.solFull && Date.now() - S.solFull < SOL_COMPLETA_MS && await cargarSolicitudesCambios(conComentarios || S.rtCaido)) return;
   const { data, error } = !navigator.onLine ? { error:{ message:'Failed to fetch' } } : await sb.from('solicitudes').select('*').order('creado_en', { ascending:false }).limit(5000);
   if (error){
@@ -7296,7 +7307,7 @@ async function pintarRuta(recargar){
     const dist = pt && prev ? fKm(distKm(prev, pt)) + ' desde la parada anterior' : '', zn = pt ? rtZonaNombre(pt) : '';
     return `<div class="rt-p ${p.estado}" data-rtp="${p.id}">
       <div class="rt-num" style="--c:${rtColor(c, p.estado)}">${nItem(p)}</div>
-      <div class="rt-pb"><div class="rt-pt"><b data-rtficha="${esc(p.k)}">${esc(cbTitulo(p.nombre))}</b><span class="chip c-gray">${RT_TIPO[p.tipo][0]}</span>${c && !c.residual ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : c?.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${p.estado !== 'pendiente' ? `<span class="chip ${RT_EST[p.estado][1]}">${RT_EST[p.estado][0]}${p.cerrada ? ' ' + horaC(p.cerrada) : p.llegada ? ' ' + horaC(p.llegada) : ''}</span>` : ''}</div>
+      <div class="rt-pb"><div class="rt-pt"><b data-rtficha="${esc(p.k)}">${esc(cbTitulo(p.nombre))}</b><span class="chip c-gray">${RT_TIPO[p.tipo][0]}</span>${c && !c.residual ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : c?.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${pt ? zrChipPt(pt) : ''}${p.estado !== 'pendiente' ? `<span class="chip ${RT_EST[p.estado][1]}">${RT_EST[p.estado][0]}${p.cerrada ? ' ' + horaC(p.cerrada) : p.llegada ? ' ' + horaC(p.llegada) : ''}</span>` : ''}</div>
         <div class="small ${lugar ? '' : 'muted'}">${lugar ? esc(lugar) : 'Sin ciudad ni sector'}${zn ? ' · zona ' + esc(zn) : ''}${pt ? (pt.ok ? '' : ' · coordenadas sugeridas') : ' · <b class="cb-err">sin coordenadas</b>'}${dist ? ' · ' + dist : ''}</div>
         ${c ? `<div class="small">Interés pendiente <b>${cbL(c.ip)}</b> · total en mora ${cbL(c.bt)}${c.pr ? ` · promesa ${cbL(c.pr.monto)} para el ${rfFd(c.pr.fecha)}` : ''}</div>` : '<div class="small muted">Ya no aparece en el último reporte de cuotas.</div>'}
         <div class="rt-pa">${mia && p.estado === 'pendiente' ? `<button class="mt-b" data-rta="llegue">${ico('pin', 'sm')}Llegué</button>` : ''}
@@ -7322,12 +7333,14 @@ async function pintarRuta(recargar){
       <div class="mt-kpi" id="rtTpo"></div>
       ${sinPt ? k('Sin coordenadas', sinPt, 'paradas que no salen en el mapa', 'cb-alerta') : ''}</div>
     ${mia ? rcSalidaHTML() : ''}
+    ${zrPlanHTML(mia)}
     <div class="rt-gr"><div class="rt-lista">${ps.length ? ps.map(item).join('') : `<div class="card empty">${mia ? 'Su ruta de hoy está vacía. Toque "Agregar por zona" para elegir un sector y agregar sus clientes, use "Sugerir paradas" o abra la ficha de un cliente y toque "Agregar a mi ruta".' : 'Este gestor no tiene ruta hoy.'}</div>`}</div>
       <div class="rt-mapc"><div id="rtMap" class="rt-mapa"></div><div class="rt-ley small muted"><span><i style="background:#B42318"></i>más de 90 días</span><span><i style="background:#E4630B"></i>31 a 90</span><span><i style="background:#1877F2"></i>hasta 30</span><span><i style="background:#1F9D57"></i>visitado</span>${RT_REC && d.gps && d.recorrido?.length ? '<span><i style="background:#7C3AED"></i>recorrido GPS</span>' : ''}</div></div></div>`;
   const q = s => m.querySelector(s);
   if (q('#rtMia')) q('#rtMia').onclick = () => { RT.gestor = null; pintarRuta(true); };
   m.querySelectorAll('[data-rtg]').forEach(b => b.onclick = () => { RT.gestor = b.dataset.rtg === S.me?.id ? null : b.dataset.rtg; pintarRuta(true); });
   if (q('#rtSug')) q('#rtSug').onclick = () => rtSugerirDlg();
+  zrPlanBind(m);
   rcSalidaEnlazar(m);
   if (q('#rtZad')) q('#rtZad').onclick = e => run(e.target.closest('button'), () => rtZonaAgregarDlg([]));
   q('#rtZon').onclick = e => run(e.target.closest('button'), () => rtZonasDlg());
@@ -7433,6 +7446,9 @@ async function rtSugerirDlg(){
     const t = rtPunto(c.k, 'dom') ? 'dom' : rtPunto(c.k, 'trab') ? 'trab' : 'dom', pt = rtPunto(c.k, t), uv = RT.ubi.get(c.k + '|dom')?.uv;
     return { c, t, pt, uv, sec:rtZonaNombre(pt) || rtSector(c.k, t) || 'Sin sector', reciente:!!(uv && cbDias(String(uv).slice(0, 10), hoy) < sinV) };
   }).filter(x => !x.reciente);
+  // Los clientes en zona roja no se sugieren para visita: se llaman o se visitan acompañados
+  const nRojas = base.filter(x => x.pt && zrEsRoja(x.pt)).length;
+  for (let i = base.length - 1; i >= 0; i--) if (base[i].pt && zrEsRoja(base[i].pt)) base.splice(i, 1);
   const S2 = RT.sug; S2.sel = new Set();
   const w = dialogo('<div id="rtSg"></div>', { pantalla:'Sugerir paradas' });
   const pinta = () => {
@@ -7442,7 +7458,7 @@ async function rtSugerirDlg(){
       .sort((a, b) => a.dist != null && b.dist != null ? a.dist - b.dist : b.c.dias - a.c.dias);
     const secs = Object.values(con.reduce((a, x) => { (a[x.sec] = a[x.sec] || { s:x.sec, n:0, ip:0 }); a[x.sec].n++; a[x.sec].ip += x.c.ip; return a; }, {})).sort((a, b) => b.n - a.n);
     const selIp = cbSum(con.filter(x => S2.sel.has(x.c.k)), x => x.c.ip);
-    w.querySelector('#rtSg').innerHTML = `<div class="small muted">Clientes con ${minD} días de atraso o más que no han tenido visita en los últimos ${sinV} días${o ? '. Ordenados por distancia desde su ubicación.' : '. Ordenados por días de atraso; toque "Usar mi ubicación" para ordenarlos por distancia.'}</div>
+    w.querySelector('#rtSg').innerHTML = `<div class="small muted">Clientes con ${minD} días de atraso o más que no han tenido visita en los últimos ${sinV} días${o ? '. Ordenados por distancia desde su ubicación.' : '. Ordenados por días de atraso; toque "Usar mi ubicación" para ordenarlos por distancia.'}${nRojas ? ` ${zrS(nRojas, 'cliente en zona roja no aparece', 'clientes en zona roja no aparecen')}: llámelos o visítelos acompañado.` : ''}</div>
       <div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap"><div class="seg" style="flex:1;min-width:260px"><button data-sgv="con" class="${S2.v === 'con' ? 'on' : ''}">Con ubicación <b>${con.length}</b></button><button data-sgv="sin" class="${S2.v === 'sin' ? 'on' : ''}">Sin coordenadas <b>${sin.length}</b></button></div>
         ${o ? '' : `<button class="mt-b gh" id="sgGps">${ico('pin', 'sm')}Usar mi ubicación</button>`}</div>
       ${S2.v === 'con' && secs.length ? `<div class="mt-sec" style="margin:4px 0 6px">Por zona <small>según las zonas dibujadas; si no hay, el sector escrito · clientes · interés pendiente</small></div>
@@ -7476,7 +7492,7 @@ async function rtSugerirDlg(){
 // ----- Geocercas: zonas por ciudad y, dentro de cada ciudad, por sector -----
 const RT_ZCOL = ['#1877F2', '#E4630B', '#1F9D57', '#7C3AED', '#D61F69', '#0E9384', '#B54708', '#475467'];
 const RT_ZCIU = ['Choloma', 'San Pedro Sula', 'La Lima', 'El Progreso', 'Villanueva'];
-const ZN = { sel:null, cli:true, nom:true, ed:null };
+const ZN = { sel:null, cli:true, nom:true, ed:null, vista:'cobro' };
 async function rtZonasCargar(){ RT.zn = await rpc('cobro_zonas_datos', {}); RT.znAt = Date.now(); return RT.zn; }
 const rtZonas = () => RT.zn?.zonas || [];
 const rtZonaColor = z => z.color || RT_ZCOL[z.id % RT_ZCOL.length];
@@ -7524,14 +7540,16 @@ function rtZonasPintar(){
   const w = ZN.w; if (!w?.isConnected) return;
   if (ZN.ed?.modo === 'corte') return rtCortePintar();
   const box = w.querySelector('#znR'), zs = rtZonas(), editar = !!RT.zn?.editar, E = ZN.ed;
+  if (ZN.vista === 'creditos' && !zrPuedeCred()) ZN.vista = 'cobro';
+  zrAntesDePintar(); const cred = ZN.vista === 'creditos' && !E;
   const S3 = rtZonaStats(), st = id => S3.st.get(id) || { n:0, d30:0, ip:0, bt:0, cl:[] };
   // Ciudades y sectores ordenados por monto en mora (mayor primero); las que no tienen, por nombre
   const orden = (a, b) => st(b.id).bt - st(a.id).bt || a.nombre.localeCompare(b.nombre, 'es');
   const ciud = zs.filter(z => z.tipo === 'ciudad').sort(orden), sect = id => zs.filter(z => z.tipo === 'sector' && z.padre === id).sort(orden);
   const linea = s => `${rfL0(s.bt)} en mora · ${s.n} cliente${s.n === 1 ? '' : 's'} · ${s.d30} con ${S3.minD}+ días · interés ${rfL0(s.ip)}`;
   const fila = (z, sub) => `<div class="zn-f ${sub ? 'sub' : ''} ${ZN.sel === z.id ? 'on' : ''}" data-znsel="${z.id}"><i style="background:${rtZonaColor(z)}"></i>
-      <div class="zn-fb"><b>${esc(z.nombre)}</b><span>${linea(st(z.id))}</span></div>
-      ${editar && !E ? `<div class="zn-fa">${!sub ? `<button class="mt-b gh ic" data-znnew="${z.id}" title="Nuevo sector en ${esc(z.nombre)}" aria-label="Nuevo sector en ${esc(z.nombre)}">${ico('plus', 'sm')}</button>` : ''}<button class="mt-b gh ic" data-zncut="${z.id}" title="Dividir con líneas" aria-label="Dividir ${esc(z.nombre)} con líneas">${ico('cut', 'sm')}</button><button class="mt-b gh ic" data-zned="${z.id}" title="Editar" aria-label="Editar ${esc(z.nombre)}">${ico('edit', 'sm')}</button></div>` : ''}</div>`;
+      <div class="zn-fb"><b>${esc(z.nombre)}${zrChip(z)}</b><span>${cred ? zrLineaCred(z.id) : z.tipo === 'area' ? 'Zona marcada' : linea(st(z.id))}</span></div>
+      ${editar && !E ? `<div class="zn-fa">${!sub ? `<button class="mt-b gh ic" data-znnew="${z.id}" title="Nuevo sector en ${esc(z.nombre)}" aria-label="Nuevo sector en ${esc(z.nombre)}">${ico('plus', 'sm')}</button>` : ''}${z.tipo === 'area' ? '' : `<button class="mt-b gh ic" data-zncut="${z.id}" title="Dividir con líneas" aria-label="Dividir ${esc(z.nombre)} con líneas">${ico('cut', 'sm')}</button>`}<button class="mt-b gh ic" data-zned="${z.id}" title="Editar" aria-label="Editar ${esc(z.nombre)}">${ico('edit', 'sm')}</button></div>` : ''}</div>`;
   const sel = zs.find(z => z.id === ZN.sel), sS = sel ? st(sel.id) : null;
   let panel;
   if (E){
@@ -7540,8 +7558,9 @@ function rtZonasPintar(){
     const dentro = E.pts.length >= 3 ? (CB.d?.clientes || []).filter(c => !c.residual).filter(c => { const p = rtPuntoCli(c.k); return p && rtDentro(p, E.pts); }) : [];
     // Sectores hermanos que se cruzan con el dibujo: los clientes del cruce quedarían en dos sectores
     const cruces = E.tipo !== 'sector' ? [] : zs.filter(z => z.tipo === 'sector' && z.padre === E.padre && z.id !== E.id).map(z => ({ z, n:dentro.filter(c => rtDentro(rtPuntoCli(c.k), z.pol)).length })).filter(x => x.n);
-    panel = `<div class="card zn-ed"><div class="mt-sec" style="margin:0 0 8px">${E.id ? 'Editar zona' : E.tipo === 'ciudad' ? 'Nueva ciudad' : 'Nuevo sector'}</div>
-      ${!E.id ? `<div class="seg" style="margin-bottom:8px"><button data-zntipo="ciudad" class="${E.tipo === 'ciudad' ? 'on' : ''}">Ciudad</button><button data-zntipo="sector" class="${E.tipo === 'sector' ? 'on' : ''}" ${ciud.length ? '' : 'disabled title="Primero dibuje una ciudad"'}>Sector</button></div>` : ''}
+    panel = `<div class="card zn-ed"><div class="mt-sec" style="margin:0 0 8px">${E.id ? 'Editar zona' : E.tipo === 'ciudad' ? 'Nueva ciudad' : E.tipo === 'area' ? 'Nueva zona marcada' : 'Nuevo sector'}</div>
+      ${!E.id ? `<div class="seg" style="margin-bottom:8px"><button data-zntipo="ciudad" class="${E.tipo === 'ciudad' ? 'on' : ''}">Ciudad</button><button data-zntipo="sector" class="${E.tipo === 'sector' ? 'on' : ''}" ${ciud.length ? '' : 'disabled title="Primero dibuje una ciudad"'}>Sector</button><button data-zntipo="area" class="${E.tipo === 'area' ? 'on' : ''}">Zona marcada</button></div>` : ''}
+      ${E.tipo === 'area' ? '<div class="alert info small" style="margin-bottom:8px">Una zona marcada es un área libre, aparte de los sectores, para marcar riesgo en una parte de un sector (una calle, un bloque, una invasión). Después de guardarla, el administrador le pone el nivel.</div>' : ''}
       ${E.tipo === 'sector' ? `<label class="f">Ciudad</label><select id="znP">${padres.map(c => `<option value="${c.id}" ${c.id === E.padre ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>` : ''}
       <label class="f">Nombre</label><input id="znN" list="znNl" autocomplete="off" value="${esc(E.nombre)}" placeholder="${E.tipo === 'ciudad' ? 'Ej.: Choloma' : 'Ej.: López Arellano'}"><datalist id="znNl">${nombres.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
       <label class="f">Color</label><div class="zn-cols">${RT_ZCOL.map(c => `<button type="button" data-zncol="${c}" class="${E.color === c ? 'on' : ''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
@@ -7555,20 +7574,21 @@ function rtZonasPintar(){
       <div class="btns">${E.id ? `<button class="btn ghost" id="znBorrar" style="color:var(--red)">Borrar zona</button>` : ''}<button class="btn ghost" id="znCan">Cancelar</button><button class="btn pri" id="znOk">${ico('check', 'sm')} Guardar</button></div></div>`;
   } else {
     panel = `${zs.length ? '' : `<div class="card empty">Aún no hay zonas dibujadas.${editar ? ' Empiece por las ciudades (Choloma, San Pedro Sula, La Lima, El Progreso, Villanueva) y después dibuje los sectores dentro de cada una.' : ' El administrador o un analista las dibuja.'}</div>`}
-      ${editar ? `<button class="mt-b" id="znNueva" style="margin-bottom:10px">${ico('plus')}Nueva zona</button>` : ''}
-      <div class="zn-lista">${ciud.map(c => fila(c) + sect(c.id).map(s => fila(s, true)).join('') + (st('f' + c.id).n && sect(c.id).length ? `<div class="zn-f sub fuera"><i></i><div class="zn-fb"><b>Fuera de los sectores</b><span>${linea(st('f' + c.id))}</span></div></div>` : '')).join('')}</div>
-      ${sel ? `<div class="card zn-det"><div class="mt-sec" style="margin:0 0 8px">${esc(sel.nombre)} <small>clientes en mora con ubicación dentro de la zona</small></div>
+      ${zrVistaSeg()}${editar ? `<button class="mt-b" id="znNueva" style="margin-bottom:10px">${ico('plus')}Nueva zona</button>` : ''}
+      <div class="zn-lista">${ciud.map(c => fila(c) + sect(c.id).map(s => fila(s, true)).join('') + (!cred && st('f' + c.id).n && sect(c.id).length ? `<div class="zn-f sub fuera"><i></i><div class="zn-fb"><b>Fuera de los sectores</b><span>${linea(st('f' + c.id))}</span></div></div>` : '')).join('')}${zrAreasHTML(fila)}</div>
+      ${sel && cred ? zrDetCredHTML(sel) : sel ? `<div class="card zn-det"><div class="mt-sec" style="margin:0 0 8px">${esc(sel.nombre)} <small>clientes en mora con ubicación dentro de la zona</small></div>
         ${sS.n ? `<div class="rt-ub" style="margin:0 0 8px"><button class="mt-b" id="znTodos">${ico('route', 'sm')}Agregar todos a mi ruta (${sS.n})</button><button class="mt-b gh" id="znElegir">${ico('checksq', 'sm')}Elegir clientes</button>${sS.d30 ? `<button class="mt-b gh" id="znRuta">Solo los de ${S3.minD}+ días (${sS.d30})</button>` : ''}</div>
           <div class="zn-cl">${sS.cl.slice().sort((a, b) => b.dias - a.dias).map(c => `<button class="zn-c" data-znf="${esc(c.k)}"><b>${esc(cbTitulo(c.nombre))}</b><span class="chip ${c.dias > 90 ? 'c-red' : c.dias > 30 ? 'c-amber' : 'c-blue'}">${c.dias} días</span><span class="small muted">${cbL(c.ip)}</span></button>`).join('')}</div>` : '<div class="small muted">No hay clientes en mora con ubicación dentro de esta zona.</div>'}
+        ${zrDetExtraHTML(sel)}
         ${sel.por ? `<div class="small muted" style="margin-top:8px">Dibujada por ${esc(sel.por)} · ${hace(sel.en)}</div>` : ''}</div>` : ''}`;
   }
-  box.innerHTML = `<div class="mt-kpis zn-k">
+  box.innerHTML = `${cred ? zrKpisCred() : `<div class="mt-kpis zn-k">
       <div class="mt-kpi"><span>Zonas dibujadas</span><b>${ciud.length} <small class="muted">${ciud.length === 1 ? 'ciudad' : 'ciudades'}</small></b><span class="small">${zs.length - ciud.length} sector${zs.length - ciud.length === 1 ? '' : 'es'}</span></div>
       <div class="mt-kpi"><span>Clientes en mora con ubicación</span><b>${S3.tot.con} <small class="muted">de ${S3.total}</small></b><span class="small">${S3.tot.con - S3.tot.fuera} dentro de alguna zona</span></div>
       <div class="mt-kpi ${S3.tot.fuera ? 'cb-alerta' : ''}"><span>Fuera de las zonas</span><b>${S3.tot.fuera}</b><span class="small">con coordenadas que no caen en ninguna</span></div>
-      <div class="mt-kpi ${S3.tot.sin ? 'cb-alerta' : ''}"><span>Sin coordenadas</span><b>${S3.tot.sin}</b><span class="small">no se pueden ubicar en una zona</span></div></div>
+      <div class="mt-kpi ${S3.tot.sin ? 'cb-alerta' : ''}"><span>Sin coordenadas</span><b>${S3.tot.sin}</b><span class="small">no se pueden ubicar en una zona</span></div></div>`}
     <div class="zn-g"><div class="zn-p">${panel}</div><div class="zn-mc"><div id="znMap" class="zn-mapa"></div>
-      <div class="zn-togs"><label class="zn-tog small"><input type="checkbox" id="znCli" ${ZN.cli ? 'checked' : ''}> Mostrar clientes</label><label class="zn-tog small"><input type="checkbox" id="znNom" ${ZN.nom ? 'checked' : ''}> Mostrar nombres de las zonas</label></div></div></div>`;
+      <div class="zn-togs"><label class="zn-tog small"><input type="checkbox" id="znCli" ${ZN.cli ? 'checked' : ''}> ${cred ? 'Mostrar solicitudes' : 'Mostrar clientes'}</label><label class="zn-tog small"><input type="checkbox" id="znNom" ${ZN.nom ? 'checked' : ''}> Mostrar nombres de las zonas</label></div>${cred ? zrLeyendaCred() : ''}</div></div>`;
   const q = s => box.querySelector(s);
   q('#znCli').onchange = e => { ZN.cli = e.target.checked; rtZonasMapa(); };
   q('#znNom').onchange = e => { ZN.nom = e.target.checked; rtZonasMapa(); };
@@ -7617,6 +7637,7 @@ function rtZonasPintar(){
       await rtZonasCargar(); ZN.ed = null; ZN.sel = id; toast('Zona guardada'); rtZonasPintar();
     });
   }
+  zrBindZonas(box);
   rtZonasMapa();
 }
 async function rtZonasMapa(){
@@ -7632,12 +7653,14 @@ async function rtZonasMapa(){
   for (const z of zs.slice().sort((a, b) => (a.tipo === 'ciudad' ? 0 : 1) - (b.tipo === 'ciudad' ? 0 : 1))){
     if (E && E.id === z.id) continue;
     const col = rtZonaColor(z), on = ZN.sel === z.id, ciudad = z.tipo === 'ciudad';
-    const pg = LF.polygon(z.pol, { color:col, weight:on ? 4 : ciudad ? 3 : 2, opacity:E ? .5 : .9, fillOpacity:ciudad ? .04 : on ? .28 : .14, dashArray:ciudad ? '8 6' : null, interactive:!E }).addTo(map);
+    const pg = LF.polygon(z.pol, zrEstilo(z, { color:col, weight:on ? 4 : ciudad ? 3 : 2, opacity:E ? .5 : .9, fillOpacity:ciudad ? .04 : on ? .28 : .14, dashArray:ciudad ? '8 6' : null, interactive:!E })).addTo(map);
     pg.bindTooltip(esc(z.nombre), { permanent:ZN.nom && (!ciudad || !zs.some(x => x.padre === z.id)), direction:'center', className:'zn-lb' + (ciudad ? ' c' : '') });
     if (!E) pg.on('click', () => { ZN.sel = z.id; rtZonasPintar(); });
     if (!E || (z.tipo === 'ciudad' && z.id === E.padre)) bounds.push(...z.pol);
   }
-  if (ZN.cli){
+  zrPatrones(map);
+  if (ZN.cli && ZN.vista === 'creditos' && !E) zrPuntosCred(LF, map, E);
+  else if (ZN.cli){
     for (const c of (CB.d?.clientes || []).filter(c => !c.residual)){
       const pt = rtPuntoCli(c.k); if (!pt) continue;
       LF.circleMarker([pt.lat, pt.lng], { radius:4, weight:1, color:'#fff', fillColor:rtColor(c), fillOpacity:.95, interactive:!E }).addTo(map)
@@ -8877,7 +8900,7 @@ function cardSol(s, ctx){
     <div class="main">
       <div style="margin-bottom:4px">${rolPill(s)}</div>
       <div class="name-row"><div class="name">${esc(s.nombre_cliente)}</div>${cpyBtn(s.nombre_cliente)}</div>
-      <div class="sub"><span>${esc(s.codigo)}</span>${tipoChip(s.tipo)}${pendChip(s)}${tomaChip(s)}${verifChip(s)}<span>👤 ${esc(nombre(s.asesor_id))}</span>${extra}${c}</div>
+      <div class="sub"><span>${esc(s.codigo)}</span>${tipoChip(s.tipo)}${zrSolChip(s)}${pendChip(s)}${tomaChip(s)}${verifChip(s)}<span>👤 ${esc(nombre(s.asesor_id))}</span>${extra}${c}</div>
       ${entregaHTML(s)}
       ${s.en_espera && s.espera_motivo ? `<div class="small" style="color:var(--gray);margin-top:3px">⏸ ${esc(s.espera_motivo)}</div>` : ''}
       ${segLinea(s)}${al && S.tab === 'alertas' ? alBtns(s, al) : ''}
@@ -10008,6 +10031,7 @@ function renderDetalle(){
         : s.verificador_id === S.me?.id && PRE_EN_CURSO.includes(s.estado) && s.enviado_analisis_en ? `<dt>Contacto previo</dt><dd><a href="#" id="dPreCon">Registrar contacto</a></dd>` : ''}
     </dl>
     ${coincidencias(s, true)}
+    ${zrSolAvisoHTML(s)}
     ${cruceTelHTML(s)}
     ${histPh(s)}
     ${ed != null && ed < S.params.edad_minima ? `<div class="alert err small">⚠ Cliente de ${ed} años (mínimo ${S.params.edad_minima}).</div>` : ''}
@@ -10714,6 +10738,7 @@ function enlazarDetalle(s, c){
     S.montoTocado = false;
     ['#dMonto'].forEach(q => { if ($(q)) $(q).oninput = () => { S.dirty = true; S.montoTocado = true; libre(); }; }); libre();
     const dict = (btn, tipo) => run(btn, async () => {
+      if (tipo === 'aprobada') zrBloqueaAprobar(S.detData.s);
       if (tipo === 'aprobada' && c.limite && s.tipo === 'nuevo' && num($('#dMonto').value) > c.limite && !confirm(`El monto supera el límite calculado (${L(c.limite)}). ¿Aprobar de todos modos?`)) return;
       const cs = S.detData.s, rf = cs.tipo !== 'nuevo' ? calcRefi(cs, calcular(S.detData.ing, cs.tipo_pago, cs.rubro_especial)) : null;
       if (tipo === 'aprobada' && s.tipo === 'nuevo' && c.insuficiente && !confirm('Los ingresos están por debajo del mínimo. ¿Aprobar de todos modos?')) return;
