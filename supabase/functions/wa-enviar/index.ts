@@ -2,11 +2,23 @@
 //   { accion: "enviar", telefono, texto }  → manda el texto al cliente por el bot y toma la conversación
 //   { accion: "tomar",  telefono }          → el bot deja de contestarle a ese número (lista negra de BuilderBot)
 //   { accion: "soltar", telefono }          → el bot vuelve a atender ese número
-// Solo usuarios con perfiles.ver_whatsapp. Desplegada con verify_jwt = true (sesión de VerifyCredit).
+//   { accion: "recordatorio", telefono, clave, plantilla, vars } → manda la plantilla de cobro aprobada por Meta y
+//        registra la gestión "Recordatorio enviado" (botón Recordatorio del cobrador, 13-dic-2026)
+// Usuarios con perfiles.ver_whatsapp (toda la bandeja) o gestores de cobro con el cliente (clave) en su cartera
+// y ese teléfono entre los del cliente (función cobro_wa_permiso). Desplegada con verify_jwt = true.
+// Cobro (con clave): sale del número asignado al usuario en wa_numeros; los admin usan el número de admin (el de pruebas).
+// Sin número asignado no se puede mandar desde cobro. La bandeja de créditos usa su número de siempre.
 // Secreto necesario: BUILDERBOT_API_KEY (Supabase → Edge Functions → Secrets).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const PROYECTO = "177187f4-8b19-457d-8675-1eed9b3f09ff";
+const PROYECTO = "177187f4-8b19-457d-8675-1eed9b3f09ff";   // número de pruebas 9243-1739 (créditos)
+// Plantillas de cobro aprobadas por Meta: nombre → variables {{1}}..{{4}} en orden y texto para guardar en el chat
+const PLANTILLAS: Record<string, { vars: string[]; texto: string }> = {
+  recordatorio_pago: { vars: ["nombre", "gestor", "fecha_cuota", "saldo"],
+    texto: "Hola {{1}}, le saluda {{2}} de Más Pisto. Le recordamos que su cuota del {{3}} está pendiente, con un saldo de L {{4}}. ¿Nos confirma cuándo realizará su pago? Muchas gracias." },
+  pago_atrasado: { vars: ["nombre", "gestor", "atraso", "saldo"],
+    texto: "Buen día {{1}}, le saluda {{2}} de Más Pisto. Su préstamo tiene {{3}} días de atraso y un saldo pendiente de L {{4}}. Queremos ayudarle a ponerse al día: ¿podemos acordar una fecha de pago?" },
+};
 const BB = "https://app.builderbot.cloud";
 // CORS: solo las páginas de VerifyCredit en Vercel (producción, beta, el segundo proyecto y las vistas previas del equipo)
 const ORIGENES = new Set(["https://verifycredit.vercel.app", "https://verifycredit-beta.vercel.app", "https://verifycredit-82pt.vercel.app"]);
@@ -36,8 +48,19 @@ async function bb(metodo: string, ruta: string, cuerpo: unknown) {
   return txt;
 }
 
-async function tomar(tel: string, usuario: string) {
-  await bb("POST", `/api/v1/manager/project/${PROYECTO}/blacklist`, { phones: [tel] });
+// Proyecto de BuilderBot (número) que usa ese usuario (cobro = la acción viene de la gestión de cobro):
+//   cobro → el número asignado a él; si es admin, el de admin; si no tiene, null (no puede mandar)
+//   bandeja de créditos → el de créditos o el de pruebas
+async function proyectoDe(usuario: string, cobro: boolean, esAdmin: boolean): Promise<string | null> {
+  const { data } = await admin.from("wa_numeros").select("proyecto, gestor_id, uso").eq("activo", true);
+  const ls = data ?? [];
+  if (cobro) return ls.find((x) => x.gestor_id === usuario)?.proyecto
+    ?? (esAdmin ? ls.find((x) => x.uso === "admin" && !x.gestor_id)?.proyecto : null) ?? null;
+  return ls.find((x) => x.uso === "creditos" && !x.gestor_id)?.proyecto ?? PROYECTO;
+}
+
+async function tomar(tel: string, usuario: string, proyecto = PROYECTO) {
+  await bb("POST", `/api/v1/manager/project/${proyecto}/blacklist`, { phones: [tel] });
   await admin.from("wa_conversaciones").update({ atendido_por: usuario, atendido_en: new Date().toISOString() }).eq("telefono", tel);
 }
 
@@ -50,20 +73,60 @@ Deno.serve(async (req) => {
     const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const { data: u } = await admin.auth.getUser(jwt);
     if (!u?.user) return resp({ ok: false, error: "Sesión no válida" }, 401);
-    const { data: perfil } = await admin.from("perfiles").select("id, ver_whatsapp, activo").eq("id", u.user.id).maybeSingle();
-    if (!perfil?.ver_whatsapp || perfil.activo === false) return resp({ ok: false, error: "No tiene permiso para los chats de WhatsApp" }, 403);
+    const { data: perfil } = await admin.from("perfiles").select("id, rol, ver_whatsapp, activo").eq("id", u.user.id).maybeSingle();
+    if (!perfil || perfil.activo === false) return resp({ ok: false, error: "No tiene permiso para los chats de WhatsApp" }, 403);
 
     const body = await req.json().catch(() => ({}));
     const accion = String(body.accion ?? "");
-    const tel = String(body.telefono ?? "").replace(/\D/g, "");
+    let tel = String(body.telefono ?? "").replace(/\D/g, "");
     if (tel.length < 8) return resp({ ok: false, error: "Teléfono no válido" }, 400);
+    if (tel.length === 8) tel = "504" + tel;
+    const clave = String(body.clave ?? "");
+    // Gestor de cobro: solo clientes de su cartera y teléfonos de ese cliente (se revisa con la sesión del usuario)
+    if (!perfil.ver_whatsapp || accion === "recordatorio") {
+      if (!clave) return resp({ ok: false, error: "No tiene permiso para los chats de WhatsApp" }, 403);
+      const usr = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${jwt}` } } });
+      const { data: ok } = await usr.rpc("cobro_wa_permiso", { p_clave: clave, p_tel: tel });
+      if (ok !== true) return resp({ ok: false, error: "Este cliente o teléfono no es de su cartera" }, 403);
+    }
+    const proyectoN = await proyectoDe(perfil.id, !!clave, perfil.rol === "admin");
+    if (!proyectoN) return resp({ ok: false, error: "Aún no tiene un número de WhatsApp asignado para cobro" }, 403);
+    const proyecto: string = proyectoN;
+
+    if (accion === "recordatorio") {
+      const pl = PLANTILLAS[String(body.plantilla ?? "")];
+      if (!pl) return resp({ ok: false, error: "Plantilla no válida" }, 400);
+      const v = (body.vars ?? {}) as Record<string, unknown>;
+      const vals = pl.vars.map((k) => String(v[k] ?? "").replace(/\s+/g, " ").trim().slice(0, 60));
+      if (vals.some((x) => !x)) return resp({ ok: false, error: "Faltan datos del cliente para la plantilla" }, 400);
+      try {
+        await bb("POST", `/api/v2/${proyecto}/whatsapp-template`, {
+          to: tel, templateName: String(body.plantilla), languageCode: "es",
+          components: [{ type: "body", parameters: vals.map((text) => ({ type: "text", text })) }],
+        });
+      } catch (e) {
+        console.error("plantilla", (e as Error).message);
+        return resp({ ok: false, error: "No se pudo enviar el recordatorio. Revise que Meta ya aprobó la plantilla para este número." }, 502);
+      }
+      const texto = vals.reduce((t, x, i) => t.replace(`{{${i + 1}}}`, x), pl.texto);
+      // El chat queda a nombre del gestor: si el cliente contesta, el bot no responde encima
+      const { data: conv } = await admin.from("wa_conversaciones").select("atendido_por").eq("telefono", tel).maybeSingle();
+      const { data: id, error } = await admin.rpc("wa_guardar_envio", { p_tel: tel, p_texto: texto, p_usuario: perfil.id });
+      if (error) console.error("wa_guardar_envio", error.message);
+      if (!conv?.atendido_por) await tomar(tel, perfil.id, proyecto).catch((e) => console.error("tomar", (e as Error).message));
+      const usr = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${jwt}` } } });
+      const { data: g, error: eg } = await usr.rpc("cobro_gestion_guardar", { p_clave: clave, p_canal: "whatsapp", p_resultado: "recordatorio",
+        p_comentario: `Recordatorio por WhatsApp (${body.plantilla === "pago_atrasado" ? "pago atrasado" : "recordatorio de cuota"})` });
+      if (eg) console.error("cobro_gestion_guardar", eg.message);
+      return resp({ ok: true, id, texto, gestion: g?.id ?? null });
+    }
 
     if (accion === "tomar") {
-      await tomar(tel, perfil.id);
+      await tomar(tel, perfil.id, proyecto);
       return resp({ ok: true });
     }
     if (accion === "soltar") {
-      await bb("DELETE", `/api/v1/manager/project/${PROYECTO}/blacklist`, { phones: [tel] });
+      await bb("DELETE", `/api/v1/manager/project/${proyecto}/blacklist`, { phones: [tel] });
       await admin.from("wa_conversaciones").update({ atendido_por: null, atendido_en: null }).eq("telefono", tel);
       return resp({ ok: true });
     }
@@ -73,8 +136,8 @@ Deno.serve(async (req) => {
       if (texto.length > 4000) return resp({ ok: false, error: "El mensaje es demasiado largo" }, 400);
       // Quien contesta toma la conversación, para que el bot no responda encima
       const { data: conv } = await admin.from("wa_conversaciones").select("atendido_por").eq("telefono", tel).maybeSingle();
-      if (!conv?.atendido_por) await tomar(tel, perfil.id);
-      await bb("POST", `/api/v2/${PROYECTO}/messages`, { messages: { content: texto }, number: tel, checkIfExists: false });
+      if (!conv?.atendido_por) await tomar(tel, perfil.id, proyecto);
+      await bb("POST", `/api/v2/${proyecto}/messages`, { messages: { content: texto }, number: tel, checkIfExists: false });
       const { data: id, error } = await admin.rpc("wa_guardar_envio", { p_tel: tel, p_texto: texto, p_usuario: perfil.id });
       if (error) console.error("wa_guardar_envio", error.message);
       return resp({ ok: true, id });

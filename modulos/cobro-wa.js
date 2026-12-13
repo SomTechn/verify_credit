@@ -1,0 +1,224 @@
+// Cobro por WhatsApp (13-dic-2026, pedido de Somar)
+// - Botón Recordatorio en cada cliente: manda la plantilla de cobro aprobada por Meta desde el número del gestor
+//   (función wa-enviar, acción "recordatorio"). Hay 5 segundos para deshacer. Queda la gestión "Recordatorio enviado".
+// - En la vista del cliente: el chat de WhatsApp a la par de "Registrar gestión" (en PC, con la lista de clientes a la izquierda).
+//   Una foto del cliente se puede marcar como comprobante y abre "Ya pagó" con la foto adjunta.
+// - Si el cliente contesta el día del recordatorio, la base registra "Contactado" a nombre del gestor.
+// Solo para quien tiene un número de WhatsApp asignado (tabla wa_numeros; el de pruebas 9243-1739 es de los admin).
+// Datos: rpc cobro_wa_chat (solo clientes de su cartera). Reglas en supabase/migrations/20261213080000_cobro_whatsapp.sql.
+
+const CBW = { chat:{}, urls:{}, fotos:{}, bor:{}, envio:{}, t:null, num:null };
+// Número de WhatsApp del usuario (el suyo o, si es admin, el de admin). Sin número no se muestra nada de esto.
+const cbwOn = () => !!CBW.num;
+async function cbwNumero(){ try { CBW.num = await rpc('cobro_wa_numero', {}) || null; } catch(e){ CBW.num = null; } }
+// Plantillas de Meta: hasta 7 días de atraso, recordatorio de la cuota; después, pago atrasado
+const cbwPlantilla = c => (c.dias || 0) > 7 ? 'pago_atrasado' : 'recordatorio_pago';
+const CBW_PLANT_TXT = { recordatorio_pago:'Recordatorio de cuota', pago_atrasado:'Pago atrasado' };
+const cbwTel8 = t => String(t || '').replace(/\D/g, '').slice(-8);
+// Estado de WhatsApp del día para la tarjeta: recordatorio enviado, respondió
+function cbwEstado(c){
+  if (CBW.envio[c.k] === 'esperando') return 'esperando';
+  if (CBW.envio[c.k] === 'enviando') return 'enviando';
+  const g = c.g; if (!g?.hoy) return CBW.envio[c.k] === 'ok' ? 'enviado' : null;
+  if (g.r === 'recordatorio') return 'enviado';
+  if (g.r === 'contactado' && /^Respondió al recordatorio/.test(g.com || '')) return 'respondio';
+  return CBW.envio[c.k] === 'ok' ? 'enviado' : null;
+}
+function cbwChip(c){
+  if (!cbwOn()) return '';
+  const e = cbwEstado(c);
+  return e === 'respondio' ? `<span class="chip c-green">${ico('msg', 'sm')}Respondió</span>`
+    : e === 'enviado' ? `<span class="chip c-teal">${ico('check', 'sm')}Recordatorio enviado</span>` : '';
+}
+function cbwBoton(c){
+  if (!cbwOn()) return '';
+  if (!c.tel || c.aldia) return '';
+  const e = cbwEstado(c);
+  if (e === 'esperando') return `<button class="mt-b cbw-rec des" data-cbwundo="${esc(c.k)}" data-stop title="Cancelar el envío">${ico('undo', 'sm')}Deshacer <b data-cbwseg>5</b></button>`;
+  if (e === 'enviando') return `<button class="mt-b cbw-rec" disabled data-stop>${ico('loader', 'sm')}Enviando…</button>`;
+  return `<button class="mt-b cbw-rec${e ? ' gh' : ''}" data-cbwrec="${esc(c.k)}" data-stop title="Manda por WhatsApp la plantilla «${CBW_PLANT_TXT[cbwPlantilla(c)]}»">${ico('msg', 'sm')}${e ? 'Otra vez' : 'Recordatorio'}</button>`;
+}
+// Variables de la plantilla (las mismas de las plantillas de cobro)
+function cbwVars(c){
+  const v = cbVars(c, null);
+  return { nombre:v.nombre || cbTitulo(c.nombre), gestor:v.gestor, fecha_cuota:v.fecha_cuota, saldo:v.saldo, atraso:v.atraso || '0' };
+}
+// Enviar recordatorio: 5 segundos para deshacer y luego se manda
+function cbwRecordatorio(k, repintar){
+  const c = (CB.d?.clientes || []).find(x => x.k === k); if (!c) return;
+  if (!navigator.onLine){ toast('Sin conexión: el recordatorio necesita señal', true); return; }
+  CBW.envio[k] = 'esperando'; repintar();
+  let n = 5;
+  const tic = setInterval(() => {
+    n--; document.querySelectorAll(`[data-cbwundo="${CSS.escape(k)}"] [data-cbwseg]`).forEach(b => b.textContent = n);
+    if (n > 0) return;
+    clearInterval(tic); if (CBW.envio[k] !== 'esperando') return;
+    CBW.envio[k] = 'enviando'; repintar();
+    waFn({ accion:'recordatorio', telefono:c.tel, clave:k, plantilla:cbwPlantilla(c), vars:cbwVars(c) }).then(r => {
+      CBW.envio[k] = 'ok'; S._mut = (S._mut || 0) + 1;
+      c.g = { n:(c.g?.n || 0) + 1, hoy:true, en:new Date().toISOString(), r:'recordatorio', canal:'whatsapp', com:'Recordatorio por WhatsApp', autor:S.me?.nombre };
+      c.gHoy = true; c.nunca = false;
+      delete CBW.chat[k];
+      toast(`Recordatorio enviado a ${cbPrimerNombre(c.nombre) || c.nombre}`);
+      repintar(); cbCargar(true);
+    }, e => { CBW.envio[k] = null; toast(errMsg(e), true); repintar(); });
+  }, 1000);
+  CBW['t' + k] = tic;
+}
+function cbwDeshacer(k, repintar){ clearInterval(CBW['t' + k]); CBW.envio[k] = null; toast('Recordatorio cancelado: no se envió'); repintar(); }
+// Enlaza los botones de una lista de tarjetas
+function cbwEnlazar(root, repintar){
+  root.querySelectorAll('[data-cbwrec]').forEach(b => b.onclick = e => { e.stopPropagation(); cbwRecordatorio(b.dataset.cbwrec, repintar); });
+  root.querySelectorAll('[data-cbwundo]').forEach(b => b.onclick = e => { e.stopPropagation(); cbwDeshacer(b.dataset.cbwundo, repintar); });
+}
+
+// ----- Chat en la vista del cliente -----
+async function cbwCargar(k, tel){
+  const d = await rpc('cobro_wa_chat', { p_clave:k, p_tel:tel || null });
+  const rutas = (d.msjs || []).filter(m => m.media_path && !CBW.urls[m.media_path]).map(m => m.media_path);
+  if (rutas.length){
+    const { data:u } = await sb.storage.from('wa-media').createSignedUrls(rutas, 3600);
+    (u || []).forEach(x => { if (x.signedUrl) CBW.urls[x.path] = x.signedUrl; });
+  }
+  if (d.foto && !CBW.fotos[k]){
+    const { data:f } = await sb.storage.from('clientes').createSignedUrl(d.foto, 3600);
+    if (f?.signedUrl) CBW.fotos[k] = f.signedUrl;
+  }
+  CBW.chat[k] = d; return d;
+}
+const cbwAvatar = (c, cls = '') => CBW.fotos[c.k]
+  ? `<span class="cbw-av ${cls}"><img src="${esc(CBW.fotos[c.k])}" alt="Foto de ${esc(c.nombre)}"></span>`
+  : `<span class="cbw-av ${cls}" style="background:${avColor(c.k)}">${esc(iniciales(cbTitulo(c.nombre)))}</span>`;
+function cbwVentana(d){
+  const ult = (d.msjs || []).filter(m => m.autor === 'cliente').slice(-1)[0];
+  if (!ult) return { abierta:false, txt:'El cliente no ha escrito: solo se le puede escribir con el recordatorio (plantilla aprobada por Meta).' };
+  const resta = 24 * 3600e3 - (Date.now() - new Date(ult.enviado_en));
+  if (resta <= 0) return { abierta:false, txt:'Pasaron más de 24 h desde su último mensaje: solo se le puede escribir con el recordatorio.' };
+  const h = Math.floor(resta / 3600e3), mi = Math.floor(resta % 3600e3 / 60e3);
+  return { abierta:true, txt:`Puede escribirle libremente · quedan ${h ? h + ' h ' : ''}${mi} min de las 24 h` };
+}
+function cbwBurbuja(m, g){
+  const sale = m.autor !== 'cliente';
+  const quien = g && sale ? (m.autor === 'bot' ? 'Bot' : m.enviado_por ? (S.perfiles?.[m.enviado_por]?.nombre || 'Gestor') : 'Desde el teléfono') : '';
+  let media = '';
+  const u = m.media_path && CBW.urls[m.media_path];
+  if (m.tipo === 'image'){
+    media = u ? `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="cbw-img" src="${esc(u)}" alt="Foto del chat" loading="lazy"></a>` : `<div class="cbw-file">Foto · ${m.media_estado === 'error' ? 'no disponible' : 'cargando…'}</div>`;
+    if (u && m.autor === 'cliente') media += `<button class="cbw-comp" data-cbwcomp="${m.id}">${ico('receipt', 'sm')}Es comprobante de pago</button>`;
+  } else if (m.tipo !== 'text'){
+    const nom = { document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[m.tipo] || 'Archivo';
+    media = u ? `<a class="cbw-file" href="${esc(u)}" target="_blank" rel="noopener">${ico('file', 'sm')}${nom} · abrir</a>` : `<div class="cbw-file">${nom}</div>`;
+    if (u && m.autor === 'cliente' && m.tipo === 'document') media += `<button class="cbw-comp" data-cbwcomp="${m.id}">${ico('receipt', 'sm')}Es comprobante de pago</button>`;
+  }
+  const hora = new Date(m.enviado_en).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
+  return `<div class="cbw-b ${sale ? 'sale' : 'entra'}${g ? ' g' : ''}">${quien ? `<div class="cbw-q">${esc(quien)}</div>` : ''}${media}${m.texto ? `<div class="cbw-tx">${waFmt(m.texto)}</div>` : ''}<span class="cbw-h">${hora}</span></div>`;
+}
+function cbwChatHTML(c){
+  const d = CBW.chat[c.k];
+  const tels = d?.tels || [];
+  const cab = `<div class="cbw-h1">${cbwAvatar(c)}<div class="cbw-ht"><b>${esc(cbTitulo(c.nombre))}</b>
+      <small>${d?.tel ? esc(telFmt(d.tel)) : c.tel ? esc(c.tel) : 'Sin teléfono'} · ${d ? d.atendido_por ? (d.atendido_por === S.me?.id ? 'a su cargo' : 'lo atiende ' + esc((d.atendido_nombre || '').split(' ')[0] || 'otro usuario')) : 'lo atiende el bot' : 'cargando…'}</small></div>
+      ${tels.length > 1 ? `<label class="sr" for="cbwTel">Teléfono del chat</label><select id="cbwTel" class="cbw-tel">${tels.map(t => `<option value="${t}"${t === d.tel ? ' selected' : ''}>${esc(telFmt(t))}</option>`).join('')}</select>` : ''}</div>`;
+  if (!d) return `<div class="card cbw">${cab}<div class="cbw-ms"><div class="cbw-vacio">Cargando el chat…</div></div></div>`;
+  if (d.error) return `<div class="card cbw">${cab}<div class="cbw-ms"><div class="cbw-vacio cb-err">${esc(d.error)}</div></div></div>`;
+  let dia = '', prev = '', cuerpo = '';
+  for (const m of d.msjs || []){
+    const kd = new Date(m.enviado_en).toDateString();
+    if (kd !== dia){ dia = kd; cuerpo += `<div class="cbw-dia">${esc(waDiaTxt(m.enviado_en))}</div>`; prev = ''; }
+    const q = m.autor + '|' + (m.enviado_por || ''); cuerpo += cbwBurbuja(m, q !== prev); prev = q;
+  }
+  const v = cbwVentana(d), e = cbwEstado(c);
+  const pie = !d.tel ? '<div class="cbw-pie"><div class="cbw-v no">El cliente no tiene teléfono en VerifiCrédito ni en YIT.</div></div>'
+    : v.abierta ? `<div class="cbw-pie"><div class="cbw-v">${esc(v.txt)}</div><div class="cbw-comp-w"><label for="cbwTx" class="sr">Mensaje</label>
+        <textarea id="cbwTx" rows="1" maxlength="4000" placeholder="Escriba un mensaje">${esc(CBW.bor[c.k] || '')}</textarea><button class="cbw-env" id="cbwEnv" aria-label="Enviar">${ico('send')}</button></div></div>`
+    : `<div class="cbw-pie"><div class="cbw-v no">${esc(v.txt)}</div><div class="row" style="gap:8px;margin-top:6px">${cbwBoton(c)}<span class="small muted">Plantilla «${CBW_PLANT_TXT[cbwPlantilla(c)]}»${e === 'enviado' ? ' · ya se envió hoy' : ''}</span></div></div>`;
+  return `<div class="card cbw">${cab}<div class="cbw-ms" id="cbwMs">${cuerpo || '<div class="cbw-vacio">Todavía no hay mensajes con este cliente.</div>'}</div>${pie}</div>`;
+}
+// Pinta el chat dentro de la vista y lo recarga cada 10 s mientras siga abierta
+function cbwPintar(w, c, recargar){
+  const box = w.querySelector('#cbwBox'); if (!box) return;
+  if (!cbwOn()){ box.innerHTML = ''; clearInterval(w._cbwT); return; }
+  const pintar = () => {
+    if (!w.isConnected || w._k !== c.k) return;
+    const b = w.querySelector('#cbwBox'); if (!b) return;
+    const tx = b.querySelector('#cbwTx'), foco = document.activeElement === tx;
+    if (tx) CBW.bor[c.k] = tx.value;
+    const ms0 = b.querySelector('#cbwMs'), abajo = !ms0 || ms0.scrollHeight - ms0.scrollTop - ms0.clientHeight < 40;
+    b.innerHTML = cbwChatHTML(c);
+    const ms = b.querySelector('#cbwMs');
+    if (ms && abajo){ ms.scrollTop = ms.scrollHeight; ms.querySelectorAll('img').forEach(i => i.complete || i.addEventListener('load', () => { ms.scrollTop = ms.scrollHeight; }, { once:true })); }
+    const t = b.querySelector('#cbwTx'); if (t && foco){ t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+    cbwEnlazarChat(w, c, pintar);
+    const li = w.querySelector(`[data-cbwli="${CSS.escape(c.k)}"] .cbw-av`); if (li && CBW.fotos[c.k]) li.outerHTML = cbwAvatar(c, 'sm');
+  };
+  pintar();
+  if (recargar || !CBW.chat[c.k]) cbwCargar(c.k, CBW.chat[c.k]?.tel).then(pintar, e => { CBW.chat[c.k] = { error:errMsg(e), tels:[] }; pintar(); });
+  clearInterval(w._cbwT);
+  w._cbwT = setInterval(() => {
+    if (!w.isConnected){ clearInterval(w._cbwT); return; }
+    if (document.hidden || w._k !== c.k) return;
+    cbwCargar(c.k, CBW.chat[c.k]?.tel).then(pintar, () => {});
+  }, 10000);
+}
+function cbwEnlazarChat(w, c, pintar){
+  const b = w.querySelector('#cbwBox'), q = s => b.querySelector(s);
+  b.querySelectorAll('[data-cbwrec]').forEach(x => x.onclick = () => cbwRecordatorio(c.k, pintar));
+  b.querySelectorAll('[data-cbwundo]').forEach(x => x.onclick = () => cbwDeshacer(c.k, pintar));
+  if (q('#cbwTel')) q('#cbwTel').onchange = e => { CBW.chat[c.k].tel = e.target.value; CBW.chat[c.k].msjs = []; cbwCargar(c.k, e.target.value).then(pintar, er => toast(errMsg(er), true)); };
+  const tx = q('#cbwTx');
+  if (tx){
+    const alto = () => { tx.style.height = 'auto'; tx.style.height = Math.min(120, tx.scrollHeight) + 'px'; }; alto();
+    tx.oninput = () => { CBW.bor[c.k] = tx.value; alto(); };
+    const enviar = () => run(q('#cbwEnv'), async () => {
+      const t = tx.value.trim(); if (!t) return;
+      await waFn({ accion:'enviar', telefono:CBW.chat[c.k].telefono, clave:c.k, texto:t });
+      CBW.bor[c.k] = ''; S._mut = (S._mut || 0) + 1; toast('Mensaje enviado');
+      await cbwCargar(c.k, CBW.chat[c.k].tel); pintar();
+      // Escribirle por aquí es gestión por WhatsApp
+      const st = CB.det[c.k]; if (st && st.canal !== 'whatsapp'){ st.canal = 'whatsapp'; w.querySelectorAll('[data-cbc]').forEach(x => x.classList.toggle('on', x.dataset.cbc === 'whatsapp')); }
+    });
+    q('#cbwEnv').onclick = enviar;
+    tx.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches){ e.preventDefault(); enviar(); } };
+  }
+  // Foto del cliente → comprobante: abre "Ya pagó" con la foto adjunta
+  b.querySelectorAll('[data-cbwcomp]').forEach(x => x.onclick = () => run(x, async () => {
+    const m = (CBW.chat[c.k].msjs || []).find(y => String(y.id) === x.dataset.cbwcomp), u = m && CBW.urls[m.media_path];
+    if (!u) throw new Error('La foto ya no está disponible');
+    const r = await fetch(u); if (!r.ok) throw new Error('No se pudo descargar la foto del chat');
+    const bl = await r.blob(), ext = (m.media_path.split('.').pop() || 'jpg').toLowerCase();
+    const st = CB.det[c.k] = CB.det[c.k] || {};
+    st.pagoC = new File([bl], `comprobante-whatsapp-${m.id}.${ext}`, { type:bl.type || m.media_mime || 'image/jpeg' });
+    st.res = 'ya_pago'; st.canal = 'whatsapp';
+    if (w._guardarSt) w._guardarSt();
+    cbVistaPintar(w, c.k);
+    setTimeout(() => w.querySelector('#cbYm')?.focus(), 50);
+    toast('Comprobante adjunto: ponga el monto, el banco y guarde');
+  }));
+}
+// Lista de clientes a la izquierda de la vista (en PC): los mismos de la lista de donde se abrió
+function cbwListaHTML(kAct){
+  if (!cbwOn()) return '';
+  const ls = CB.ls || [], pag = cbPagina(ls, CB.pag || 1);
+  if (!pag.length) return '';
+  if (!pag.some(x => x.k === kAct)){ const c = (CB.d?.clientes || []).find(x => x.k === kAct); if (c) pag.unshift(c); }
+  return `<div class="cbw-lh"><b>Clientes</b><span class="small muted">${ls.length} en la vista</span></div>` + pag.map(c => {
+    const e = cbwEstado(c), atr = c.aldia ? 'Al día' : c.residual ? 'Residual' : c.dias === 0 ? 'Vence hoy' : `${c.dias} d`;
+    return `<button class="cbw-li${c.k === kAct ? ' on' : ''}${c.gHoy ? ' hecho' : ''}" data-cbwli="${esc(c.k)}">${cbwAvatar(c, 'sm')}
+      <span class="cbw-lt"><b>${esc(cbTitulo(c.nombre))}</b><span>${esc(atr)} · ${rfL0(c.residual ? c.res : c.ip)}${c.pr ? ' · promesa' : ''}</span></span>
+      ${e === 'respondio' ? '<i class="cbw-ld g" title="Respondió"></i>' : e === 'enviado' ? '<i class="cbw-ld t" title="Recordatorio enviado"></i>' : c.gHoy ? '<i class="cbw-ld" title="Gestionado hoy"></i>' : ''}</button>`;
+  }).join('');
+}
+// "Ya pagó" con promesa por lo que falta (monto sugerido = total en mora − lo pagado)
+function cbwRestoMonto(c, st){ const pm = cbMonto(st.pago) || 0, r = Math.round(((c.bt || c.ip || 0) - pm) * 100) / 100; return r > 0 ? String(r) : ''; }
+function cbwEnlazarResto(w, c, st){
+  const ym = w.querySelector('#cbYm'), rm = w.querySelector('#cbYrm'); if (!rm) return;
+  rm.addEventListener('input', () => { st.restoEd = true; });
+  if (ym) ym.addEventListener('input', () => { if (!st.restoEd) rm.value = cbwRestoMonto(c, { pago:ym.value }); });
+}
+function cbwRestoHTML(c, st){
+  if (!cbwOn()) return '';
+  const mo = st.restoEd ? (st.restoM ?? '') : cbwRestoMonto(c, st);
+  return `<div class="cbw-resto"><label class="cbw-chk"><input type="checkbox" id="cbYrp"${st.resto ? ' checked' : ''}> Agregar promesa por el resto</label>
+    ${st.resto ? `<div class="cb-prf"><div><label class="f">Fecha de la promesa</label><input type="date" id="cbYrf" min="${hoyHN()}" max="${cbMas(hoyHN(), 45)}" value="${esc(st.restoF || cbMas(hoyHN(), 7))}"></div>
+      <div><label class="f">Monto que falta</label><input id="cbYrm" inputmode="decimal" value="${esc(mo)}"><div class="small muted">Total en mora ${cbL(c.bt)} menos lo pagado</div></div></div>` : ''}</div>`;
+}

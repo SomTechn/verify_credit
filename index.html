@@ -1460,6 +1460,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <link rel="stylesheet" href="modulos/calidad.css?v=3">
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=2">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
+<link rel="stylesheet" href="modulos/cobro-wa.css?v=2">
 </head>
 <body>
 
@@ -1530,11 +1531,12 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/calidad.js?v=11"></script>
 <script src="modulos/ruta-zonas.js?v=2"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
+<script src="modulos/cobro-wa.js?v=2"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-13.0700';
+const APP_VER = '2026-12-13.0800';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1545,6 +1547,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-13.0800', f:'13 de diciembre de 2026', pop:true, items:[
+    { i:'•', t:'Cobro por WhatsApp desde VerifiCrédito',
+      d:'Cada cliente de Cobro tiene el botón «Recordatorio»: manda por WhatsApp el recordatorio de pago aprobado por Meta, con 5 segundos para deshacer, y queda registrado como gestión. Al abrir al cliente se ve su chat de WhatsApp a la par de «Registrar gestión» (en computadora, con la lista de clientes a la izquierda). Si el cliente contesta, queda como contactado. Una foto del cliente se puede marcar como comprobante y abre «Ya pagó» con la foto adjunta, y «Ya pagó» permite agregar una promesa por el resto. Por ahora funciona para quien tenga un número de WhatsApp asignado (el número de pruebas es de admin).' }]},
   { v:'2026-12-13.0700', f:'13 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Verificaciones de cada dirección en la ficha',
       d:'Debajo del domicilio y del trabajo se ve la última verificación: fecha, si fue en persona o virtual y quién la hizo. En «Historial» aparecen todas las verificaciones con su nota y su ubicación en el mapa, y los cambios que tuvo la dirección.' }]},
@@ -5507,13 +5512,14 @@ const CB_CANAL_TODOS = { ...CB_CANAL, sms:['SMS','chat'] };
 // Resultados de gestión: el administrador los agrega, edita u oculta (tabla cobro_resultados). Estos son los de respaldo.
 const CB_RES = { contactado:['Contactado','c-blue'], no_contesta:['No contesta','c-gray'], promesa:['Promesa de pago','c-amber'], ya_pago:['Ya pagó','c-green'],
   buzon:['Buzón','c-gray'], tercero:['Tercero recibió mensaje','c-violet'], se_niega:['Se niega a pagar','c-red'], num_equivocado:['Número equivocado','c-red'],
-  solicitud_refi:['Pidió refinanciamiento','c-violet'] };
+  solicitud_refi:['Pidió refinanciamiento','c-violet'], recordatorio:['Recordatorio enviado','c-teal'] };
 const CB_PP = 25;   // clientes por página
 // Resultados activos para registrar, en el orden del administrador ("Pidió refinanciamiento" se registra solo al mandar la solicitud)
 function cbResActivos(){
   const rs = CB.d?.resultados;
-  if (!rs) return Object.keys(CB_RES).filter(r => r !== 'solicitud_refi');
-  return rs.filter(r => r.act && r.c !== 'solicitud_refi').map(r => r.c);
+  // "Recordatorio enviado" lo registra solo el botón Recordatorio (WhatsApp)
+  if (!rs) return Object.keys(CB_RES).filter(r => r !== 'solicitud_refi' && r !== 'recordatorio');
+  return rs.filter(r => r.act && r.c !== 'solicitud_refi' && r.c !== 'recordatorio').map(r => r.c);
 }
 function cbResSync(){ for (const r of CB.d?.resultados || []) CB_RES[r.c] = [r.n, r.col]; }
 const cbResCls = r => ({ 'c-green':'g', 'c-red':'r', 'c-amber':'a', 'c-violet':'v' })[CB_RES[r]?.[1]] || '';
@@ -5534,7 +5540,7 @@ const CB_NIV_RES = { no_contesta:'No contesta', volver_llamar:'Volver a llamar',
 const cbEsTimeout = e => /statement timeout|timed out|timeout/i.test(String(e?.message || e || ''));
 const cbErrTxt = e => cbEsTimeout(e) ? 'La base de datos tardó en responder. Se muestra lo último cargado y se reintenta sola en un minuto.' : errMsg(e);
 async function cbCargar(silencioso, reintento){
-  const [a, b] = await Promise.allSettled([rpc('cobro_datos', {}), soloPresencial() ? Promise.resolve({}) : rpc('cobro_extra', {})]);
+  const [a, b] = await Promise.allSettled([rpc('cobro_datos', {}), soloPresencial() ? Promise.resolve({}) : rpc('cobro_extra', {}), cbwNumero()]);
   if (a.status === 'fulfilled'){ CB.d = a.value; CB.x = b.status === 'fulfilled' ? b.value : (CB.x || {}); CB.err = b.status === 'fulfilled' ? null : 'Supervisión: ' + cbErrTxt(b.reason); CB.cargado = true; CB.at = Date.now(); cbResSync(); cbPrep(); }
   else {
     if (!reintento && cbEsTimeout(a.reason)){ await new Promise(r => setTimeout(r, 2500)); return cbCargar(silencioso, true); }
@@ -5805,15 +5811,16 @@ function cbCard(c){
   const sald = c.prest.reduce((s, p) => s + (+p.bal || 0), 0);
   const amt = c.aldia ? `<b>${cbL(sald)}</b><span>saldo de capital</span>` : `<b>${cbL(c.residual ? c.res : c.ip)}</b><span>${c.residual ? 'saldo residual' : 'interés pendiente'}</span>${c.cp > 0 ? `<span>+ capital ${rfL0(c.cp)}</span>` : ''}`;
   return `<div class="mt-c ${tono} cb-c${c.gHoy ? ' cb-hecho' : ''}" data-cb="${esc(c.k)}"><div class="mt-tx">
-      <div class="mt-nm">${esc(c.nombre)}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${cbPresChip(c)}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
+      <div class="mt-nm">${esc(c.nombre)}${cbwChip(c)}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${cbPresChip(c)}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
       <div class="mt-meta">${c.aldia ? '' : cbMedidor(c.nq || c.cuotas.length)}${c.aldia ? 'Sin cuotas pendientes' : `${c.nq} cuota${c.nq === 1 ? '' : 's'}`} · ${atr} · ${c.ins ? 'Insoluto' : c.niv ? 'Nivelado' : 'Solo interés'}</div>
       ${g ? `<div class="mt-meta">Última gestión ${hace(g.en)} · ${esc(CB_RES[g.r]?.[0] || g.r)}${g.autor ? ' · ' + esc(g.autor.split(' ')[0]) : ''}${g.com ? ' · ' + esc(g.com.length > 60 ? g.com.slice(0, 60) + '…' : g.com) : ''}</div>` : ''}</div>
     <div class="cb-amt">${amt}</div>
-    <div class="mt-acc">${tel ? `<a class="mt-b gh ic" href="tel:${telLimpio(c.tel)}" title="Llamar" data-stop>${ico('phone')}</a>` : ''}<button class="mt-b" data-cbg="${esc(c.k)}" data-stop>Gestionar</button></div></div>`;
+    <div class="mt-acc">${tel ? `<a class="mt-b gh ic" href="tel:${telLimpio(c.tel)}" title="Llamar" data-stop>${ico('phone')}</a>` : ''}${cbwBoton(c)}<button class="mt-b" data-cbg="${esc(c.k)}" data-stop>Gestionar</button></div></div>`;
 }
 function cbLista(ls){
   if (!ls.length) return `<div class="empty">${CB.f.q ? 'No hay resultados para la búsqueda.' : CB.f.v === 'sinhoy' ? 'Ya gestionó a todos los clientes de esta vista hoy.' : 'No hay clientes en esta vista.'}</div>`;
   const n = Math.ceil(ls.length / CB_PP); if (CB.pag > n) CB.pag = n;
+  CB.ls = ls;   // la vista del cliente muestra esta lista a la izquierda (PC)
   return cbPager(ls.length, CB.pag) + cbPagina(ls, CB.pag).map(cbCard).join('') + cbPager(ls.length, CB.pag);
 }
 // Enlaza tarjetas y paginación de una lista (#cbL en Cobro, #chL en Gestiones de hoy)
@@ -5823,6 +5830,7 @@ function cbEnlazar(sel = '#cbL', repintar){
   document.querySelectorAll(sel + ' [data-cbg]').forEach(b => b.onclick = e => { e.stopPropagation(); cbDetalle(b.dataset.cbg); });
   document.querySelectorAll('#main [data-cbk]').forEach(b => b.onclick = () => cbDetalle(b.dataset.cbk));
   repintar = repintar || (() => { $('#cbL').innerHTML = cbLista(cbFiltrar()); cbEnlazar(); });
+  const raiz = $(sel); if (raiz) cbwEnlazar(raiz, repintar);
   document.querySelectorAll(sel + ' [data-cbpag]').forEach(b => b.onclick = () => { if (b.disabled) return; CB.pag = +b.dataset.cbpag; repintar(); const l = $(sel); if (l) window.scrollTo({ top:l.getBoundingClientRect().top + window.scrollY - 90, behavior:'smooth' }); });
 }
 async function pintarCobro(){
@@ -5928,12 +5936,13 @@ function cbVistaPintar(w, k){
   if (!CB_CANAL[st.canal]) st.canal = 'llamada';
   const resBtns = cbResActivos().map(r => `<button type="button" data-cbr="${r}" class="${st.res === r ? 'on' : ''}">${esc(CB_RES[r]?.[0] || r)}</button>`).join('');
   const montoN = cbMonto(st.monto);
-  w.querySelector('[data-b]').innerHTML = `<div class="cb-vh">
+  w.querySelector('[data-b]').innerHTML = `<div class="cb-vx"><aside class="cbw-lista" aria-label="Clientes de la lista">${cbwListaHTML(k)}</aside><div class="cb-vmain"><div class="cb-vh">
       <div class="row cb-chips">${mods.map(x => `<span class="chip c-blue">${esc(x)}</span>`).join('')}${c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias === 0 ? 'Vence hoy' : c.dias + ' días de atraso'}</span>`}${c.aldia ? '' : `<span class="chip c-gray">${c.nq} cuota${c.nq === 1 ? '' : 's'}</span>`}${c.hq ? c.hq.pag ? '<span class="chip c-green">Cuota de hoy pagada</span>' : `<span class="chip c-amber">Cuota hoy${c.hq.est ? ' (según día de pago)' : ''}</span>` : ''}${c.prHoy && c.prHoy.estado !== 'cumplida' ? '<span class="chip c-amber">Promesa para hoy</span>' : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : ''}${cbPresChip(c, true)}</div>
       <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${tel ? `<a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>` : '<span class="small muted">Sin teléfono en VerifyCredit ni en YIT.</span>'}
         ${cbTelsSec(c).map(x => `<a class="mt-b gh" href="tel:${telLimpio(x[0])}" title="Secundario${x[1] ? ' · ' + esc(rfFd(x[1])) : ''}${x[2] ? ' · ' + esc(x[2]) : ''}">${ico('phone')}${esc(telFmt(x[0]))}<span class="small muted" style="margin-left:4px">sec.</span></a>`).join('')}
         ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}${c.cid && es('admin') && typeof abrirFichaCliente === 'function' ? `<button class="mt-b gh" data-cbficha title="Ficha del cliente en VerifiCrédito">${ico('user')}Abrir ficha</button>` : ''}${soloPresencial() ? '' : `<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Solicitud de refinanciamiento</button>`}${sig ? `<button class="mt-b gh" data-cbsig>Saltar al siguiente ${ico('chevR')}</button>` : ''}</div></div>
     <div class="cb-vg"><div class="cb-vl">
+      <div id="cbwBox"></div>
       <div class="mt-kpis" style="margin-top:12px">${k2('Interés pendiente', cbL(c.ip), 'suma a la meta')}${k2('Capital pendiente', cbL(c.cp), c.niv ? (c.ins ? 'cuotas insolutas' : 'cuotas niveladas') : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div>
       <div class="card" id="cbUbic"><div class="mt-sec" style="margin:0 0 8px">Ubicación</div><div class="small muted">Cargando…</div></div>
       <div class="mt-sec">Pagos</div>
@@ -5955,6 +5964,7 @@ function cbVistaPintar(w, k){
           <div><label class="f">Comprobante</label><label class="btn sm ghost cb-file">${ico('file', 'sm')}<span id="cbYcn">${st.pagoC ? esc(st.pagoC.name) : 'Subir foto o PDF'}</span><input type="file" id="cbYc" accept="image/*,application/pdf" hidden></label></div>
           <div class="cb-rep" id="cbYr"><span class="chip c-teal">VerifiCrédito</span> El pago se registra en el préstamo: cubre primero mora, luego intereses y el resto a capital, empezando por la cuota más vieja. Entra a caja sin conciliar hasta que administración lo revise.</div>`
           : `<div class="cb-rep" id="cbYr">${cbRepHTML(r, pm, st.pago)}</div>`}</div>`; })() : ''}
+        ${st.res === 'ya_pago' ? cbwRestoHTML(c, st) : ''}
         <label class="f">Comentario</label><textarea id="cbCom" rows="3" placeholder="Qué dijo el cliente">${esc(st.com)}</textarea>
         <div class="btns"><button class="btn ok" id="cbGuardar" ${st.res ? '' : 'disabled'}>${ico('check', 'sm')} Guardar</button>${sig ? `<button class="btn pri" id="cbGuardarSig" ${st.res ? '' : 'disabled'}>Guardar y siguiente</button>` : ''}</div></div>
       <div id="cbVisBox"></div>
@@ -5969,12 +5979,16 @@ function cbVistaPintar(w, k){
       ${c.prest.length ? `<div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Desembolso</th><th class="num">Capital inicial</th><th class="num">Saldo capital</th><th class="num">Disponible</th><th class="num">Balance total</th><th>Día de pago</th></tr></thead>
         <tbody>${c.prest.map(filaP).join('')}</tbody></table><div class="small muted" style="padding:6px 2px">Disponible para refinanciamiento = capital inicial − saldo de capital.</div></div>`
         : '<div class="card small muted">El cliente no aparece en la última lista de préstamos cargada.</div>'}
-    </div>`;
+    </div></div></div>`;
   const q = s => w.querySelector(s);
-  const guardarSt = () => { if (q('#cbCom')) st.com = q('#cbCom').value; if (q('#cbPf')) st.fecha = q('#cbPf').value; if (q('#cbPh')) st.hora = q('#cbPh').value; if (q('#cbPm')) st.monto = q('#cbPm').value; if (q('#cbYm')) st.pago = q('#cbYm').value; if (q('#cbYf')) st.pagoF = q('#cbYf').value; if (q('#cbYb')) st.pagoB = q('#cbYb').value; if (q('#cbYp')) st.pagoP = q('#cbYp').value; };
+  const guardarSt = () => { if (q('#cbCom')) st.com = q('#cbCom').value; if (q('#cbPf')) st.fecha = q('#cbPf').value; if (q('#cbPh')) st.hora = q('#cbPh').value; if (q('#cbPm')) st.monto = q('#cbPm').value; if (q('#cbYm')) st.pago = q('#cbYm').value; if (q('#cbYf')) st.pagoF = q('#cbYf').value; if (q('#cbYb')) st.pagoB = q('#cbYb').value; if (q('#cbYp')) st.pagoP = q('#cbYp').value; if (q('#cbYrf')) st.restoF = q('#cbYrf').value; if (q('#cbYrm')) st.restoM = q('#cbYrm').value; };
+  w._guardarSt = guardarSt;
+  if (q('#cbYrp')) q('#cbYrp').onchange = e => { guardarSt(); st.resto = e.target.checked; const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; };
+  w.querySelectorAll('[data-cbwli]').forEach(b => b.onclick = () => { guardarSt(); cbVistaPintar(w, b.dataset.cbwli); w.scrollTop = 0; });
   w.querySelectorAll('[data-cbc]').forEach(b => b.onclick = () => { guardarSt(); st.canal = b.dataset.cbc; cbVistaPintar(w, k); });
   w.querySelectorAll('[data-cbr]').forEach(b => b.onclick = () => { guardarSt(); st.res = b.dataset.cbr; const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; });
   if (q('#cbYm')) q('#cbYm').oninput = e => { st.pago = e.target.value; if (c.vc?.length) return; const pm = cbMonto(st.pago); q('#cbYr').innerHTML = cbRepHTML(cbReparto(c, pm || 0), pm, st.pago); };
+  cbwEnlazarResto(w, c, st);
   if (q('#cbYc')) q('#cbYc').onchange = e => { const f = e.target.files?.[0]; if (!f) return; st.pagoC = f; q('#cbYcn').textContent = f.name; };
   if (q('#cbPm')) q('#cbPm').oninput = e => { const n = cbMonto(e.target.value); st.monto = e.target.value; const v = q('#cbPmv'); v.textContent = !e.target.value ? 'Puede escribir operaciones: 1500+300' : n == null ? 'Monto no válido' : '= ' + cbL(n); v.className = 'small ' + (n == null && e.target.value ? 'cb-err' : 'muted'); };
   if (q('[data-cbsig]')) q('[data-cbsig]').onclick = () => { guardarSt(); cbVistaPintar(w, sig.k); w.scrollTop = 0; };
@@ -5991,10 +6005,16 @@ function cbVistaPintar(w, k){
       if (mo == null || mo <= 0) throw new Error('Ponga el monto que prometió pagar');
       prom = { fecha:st.fecha, hora:st.hora || null, monto:mo };
     }
-    let pago = null, ubic = null;
+    let pago = null, ubic = null, resto = null;
     if (st.res === 'ya_pago'){
       const pm = cbMonto(st.pago);
       if (pm == null || pm <= 0) throw new Error('Ponga cuánto pagó el cliente');
+      if (st.resto){
+        const rm = cbMonto(st.restoM ?? cbwRestoMonto(c, st));
+        if (!st.restoF) throw new Error('Ponga la fecha de la promesa por el resto');
+        if (rm == null || rm <= 0) throw new Error('Ponga el monto de la promesa por el resto');
+        resto = { fecha:st.restoF, hora:null, monto:rm };
+      }
       pago = { monto:pm, fecha:st.pagoF || hoyHN() };
       if (c.vc?.length){
         const pr = c.vc.find(p => String(p.pid) === String(st.pagoP)) || c.vc[0];
@@ -6007,6 +6027,9 @@ function cbVistaPintar(w, k){
     }
     const rr = await rpc('cobro_gestion_guardar', { p_clave:k, p_canal:st.canal, p_resultado:st.res, p_comentario:st.com || null, p_promesa:prom, p_pago:pago });
     if (pago?.prestamo_id && rr?.abono_id) guardarUbicMomento('pago', rr.abono_id, ubic);
+    // Pagó una parte: queda también la promesa por lo que falta
+    if (resto){ try { await rpc('cobro_gestion_guardar', { p_clave:k, p_canal:st.canal, p_resultado:'promesa', p_comentario:'Promesa por el resto del pago', p_promesa:resto, p_pago:null }); c.pr = { fecha:resto.fecha, hora:null, monto:resto.monto, pagado:0 }; }
+      catch(e){ toast('El pago quedó guardado, pero no la promesa por el resto: ' + errMsg(e), true); } }
     if (pago?.prestamo_id) toast(+rr?.excedente > 0 ? `Pago registrado en el préstamo · sobran ${cbL(rr.excedente)}` : rr?.cancelado ? 'Pago registrado: el préstamo quedó cancelado' : 'Pago registrado en el préstamo');
     if (pago){ const r = (CB.x.pagos_rep = CB.x.pagos_rep || []).find(x => x.a === CB.d.yo) || (CB.x.pagos_rep.push({ a:CB.d.yo, n:0, monto:0, mora:0, interes:0, capital:0 }), CB.x.pagos_rep[CB.x.pagos_rep.length - 1]);
       r.n++; r.monto += pago.monto; r.mora += +rr?.mora || 0; r.interes += +rr?.interes || 0; r.capital += +rr?.capital || 0; }
@@ -6027,6 +6050,7 @@ function cbVistaPintar(w, k){
   vsFicha(w, c, null);
   cbHistorial(w, c);
   rtUbicCard(w, c);
+  cbwPintar(w, c);
 }
 async function cbHistorial(w, c){
   let h;
