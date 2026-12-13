@@ -363,7 +363,7 @@ function clResumen(pr, plan){
 const clMasDias = (f, n) => { const d = new Date(String(f).slice(0, 10) + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
 function clMarcas(st, p, plan){
   const P = (typeof S !== 'undefined' && S.params) || {}, c = st.f.cliente, hoy = hoyHN();
-  const out = { atr: plan.filas.filter(f => f.vencida).length, refi:null, aum:null };
+  const out = { atr: plan.yit && !plan.completo ? plan.filas.filter(f => f.dias > 0).length : plan.filas.filter(f => f.vencida).length, refi:null, aum:null };
   if (p.estado !== 'activo') return out;
   const min = +(P.disponible_minimo ?? 2000), rf = st.refi || {};
   const lim = +c.limite_credito > 0 ? +c.limite_credito : +rf.limite > 0 ? +rf.limite : +p.monto, limDe = +c.limite_credito > 0 ? 'perfil' : +rf.limite > 0 ? 'refi' : 'monto';
@@ -414,7 +414,7 @@ function clLeyendaHTML(m, plan){
   }
   if (a){
     const txt = a.max ? 'en Refinanciar está en su límite máximo: no aplica'
-      : `${a.ya ? 'cumple' : 'cumplirá'} el tiempo el ${clF(a.fecha)}${a.porUlt ? ` (90 días desde el último aumento, ${clF(a.porUlt)})` : ` (más de ${a.meses} ${a.meses === 1 ? 'mes' : 'meses'} del desembolso)`}${a.n != null ? ` · cuota #${a.n}` : plan.yit && !plan.completo ? '' : ' · después de la última cuota'}${a.nivel ? ` · hoy en ${a.nivel}%` : ''}. Debe estar al día`;
+      : `${a.ya ? 'ya cumple el tiempo desde el' : 'cumplirá el tiempo el'} ${clF(a.fecha)}${a.porUlt ? ` (90 días desde el último aumento, ${clF(a.porUlt)})` : ` (más de ${a.meses} ${a.meses === 1 ? 'mes' : 'meses'} del desembolso)`}${a.n != null ? ` · cuota #${a.n}` : plan.yit && !plan.completo ? '' : ' · después de la última cuota'}${a.nivel ? ` · hoy en ${a.nivel}%` : ''}. Debe estar al día`;
     partes.push(`<div class="cl-ley-i"><span class="sw aum"></span><span><b>Aumento de límite</b> · ${txt}</span></div>`);
   }
   return `<div class="cl-ley">${partes.join('')}</div>`;
