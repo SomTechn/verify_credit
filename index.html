@@ -5638,7 +5638,7 @@ function cbCobradoSis(){
   const rs = cbGestoresAlc();
   if (!rs.length || rs.some(r => r.im == null)) return null;
   const conC = rs.filter(r => r.meta_cierre != null);
-  return { meta:cbSum(rs, r => r.meta), metaC:conC.length === rs.length ? cbSum(rs, r => r.meta_cierre) : null, im:cbSum(rs, r => r.im), mora:cbSum(rs, r => r.mora), cap:cbSum(rs, r => r.cap), fecha:rs.map(r => r.fecha).sort()[0], rs };
+  return { meta:cbSum(rs, r => r.meta), metaC:conC.length === rs.length ? cbSum(rs, r => r.meta_cierre) : null, im:cbSum(rs, r => r.im), mora:cbSum(rs, r => r.mora), cap:cbSum(rs, r => r.cap), imVc:cbSum(rs, r => +r.im_vc || 0), metaCVc:cbSum(rs, r => +r.meta_cierre_vc || 0), fecha:rs.map(r => r.fecha).sort()[0], rs };
 }
 // Pagos reportados hoy en las gestiones "Ya pagó" (control del día; el sistema los confirma después)
 function cbReportado(){
@@ -5717,8 +5717,8 @@ function cbHero(){
     ${barra('Meta a la fecha', metaF, pF, 'f')}${metaC ? barra('Meta al cierre del ciclo', metaC, pC, 'c') : ''}
     <div class="cb-hero-m">${falta > 0 ? `Faltan <b>${rfL0(falta)}</b> para la meta ${metaC ? 'al cierre' : 'a la fecha'}. Quedan ${hab} día${hab === 1 ? '' : 's'} hábil${hab === 1 ? '' : 'es'}${hab ? `: <b>${rfL0(falta / hab)} por día</b>` : ''}.` : `<b>Meta ${metaC ? 'al cierre' : 'a la fecha'} cumplida.</b>`}
       ${rep.n ? ` Hoy se reportaron <b>${rfL0(rep.monto)}</b> en ${rep.n} pago${rep.n > 1 ? 's' : ''} (mora e intereses ${rfL0(rep.mora + rep.interes)}), pendiente de confirmar con el sistema.` : ''}</div>
-    <div class="cb-hero-s">Meta a la fecha = intereses de las cuotas del ciclo que vencen hasta hoy (reporte del ${rfFd(ci.fecha_meta)}). ${metaC ? 'Meta al cierre = meta del sistema general. ' : d.carga ? 'Falta registrar la meta del sistema (al cierre). ' : ''}${sis
-      ? `Cobrado = intereses + mora según el sistema general (de mora ${rfL0(sis.mora)}) · capital cobrado ${rfL0(sis.cap)}.`
+    <div class="cb-hero-s">Meta a la fecha = intereses de las cuotas del ciclo que vencen hasta hoy (reporte del ${rfFd(ci.fecha_meta)} y préstamos de VerifiCrédito). ${metaC ? `Meta al cierre = meta del sistema general${sis.metaCVc ? ` + ${rfL0(sis.metaCVc)} de préstamos de VerifiCrédito` : ''}. ` : d.carga ? 'Falta registrar la meta del sistema (al cierre). ' : ''}${sis
+      ? `Cobrado = intereses + mora según el sistema general${sis.imVc ? ` + ${rfL0(sis.imVc)} pagados en préstamos de VerifiCrédito` : ''} (de mora ${rfL0(sis.mora)}) · capital cobrado ${rfL0(sis.cap)}.`
       : `Cobrado estimado con el reporte de cuotas: falta registrar lo cobrado del sistema general.`}</div></div>`;
 }
 // Meta y cobrado por gestor (lo cobrado viene del sistema general, por usuario)
@@ -6339,7 +6339,7 @@ function cbMetaSisDlg(){
   const cs = (CB.d.carteras || []), ms = CB.x?.meta_sis || [];
   const val = id => ms.find(m => m.cartera_id === id)?.meta ?? '';
   const w = dialogo(`<h3 style="margin-top:0">Meta del sistema (al cierre del ciclo)</h3>
-    <div class="small muted">Copie la tabla de metas por cartera del sistema general (Cartera, Meta) y péguela aquí, o escriba la meta de cada cartera. Cambia a diario con cada préstamo nuevo: actualícela cada día.</div>
+    <div class="small muted">Copie la tabla de metas por cartera del sistema general (Cartera, Meta) y péguela aquí, o escriba la meta de cada cartera. Cambia a diario con cada préstamo nuevo: actualícela cada día. Los préstamos de VerifiCrédito no están en el sistema general: su meta se suma sola.</div>
     <textarea id="cbMsP" rows="4" placeholder="Pegue aquí la tabla copiada del sistema" style="margin-top:8px"></textarea>
     <div id="cbMsAv" class="small" style="margin-top:4px"></div>
     <div class="card" style="padding:4px 10px;margin-top:10px"><table class="t"><thead><tr><th>Cartera</th><th class="num">Meta al cierre</th></tr></thead>
@@ -6372,7 +6372,7 @@ function cbCobradoDlg(){
   const rows = (CB.x?.cobrado || []).slice();
   const tok = t => rfHn(t).length ? String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z]+/).filter(x => x.length > 1) : [];
   const w = dialogo(`<h3 style="margin-top:0">Cobrado del ciclo según el sistema</h3>
-    <div class="small muted">Copie la tabla del sistema general (Usuario, Intereses + mora cobrados, De los cuales mora, Total capital cobrado) y péguela aquí; o escriba los montos de cada gestor. Es lo cobrado desde el ${rfFd(CB.d.ciclo?.ini)} hasta hoy.</div>
+    <div class="small muted">Copie la tabla del sistema general (Usuario, Intereses + mora cobrados, De los cuales mora, Total capital cobrado) y péguela aquí; o escriba los montos de cada gestor. Es lo cobrado desde el ${rfFd(CB.d.ciclo?.ini)} hasta hoy. Lo pagado en préstamos de VerifiCrédito se suma solo.</div>
     <textarea id="cbCobP" rows="4" placeholder="Pegue aquí la tabla copiada del sistema" style="margin-top:8px"></textarea>
     <div id="cbCobAv" class="small" style="margin-top:4px"></div>
     <div class="card" style="overflow-x:auto;padding:4px 10px;margin-top:10px"><table class="t"><thead><tr><th>Gestor</th><th class="num">Intereses + mora</th><th class="num">De mora</th><th class="num">Capital</th></tr></thead>
