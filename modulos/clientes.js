@@ -376,8 +376,12 @@ function clPerfilHTML(st){
   </section>`;
 }
 function clCarteraHTML(st){
-  const k = st.ex && st.ex.cartera;
-  return `<div class="cl-cartera"><span>Cartera</span>${k && k.nombre ? `<b>${esc(k.nombre)}</b>${k.de ? `<span class="small muted">· según ${esc(k.de === 'YIT' ? 'YIT' : k.de.toLowerCase())}</span>` : ''}` : '<b>Sin cartera</b>'}</div>`;
+  const k = st.ex && st.ex.cartera, ed = st.ex && st.ex.cartera_editable && typeof carterasLista === 'function', cambios = (st.ex && st.ex.cartera_cambios) || [];
+  if (st.cartEd && ed) return `<div class="cl-cartera cl-carted"><span>Cartera</span><select id="clCartSel" aria-label="Nueva cartera">${carterasLista().map(c => `<option value="${c.id}" ${k && c.id === k.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>
+    <button class="cl-mini" data-a="cartera-guardar">Guardar</button><button class="cl-link" data-a="cartera-cancelar">Cancelar</button>
+    <div class="small muted" style="flex-basis:100%">Cambia la cartera de sus préstamos activos de VerifiCrédito. El gestor de la nueva cartera lo verá en Cobro.</div></div>`;
+  return `<div class="cl-cartera"><span>Cartera</span>${k && k.nombre ? `<b>${esc(k.nombre)}</b>${k.de ? `<span class="small muted">· según ${esc(k.de === 'YIT' ? 'YIT' : k.de.toLowerCase())}</span>` : ''}` : '<b>Sin cartera</b>'}${ed ? '<button class="cl-link" data-a="cartera-cambiar" style="margin-left:auto">Cambiar</button>' : ''}
+    ${cambios.length ? `<div class="cl-cartcamb">${cambios.slice(0, 3).map(h => `<div>${clF(h.en)} · ${esc(h.antes || 'Sin cartera')} → <b>${esc(h.despues || 'Sin cartera')}</b>${h.por ? ` · ${esc(h.por)}` : ''}</div>`).join('')}</div>` : ''}</div>`;
 }
 function clDatosHTML(st){
   const c = st.f.cliente;
@@ -591,6 +595,11 @@ function clAccion(st, e){
   if (a === 'sel-prestamo'){ st.sel = +v; st.w.querySelectorAll('.cl-pr').forEach((x, i) => { x.classList.toggle('on', i === st.sel); x.setAttribute('aria-pressed', i === st.sel); });
     st.w.querySelector('#clPlan').innerHTML = clPlanHTML(st); st.w.querySelector('#clPagos').innerHTML = clPagosHTML(st); return; }
   if (a === 'ver') return clVerArchivo(st, +v);
+  if (a === 'cartera-cambiar' || a === 'cartera-cancelar'){ st.cartEd = a === 'cartera-cambiar'; const el = st.w.querySelector('.cl-cartera'); if (el) el.outerHTML = clCarteraHTML(st); return; }
+  if (a === 'cartera-guardar'){ const sel = st.w.querySelector('#clCartSel'); if (!sel) return;
+    if (st.ex.cartera && +sel.value === st.ex.cartera.id){ st.cartEd = false; const el = st.w.querySelector('.cl-cartera'); if (el) el.outerHTML = clCarteraHTML(st); return; }
+    return run(b, async () => { const r = await rpc('cliente_cartera_cambiar', { p_cliente_id:st.id, p_cartera_id:+sel.value }); st.cartEd = false;
+      toast(r && r.cambiados ? 'Cartera cambiada' : 'No había préstamos activos para cambiar'); if (typeof CB !== 'undefined') CB.cargado = false; await clRefrescar(st); }); }
   if (a === 'ver-perfil'){ const u = clUrl(st.f.cliente.foto_path); if (u) clVisor([{ url:u, titulo:'Foto de perfil', sub:st.f.cliente.nombre }]); else if (puedeEditarCliente()) clSubir(st, 'foto_perfil'); return; }
   if (a === 'ver-desembolso') return clVerDesembolso(st);
   if (a === 'subir') return clSubir(st, v);

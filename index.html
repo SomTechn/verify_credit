@@ -1118,7 +1118,7 @@ body.nav-min .sn-vt span{display:none}
 .cb-hb2{margin-top:10px}.cb-hb2-t{display:flex;justify-content:space-between;font-size:13px;opacity:.9}.cb-hb2 .cb-pbar{margin:6px 0 0}.cb-hb2 .cb-pbar.c{margin-bottom:18px}
 .cb-pbar.c i{background:linear-gradient(90deg,#9fe0ff,#d6f2ff)}
 .cb-rep{grid-column:1/-1;font-size:13px;background:var(--green-bg);color:var(--ink);border-radius:8px;padding:8px 10px;margin-top:8px}
-.cb-pago{grid-template-columns:1fr 1fr}
+.cb-pago{grid-template-columns:1fr 1fr}.cb-vcw{grid-column:1/-1}.cb-file{display:flex;width:100%;justify-content:flex-start;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}.cb-file span{overflow:hidden;text-overflow:ellipsis}.cb-pago select{width:100%}
 .cb-rank td,.cb-rank th{padding-left:5px;padding-right:5px}.cb-rank .nv-bar{min-width:48px!important}.cb-rank td.nv-av{min-width:120px}.cb-rank td:nth-child(2){white-space:normal;min-width:170px}
 .cb-tablas{margin-top:4px}.cb-tablas table.t td,.cb-tablas table.t th{padding:8px 10px}
 .cb-sig{background:var(--accent);color:var(--accent-ink)}
@@ -1177,6 +1177,9 @@ body.nav-min .sn-vt span{display:none}
 .cb-hrow.g{border-left-color:var(--green)}.cb-hrow.r{border-left-color:var(--red)}.cb-hrow.a{border-left-color:#C98500}.cb-hrow.v{border-left-color:var(--violet)}
 .cb-hrow .h1{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}.cb-hrow .h1 b[data-cbk]{cursor:pointer;color:var(--brand)}
 .cb-hrow .h2{font-size:12px;color:var(--muted);margin-top:3px}.cb-hrow p{margin:5px 0 0;font-size:13px;color:var(--ink2);white-space:pre-wrap}
+table.t.cbr-t{font-size:13px}table.t.cbr-t th{white-space:nowrap;font-size:11px}table.t.cbr-t td,table.t.cbr-t th{padding-left:6px;padding-right:6px}.cbr-t td{vertical-align:middle}.cbr-t .chip{font-size:10.5px;padding:1px 6px;white-space:nowrap}.cbr-t td.num,.cbr-t th.num{text-align:right;white-space:nowrap}.cbr-row{cursor:pointer}.cbr-row:hover td{background:var(--soft,#f6f8fb)}.cbr-tot td{font-weight:800;border-top:2px solid var(--line)}
+.cbr-bars{display:grid;gap:8px}.cbr-bar{display:grid;grid-template-columns:120px 1fr 120px 150px;gap:10px;align-items:center;font-size:13px}.cbr-bar>div{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.cbr-bar i{display:block;height:100%;background:var(--brand);border-radius:6px}.cbr-bar b{text-align:right}
+@media (max-width:700px){.cbr-bar{grid-template-columns:90px 1fr 90px}.cbr-bar>span.small{display:none}}
 .cb-hf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}.cb-hf label{font-size:12px;color:var(--muted);display:block;margin-bottom:2px}
 .cb-chipf{cursor:pointer;border:1px solid transparent}.cb-chipf.on{border-color:currentColor;font-weight:800}
 .cb-tli .h1{font-size:13.5px;font-weight:650;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.cb-tli .h2{font-size:12px;color:var(--muted)}.cb-tli p{margin:3px 0 0;font-size:12.5px;color:var(--ink2);white-space:pre-wrap}
@@ -1451,7 +1454,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=2">
-<link rel="stylesheet" href="modulos/clientes.css?v=11">
+<link rel="stylesheet" href="modulos/clientes.css?v=12">
 <link rel="stylesheet" href="modulos/caja.css?v=2">
 <link rel="stylesheet" href="modulos/incobrables.css?v=2">
 <link rel="stylesheet" href="modulos/calidad.css?v=3">
@@ -1521,7 +1524,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
 <script src="modulos/refi-detalle.js?v=16"></script>
-<script src="modulos/clientes.js?v=13"></script>
+<script src="modulos/clientes.js?v=14"></script>
 <script src="modulos/caja.js?v=3"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
@@ -1531,7 +1534,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-13.0000';
+const APP_VER = '2026-12-13.0100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1542,6 +1545,16 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-13.0100', f:'13 de diciembre de 2026', items:[
+    { i:'•', t:'Cobro trabaja también con los préstamos de VerifiCrédito', r:['admin','analista','gestor'],
+      d:'Los préstamos que nacen al desembolsar entran solos a una cartera y aparecen en Cobro, Gestiones de hoy, Visitas y Mi ruta junto con los de YIT, marcados como VerifiCrédito. Cuando el cliente ya pagó, el gestor registra el pago con banco y comprobante: se aplica primero a mora, luego a intereses y capital de la cuota más vieja, y entra a caja sin conciliar.' },
+    { i:'•', t:'Mora automática cada mañana', r:['admin','analista','asesor','gestor'],
+      d:'Cada día se cobra la mora de las cuotas con más de 3 días de atraso (15% de la cuota, con tope de 400 en mensuales y 200 en las demás) y se actualizan los saldos del préstamo.' },
+    { i:'•', t:'Reportes de cobro con Excel', r:['admin','analista','gestor'],
+      d:'Nueva pantalla en Cobro con la mora por cliente, las estadísticas de mora por cartera y días de atraso, y las cuotas por rango de fechas con lo pagado y lo pendiente. Todo se puede bajar a Excel.' },
+    { i:'•', t:'Cambiar la cartera desde la ficha del cliente', r:['admin','analista','asesor'],
+      d:'En la ficha del cliente con préstamo activo de VerifiCrédito hay un botón para cambiar su cartera, con el historial de cambios.' }
+  ]},
   { v:'2026-12-13.0000', f:'13 de diciembre de 2026', items:[
     { i:'•', t:'La ficha del cliente se llena sola con la solicitud', r:['admin','analista','asesor','gestor'],
       d:'Al desembolsar, el perfil de crédito toma de la solicitud el límite, el ingreso promedio del análisis, la tasa por cuota y las fechas de pago. El contrato firmado que se subió a la solicitud aparece en los documentos del cliente, y la ubicación de casa y trabajo se toma de la verificación. En el plan de pago hay un botón para ver el comprobante con que se hizo el desembolso.' }
@@ -3258,6 +3271,7 @@ function tabsRol(){
     cobrosup:['cobrosup','Supervisión de cobro'],
     cobrohoy:['cobrohoy','Gestiones de hoy'],
     cobrohist:['cobrohist','Historial de gestiones'],
+    cobrorep:['cobrorep','Reportes de cobro'],
     ruta:['ruta','Mi ruta'],
     visitas:['visitas','Visitas de cobro'],
     tutoriales:['tutoriales','Tutoriales'],
@@ -3266,11 +3280,11 @@ function tabsRol(){
     clientes:['clientes','Clientes'], caja:['caja','Caja y bancos'], incobrables:['incobrables','Incobrables']
   };
   const m = { asesor:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','proceso','verificar',...(asesorDesembolsa() ? ['desembolsos'] : []),'todas','refi','nivelado','historial','stats'],
-    analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','nivelado','incobrables','referidos','historial','stats'],
+    analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','nivelado','incobrables','referidos','historial','stats'],
     verificador:['trabajo','verificar','tablero','verificadas','historial','stats'],
     asistente:['whatsapp'],
-    gestor:['cobro','cobrohoy','visitas','ruta','cobrohist','gestor','nivelado'],
-    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','nivelado','incobrables','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
+    gestor:['cobro','cobrohoy','visitas','ruta','cobrohist','cobrorep','gestor','nivelado'],
+    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','nivelado','incobrables','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
   let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : (m[rol()] || []);
   if (soloPresencial()) lista = [...lista, ...['visitas','ruta'].filter(x => !lista.includes(x))];   // gestor presencial (verificador que también visita clientes de cobro)
   if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
@@ -3387,7 +3401,7 @@ const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hi
 // Ícono de cada pestaña
 const TAB_ICO = { trabajo:'home', tablero:'board', todas:'list', refi:'refresh', desembolsos:'bank', posteo:'receipt', verificar:'pin', verificadas:'checksq',
   historial:'clock', stats:'bars', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
-  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrosup:'eye', ruta:'route', visitas:'pin', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell', clientes:'idcard', caja:'cash', incobrables:'alert' };
+  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrorep:'chart', cobrosup:'eye', ruta:'route', visitas:'pin', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell', clientes:'idcard', caja:'cash', incobrables:'alert' };
 // Accesos principales por rol (el resto queda en "Más")
 const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','todas','refi'],
   verificador:['trabajo','verificar','verificadas','historial'], admin:['trabajo','tablero','posteo','todas'],
@@ -3395,7 +3409,7 @@ const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['traba
 // Grupos del menú (en PC y en "Más opciones" del celular), en el orden en que se muestran
 const NAV_GRUPOS = [
   ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','clientes','caja','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','posteo','todas','refi','referidos','historial','stats']],
-  ['cobro', 'Cobro', ['cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','gestor','nivelado','incobrables']],
+  ['cobro', 'Cobro', ['cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','gestor','nivelado','incobrables']],
   ['admin', 'Administración', ['recver','historicos','usuarios','params','notifs','pagos','vercomo']],
   ['ayuda', 'Ayuda', ['tutoriales']] ];
 // Listas que ya se ven en Tablero y Mi trabajo: no salen en el menú (siguen funcionando si se llega a ellas por un aviso)
@@ -3410,7 +3424,7 @@ function navAgrupar(tabs){
 const navPanelBtn = () => `<button class="nv" data-hb="btnPanel" title="Abrir el Panel de gestión en otra pestaña">${ico('panel')}<span>Panel de gestión</span></button>`;
 const navGrpCerrado = k => { try { return localStorage.getItem('vc_nav_g_' + k) === '1'; } catch(e){ return false; } };
 const NAV_TXT = { todas:'Todas las solicitudes', verificar:'Por verificar', verificadas:'Mis verificaciones' };
-const NAV_CORTO = { cobro:'Cobro', cobrohoy:'Hoy', cobrohist:'Historial', cobrosup:'Supervisión', visitas:'Visitas', ruta:'Mi ruta', gestor:'Mi cartera', nivelado:'Nivelado', todas:'Todas', verificar:'Por verificar', verificadas:'Hechas', trabajo:'Mi trabajo', desembolsos:'Desembolsos' };
+const NAV_CORTO = { cobro:'Cobro', cobrohoy:'Hoy', cobrohist:'Historial', cobrorep:'Reportes', cobrosup:'Supervisión', visitas:'Visitas', ruta:'Mi ruta', gestor:'Mi cartera', nivelado:'Nivelado', todas:'Todas', verificar:'Por verificar', verificadas:'Hechas', trabajo:'Mi trabajo', desembolsos:'Desembolsos' };
 
 // ---------- Comentarios no leídos ----------
 const COM_DESDE = '2026-11-21T20:00:00Z';   // lo anterior al rediseño se toma como leído
@@ -5533,6 +5547,8 @@ function cbMonto(v){
 // El reporte de cuotas no dice de qué préstamo es cada cuota: se toman las cuotas de la misma modalidad, desde la fecha del
 // préstamo, que suman su Balance total (±5 centavos). Si no cuadran, no se quita nada.
 const CB_RES_CAP = () => +(CB.d?.params?.res_cap ?? 5);
+// bancos y caja donde entra un pago (la misma lista de la ficha del cliente)
+const CB_BANCOS = () => typeof CL_BANCOS !== 'undefined' ? CL_BANCOS : ['Caja', 'BAC', 'Ficohsa', 'Atlántida', 'Banpaís', 'Banrural', 'BAC Recuperación'];
 const cbModTxt = t => String(t || '').trim().toUpperCase();
 function cbPrestResiduales(c, q){
   const lim = CB_RES_CAP(), ps = c.prest;
@@ -5554,8 +5570,8 @@ function cbPrep(){
   const hoy = cbHoy(), prH = {};
   for (const p of CB.d.prom_hoy || []) prH[p.k] = p;
   for (const c of CB.d.clientes || []){
-    const q = (c.q || []).map(x => ({ f:x[0], m:x[1] || '', cap:+x[2], i:+x[3], bt:+x[4], ip:+x[5], cp:+x[6], cuenta:!!x[7], mora:+x[8] }));
-    c.prest = (c.p || []).map(x => ({ t:x[0] || '', f:x[1], cap:+x[2], bal:+x[3], tot:+x[4], dia:x[5] || '', mora:+x[6] }));
+    const q = (c.q || []).map(x => ({ f:x[0], m:x[1] || '', cap:+x[2], i:+x[3], bt:+x[4], ip:+x[5], cp:+x[6], cuenta:!!x[7], mora:+x[8], pid:x[9] || null }));
+    c.prest = (c.p || []).map(x => ({ t:x[0] || '', f:x[1], cap:+x[2], bal:+x[3], tot:+x[4], dia:x[5] || '', mora:+x[6], pid:x[7] || null, cid:x[8] || null }));
     q.sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0);
     cbPrestResiduales(c, q);
     const qc = q.filter(x => x.cuenta);
@@ -5569,6 +5585,8 @@ function cbPrep(){
     c.niv = q.some(x => /^(NIVEL|INSOL)/i.test(x.m)) || (!q.length && c.prest.some(p => /^(NIVEL|INSOL)/i.test(p.t)));
     c.ins = q.some(x => /^INSOL/i.test(x.m)) || (!q.length && c.prest.some(p => /^INSOL/i.test(p.t)));
     c.disp = cbSum(c.prest, p => Math.max(0, (p.cap || 0) - (p.bal || 0)));
+    // préstamos de VerifiCrédito (los de YIT no traen id)
+    c.vc = c.prest.filter(p => p.pid); c.cid = c.vc[0]?.cid || null;
     // Traslado a presencial: el próximo jueves (ya) o el siguiente (si no paga)
     c.pres = null;
     if (c.vieja && cbEsTelef(c.cartera_id)){
@@ -5845,7 +5863,7 @@ function cbDetalle(k){
   w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2 data-t></h2><span></span></div><div class="body" data-b></div>`;
   document.body.appendChild(w); history.pushState({ cb:1 }, ''); S.dlgs = (S.dlgs || []).concat(w);
   const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
-  const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); document.body.style.overflow = ov; if (S.tab === 'cobro') pintarCobro(); else if (S.tab === 'cobrosup') pintarCobroSup(); else if (S.tab === 'cobrohoy') pintarCobroHoy(); else if (S.tab === 'cobrohist') pintarCobroHist(); else if (S.tab === 'ruta') pintarRuta(true); else if (S.tab === 'visitas') pintarVisitas(); } }); obs.observe(document.body, { childList:true });
+  const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); document.body.style.overflow = ov; if (S.tab === 'cobro') pintarCobro(); else if (S.tab === 'cobrosup') pintarCobroSup(); else if (S.tab === 'cobrohoy') pintarCobroHoy(); else if (S.tab === 'cobrohist') pintarCobroHist(); else if (S.tab === 'cobrorep') cbrPintarOut(); else if (S.tab === 'ruta') pintarRuta(true); else if (S.tab === 'visitas') pintarVisitas(); } }); obs.observe(document.body, { childList:true });
   w.querySelector('[data-x]').onclick = () => cerrarDialogo(w);
   cbVistaPintar(w, k);
 }
@@ -5873,9 +5891,9 @@ function cbVistaPintar(w, k){
   const st = CB.det[k] = CB.det[k] || { canal:c.vp && c.vp.g === S.me?.id ? 'visita' : 'llamada', res:null, fecha:cbMas(hoyHN(), 1), hora:'', monto:'', com:'' };
   const k2 = (t, v, s, cls = '') => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${s ? `<span class="small">${s}</span>` : ''}</div>`;
   const filaQ = q => { const dd = Math.max(0, cbDias(q.f, hoy));
-    return `<tr${q.cuenta ? '' : ' class="muted"'}><td>${rfFd(q.f)}</td><td class="num">${cbL(q.cap)}</td><td class="num">${cbL(q.i)}</td><td class="num"><b>${cbL(q.bt)}</b>${q.mora > 0 ? `<div class="small muted">mora ${cbL(q.mora)}</div>` : ''}</td><td class="num">${cbL(q.ip)}</td><td class="num">${cbL(q.cp)}</td>
+    return `<tr${q.cuenta ? '' : ' class="muted"'}><td>${rfFd(q.f)}${q.pid ? ' <span class="chip c-teal">VerifiCrédito</span>' : ''}</td><td class="num">${cbL(q.cap)}</td><td class="num">${cbL(q.i)}</td><td class="num"><b>${cbL(q.bt)}</b>${q.mora > 0 ? `<div class="small muted">mora ${cbL(q.mora)}</div>` : ''}</td><td class="num">${cbL(q.ip)}</td><td class="num">${cbL(q.cp)}</td>
       <td class="num">${q.cuenta ? `<span class="chip ${dd > 60 ? 'c-red' : dd > 7 ? 'c-amber' : 'c-blue'}">${dd} d</span>` : q.rp ? `<span class="chip c-gray" title="Es del préstamo del ${rfFd(q.rp.f)}, que tiene saldo de capital menor a ${rfL0(CB_RES_CAP())}: no cuenta en los días de atraso">Préstamo con residual</span>` : '<span class="chip c-gray">Residual</span>'}</td></tr>`; };
-  const filaP = p => `<tr${p.resid ? ' class="muted"' : ''}><td>${rfFd(p.f)}${p.resid ? `<div><span class="chip c-gray" title="Saldo de capital menor a ${rfL0(CB_RES_CAP())} y el cliente tiene otro préstamo activo">No cuenta en el atraso</span></div>` : ''}</td><td class="num">${cbL(p.cap)}</td><td class="num">${cbL(p.bal)}</td><td class="num"><b>${cbL(Math.max(0, p.cap - p.bal))}</b></td><td class="num">${cbL(p.tot)}</td><td>${esc(p.dia)}</td></tr>`;
+  const filaP = p => `<tr${p.resid ? ' class="muted"' : ''}><td>${rfFd(p.f)}${p.pid ? ' <span class="chip c-teal">VerifiCrédito</span>' : ''}${p.resid ? `<div><span class="chip c-gray" title="Saldo de capital menor a ${rfL0(CB_RES_CAP())} y el cliente tiene otro préstamo activo">No cuenta en el atraso</span></div>` : ''}</td><td class="num">${cbL(p.cap)}</td><td class="num">${cbL(p.bal)}</td><td class="num"><b>${cbL(Math.max(0, p.cap - p.bal))}</b></td><td class="num">${cbL(p.tot)}</td><td>${esc(p.dia)}</td></tr>`;
   const pg = c.pg || {}, sig = cbSiguiente(k);
   const mods = [...new Set(c.cuotas.map(x => cbMod(x.m)).concat(c.prest.map(x => cbMod(x.t))).filter(Boolean))];
   if (!CB_CANAL[st.canal]) st.canal = 'llamada';
@@ -5885,7 +5903,7 @@ function cbVistaPintar(w, k){
       <div class="row cb-chips">${mods.map(x => `<span class="chip c-blue">${esc(x)}</span>`).join('')}${c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias === 0 ? 'Vence hoy' : c.dias + ' días de atraso'}</span>`}${c.aldia ? '' : `<span class="chip c-gray">${c.nq} cuota${c.nq === 1 ? '' : 's'}</span>`}${c.hq ? c.hq.pag ? '<span class="chip c-green">Cuota de hoy pagada</span>' : `<span class="chip c-amber">Cuota hoy${c.hq.est ? ' (según día de pago)' : ''}</span>` : ''}${c.prHoy && c.prHoy.estado !== 'cumplida' ? '<span class="chip c-amber">Promesa para hoy</span>' : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : ''}${cbPresChip(c, true)}</div>
       <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${tel ? `<a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>` : '<span class="small muted">Sin teléfono en VerifyCredit ni en YIT.</span>'}
         ${cbTelsSec(c).map(x => `<a class="mt-b gh" href="tel:${telLimpio(x[0])}" title="Secundario${x[1] ? ' · ' + esc(rfFd(x[1])) : ''}${x[2] ? ' · ' + esc(x[2]) : ''}">${ico('phone')}${esc(telFmt(x[0]))}<span class="small muted" style="margin-left:4px">sec.</span></a>`).join('')}
-        ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}${soloPresencial() ? '' : `<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Solicitud de refinanciamiento</button>`}${sig ? `<button class="mt-b gh" data-cbsig>Saltar al siguiente ${ico('chevR')}</button>` : ''}</div></div>
+        ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}${c.cid && es('admin') && typeof abrirFichaCliente === 'function' ? `<button class="mt-b gh" data-cbficha title="Ficha del cliente en VerifiCrédito">${ico('user')}Abrir ficha</button>` : ''}${soloPresencial() ? '' : `<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Solicitud de refinanciamiento</button>`}${sig ? `<button class="mt-b gh" data-cbsig>Saltar al siguiente ${ico('chevR')}</button>` : ''}</div></div>
     <div class="cb-vg"><div class="cb-vl">
       <div class="mt-kpis" style="margin-top:12px">${k2('Interés pendiente', cbL(c.ip), 'suma a la meta')}${k2('Capital pendiente', cbL(c.cp), c.niv ? (c.ins ? 'cuotas insolutas' : 'cuotas niveladas') : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div>
       <div class="card" id="cbUbic"><div class="mt-sec" style="margin:0 0 8px">Ubicación</div><div class="small muted">Cargando…</div></div>
@@ -5899,10 +5917,15 @@ function cbVistaPintar(w, k){
         ${st.res === 'promesa' ? `<div class="cb-prf"><div><label class="f">Fecha de la promesa</label><input type="date" id="cbPf" min="${hoyHN()}" max="${cbMas(hoyHN(), 45)}" value="${esc(st.fecha)}"></div>
           <div><label class="f">Hora (opcional)</label><input type="time" id="cbPh" value="${esc(st.hora)}"></div>
           <div><label class="f">Monto</label><input id="cbPm" inputmode="decimal" placeholder="Ej. 1500+300" value="${esc(st.monto)}"><div class="small ${montoN == null && st.monto ? 'cb-err' : 'muted'}" id="cbPmv">${st.monto ? montoN == null ? 'Monto no válido' : '= ' + cbL(montoN) : 'Puede escribir operaciones: 1500+300'}</div></div></div>` : ''}
-        ${st.res === 'ya_pago' ? (() => { const pm = cbMonto(st.pago), r = cbReparto(c, pm || 0);
+        ${st.res === 'ya_pago' ? (() => { const pm = cbMonto(st.pago), r = cbReparto(c, pm || 0), vc = c.vc || [];
+          if (vc.length && !vc.some(p => String(p.pid) === String(st.pagoP))) st.pagoP = vc[0].pid;
           return `<div class="cb-prf cb-pago"><div><label class="f">Monto pagado</label><input id="cbYm" inputmode="decimal" placeholder="Ej. 1500+300" value="${esc(st.pago || '')}"></div>
           <div><label class="f">Fecha del pago</label><input type="date" id="cbYf" max="${hoyHN()}" min="${cbMas(hoyHN(), -15)}" value="${esc(st.pagoF || hoyHN())}"></div>
-          <div class="cb-rep" id="cbYr">${cbRepHTML(r, pm, st.pago)}</div></div>`; })() : ''}
+          ${vc.length ? `${vc.length > 1 ? `<div class="cb-vcw"><label class="f">Préstamo</label><select id="cbYp">${vc.map(p => `<option value="${p.pid}" ${String(p.pid) === String(st.pagoP) ? 'selected' : ''}>${esc(cbMod(p.t) || p.t)} del ${rfFd(p.f)} · saldo ${cbL(p.bal)}</option>`).join('')}</select></div>` : ''}
+          <div><label class="f">Banco o caja</label><select id="cbYb"><option value="">Elija…</option>${CB_BANCOS().map(b => `<option ${st.pagoB === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>
+          <div><label class="f">Comprobante</label><label class="btn sm ghost cb-file">${ico('file', 'sm')}<span id="cbYcn">${st.pagoC ? esc(st.pagoC.name) : 'Subir foto o PDF'}</span><input type="file" id="cbYc" accept="image/*,application/pdf" hidden></label></div>
+          <div class="cb-rep" id="cbYr"><span class="chip c-teal">VerifiCrédito</span> El pago se registra en el préstamo: cubre primero mora, luego intereses y el resto a capital, empezando por la cuota más vieja. Entra a caja sin conciliar hasta que administración lo revise.</div>`
+          : `<div class="cb-rep" id="cbYr">${cbRepHTML(r, pm, st.pago)}</div>`}</div>`; })() : ''}
         <label class="f">Comentario</label><textarea id="cbCom" rows="3" placeholder="Qué dijo el cliente">${esc(st.com)}</textarea>
         <div class="btns"><button class="btn ok" id="cbGuardar" ${st.res ? '' : 'disabled'}>${ico('check', 'sm')} Guardar</button>${sig ? `<button class="btn pri" id="cbGuardarSig" ${st.res ? '' : 'disabled'}>Guardar y siguiente</button>` : ''}</div></div>
       <div id="cbVisBox"></div>
@@ -5919,13 +5942,15 @@ function cbVistaPintar(w, k){
         : '<div class="card small muted">El cliente no aparece en la última lista de préstamos cargada.</div>'}
     </div>`;
   const q = s => w.querySelector(s);
-  const guardarSt = () => { if (q('#cbCom')) st.com = q('#cbCom').value; if (q('#cbPf')) st.fecha = q('#cbPf').value; if (q('#cbPh')) st.hora = q('#cbPh').value; if (q('#cbPm')) st.monto = q('#cbPm').value; if (q('#cbYm')) st.pago = q('#cbYm').value; if (q('#cbYf')) st.pagoF = q('#cbYf').value; };
+  const guardarSt = () => { if (q('#cbCom')) st.com = q('#cbCom').value; if (q('#cbPf')) st.fecha = q('#cbPf').value; if (q('#cbPh')) st.hora = q('#cbPh').value; if (q('#cbPm')) st.monto = q('#cbPm').value; if (q('#cbYm')) st.pago = q('#cbYm').value; if (q('#cbYf')) st.pagoF = q('#cbYf').value; if (q('#cbYb')) st.pagoB = q('#cbYb').value; if (q('#cbYp')) st.pagoP = q('#cbYp').value; };
   w.querySelectorAll('[data-cbc]').forEach(b => b.onclick = () => { guardarSt(); st.canal = b.dataset.cbc; cbVistaPintar(w, k); });
   w.querySelectorAll('[data-cbr]').forEach(b => b.onclick = () => { guardarSt(); st.res = b.dataset.cbr; const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; });
-  if (q('#cbYm')) q('#cbYm').oninput = e => { st.pago = e.target.value; const pm = cbMonto(st.pago); q('#cbYr').innerHTML = cbRepHTML(cbReparto(c, pm || 0), pm, st.pago); };
+  if (q('#cbYm')) q('#cbYm').oninput = e => { st.pago = e.target.value; if (c.vc?.length) return; const pm = cbMonto(st.pago); q('#cbYr').innerHTML = cbRepHTML(cbReparto(c, pm || 0), pm, st.pago); };
+  if (q('#cbYc')) q('#cbYc').onchange = e => { const f = e.target.files?.[0]; if (!f) return; st.pagoC = f; q('#cbYcn').textContent = f.name; };
   if (q('#cbPm')) q('#cbPm').oninput = e => { const n = cbMonto(e.target.value); st.monto = e.target.value; const v = q('#cbPmv'); v.textContent = !e.target.value ? 'Puede escribir operaciones: 1500+300' : n == null ? 'Monto no válido' : '= ' + cbL(n); v.className = 'small ' + (n == null && e.target.value ? 'cb-err' : 'muted'); };
   if (q('[data-cbsig]')) q('[data-cbsig]').onclick = () => { guardarSt(); cbVistaPintar(w, sig.k); w.scrollTop = 0; };
   if (q('[data-cbwa]')) q('[data-cbwa]').onclick = () => { guardarSt(); cbWhatsApp(c, st, () => { const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; }); };
+  if (q('[data-cbficha]')) q('[data-cbficha]').onclick = () => { guardarSt(); abrirFichaCliente(c.cid); };
   if (q('[data-cbrefi]')) q('[data-cbrefi]').onclick = e => { guardarSt(); cbRefiDlg(c, st, w, e.currentTarget); };
   const guardar = async (siguiente, btn) => run(btn, async () => {
     guardarSt();
@@ -5942,8 +5967,16 @@ function cbVistaPintar(w, k){
       const pm = cbMonto(st.pago);
       if (pm == null || pm <= 0) throw new Error('Ponga cuánto pagó el cliente');
       pago = { monto:pm, fecha:st.pagoF || hoyHN() };
+      if (c.vc?.length){
+        const pr = c.vc.find(p => String(p.pid) === String(st.pagoP)) || c.vc[0];
+        if (!st.pagoB) throw new Error('Elija el banco o caja donde pagó');
+        if (!st.pagoC) throw new Error('Suba el comprobante del pago');
+        const up = await clSubirStorage(pr.cid, 'pago', st.pagoC);
+        Object.assign(pago, { prestamo_id:pr.pid, banco:st.pagoB, comprobante_path:up.path, comprobante_mime:up.mime });
+      }
     }
     const rr = await rpc('cobro_gestion_guardar', { p_clave:k, p_canal:st.canal, p_resultado:st.res, p_comentario:st.com || null, p_promesa:prom, p_pago:pago });
+    if (pago?.prestamo_id) toast(+rr?.excedente > 0 ? `Pago registrado en el préstamo · sobran ${cbL(rr.excedente)}` : rr?.cancelado ? 'Pago registrado: el préstamo quedó cancelado' : 'Pago registrado en el préstamo');
     if (pago){ const r = (CB.x.pagos_rep = CB.x.pagos_rep || []).find(x => x.a === CB.d.yo) || (CB.x.pagos_rep.push({ a:CB.d.yo, n:0, monto:0, mora:0, interes:0, capital:0 }), CB.x.pagos_rep[CB.x.pagos_rep.length - 1]);
       r.n++; r.monto += pago.monto; r.mora += +rr?.mora || 0; r.interes += +rr?.interes || 0; r.capital += +rr?.capital || 0; }
     delete CB.det[k];
@@ -5990,7 +6023,7 @@ async function cbHistorial(w, c){
     t:`${esc(CB_RES[g.r]?.[0] || g.r)} <span class="chip c-gray">${esc(CB_CANAL_TODOS[g.canal]?.[0] || g.canal)}</span>`, s:`${fDT(g.en)}${g.autor ? ' · ' + esc(g.autor) : ''}${g.dias != null ? ` · ${g.dias} días de atraso` : ''}${g.pm ? ` · pagó ${cbL(g.pm)} el ${rfFd(g.pf)}: mora ${cbL(g.pmo)}, intereses ${cbL(g.pi)}, capital ${cbL(g.pc)}` : ''}`, p:g.com });
   for (const p of h.promesas || []) if (p.estado !== 'pendiente') it.push({ en:p.cerrada_en || p.en, cls:p.estado === 'cumplida' ? 'g' : p.estado === 'incumplida' ? 'r' : '',
     t:`Promesa ${esc(CB_PR_EST[p.estado][0].toLowerCase())} <span class="chip ${CB_PR_EST[p.estado][1]}">${cbL(p.monto)}</span>`, s:`Prometió para el ${rfFd(p.fecha)}${p.auto ? ' · cerrada por el sistema' : ''}`, p:p.nota });
-  for (const p of h.pagos || []) it.push({ en:p.f + 'T23:00:00-06:00', cls:'g', t:`${p.c ? 'Pagó la cuota' : 'Abonó'} del ${rfFd(p.q)} <span class="chip c-green">${cbL(p.m)}</span>`, s:`Detectado en el reporte del ${rfFd(p.f)} · ${p.d} días después de la cuota` });
+  for (const p of h.pagos || []) it.push({ en:p.f + 'T23:00:00-06:00', cls:'g', t:`${p.c ? 'Pagó la cuota' : 'Abonó'}${p.q ? ' del ' + rfFd(p.q) : ' a capital'} <span class="chip c-green">${cbL(p.m)}</span>${p.vc ? ' <span class="chip c-teal">VerifiCrédito</span>' : ''}`, s:p.vc ? `Pago del ${rfFd(p.f)} aplicado al préstamo${p.q ? ` · ${p.d} días después de la cuota` : ''}` : `Detectado en el reporte del ${rfFd(p.f)} · ${p.d} días después de la cuota` });
   for (const v of h.visitas || []){
     it.push({ en:v.en, cls:'v', t:`Visita presencial programada <span class="chip c-violet">${vsFechaTxt(v.fecha, v.hora)}</span>`, s:`${fDT(v.en)}${v.por ? ' · ' + esc(v.por) : ''}${v.gestor ? ' · para ' + esc(v.gestor) : ''} · ${esc(v.motivo)}`, p:v.nota });
     if (v.estado !== 'pendiente' && v.estado !== 'hecha') it.push({ en:v.cerrada_en, cls:'', t:`Visita ${v.estado === 'cancelada' ? 'cancelada' : 'reprogramada'}`, s:fDT(v.cerrada_en), p:v.estado === 'cancelada' ? v.nota_cierre : null });
@@ -6537,6 +6570,127 @@ async function pintarCobroHoy(){
 // ================== Historial de gestiones de cobro (4-dic-2026) ==================
 // Gestor: sus gestiones y las de sus carteras. Supervisión (analista, gerente, admin): todas. 25 por página.
 const CHI = { desde:null, hasta:null, g:'', r:'', canal:'', cart:'', q:'', pag:1, d:null, err:null, n:0 };
+// ================== Reportes de cobro (fase 2, 13-dic-2026) ==================
+// Mora por cliente, estadísticas de mora por cartera y tramo, y cuotas por rango de fechas. Junta YIT y VerifiCrédito.
+// Gestor: solo sus carteras. Analista, gerente y admin: todas. Todo se puede bajar a Excel.
+const CBR = { vista:'mora', cart:'', tramo:'', origen:'', q:'', desde:null, hasta:null, d:null, err:null, n:0, cargando:false };
+const CBR_ORIGEN = { yit:'YIT', vc:'VerifiCrédito', ambos:'YIT y VerifiCrédito' };
+const cbrOrigen = c => { const v = (c.cuotas || []).some(x => x.pid) || (c.vc || []).length, y = (c.cuotas || []).some(x => !x.pid) || (c.prest || []).some(p => !p.pid); return v && y ? 'ambos' : v ? 'vc' : 'yit'; };
+const cbrTramoN = t => (CB_TRAMOS.find(x => x[0] === t) || [])[1] || '';
+function cbrMora(){
+  const q = CBR.q.trim().toLowerCase();
+  return (CB.d?.clientes || []).filter(c => !c.aldia && !c.residual)
+    .filter(c => (!CBR.cart || String(c.cartera_id) === CBR.cart) && (!CBR.tramo || c.tramo === CBR.tramo) && (!CBR.origen || cbrOrigen(c) === CBR.origen) && (!q || String(c.nombre).toLowerCase().includes(q)))
+    .map(c => ({ c, mora:cbSum(c.cuotas.filter(x => x.cuenta), x => x.mora), o:cbrOrigen(c) }))
+    .sort((a, b) => b.c.dias - a.c.dias || b.c.bt - a.c.bt);
+}
+function cbrStats(){
+  const carts = cbMias(), base = (CB.d?.clientes || []).filter(c => !c.aldia && !c.residual && (!CBR.origen || cbrOrigen(c) === CBR.origen));
+  const ids = [...new Set(carts.map(k => k.id).concat(base.map(c => c.cartera_id)).filter(x => x != null))];
+  const tot = ids.map(id => {
+    const cs = base.filter(c => c.cartera_id === id), act = (CB.d?.clientes || []).filter(c => c.cartera_id === id && (!CBR.origen || cbrOrigen(c) === CBR.origen)).length;
+    return { id, nombre:cbCN(id) || 'Sin cartera', act, n:cs.length, bt:cbSum(cs, c => c.bt), ip:cbSum(cs, c => c.ip),
+      tr:CB_TRAMOS.map(t => { const x = cs.filter(c => c.tramo === t[0]); return { n:x.length, bt:cbSum(x, c => c.bt) }; }) };
+  }).filter(r => r.act).sort((a, b) => b.bt - a.bt);
+  return tot;
+}
+async function pintarCobroRep(){
+  const m = $('#main');
+  if (!CB.cargado){ m.innerHTML = '<div class="empty">Cargando los reportes…</div>'; await cbCargar(true); if (S.tab !== 'cobrorep') return; }
+  if (CB.err && !CB.d){ m.innerHTML = `<div class="alert err">No se pudo cargar cobro: ${esc(CB.err)}</div>`; return; }
+  const hoy = cbHoy(), gestor = cbSoyGestor(), mias = cbMias();
+  if (!CBR.desde){ CBR.desde = CB.d.ciclo?.ini || cbCicloIni(hoy); CBR.hasta = CB.d.ciclo?.fin || cbMas(CBR.desde, 30); }
+  const seg = (v, t) => `<button data-cbrv="${v}" class="${CBR.vista === v ? 'on' : ''}">${t}</button>`;
+  const selCart = mias.length > 1 ? `<div><label>Cartera</label><select id="cbrK"><option value="">Todas</option>${mias.map(k => `<option value="${k.id}" ${String(k.id) === CBR.cart ? 'selected' : ''}>${esc(k.nombre)}</option>`).join('')}</select></div>` : '';
+  const selOri = `<div><label>Origen</label><select id="cbrO"><option value="">YIT y VerifiCrédito</option><option value="yit" ${CBR.origen === 'yit' ? 'selected' : ''}>Solo YIT</option><option value="vc" ${CBR.origen === 'vc' ? 'selected' : ''}>Solo VerifiCrédito</option><option value="ambos" ${CBR.origen === 'ambos' ? 'selected' : ''}>Con préstamos en los dos</option></select></div>`;
+  m.innerHTML = `<div class="mt-hdr"><div><h2>Reportes de cobro</h2><div class="muted small">${gestor ? 'Sus carteras' : 'Todas las carteras'} · cuotas del ${rfFd(CB.d.fecha_cuotas)} y préstamos de VerifiCrédito al día de hoy</div></div>
+      <div class="row" style="gap:8px"><button class="btn ghost" id="cbrX">${ico('download', 'sm')} Bajar esta hoja</button><button class="btn pri" id="cbrXT">${ico('download', 'sm')} Bajar todo en Excel</button></div></div>
+    <div class="nv-vs" style="margin-top:4px">${seg('mora', 'Mora por cliente')}${seg('stats', 'Estadísticas de mora')}${seg('cuotas', 'Cuotas por fechas')}</div>
+    <div class="cb-hf"${CBR.vista === 'stats' ? ' style="max-width:320px"' : ''}>${CBR.vista === 'cuotas' ? `<div><label>Desde</label><input type="date" id="cbrD" value="${CBR.desde}"></div><div><label>Hasta</label><input type="date" id="cbrH" value="${CBR.hasta}"></div>` : ''}
+      ${selCart && CBR.vista !== 'stats' ? selCart : ''}${CBR.vista === 'mora' ? `<div><label>Atraso</label><select id="cbrT"><option value="">Todos</option>${CB_TRAMOS.map(t => `<option value="${t[0]}" ${CBR.tramo === t[0] ? 'selected' : ''}>${esc(t[1])}</option>`).join('')}</select></div>` : ''}
+      ${selOri}${CBR.vista !== 'stats' ? `<div style="flex:1;min-width:180px"><label>Cliente</label><input id="cbrQ" placeholder="Buscar por nombre" value="${esc(CBR.q)}"></div>` : ''}</div>
+    <div id="cbrOut"></div>`;
+  m.querySelectorAll('[data-cbrv]').forEach(b => b.onclick = () => { CBR.vista = b.dataset.cbrv; pintarCobroRep(); });
+  const on = (id, k) => { const e = $(id); if (e) e.onchange = () => { CBR[k] = e.value; if (k === 'desde' || k === 'hasta') CBR.d = null; pintarCobroRep(); }; };
+  on('#cbrK', 'cart'); on('#cbrT', 'tramo'); on('#cbrO', 'origen'); on('#cbrD', 'desde'); on('#cbrH', 'hasta');
+  if ($('#cbrQ')) $('#cbrQ').oninput = e => { CBR.q = e.target.value; clearTimeout(CBR.t); CBR.t = setTimeout(cbrPintarOut, 250); };
+  $('#cbrX').onclick = e => run(e.currentTarget, () => cbrExcel(false));
+  $('#cbrXT').onclick = e => run(e.currentTarget, () => cbrExcel(true));
+  cbrPintarOut();
+}
+function cbrPintarOut(){
+  const out = $('#cbrOut'); if (!out) return;
+  const k2 = (t, v, s, cls = '') => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${s ? `<span class="small">${s}</span>` : ''}</div>`;
+  const oChip = o => `<span class="chip ${o === 'vc' ? 'c-teal' : o === 'ambos' ? 'c-violet' : 'c-gray'}">${o === 'ambos' ? 'Los dos' : CBR_ORIGEN[o]}</span>`;
+  if (CBR.vista === 'mora'){
+    const rs = cbrMora(), max = 300;
+    out.innerHTML = `<div class="mt-kpis">${k2('Clientes en mora', rs.length.toLocaleString('es-HN'))}${k2('Total en mora', cbL(cbSum(rs, r => r.c.bt)), 'capital + intereses + mora')}${k2('Intereses pendientes', cbL(cbSum(rs, r => r.c.ip)))}${k2('Cargos de mora', cbL(cbSum(rs, r => r.mora)))}</div>
+      <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t cbr-t"><thead><tr><th>Cliente</th><th>Cartera</th><th class="num">Cuotas</th><th class="num">Días</th><th class="num">Interés pend.</th><th class="num">Capital pend.</th><th class="num">Mora</th><th class="num">Total</th><th>Última gestión</th></tr></thead>
+      <tbody>${rs.slice(0, max).map(({ c, mora, o }) => `<tr data-cbrk="${esc(c.k)}" class="cbr-row"><td><b>${esc(c.nombre)}</b> ${oChip(o)}${c.pr ? `<div class="small muted">Promesa ${cbL(c.pr.monto)} el ${rfFd(c.pr.fecha)}</div>` : ''}</td><td>${esc(cbCN(c.cartera_id) || '—')}</td><td class="num">${c.nq}</td>
+        <td class="num" title="${esc(cbrTramoN(c.tramo))}"><span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias}</span></td><td class="num">${cbL(c.ip)}</td><td class="num">${cbL(c.cp)}</td><td class="num">${mora ? cbL(mora) : '—'}</td><td class="num"><b>${cbL(c.bt)}</b></td>
+        <td class="small">${c.g ? `${esc(CB_RES[c.g.r]?.[0] || c.g.r)} · ${hace(c.g.en)}` : '<span class="muted">Nunca</span>'}</td></tr>`).join('')}</tbody></table>
+      ${rs.length > max ? `<div class="small muted" style="padding:6px 2px">Se muestran los primeros ${max} de ${rs.length}. El Excel trae todos.</div>` : rs.length ? '' : '<div class="empty">Ningún cliente en mora con estos filtros.</div>'}</div>`;
+    out.querySelectorAll('[data-cbrk]').forEach(tr => tr.onclick = () => cbDetalle(tr.dataset.cbrk));
+  } else if (CBR.vista === 'stats'){
+    const rs = cbrStats(), tn = cbSum(rs, r => r.n), tb = cbSum(rs, r => r.bt), ta = cbSum(rs, r => r.act);
+    const tr = CB_TRAMOS.map((t, i) => ({ n:cbSum(rs, r => r.tr[i].n), bt:cbSum(rs, r => r.tr[i].bt) }));
+    const pct = (a, b) => b ? (a / b * 100).toFixed(1).replace('.0', '') + '%' : '—';
+    out.innerHTML = `<div class="mt-kpis">${k2('Clientes con saldo', ta.toLocaleString('es-HN'))}${k2('En mora', tn.toLocaleString('es-HN'), pct(tn, ta) + ' de los clientes')}${k2('Total en mora', cbL(tb))}${k2('Más de 60 días', cbL(cbSum(tr.slice(4), x => x.bt)), pct(cbSum(tr.slice(4), x => x.bt), tb) + ' del monto en mora')}</div>
+      <div class="card"><div class="mt-sec" style="margin:0 0 8px">Mora por días de atraso</div><div class="cbr-bars">${CB_TRAMOS.map((t, i) => `<div class="cbr-bar"><span>${esc(t[1])}</span><div><i style="width:${tb && tr[i].bt ? Math.max(1, tr[i].bt / tb * 100) : 0}%"></i></div><b>${cbL(tr[i].bt)}</b><span class="small muted">${tr[i].n} clientes · ${pct(tr[i].bt, tb)}</span></div>`).join('')}</div></div>
+      <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t cbr-t"><thead><tr><th>Cartera</th><th class="num">Clientes</th><th class="num">En mora</th><th class="num">% en mora</th>${CB_TRAMOS.map(t => `<th class="num">${esc(t[1])}</th>`).join('')}<th class="num">Total</th></tr></thead>
+      <tbody>${rs.map(r => `<tr><td><b>${esc(r.nombre)}</b></td><td class="num">${r.act}</td><td class="num">${r.n}</td><td class="num">${pct(r.n, r.act)}</td>${r.tr.map(x => `<td class="num">${x.n ? `${cbL(x.bt)}<div class="small muted">${x.n} cli.</div>` : '<span class="muted">—</span>'}</td>`).join('')}<td class="num"><b>${cbL(r.bt)}</b></td></tr>`).join('')}
+      <tr class="cbr-tot"><td>Total</td><td class="num">${ta}</td><td class="num">${tn}</td><td class="num">${pct(tn, ta)}</td>${tr.map(x => `<td class="num">${cbL(x.bt)}<div class="small muted">${x.n} cli.</div></td>`).join('')}<td class="num">${cbL(tb)}</td></tr></tbody></table></div>`;
+  } else cbrCuotas(out, k2, oChip);
+}
+async function cbrCargarCuotas(){
+  const n = ++CBR.n; CBR.cargando = true;
+  try { CBR.d = await rpc('cobro_reporte_cuotas', { p_desde:CBR.desde, p_hasta:CBR.hasta }); CBR.err = null; } catch(e){ CBR.err = errMsg(e); CBR.d = null; }
+  if (n !== CBR.n) return; CBR.cargando = false;
+}
+function cbrFilasCuotas(){
+  const q = CBR.q.trim().toLowerCase(), hoy = cbHoy();
+  return (CBR.d?.filas || []).map(f => ({ o:f[0], k:f[1], nombre:f[2], cart:f[3], mod:f[4], f:f[5], n:f[6], cap:+f[7] || 0, i:+f[8] || 0, mora:f[9] == null ? null : +f[9], pag:+f[10] || 0, pend:+f[11] || 0, en:f[12] }))
+    .map(r => ({ ...r, est:r.pend <= 0.005 ? 'pagada' : r.f > hoy ? 'por vencer' : r.pag > 0.005 ? 'parcial' : 'vencida' }))
+    .filter(r => (!CBR.cart || String(r.cart) === CBR.cart) && (!CBR.origen || CBR.origen === 'ambos' || r.o === CBR.origen) && (!q || String(r.nombre).toLowerCase().includes(q)));
+}
+const CBR_EST = { pagada:['Pagada', 'c-green'], parcial:['Pago parcial', 'c-amber'], vencida:['Vencida', 'c-red'], 'por vencer':['Por vencer', 'c-gray'] };
+async function cbrCuotas(out, k2, oChip){
+  const clave = CBR.desde + '|' + CBR.hasta;
+  if (!CBR.d || CBR.dk !== clave){
+    out.innerHTML = '<div class="empty">Cargando las cuotas…</div>';
+    CBR.dk = clave; await cbrCargarCuotas();
+    if (S.tab !== 'cobrorep' || CBR.vista !== 'cuotas' || !$('#cbrOut')) return; out = $('#cbrOut');
+  }
+  if (CBR.err){ out.innerHTML = `<div class="alert err">${esc(CBR.err)}</div>`; return; }
+  const rs = cbrFilasCuotas(), max = 400, tot = cbSum(rs, r => r.cap + r.i + (r.mora || 0)), pag = cbSum(rs, r => r.pag), ven = rs.filter(r => r.f <= cbHoy());
+  const pct = (a, b) => b ? (a / b * 100).toFixed(1).replace('.0', '') + '%' : '—';
+  out.innerHTML = `<div class="mt-kpis">${k2('Cuotas', rs.length.toLocaleString('es-HN'), `${rs.filter(r => r.est === 'pagada').length} pagadas`)}${k2('Monto de las cuotas', cbL(tot), 'capital + intereses + mora')}${k2('Cobrado', cbL(pag), pct(pag, tot) + ' del monto')}${k2('Pendiente de lo vencido', cbL(cbSum(ven, r => r.pend)), `${ven.filter(r => r.est !== 'pagada').length} cuotas vencidas sin pagar completas`, ven.some(r => r.est !== 'pagada') ? '' : 'g')}</div>
+    <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t cbr-t"><thead><tr><th>Fecha</th><th>Cliente</th><th>Cartera y modalidad</th><th class="num">Cuota</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Mora</th><th class="num">Pagado</th><th class="num">Pendiente</th><th>Estado</th></tr></thead>
+    <tbody>${rs.slice(0, max).map(r => `<tr><td>${rfFd(r.f)}</td><td><b>${esc(r.nombre)}</b> ${oChip(r.o)}</td><td>${esc(cbCN(r.cart) || '—')}<div class="small muted">${esc(cbMod(r.mod))}</div></td><td class="num">${r.n ?? '—'}</td><td class="num">${cbL(r.cap)}</td><td class="num">${cbL(r.i)}</td><td class="num">${r.mora ? cbL(r.mora) : '—'}</td><td class="num">${cbL(r.pag)}</td><td class="num"><b>${cbL(r.pend)}</b></td><td><span class="chip ${CBR_EST[r.est][1]}" ${r.en ? `title="Pagada el ${rfFd(r.en)}"` : ''}>${CBR_EST[r.est][0]}</span></td></tr>`).join('')}</tbody></table>
+    ${rs.length > max ? `<div class="small muted" style="padding:6px 2px">Se muestran las primeras ${max} de ${rs.length}. El Excel trae todas.</div>` : rs.length ? '' : '<div class="empty">No hay cuotas en esas fechas.</div>'}
+    <div class="small muted" style="padding:6px 2px">De YIT salen las cuotas del reporte del ciclo (lo pagado se calcula con el balance de ese reporte); de VerifiCrédito, las cuotas de los préstamos con lo pagado al día de hoy.</div></div>`;
+}
+async function cbrExcel(todo){
+  const X = await rfXlsx(), wb = X.utils.book_new(), hoja = (nombre, filas, anchos) => { const ws = X.utils.json_to_sheet(filas.length ? filas : [{ '':'Sin datos' }]); if (anchos) ws['!cols'] = anchos.map(wch => ({ wch })); X.utils.book_append_sheet(wb, ws, nombre); };
+  const r2 = n => +(+n || 0).toFixed(2);
+  if (todo || CBR.vista === 'mora') hoja('Mora por cliente', cbrMora().map(({ c, mora, o }) => ({ 'Cliente':c.nombre, 'Cartera':cbCN(c.cartera_id) || '', 'Origen':CBR_ORIGEN[o], 'Cuotas en mora':c.nq, 'Cuota más vieja':c.vieja, 'Días de atraso':c.dias, 'Tramo':cbrTramoN(c.tramo),
+    'Interés pendiente':r2(c.ip), 'Capital pendiente':r2(c.cp), 'Mora':r2(mora), 'Total en mora':r2(c.bt), 'Teléfono':c.tel || '', 'Última gestión':c.g ? (CB_RES[c.g.r]?.[0] || c.g.r) : 'Nunca', 'Fecha última gestión':c.g?.en ? String(c.g.en).slice(0, 10) : '',
+    'Promesa':c.pr ? r2(c.pr.monto) : '', 'Fecha promesa':c.pr?.fecha || '' })), [34,20,16,8,12,8,12,12,12,10,12,11,16,12,10,12]);
+  if (todo || CBR.vista === 'stats'){
+    const rs = cbrStats();
+    hoja('Estadísticas de mora', rs.map(r => { const o = { 'Cartera':r.nombre, 'Clientes con saldo':r.act, 'En mora':r.n, '% en mora':r.act ? +(r.n / r.act * 100).toFixed(1) : 0 };
+      CB_TRAMOS.forEach((t, i) => { o[t[1] + ' (clientes)'] = r.tr[i].n; o[t[1] + ' (monto)'] = r2(r.tr[i].bt); }); o['Total en mora'] = r2(r.bt); o['Intereses pendientes'] = r2(r.ip); return o; }));
+  }
+  if (todo || CBR.vista === 'cuotas'){
+    if (!CBR.d || CBR.dk !== CBR.desde + '|' + CBR.hasta){ CBR.dk = CBR.desde + '|' + CBR.hasta; await cbrCargarCuotas(); if (CBR.err) throw new Error(CBR.err); }
+    hoja('Cuotas', cbrFilasCuotas().map(r => ({ 'Fecha':r.f, 'Cliente':r.nombre, 'Cartera':cbCN(r.cart) || '', 'Origen':CBR_ORIGEN[r.o], 'Modalidad':cbMod(r.mod), 'Cuota':r.n ?? '', 'Capital':r2(r.cap), 'Interés':r2(r.i), 'Mora':r.mora == null ? '' : r2(r.mora),
+      'Pagado':r2(r.pag), 'Pendiente':r2(r.pend), 'Estado':CBR_EST[r.est][0], 'Pagada el':r.en || '' })), [11,34,20,14,18,6,11,11,9,11,11,12,11]);
+  }
+  const blob = new Blob([X.write(wb, { type:'array', bookType:'xlsx' })], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `reportes_cobro_${todo ? 'completo' : CBR.vista}_${cbHoy()}.xlsx`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+
 async function pintarCobroHist(){
   const m = $('#main');
   if (!CB.cargado){ m.innerHTML = '<div class="empty">Cargando el historial…</div>'; await cbCargar(true); if (S.tab !== 'cobrohist') return; }
@@ -8332,6 +8486,7 @@ function pintar(){
   if (S.tab === 'cobrosup') return pintarCobroSup();
   if (S.tab === 'cobrohoy') return pintarCobroHoy();
   if (S.tab === 'cobrohist') return pintarCobroHist();
+  if (S.tab === 'cobrorep') return pintarCobroRep();
   if (S.tab === 'ruta') return pintarRuta();
   if (S.tab === 'visitas') return pintarVisitas();
   if (S.tab === 'tutoriales') return pintarTutoriales();
