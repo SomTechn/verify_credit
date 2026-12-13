@@ -74,9 +74,9 @@ returns jsonb language sql stable security definer set search_path to 'public' a
   limit 1
 $$;
 
--- Punto del domicilio de una solicitud: el de la solicitud; si no tiene, el que tomó el verificador en el domicilio
+-- Punto del domicilio de una solicitud: el de la solicitud; si no tiene, el que tomó el verificador en el domicilio (respeta lo que el usuario puede ver)
 create or replace function _sol_punto_dom(p_id bigint)
-returns table (lat double precision, lng double precision, fuente text) language sql stable security definer set search_path to 'public' as $$
+returns table (lat double precision, lng double precision, fuente text) language sql stable security invoker set search_path to 'public' as $$
   select s.dom_lat, s.dom_lng, 'solicitud'::text from solicitudes s where s.id = p_id and s.dom_lat is not null and s.dom_lng is not null
   union all
   select coalesce(v.llegada_lat, v.lat), coalesce(v.llegada_lng, v.lng), 'verificacion'::text
