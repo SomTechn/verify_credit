@@ -263,6 +263,8 @@
 .cl-up-prev .t{flex:1;min-width:0}
 .cl-up-prev .t b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cl-up-prev .t span{display:block;font-size:11.5px;color:var(--ink2)}
+.cl-up-prev .recortar{flex:none;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--blue,#1877F2);display:flex;align-items:center;gap:6px;padding:0 10px;font:600 12.5px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+@media (max-width:420px){.cl-up-prev .recortar span{display:none}}
 .cl-up-prev .quitar{flex:none;width:40px;height:40px;border:0;border-radius:10px;background:var(--red-bg);color:var(--red);display:flex;align-items:center;justify-content:center;cursor:pointer}
 
 /* pagos: fila clicable y detalle */

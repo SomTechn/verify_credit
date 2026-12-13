@@ -336,7 +336,7 @@ function dlgCajaMov(m){
   ['#mvCta', '#mvDest'].forEach(s => q(s).addEventListener('change', motivoVisible));
   if (!auto) q('#mvF').addEventListener('change', motivoVisible);
   motivoVisible();
-  const archivo = auto ? () => null : clCampoArchivo(q('#mvC'), null);
+  const archivo = auto ? () => null : clCampoArchivo(q('#mvC'), null, { titulo:'Comprobante del movimiento' });
   q('#mvOk').onclick = b => run(b, async () => {
     const cod = docSel(), d = cjDoc(cod);
     if (!auto){

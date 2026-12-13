@@ -11,6 +11,7 @@ const puedeEditarCliente = () => es('analista');   // en la base, por ahora, sol
 
 // ---------------------------------------------------------------- utilidades
 const CL_SVG = {
+  recortar:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>',
   menos:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/></svg>',
   mas:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6M11 8v6"/></svg>',
   x:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -840,6 +841,7 @@ async function clSubirArchivo(clienteId, tipo, file, extra = {}){
   await rpc('cliente_archivo_registrar', { p_cliente_id:clienteId, p_tipo:tipo, p_path:path, p_nombre:file.name, p_mime:mime,
     p_domicilio_id:extra.domId ?? null, p_monto:extra.monto ?? null, p_periodo:extra.periodo ?? null });
 }
+const CL_DOC_RECORTE = { dni_frente:'DNI frontal', dni_reverso:'DNI trasero', contrato:'Contrato', autorizacion_terceros:'Autorización a terceros' };
 async function clSubir(st, tipo){
   const foto = tipo === 'foto_perfil' || tipo === 'foto_domicilio' || tipo === 'foto_trabajo';
   let domId = null;
@@ -848,8 +850,14 @@ async function clSubir(st, tipo){
     if (!d) return toast(`Primero registre el ${tipo === 'foto_trabajo' ? 'trabajo' : 'domicilio'}`, true);
     domId = d.id;
   }
-  const files = await clElegir(foto ? 'image/*' : 'image/*,application/pdf', tipo === 'foto_domicilio' || tipo === 'foto_trabajo');
+  let files = await clElegir(foto ? 'image/*' : 'image/*,application/pdf', tipo === 'foto_domicilio' || tipo === 'foto_trabajo');
   if (!files.length) return;
+  // documentos (DNI, contrato, autorización): antes de subir se recorta y se gira (los PDF pasan igual)
+  if (CL_DOC_RECORTE[tipo] && typeof docPreparar === 'function'){
+    const f = await docPreparar(files[0], { titulo:CL_DOC_RECORTE[tipo] });
+    if (!f) return;
+    files = [f];
+  }
   toast(files.length > 1 ? `Subiendo ${files.length} archivos…` : 'Subiendo…');
   try { for (const f of files) await clSubirArchivo(st.id, tipo, f, { domId }); toast(files.length > 1 ? 'Archivos guardados' : 'Archivo guardado'); }
   catch(e){ toast(errMsg(e), true); }
@@ -867,12 +875,13 @@ function clVerArchivo(st, id){
 }
 
 // Campo para elegir un archivo con vista previa (imagen o primera página del PDF) y opción de quitarlo
-function clCampoArchivo(box, actual){
+function clCampoArchivo(box, actual, op = {}){
   let file = null, url = null, mostrarActual = !!(actual && actual.url);
   const limpiar = () => { if (url) URL.revokeObjectURL(url); url = null; };
-  const vista = (src, esPdf, nombre, sub, quitarTxt) => `<div class="cl-up-prev">
+  const vista = (src, esPdf, nombre, sub, quitarTxt, recortar) => `<div class="cl-up-prev">
       <button type="button" class="grande" aria-label="Ver en grande">${esPdf ? '<canvas></canvas><span class="pdf">PDF</span>' : `<img src="${esc(src)}" alt="Comprobante">`}</button>
       <div class="pie"><div class="t"><b>${esc(nombre)}</b><span>${sub}</span></div>
+        ${recortar ? `<button type="button" class="recortar" title="Recortar o girar">${CL_SVG.recortar}<span>Recortar o girar</span></button>` : ''}
         <button type="button" class="quitar" aria-label="${quitarTxt}" title="${quitarTxt}">${CL_SVG.basura}</button></div>
     </div>`;
   const pdfPrimera = (src, cv, etq) => clPdfLib().then(lib => lib.getDocument(src).promise).then(doc => doc.getPage(1)).then(pg => {
@@ -883,11 +892,13 @@ function clCampoArchivo(box, actual){
   const elegir = () => {
     box.innerHTML = `<label class="cl-up">${ico('camera')}<span>Subir imagen o PDF</span><input type="file" accept="image/*,application/pdf" hidden></label>
       ${actual && actual.url ? '<button type="button" class="cl-link" style="padding:6px 0 0" data-volver>Mantener el comprobante actual</button>' : ''}`;
-    box.querySelector('input').onchange = e => {
-      const f = e.target.files[0]; if (!f) return;
+    box.querySelector('input').onchange = async e => {
+      let f = e.target.files[0]; e.target.value = ''; if (!f) return;
       const esPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
       if (!esPdf && !(f.type || '').startsWith('image/')) return toast('Solo se aceptan imágenes o PDF', true);
       if (f.size > 15 * 1024 * 1024) return toast('El archivo pasa de 15 MB', true);
+      // foto: se recorta y se gira antes de quedar elegida
+      if (!esPdf && typeof docPreparar === 'function'){ f = await docPreparar(f, { titulo:op.titulo || 'Comprobante' }); if (!f) return; }
       file = f; pintar();
     };
     const v = box.querySelector('[data-volver]'); if (v) v.onclick = () => { mostrarActual = true; pintar(); };
@@ -896,8 +907,10 @@ function clCampoArchivo(box, actual){
     if (file){
       limpiar(); url = URL.createObjectURL(file);
       const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-      box.innerHTML = vista(url, esPdf, file.name, `${esPdf ? 'PDF' : 'Imagen'} · ${(file.size / 1048576).toFixed(1)} MB`, 'Quitar y elegir otro');
+      const rec = !esPdf && typeof docReajustar === 'function';
+      box.innerHTML = vista(url, esPdf, file.name, `${esPdf ? 'PDF' : 'Imagen'} · ${(file.size / 1048576).toFixed(1)} MB`, 'Quitar y elegir otro', rec);
       box.querySelector('.grande').onclick = () => clVisor([{ url, pdf:esPdf, titulo:file.name }]);
+      if (rec) box.querySelector('.recortar').onclick = async () => { const f = await docReajustar(file, { titulo:op.titulo || 'Comprobante' }); if (f && f !== file){ file = f; pintar(); } };
       box.querySelector('.quitar').onclick = () => { limpiar(); file = null; pintar(); };
       if (esPdf) pdfPrimera(url, box.querySelector('canvas'), box.querySelector('.pdf'));
       return;
@@ -1261,7 +1274,7 @@ function dlgComprobante(st){
       <div><label class="f">Monto del ingreso</label><input id="cpMon" type="number" step="0.01" min="0" inputmode="decimal"></div>
     </div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="cpOk">Subir</button></div>`);
-  const archivo = clCampoArchivo(w.querySelector('#cpArch'));
+  const archivo = clCampoArchivo(w.querySelector('#cpArch'), null, { titulo:'Comprobante de ingreso' });
   w.querySelector('#cpOk').onclick = b => run(b, async () => {
     const f = archivo(), monto = +w.querySelector('#cpMon').value;
     if (!f) return toast('Elija el archivo', true);
@@ -1381,7 +1394,7 @@ function dlgPago(st, abonoId){
     q('#pgCan').onclick = () => { if (!canc) return; cancOn = !cancOn; if (cancOn) q('#pgM').value = (+canc.total).toFixed(2); pintarCanc(); previa(); };
     cargarCanc();
   }
-  const archivo = clCampoArchivo(q('#pgC'), edit && a.comprobante_path ? { url:clUrl(a.comprobante_path), pdf:(a.comprobante_mime || '').includes('pdf') || /\.pdf$/i.test(a.comprobante_path), nombre:'Comprobante actual' } : null);
+  const archivo = clCampoArchivo(q('#pgC'), edit && a.comprobante_path ? { url:clUrl(a.comprobante_path), pdf:(a.comprobante_mime || '').includes('pdf') || /\.pdf$/i.test(a.comprobante_path), nombre:'Comprobante actual' } : null, { titulo:'Comprobante del pago' });
   q('#pgOk').onclick = b => run(b, async () => {
     const m = +q('#pgM').value, f = q('#pgF').value, banco = q('#pgB').value, file = archivo();
     if (!f) return toast('Escriba la fecha del pago', true);
@@ -1445,7 +1458,9 @@ function dlgSubirDesembolso(st){
     <div class="small muted" id="sdNom">Ningún archivo elegido</div>
     <div class="small muted">También queda en caja, en el movimiento del desembolso.</div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="sdOk">Guardar</button></div>`);
-  w.querySelector('#sdArch').onclick = async () => { const f = (await clElegir('image/*,application/pdf'))[0]; if (!f) return; archivo = f; w.querySelector('#sdNom').textContent = f.name; };
+  w.querySelector('#sdArch').onclick = async () => { let f = (await clElegir('image/*,application/pdf'))[0]; if (!f) return;
+    if (typeof docPreparar === 'function'){ f = await docPreparar(f, { titulo:'Comprobante del desembolso' }); if (!f) return; }
+    archivo = f; w.querySelector('#sdNom').textContent = f.name; };
   w.querySelector('#sdOk').onclick = b => run(b, async () => {
     const banco = p.desembolso_banco || w.querySelector('#sdBanco').value;
     if (!banco) return toast('Elija el banco de donde salió la transferencia', true);

@@ -1454,7 +1454,8 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=2">
-<link rel="stylesheet" href="modulos/clientes.css?v=17">
+<link rel="stylesheet" href="modulos/clientes.css?v=18">
+<link rel="stylesheet" href="modulos/recorte.css?v=1">
 <link rel="stylesheet" href="modulos/caja.css?v=2">
 <link rel="stylesheet" href="modulos/incobrables.css?v=2">
 <link rel="stylesheet" href="modulos/calidad.css?v=3">
@@ -1525,8 +1526,9 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
 <script src="modulos/refi-detalle.js?v=16"></script>
-<script src="modulos/clientes.js?v=21"></script>
-<script src="modulos/caja.js?v=3"></script>
+<script src="modulos/recorte.js?v=1"></script>
+<script src="modulos/clientes.js?v=22"></script>
+<script src="modulos/caja.js?v=4"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
 <script src="modulos/ruta-zonas.js?v=2"></script>
@@ -1536,7 +1538,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-13.1000';
+const APP_VER = '2026-12-13.1100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1547,6 +1549,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-13.1100', f:'13 de diciembre de 2026', pop:true, items:[
+    { i:'•', t:'Recortar y girar los documentos al subirlos', r:['asesor', 'analista', 'gestor'],
+      d:'Al subir una foto del DNI, el contrato, la autorización o un comprobante, se abre un editor: los puntos azules ya vienen puestos en las orillas del documento, se pueden mover para dejar solo el documento, y con «Girar» se endereza si vino de lado o al revés. Se guarda la imagen ya recortada. Los PDF se suben igual que antes.' }]},
   { v:'2026-12-13.1000', f:'13 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Fechas de pago por frecuencia en el perfil de crédito',
       d:'En «Editar perfil» primero se elige si al cliente le pagan semanal, quincenal o mensual. Semanal: se elige el día de la semana. Quincenal: se pone la primera fecha y la segunda se calcula sola (15 días después, o antes si pasa del 30). Mensual: el día del mes. Al desembolsar, la frecuencia se toma de la hoja de solicitud.' }]},
@@ -5992,7 +5997,9 @@ function cbVistaPintar(w, k){
   w.querySelectorAll('[data-cbr]').forEach(b => b.onclick = () => { guardarSt(); st.res = b.dataset.cbr; const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; });
   if (q('#cbYm')) q('#cbYm').oninput = e => { st.pago = e.target.value; if (c.vc?.length) return; const pm = cbMonto(st.pago); q('#cbYr').innerHTML = cbRepHTML(cbReparto(c, pm || 0), pm, st.pago); };
   cbwEnlazarResto(w, c, st);
-  if (q('#cbYc')) q('#cbYc').onchange = e => { const f = e.target.files?.[0]; if (!f) return; st.pagoC = f; q('#cbYcn').textContent = f.name; };
+  if (q('#cbYc')) q('#cbYc').onchange = async e => { let f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+    if (typeof docPreparar === 'function'){ f = await docPreparar(f, { titulo:'Comprobante del pago' }); if (!f) return; }   // foto: recortar y girar
+    st.pagoC = f; if (q('#cbYcn')) q('#cbYcn').textContent = f.name; };
   if (q('#cbPm')) q('#cbPm').oninput = e => { const n = cbMonto(e.target.value); st.monto = e.target.value; const v = q('#cbPmv'); v.textContent = !e.target.value ? 'Puede escribir operaciones: 1500+300' : n == null ? 'Monto no válido' : '= ' + cbL(n); v.className = 'small ' + (n == null && e.target.value ? 'cb-err' : 'muted'); };
   if (q('[data-cbsig]')) q('[data-cbsig]').onclick = () => { guardarSt(); cbVistaPintar(w, sig.k); w.scrollTop = 0; };
   if (q('[data-cbwa]')) q('[data-cbwa]').onclick = () => { guardarSt(); cbWhatsApp(c, st, () => { const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; }); };
@@ -12708,7 +12715,7 @@ function dsHTML(s){
   </div>`;
 }
 function enlazarDs(s){
-  DS.banco = null; DS.sid = s.id; DS.archivo = clCampoArchivo($('#dsComp'), null);
+  DS.banco = null; DS.sid = s.id; DS.archivo = clCampoArchivo($('#dsComp'), null, { titulo:'Comprobante del desembolso' });
   let bancosListos = false;
   const fecha = () => { try { return leerFechaColoc(s, 'tFc'); } catch(e){ return hoyHN(); } };
   const pintarBancos = r => {
@@ -12759,8 +12766,12 @@ function dsSubirDespues(s, x, listo){
     <input id="sdArch" type="file" accept="image/*,application/pdf">
     <div class="small muted">También queda en caja, en el movimiento del desembolso.</div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="sdOk">Guardar</button></div>`);
+  // foto: se recorta y se gira al elegirla
+  w.querySelector('#sdArch').onchange = async e => { const f0 = e.target.files[0]; archivo = null; if (!f0) return;
+    const f = typeof docPreparar === 'function' ? await docPreparar(f0, { titulo:'Comprobante del desembolso' }) : f0;
+    if (!f){ e.target.value = ''; return; } archivo = f; };
   w.querySelector('#sdOk').onclick = b => run(b, async () => {
-    const banco = x.banco || w.querySelector('#sdBanco').value, f = w.querySelector('#sdArch').files[0];
+    const banco = x.banco || w.querySelector('#sdBanco').value, f = archivo;
     if (!banco) return toast('Elija el banco de donde salió la transferencia', true);
     if (!f) return toast('Elija el comprobante de la transferencia', true);
     const c = await dsSubir(s, f);
