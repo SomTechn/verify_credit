@@ -1125,6 +1125,14 @@ body.nav-min .sn-vt span{display:none}
 .cb-sig{background:var(--accent);color:var(--accent-ink)}
 .cb-kbar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 2px}.cb-kbar i{display:block;height:100%;background:var(--brand);border-radius:6px}
 .mt-kpi.g .cb-kbar i{background:var(--green)}.mt-kpi.cb-fuego b{color:#E4630B}
+.cb-md{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.cb-md-c{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px 14px}
+.cb-md-t{font-size:12.5px;color:var(--muted);font-weight:600}.cb-md-t small{font-weight:400}
+.cb-md-r{margin-top:8px}.cb-md-r>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;color:var(--muted)}
+.cb-md-r b{font:800 17px Poppins,Inter,sans-serif;color:var(--ink)}.cb-md-r b small{font:600 12px Inter,sans-serif;color:var(--muted)}
+.cb-md-r .pc{font-weight:700;color:var(--ink)}.cb-md-r.ok .pc{color:var(--green)}.cb-md-r.ok .cb-kbar i{background:var(--green)}
+.cb-md-dt summary{cursor:pointer;font-size:13px;color:var(--brand);font-weight:600;margin:2px 2px 8px}
+@media (max-width:1023px){ .cb-md{grid-template-columns:1fr} }
 .mt-kpi b small{font:600 13px Inter,sans-serif}
 .cb-hecho{opacity:.68}
 .cb-feed,.cb-pm{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer}.cb-feed:first-of-type,.cb-pm:first-of-type{border-top:0}
@@ -1558,7 +1566,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.0600';
+const APP_VER = '2026-12-14.0900';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1569,6 +1577,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.0900', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'Cobro: meta de cobro del día', r:['gestor','analista','admin'],
+      d:'Debajo del ranking de gestores está la nueva sección «Meta de cobro del día»: cuántos clientes tienen cuota que vence hoy y cuántos ya pagaron, y el interés de esas cuotas contra el interés cobrado. Se muestra hoy, el último día cerrado y el acumulado del ciclo hasta ese día, por gestor y por cada día del ciclo.' }]},
   { v:'2026-12-14.0600', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Aviso de conexión más claro', r:['admin'], pop:false,
       d:'Cuando la base de datos tarda en responder, la barra ahora dice «El servidor está tardando en responder» en lugar de «Sin señal», porque la app prueba si el teléfono sí tiene internet. «Sin señal» queda solo para cuando de verdad no hay conexión.' }]},
@@ -5641,7 +5652,8 @@ let cbRecT = null;
 function cbCargarLuego(){ clearTimeout(cbRecT); cbRecT = setTimeout(() => { cbRecT = null; cbCargar(true); }, 20000); }
 async function cbCargar(silencioso, reintento){
   if (!reintento){ clearTimeout(cbRecT); cbRecT = null; }   // una recarga normal reemplaza la que estaba en espera
-  const [a, b] = await Promise.allSettled([rpc('cobro_datos', {}), soloPresencial() ? Promise.resolve({}) : rpc('cobro_extra', {}), cbwNumero()]);
+  const [a, b, , md] = await Promise.allSettled([rpc('cobro_datos', {}), soloPresencial() ? Promise.resolve({}) : rpc('cobro_extra', {}), cbwNumero(), soloPresencial() ? Promise.resolve(null) : rpc('cobro_meta_diaria', {})]);
+  if (md.status === 'fulfilled') CB.md = md.value;
   if (a.status === 'fulfilled'){ CB.d = a.value; CB.x = b.status === 'fulfilled' ? b.value : (CB.x || {}); CB.err = b.status === 'fulfilled' ? null : 'Supervisión: ' + cbErrTxt(b.reason); CB.cargado = true; CB.at = Date.now(); cbResSync(); cbPrep(); }
   else {
     if (!reintento && cbEsTimeout(a.reason)){ await new Promise(r => setTimeout(r, 2500)); return cbCargar(silencioso, true); }
@@ -5872,6 +5884,57 @@ function cbTablaCarteras(){
   return `<div class="mt-sec">Ranking de gestores <small>por % de logro de la meta a la fecha${f.length ? ' · cobrado según el sistema al ' + rfFd(f[f.length - 1]) : ''}</small></div><div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t nv-t"><thead><tr><th></th><th>Gestor</th><th class="num">Meta a la fecha</th><th class="num">Meta al cierre</th><th class="num">Intereses cobrados</th><th class="num">Mora cobrada (aparte)</th><th>Logro a la fecha</th><th>Logro al cierre</th><th class="num">Falta a la fecha</th><th class="num">Falta al cierre</th></tr></thead>
     <tbody>${rs.map((r, i) => fila(r, i)).join('')}${rs.length > 1 ? fila(tot, 0, true) : ''}</tbody></table></div>`;
 }
+// Meta de cobro del día (pedido de Somar 14-dic-2026): clientes con cuota ese día y el interés de esas cuotas, contra
+// cuántos pagaron y cuánto interés se cobró. Días cerrados: estado del primer reporte subido después de ese día; hoy: del último reporte.
+const CB_DSEM = ['dom','lun','mar','mié','jue','vie','sáb'];
+const cbFdS = f => `${CB_DSEM[new Date(f + 'T12:00').getDay()]} ${rfFd(f)}`;
+function cbMdSuma(rows){ return { n:cbSum(rows, r => r.n), pag:cbSum(rows, r => r.pag), i:cbSum(rows, r => r.i), cob:cbSum(rows, r => r.cob) }; }
+function cbMdDatos(ids){
+  const md = CB.md, hoy = cbHoy();
+  const rows = (md?.dias || []).filter(r => !ids || ids.includes(r.c));
+  const cerr = rows.filter(r => r.f < hoy), ult = cerr.length ? cerr[cerr.length - 1].f : null;
+  return { rows, hoy:cbMdSuma(rows.filter(r => r.f === hoy)), ult, uS:cbMdSuma(rows.filter(r => r.f === ult)), acu:cbMdSuma(cerr) };
+}
+// Texto corto de cumplimiento para tablas: "3 de 13 · 23%"
+const cbMdTxt = (a, b, monto) => !b ? '<span class="muted">—</span>' : `<b>${monto ? rfL0(a) : a}</b> <span class="muted">de ${monto ? rfL0(b) : b}</span> · <b style="color:${a >= b ? 'var(--green)' : 'var(--ink)'}">${Math.round(cbPct(a, b))}%</b>`;
+function cbMetaDiaria(){
+  const md = CB.md;
+  if (!md) return '';
+  const ids = cbAlcance(), D = cbMdDatos(ids), hoy = cbHoy();
+  if (!D.rows.length) return `<div class="mt-sec">Meta de cobro del día</div><div class="small muted" style="margin:0 2px 12px">Aún no hay cuotas que venzan en este ciclo (desde el ${rfFd(md.ini)}) en el reporte de cuotas del ciclo.</div>`;
+  const corte = f => (md.cortes || []).find(x => x.f === f);
+  const fila = (t, a, b, monto) => { const p = cbPct(a, b); return `<div class="cb-md-r${b && a >= b ? ' ok' : ''}"><div><span>${t}</span><span class="pc">${b ? Math.round(p) + '%' : '—'}</span></div>
+    <b>${monto ? rfL0(a) : a} <small>de ${monto ? rfL0(b) : b}</small></b><div class="cb-kbar"><i style="width:${Math.min(100, p)}%"></i></div></div>`; };
+  const card = (t, sub, x) => `<div class="cb-md-c"><div class="cb-md-t">${t}${sub ? ` <small>· ${sub}</small>` : ''}</div>
+    ${x.n ? fila('Clientes que pagaron su cuota', x.pag, x.n) + fila('Interés cobrado de esas cuotas', x.cob, x.i, true) : '<div class="small muted" style="margin-top:8px">Sin cuotas que venzan.</div>'}</div>`;
+  const cH = corte(hoy), cU = D.ult && corte(D.ult);
+  const hora = c => c?.en ? new Date(c.en).toLocaleTimeString('es-HN', { timeZone:TZ, hour:'numeric', minute:'2-digit' }) : '';
+  const cards = `<div class="cb-md">${card(`Hoy, ${cbFdS(hoy)}`, cH ? `pagos hasta el reporte de las ${hora(cH)}` : 'falta el reporte de hoy', D.hoy)}
+    ${D.ult ? card(`Último día cerrado: ${cbFdS(D.ult)}`, cU ? `según el reporte del ${rfFd(cU.fecha)}` : '', D.uS) : card('Último día cerrado', 'aún no hay días cerrados en el ciclo', { n:0 })}
+    ${card(`Acumulado del ciclo`, D.ult ? `del ${rfFd(md.ini)} al ${rfFd(D.ult)}` : 'sin días cerrados', D.acu)}</div>`;
+  // Por gestor (supervisión, si hay más de uno en el alcance)
+  let tGest = '';
+  if (!cbSoyGestor()){
+    const gs = (CB.d.gestores || []).filter(g => (g.carteras || []).length && (!ids || g.carteras.some(c => ids.includes(c))));
+    const gd = gs.map(g => ({ g, x:cbMdDatos(g.carteras.filter(c => !ids || ids.includes(c))) })).filter(o => o.x.rows.length);
+    if (gd.length > 1){
+      const tdN = x => `<td class="num" data-orden="${x.n ? cbPct(x.pag, x.n).toFixed(2) : ''}">${cbMdTxt(x.pag, x.n)}<div class="small">${x.n ? cbMdTxt(x.cob, x.i, true) : ''}</div></td>`;
+      tGest = `<div class="card" style="overflow-x:auto;padding:4px 10px;margin-bottom:12px"><table class="t nv-t"><thead><tr><th>Gestor</th><th class="num">Hoy</th><th class="num">${D.ult ? 'Último día cerrado (' + cbFdS(D.ult) + ')' : 'Último día cerrado'}</th><th class="num">Acumulado del ciclo</th></tr></thead>
+        <tbody>${gd.map(({ g, x }) => `<tr><td><b>${esc(g.nombre)}</b><div class="small muted">${esc(g.carteras.map(cbCN).filter(Boolean).join(', '))}</div></td>${tdN(x.hoy)}${tdN(D.ult ? cbMdSuma(x.rows.filter(r => r.f === D.ult)) : { n:0 })}${tdN(x.acu)}</tr>`).join('')}
+        <tr class="nv-tot"><td><b>Total</b></td>${tdN(D.hoy)}${tdN(D.uS)}${tdN(D.acu)}</tr></tbody></table></div>`;
+    }
+  }
+  // Por día del ciclo
+  const dias = [...new Set(D.rows.map(r => r.f))].sort().reverse();
+  const tDias = `<details class="cb-md-dt"><summary>Ver cumplimiento por día del ciclo</summary><div class="card" style="overflow-x:auto;padding:4px 10px;margin-bottom:12px"><table class="t nv-t"><thead><tr><th>Día</th><th class="num">Clientes con cuota</th><th class="num">Pagaron</th><th class="num">% clientes</th><th class="num">Interés de las cuotas</th><th class="num">Interés cobrado</th><th class="num">% interés</th><th class="num">Falta cobrar</th></tr></thead>
+    <tbody>${dias.map(f => { const x = cbMdSuma(D.rows.filter(r => r.f === f)), c = corte(f);
+      return `<tr><td data-orden="${f}"><b>${cbFdS(f)}</b>${f === hoy ? ' <span class="chip c-amber">en curso</span>' : ''}<div class="small muted">${c ? (f === hoy ? `reporte de las ${hora(c)}` : `cierre según reporte del ${rfFd(c.fecha)}`) : ''}</div></td>
+        <td class="num">${x.n}</td><td class="num">${x.pag}</td><td class="num" data-orden="${cbPct(x.pag, x.n).toFixed(2)}"><b style="color:${x.pag >= x.n ? 'var(--green)' : 'var(--ink)'}">${Math.round(cbPct(x.pag, x.n))}%</b></td>
+        <td class="num">${rfL0(x.i)}</td><td class="num">${rfL0(x.cob)}</td><td class="num" data-orden="${cbPct(x.cob, x.i).toFixed(2)}"><b style="color:${x.cob >= x.i ? 'var(--green)' : 'var(--ink)'}">${Math.round(cbPct(x.cob, x.i))}%</b></td><td class="num">${rfL0(Math.max(0, x.i - x.cob))}</td></tr>`; }).join('')}
+      <tr class="nv-tot"><td><b>Total del ciclo</b></td>${(() => { const x = cbMdSuma(D.rows); return `<td class="num">${x.n}</td><td class="num">${x.pag}</td><td class="num"><b>${Math.round(cbPct(x.pag, x.n))}%</b></td><td class="num">${rfL0(x.i)}</td><td class="num">${rfL0(x.cob)}</td><td class="num"><b>${Math.round(cbPct(x.cob, x.i))}%</b></td><td class="num">${rfL0(Math.max(0, x.i - x.cob))}</td>`; })()}</tr></tbody></table></div></details>`;
+  return `<div class="mt-sec">Meta de cobro del día <small>clientes con cuota que vence ese día y el interés de esas cuotas</small></div>${cards}${tGest ? `<div class="small muted" style="margin:-4px 2px 6px">Por gestor: clientes que pagaron su cuota y, debajo, el interés cobrado de esas cuotas.</div>${tGest}` : ''}${tDias}
+    <div class="small muted" style="margin:-4px 2px 14px">Un cliente cumple cuando su cuota del día queda pagada (ya no cuenta como mora). El interés cobrado incluye abonos parciales a esas cuotas. Un día se cierra con el primer reporte de cuotas del ciclo subido después de ese día; hoy se ven solo los pagos hasta el último reporte subido. El acumulado suma los días cerrados del ciclo.</div>`;
+}
 // Supervisión: gestiones de hoy por gestor
 function cbTablaEquipo(){
   const d = CB.d, hoy = cbHoy(), meta = +(d.params?.meta_gestiones ?? 40), ids = cbAlcance();
@@ -5974,6 +6037,7 @@ async function pintarCobro(){
     ${cbHero()}
     ${gestor ? kpisGestor : kpisMora}
     ${!gestor && mfL(f.cart).length !== 1 ? cbTablaCarteras() : ''}
+    ${cbMetaDiaria()}
     <div class="mt-cols"><div class="mt-main">
       <div class="nv-vs">${vistas.map(([v, t]) => [v, t, cnt(v)]).filter(([v, , n]) => n || ['todos','sinhoy'].includes(v) || f.v === v).map(([v, t, n]) => `<button data-cbv="${v}" class="${f.v === v ? 'on' : ''}${v === 'prhoy' && n ? ' al' : ''}">${t} <b>${n}</b></button>`).join('')}
         <select id="cbOrd" class="cb-ord"><option value="prioridad" ${f.ord === 'prioridad' ? 'selected' : ''}>Prioridad</option><option value="atraso" ${f.ord === 'atraso' ? 'selected' : ''}>Más días de atraso</option><option value="interes" ${f.ord === 'interes' ? 'selected' : ''}>Mayor interés pendiente</option><option value="nombre" ${f.ord === 'nombre' ? 'selected' : ''}>Nombre</option></select></div>
