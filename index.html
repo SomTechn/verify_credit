@@ -1304,7 +1304,7 @@ main.wa-full{max-width:none!important;padding:0!important;container:wa / inline-
 body:has(main.wa-full) #fab{display:none!important}
 @media (max-width:699px){ body.wa-en-chat .botnav{display:none!important} body.wa-en-chat header.top nav.tabs{display:none} }
 .wa-wrap{--wa-v:#00a884;--wa-v2:#008069;--wa-sal:#d9fdd3;--wa-fondo:#efeae2;--wa-gris:#f0f2f5;--wa-t:#111b21;--wa-t2:#667781;--wa-l:#e9edef;
-  position:relative;display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);height:calc(100dvh - 130px);min-height:360px;background:#fff;color:var(--wa-t);overflow:hidden;border-top:1px solid var(--wa-l)}
+  position:relative;display:grid;grid-template-columns:minmax(320px,30%) minmax(0,1fr);height:calc(100dvh - 130px);min-height:360px;background:#fff;color:var(--wa-t);overflow:hidden;border-top:1px solid var(--wa-l)}
 .wa-wrap > section,.wa-wrap > aside{min-height:0;min-width:0}
 .wa-ib{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;color:#54656f;cursor:pointer}
 .wa-ib:hover{background:rgba(11,20,26,.07)} .wa-ib:focus-visible{outline:2px solid var(--wa-v);outline-offset:1px} .wa-ib .ic{width:21px;height:21px}
@@ -1438,7 +1438,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 .wa-req-p:hover{background:#d9fdd3}
 /* Anchos: tres columnas desde 1080 px de contenido; una sola columna en celulares */
 @container wa (min-width:1080px){
-  .wa-wrap.con-perfil{grid-template-columns:minmax(280px,340px) minmax(0,1fr) minmax(320px,360px)}
+  .wa-wrap.con-perfil{grid-template-columns:minmax(320px,26%) minmax(0,1fr) minmax(360px,28%)}
   .wa-wrap.con-perfil .wa-perfil{position:static;width:auto;transform:none;visibility:visible;box-shadow:none;transition:none}
   .wa-wrap .wa-velo,.wa-wrap .wa-pf-x,.wa-wrap .wa-tira,.wa-wrap .wa-pfb{display:none!important}
 }
@@ -1572,13 +1572,13 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/ruta-zonas.js?v=3"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
 <script src="modulos/zonas-rojas.js?v=1"></script>
-<script src="modulos/cobro-wa.js?v=6"></script>
+<script src="modulos/cobro-wa.js?v=7"></script>
 <script src="modulos/familia.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1700';
+const APP_VER = '2026-12-14.1710';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -15762,7 +15762,7 @@ function pintarWhatsapp(alFinal){
     tx.onclick = () => waRrDesdeTexto(tx);
     tx.onblur = () => setTimeout(() => { if (document.activeElement !== tx) waRrCerrar(); }, 150);
     // Como en WhatsApp Web: Enter envía y Shift+Enter hace otra línea (en el celular, Enter hace otra línea)
-    const pc2 = matchMedia('(pointer:fine)').matches;
+    const pc2 = matchMedia('(any-pointer:fine)').matches || !matchMedia('(hover:none)').matches;   // con mouse o teclado de computadora, aunque la pantalla sea táctil
     tx.onkeydown = e => { if (waRrTeclas(e)) return;
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && (pc2 || e.ctrlKey || e.metaKey)){ e.preventDefault(); env.click(); } };
     $('#waRrB').onclick = () => { if (WA.rrUI?.abierto) return waRrCerrar(); WA.rrUI = { abierto:true, q:'', i:0, modo:'boton' }; waRrPintar(); tx.focus(); };

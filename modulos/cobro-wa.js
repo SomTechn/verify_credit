@@ -178,7 +178,7 @@ function cbwEnlazarChat(w, c, pintar){
       const st = CB.det[c.k]; if (st && st.canal !== 'whatsapp'){ st.canal = 'whatsapp'; w.querySelectorAll('[data-cbc]').forEach(x => x.classList.toggle('on', x.dataset.cbc === 'whatsapp')); }
     });
     q('#cbwEnv').onclick = enviar;
-    tx.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches){ e.preventDefault(); enviar(); } };
+    tx.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && (matchMedia('(any-pointer:fine)').matches || !matchMedia('(hover:none)').matches)){ e.preventDefault(); enviar(); } };
   }
   // Foto del cliente → comprobante: abre "Ya pagó" con la foto adjunta
   b.querySelectorAll('[data-cbwcomp]').forEach(x => x.onclick = () => run(x, async () => {
