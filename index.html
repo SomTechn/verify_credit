@@ -1563,13 +1563,13 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/ruta-zonas.js?v=3"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
 <script src="modulos/zonas-rojas.js?v=1"></script>
-<script src="modulos/cobro-wa.js?v=3"></script>
+<script src="modulos/cobro-wa.js?v=4"></script>
 <script src="modulos/familia.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1000';
+const APP_VER = '2026-12-14.1100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1580,6 +1580,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.1100', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'Cobro: el recordatorio se manda desde el chat', r:['gestor','analista','admin'],
+      d:'Se quitó el botón «Recordatorio» de la lista de clientes. Al tocar «Gestionar», la gestión se abre con WhatsApp como canal y el botón «Recordatorio» está en el chat del cliente.' }]},
   { v:'2026-12-14.1000', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Ranking de gestores: % de mora y meta al cierre al final', r:['analista','admin'],
       d:'El ranking de gestores muestra el % de mora de las carteras de cada gestor: saldo de capital de los clientes en mora entre el saldo de capital de toda su cartera (en verde menos de 15%, amarillo de 15% a 30%, rojo 30% o más), con cuántos clientes están en mora. La meta al cierre pasó a la última columna.' }]},
@@ -6020,7 +6023,7 @@ function cbCard(c){
       <div class="mt-meta">${c.aldia ? '' : cbMedidor(c.nq || c.cuotas.length)}${c.aldia ? 'Sin cuotas pendientes' : `${c.nq} cuota${c.nq === 1 ? '' : 's'}`} · ${atr} · ${c.ins ? 'Insoluto' : c.niv ? 'Nivelado' : 'Solo interés'}</div>
       ${g ? `<div class="mt-meta">Última gestión ${hace(g.en)} · ${esc(CB_RES[g.r]?.[0] || g.r)}${g.autor ? ' · ' + esc(g.autor.split(' ')[0]) : ''}${g.com ? ' · ' + esc(g.com.length > 60 ? g.com.slice(0, 60) + '…' : g.com) : ''}</div>` : ''}</div>
     <div class="cb-amt">${amt}</div>
-    <div class="mt-acc">${tel ? `<a class="mt-b gh ic" href="tel:${telLimpio(c.tel)}" title="Llamar" data-stop>${ico('phone')}</a>` : ''}${cbwBoton(c)}<button class="mt-b" data-cbg="${esc(c.k)}" data-stop>Gestionar</button></div></div>`;
+    <div class="mt-acc">${tel ? `<a class="mt-b gh ic" href="tel:${telLimpio(c.tel)}" title="Llamar" data-stop>${ico('phone')}</a>` : ''}<button class="mt-b" data-cbg="${esc(c.k)}" data-stop>Gestionar</button></div></div>`;
 }
 function cbLista(ls){
   if (!ls.length) return `<div class="empty">${CB.f.q ? 'No hay resultados para la búsqueda.' : CB.f.v === 'sinhoy' ? 'Ya gestionó a todos los clientes de esta vista hoy.' : 'No hay clientes en esta vista.'}</div>`;
@@ -6131,7 +6134,7 @@ function cbVistaPintar(w, k){
   const c = (CB.d?.clientes || []).find(x => x.k === k); if (!c){ cerrarDialogo(w); return; }
   w._k = k; w.querySelector('[data-t]').textContent = c.nombre;
   const P = CB.d.params || {}, hoy = cbHoy(), tel = c.tel ? { telefono:c.tel } : null;
-  const st = CB.det[k] = CB.det[k] || { canal:c.vp && c.vp.g === S.me?.id ? 'visita' : 'llamada', res:null, fecha:cbMas(hoyHN(), 1), hora:'', monto:'', com:'' };
+  const st = CB.det[k] = CB.det[k] || { canal:c.vp && c.vp.g === S.me?.id ? 'visita' : 'whatsapp', res:null, fecha:cbMas(hoyHN(), 1), hora:'', monto:'', com:'' };
   const k2 = (t, v, s, cls = '') => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${s ? `<span class="small">${s}</span>` : ''}</div>`;
   const filaQ = q => { const dd = Math.max(0, cbDias(q.f, hoy));
     return `<tr${q.cuenta ? '' : ' class="muted"'}><td>${rfFd(q.f)}${q.pid ? ' <span class="chip c-teal">VerifiCrédito</span>' : ''}</td><td class="num">${cbL(q.cap)}</td><td class="num">${cbL(q.i)}</td><td class="num"><b>${cbL(q.bt)}</b>${q.mora > 0 ? `<div class="small muted">mora ${cbL(q.mora)}</div>` : ''}</td><td class="num">${cbL(q.ip)}</td><td class="num">${cbL(q.cp)}</td>
@@ -6139,7 +6142,7 @@ function cbVistaPintar(w, k){
   const filaP = p => `<tr${p.resid ? ' class="muted"' : ''}><td>${rfFd(p.f)}${p.pid ? ' <span class="chip c-teal">VerifiCrédito</span>' : ''}${p.resid ? `<div><span class="chip c-gray" title="Saldo de capital menor a ${rfL0(CB_RES_CAP())} y el cliente tiene otro préstamo activo">No cuenta en el atraso</span></div>` : ''}</td><td class="num">${cbL(p.cap)}</td><td class="num">${cbL(p.bal)}</td><td class="num"><b>${cbL(Math.max(0, p.cap - p.bal))}</b></td><td class="num">${cbL(p.tot)}</td><td>${esc(p.dia)}</td></tr>`;
   const pg = c.pg || {}, sig = cbSiguiente(k);
   const mods = [...new Set(c.cuotas.map(x => cbMod(x.m)).concat(c.prest.map(x => cbMod(x.t))).filter(Boolean))];
-  if (!CB_CANAL[st.canal]) st.canal = 'llamada';
+  if (!CB_CANAL[st.canal]) st.canal = 'whatsapp';
   const resBtns = cbResActivos().map(r => `<button type="button" data-cbr="${r}" class="${st.res === r ? 'on' : ''}">${esc(CB_RES[r]?.[0] || r)}</button>`).join('');
   const montoN = cbMonto(st.monto);
   w.querySelector('[data-b]').innerHTML = `<div class="cb-vx"><aside class="cbw-lista" aria-label="Clientes de la lista">${cbwListaHTML(k)}</aside><div class="cb-vmain"><div class="cb-vh">

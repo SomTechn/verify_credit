@@ -1,5 +1,5 @@
 // Cobro por WhatsApp (13-dic-2026, pedido de Somar)
-// - Botón Recordatorio en cada cliente: manda la plantilla de cobro aprobada por Meta desde el número del gestor
+// - Botón Recordatorio dentro del chat de la vista del cliente (14-dic: se quitó de las tarjetas de la lista): manda la plantilla de cobro aprobada por Meta desde el número del gestor
 //   (función wa-enviar, acción "recordatorio"). Hay 5 segundos para deshacer. Queda la gestión "Recordatorio enviado".
 // - En la vista del cliente: el chat de WhatsApp a la par de "Registrar gestión" (en PC, con la lista de clientes a la izquierda).
 //   Una foto del cliente se puede marcar como comprobante y abre "Ya pagó" con la foto adjunta.
@@ -130,7 +130,7 @@ function cbwChatHTML(c){
   const v = cbwVentana(d), e = cbwEstado(c);
   const pie = !d.tel ? '<div class="cbw-pie"><div class="cbw-v no">El cliente no tiene teléfono en VerifiCrédito ni en YIT.</div></div>'
     : v.abierta ? `<div class="cbw-pie"><div class="cbw-v">${esc(v.txt)}</div><div class="cbw-comp-w"><label for="cbwTx" class="sr">Mensaje</label>
-        <textarea id="cbwTx" rows="1" maxlength="4000" placeholder="Escriba un mensaje">${esc(CBW.bor[c.k] || '')}</textarea><button class="cbw-env" id="cbwEnv" aria-label="Enviar">${ico('send')}</button></div></div>`
+        <textarea id="cbwTx" rows="1" maxlength="4000" placeholder="Escriba un mensaje">${esc(CBW.bor[c.k] || '')}</textarea><button class="cbw-env" id="cbwEnv" aria-label="Enviar">${ico('send')}</button></div>${cbwBoton(c) ? `<div class="row" style="gap:8px;margin-top:6px">${cbwBoton(c)}<span class="small muted">Plantilla «${CBW_PLANT_TXT[cbwPlantilla(c)]}»${e === 'enviado' ? ' · ya se envió hoy' : ''}</span></div>` : ''}</div>`
     : `<div class="cbw-pie"><div class="cbw-v no">${esc(v.txt)}</div><div class="row" style="gap:8px;margin-top:6px">${cbwBoton(c)}<span class="small muted">Plantilla «${CBW_PLANT_TXT[cbwPlantilla(c)]}»${e === 'enviado' ? ' · ya se envió hoy' : ''}</span></div></div>`;
   return `<div class="card cbw">${cab}<div class="cbw-ms" id="cbwMs">${cuerpo || '<div class="cbw-vacio">Todavía no hay mensajes con este cliente.</div>'}</div>${pie}</div>`;
 }
