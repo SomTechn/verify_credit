@@ -870,7 +870,7 @@ body.dia-on{overflow:hidden}
 .listo-i{width:52px;height:52px;border-radius:50%;background:#E3F6EA;color:var(--green);display:flex;align-items:center;justify-content:center;margin:0 auto 8px}
 .listo-i svg{width:28px;height:28px}.listo b{display:block;font:700 18px Poppins,Inter,sans-serif;color:var(--ink)}
 .listo p{margin:6px 0 0;font-size:14.5px;color:var(--ink)}.listo .mt-b{margin-top:14px;min-width:110px;justify-content:center}
-.listo-bar{position:absolute;left:0;bottom:0;height:3px;background:var(--green);animation:listoBar 3s linear forwards}
+.listo-bar{position:absolute;left:0;bottom:0;height:3px;background:var(--green);animation:listoBar 2s linear forwards}
 @keyframes listoIn{from{opacity:0}to{opacity:1}}@keyframes listoBar{from{width:100%}to{width:0}}
 /* Celebraciones y mensajes motivadores */
 .cel-wrap{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,20,40,.45);animation:celIn .25s ease}
@@ -1577,7 +1577,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1430';
+const APP_VER = '2026-12-14.1440';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1593,7 +1593,7 @@ const NOVEDADES = [
       d:'En el detalle de la solicitud, en «Cruce de teléfonos» y «Sistema anterior», la tarjeta sale en rojo si el cliente, una referencia, el referente o un familiar está en cobro Presencial o en carteras de Incobrables, Recuperación o Investigación, con la cartera marcada.' }]},
   { v:'2026-12-14.1200', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Ventana de confirmación «Listo»', r:['asesor','verificador','analista','gestor','admin','gerente'],
-      d:'Cada vez que se guarda un pago, un desembolso, una gestión, un mensaje, una solicitud o cualquier cambio, aparece al centro una ventana «Listo» confirmando que ya se hizo. Se cierra sola a los 3 segundos o al tocarla.' },
+      d:'Cada vez que se guarda un pago, un desembolso, una gestión, un mensaje, una solicitud o cualquier cambio, aparece al centro una ventana «Listo» confirmando que ya se hizo. Se cierra sola a los 2 segundos o al tocarla. Solo sale al presionar un botón (enviar, guardar, subir, eliminar, editar…), no mientras se escribe.' },
     { i:'•', t:'Cobro: probar recordatorio de pago', r:['admin'],
       d:'En Cobro y Supervisión de cobro, el botón «Probar recordatorio» manda la plantilla de WhatsApp a un número de prueba, con datos de ejemplo que se pueden cambiar y la vista de cómo le llega. No se registra como gestión.' }]},
   { v:'2026-12-14.1100', f:'14 de diciembre de 2026', items:[
@@ -2376,9 +2376,15 @@ function listo(msg, det){
   const cerrar = () => { w.classList.add('fuera'); setTimeout(() => w.remove(), 180); document.removeEventListener('keydown', esc_); };
   const esc_ = e => { if (e.key === 'Escape') cerrar(); };
   w.onclick = cerrar; document.addEventListener('keydown', esc_);
-  document.body.appendChild(w); S._listoT = setTimeout(cerrar, 3000);
+  document.body.appendChild(w); S._listoT = setTimeout(cerrar, 2000);
 }
-function toast(msg, err, plano){ if (!err && !plano && LISTO_RE.test(msg) && !LISTO_NO.test(msg)) { listo(msg); return; }
+// Solo cuando la acción la inició el usuario con un botón (enviar, guardar, subir, eliminar, editar…) o eligiendo un archivo,
+// y no ha escrito nada después: lo que se guarda solo mientras se escribe o se cambia un campo queda como aviso pequeño.
+const listoPorBoton = () => (S._btnAt || 0) > (S._teclaAt || 0) && Date.now() - S._btnAt < 15000;
+document.addEventListener('click', e => { if (e.target.closest('button,.btn,.mt-b,[type=submit],[role=button]')) S._btnAt = Date.now(); }, true);
+document.addEventListener('change', e => { if (e.target.type === 'file') S._btnAt = Date.now(); }, true);
+document.addEventListener('input', () => { S._teclaAt = Date.now(); }, true);
+function toast(msg, err, plano){ if (!err && !plano && listoPorBoton() && LISTO_RE.test(msg) && !LISTO_NO.test(msg)) { listo(msg); return; }
   S._tn = (S._tn || 0) + 1; const t = document.createElement('div'); t.className = 'toast' + (err?' err':''); t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), err ? 5000 : 2800); }
 function errMsg(e){
