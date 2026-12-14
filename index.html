@@ -1577,7 +1577,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1510';
+const APP_VER = '2026-12-14.1520';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -10684,7 +10684,8 @@ function accionesHTML(s, c){
       <div class="btns" style="margin-top:6px"><button class="btn ghost sm" id="dDevolver">↩ Devolver al asesor para corregir</button></div></div>`;
   }
   // Asesor: banco y cuenta opcionales desde la captura (14-dic-2026); en Completar datos son obligatorios si es transferencia
-  if (['borrador','cola_analisis','en_analisis'].includes(s.estado) && es('asesor')) h += cuentaPreviaHTML(s);
+  // (los refinanciamientos ya la piden en «Lo que acordó con el cliente»)
+  if (['borrador','cola_analisis','en_analisis'].includes(s.estado) && es('asesor') && !(typeof esRefiProp === 'function' && esRefiProp(s))) h += cuentaPreviaHTML(s);
   // Asesor: completar (revisadas)
   if (s.estado === 'aprobada' && es('asesor')) h += completarHTML(s);
   // Desembolso por transferencia
