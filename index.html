@@ -1294,6 +1294,16 @@ body:has(main.wa-full) #fab{display:none!important}
 .wa-lh{flex:none;display:flex;align-items:center;gap:6px;padding:12px 10px 4px 16px} .wa-lh h2{flex:1;margin:0;font:700 21px Inter,sans-serif;color:var(--wa-t)}
 .wa-bus{flex:none;display:flex;align-items:center;gap:10px;margin:6px 12px 8px;height:38px;padding:0 12px;border-radius:9px;background:var(--wa-gris);color:#54656f;cursor:text}
 .wa-bus:focus-within{box-shadow:inset 0 0 0 2px var(--wa-v)} .wa-bus input{all:unset;flex:1;min-width:0;font-size:14.5px;color:var(--wa-t)} .wa-bus input::placeholder{color:var(--wa-t2)}
+.wa-bot{flex:none;display:flex;align-items:center;gap:8px;margin:0 12px 8px;padding:7px 10px;border-radius:10px;font-size:12.5px;line-height:1.3;border:1px solid var(--line);background:#f7f8fa;color:var(--ink);text-align:left;width:calc(100% - 24px);box-sizing:border-box}
+button.wa-bot{cursor:pointer;font:inherit;font-size:12.5px} button.wa-bot:hover{background:#eef1f4}
+.wa-bot i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--green)} .wa-bot.off i{background:#c0392b} .wa-bot.off{background:#fdf1f0;border-color:#f3c9c4}
+.wa-bot b{font-weight:700} .wa-bot span{flex:1;min-width:0} .wa-bot small{color:var(--muted)}
+.bh-modo{display:flex;flex-direction:column;gap:6px;margin:8px 0} .bh-modo label{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.bh-modo label.on{border-color:var(--ink);background:#f7f8fa} .bh-modo input{margin-top:3px} .bh-modo small{display:block;color:var(--muted);font-size:12px}
+.bh-dias{display:flex;flex-direction:column;gap:4px;margin:6px 0 4px} .bh-dia{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:start;padding:5px 0;border-bottom:1px solid var(--line)}
+.bh-dia>label{display:flex;gap:7px;align-items:center;font-weight:600;font-size:13.5px;padding-top:6px} .bh-tr{display:flex;flex-direction:column;gap:4px}
+.bh-t{display:flex;gap:6px;align-items:center;font-size:13px} .bh-t input{width:auto;padding:4px 6px} .bh-dia.sin .bh-tr{opacity:.45;pointer-events:none}
+.bh-hist{max-height:180px;overflow:auto;font-size:12.5px} .bh-hist div{padding:5px 0;border-bottom:1px solid var(--line)}
 .wa-fil{flex:none;display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none} .wa-fil::-webkit-scrollbar{display:none}
 .wa-fil button{flex:none;border:0;border-radius:999px;padding:6px 12px;background:var(--wa-gris);color:#54656f;font:500 13.5px Inter,sans-serif;cursor:pointer;white-space:nowrap}
 .wa-fil button:hover{background:#e4e7ea} .wa-fil button.on{background:#d9fdd3;color:var(--wa-v2);font-weight:600}
@@ -1554,6 +1564,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.0320', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: encender, apagar o programar el horario del bot', r:['admin'],
+      d:'Arriba de los chats se ve si el bot está contestando. El administrador lo toca para dejarlo encendido siempre, apagarlo o ponerle horario (por ejemplo, de lunes a viernes de 8:30 a 4:30, con más de un horario por día si hace falta). El bot se enciende y se apaga solo según el horario, con una diferencia de hasta un minuto. Apagado no le contesta a nadie, pero los mensajes de los clientes siguen llegando a la bandeja. Cada cambio queda en el historial con fecha, hora y quién lo hizo.' }] },
   { v:'2026-12-14.0300', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Todas las tablas se pueden ordenar por columna', r:['analista','asesor','verificador','gestor','admin'],
       d:'En cualquier tabla de la app, toque el encabezado de una columna para ordenarla: los textos de la A a la Z y los montos, cantidades y fechas de mayor a menor. Tóquelo otra vez para invertir el orden y una tercera vez para volver al orden original. Las filas de Total se quedan al final y, en las tablas agrupadas (por fecha o por banco), se ordena dentro de cada grupo. El orden elegido se mantiene aunque la tabla se actualice.' }] },
@@ -15430,6 +15443,7 @@ function pintarWhatsapp(alFinal){
   if (!WA.cargado && !WA.cargando && !WA.error) waCargar();
   if (!PB.cargado && !PB.cargando && (pbVe() || waVe())) pbCargar();
   if (!WA.rr && !WA.rrCargando) waRrCargar();
+  if (!BOTC.d && !BOTC.cargando) botCargar();
   if (!WA.filtro) WA.filtro = rol() === 'asistente' ? 'filtro' : rol() === 'asesor' ? 'mios' : 'todos';
   const q = WA.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
   const F = waFiltros(), fsel = F.find(f => f[0] === WA.filtro) || F[0];
@@ -15443,6 +15457,7 @@ function pintarWhatsapp(alFinal){
       <div class="wa-lh"><h2>Chats</h2>${navigator.onLine && !S.rtCaido ? '<span class="pb-vivo"><i></i>En vivo</span>' : '<span class="pb-vivo off"><i></i>Sin conexión</span>'}
         <button class="wa-ib" data-warradm aria-label="Respuestas rápidas" title="Respuestas rápidas">${ico('rayo')}</button></div>
       <label class="wa-bus">${ico('search','sm')}<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
+      ${botBarra()}
       <div class="wa-fil">${F.map(([k, t, f]) => { const n = WA.convs.filter(f).length; return `<button data-waf="${k}" class="${fsel[0] === k ? 'on' : ''}" aria-pressed="${fsel[0] === k}">${t}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>
       ${WA.error ? `<div class="alert warn small">${esc(WA.error)}</div>` : ''}
       ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items">${lista.map(waItem).join('')}</div>` : `<div class="empty">${q ? 'Ningún chat coincide.' : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
@@ -15468,6 +15483,7 @@ function pintarWhatsapp(alFinal){
   $('#main').querySelectorAll('[data-wapfa]').forEach(b => b.onclick = () => waPfAbrir(!WA.pfAbierto));
   $('#main').querySelectorAll('[data-wapfx]').forEach(b => b.onclick = () => waPfAbrir(false));
   $('#main [data-warradm]').onclick = () => waRrAdmin();
+  const bb = $('#main [data-wabot]'); if (bb) bb.onclick = () => botDialogo();
   if (WA.sel) waPerfilEnlazar(WA.sel);
   const tel = WA.sel, tx = $('#waTx'), env = $('#waEnv');
   if (tx){
@@ -15497,6 +15513,107 @@ function pintarWhatsapp(alFinal){
     toast(ac === 'tomar' ? 'Conversación tomada: queda a su nombre' : 'Conversación devuelta al bot');
     pintarWhatsapp(); waCargar();
   }));
+}
+
+// ================== WhatsApp: encender, apagar o programar el horario del bot (pedido de Somar 13-dic-2026) ==================
+// Lo cambia solo el administrador (función bot-control). Apagado = el bot no contesta, pero los mensajes siguen llegando aquí.
+// El reloj de la base revisa cada minuto el horario y enciende o apaga el bot en BuilderBot.
+const BOT_DIAS = [[1,'Lunes'],[2,'Martes'],[3,'Miércoles'],[4,'Jueves'],[5,'Viernes'],[6,'Sábado'],[7,'Domingo']];
+const BOTC = { d:null, cargando:false };
+async function botCargar(){
+  if (BOTC.cargando) return; BOTC.cargando = true;
+  try { const { data } = await sb.from('bot_control').select('*').eq('id', 1).maybeSingle(); BOTC.d = data || null; }
+  catch(e){} finally { BOTC.cargando = false; }
+  if (S.tab === 'whatsapp') waRepintar();
+}
+const botH = t => { const [h, m] = String(t).split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' }); };
+// ¿Debe responder ahora? (misma regla que la función SQL bot_debe_responder, en hora de Honduras)
+function botResponde(d){
+  if (!d || d.modo === 'encendido') return true;
+  if (d.modo === 'apagado') return false;
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone:TZ, weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const dia = { Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6, Sun:7 }[p.weekday], hm = p.hour + ':' + p.minute;
+  return (d.horario?.[dia] || []).some(t => hm >= t[0] && hm < t[1]);
+}
+// Próximo cambio del horario (para "Responde hasta las 4:30 p. m." / "Vuelve el lunes a las 8:30 a. m.")
+function botProximo(d){
+  if (!d || d.modo !== 'horario') return '';
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone:TZ, weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const hoy = { Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6, Sun:7 }[p.weekday], hm = p.hour + ':' + p.minute;
+  const ahora = (d.horario?.[hoy] || []).find(t => hm >= t[0] && hm < t[1]);
+  if (ahora) return 'Responde hasta las ' + botH(ahora[1]);
+  for (let i = 0; i < 8; i++){
+    const dia = ((hoy - 1 + i) % 7) + 1, t = (d.horario?.[dia] || []).find(x => i > 0 || x[0] > hm);
+    if (t) return 'Vuelve a responder ' + (i === 0 ? 'hoy' : i === 1 ? 'mañana' : 'el ' + BOT_DIAS[dia - 1][1].toLowerCase()) + ' a las ' + botH(t[0]);
+  }
+  return '';
+}
+function botBarra(){
+  const d = BOTC.d; if (!d) return '';
+  const on = botResponde(d), adm = rol() === 'admin';
+  const txt = d.modo === 'encendido' ? 'Bot encendido' : d.modo === 'apagado' ? 'Bot apagado' : on ? 'Bot encendido (por horario)' : 'Bot apagado (fuera de horario)';
+  const sub = d.modo === 'horario' ? botProximo(d) : d.modo === 'apagado' ? 'No contesta a nadie; los mensajes siguen llegando aquí' : 'Contesta a todos los clientes';
+  const err = adm && d.error ? ' · <span style="color:var(--red)">No se pudo aplicar en el bot, se reintenta solo</span>' : '';
+  const inner = `<i></i><span><b>${txt}</b><br><small>${esc(sub)}${err}</small></span>${adm ? ico('gear','sm') : ''}`;
+  return adm ? `<button class="wa-bot${on ? '' : ' off'}" data-wabot title="Encender, apagar o programar el horario del bot">${inner}</button>` : `<div class="wa-bot${on ? '' : ' off'}">${inner}</div>`;
+}
+async function botFn(body){
+  if (!navigator.onLine) throw new Error('Sin conexión: esta acción necesita señal');
+  const { data, error } = await sb.functions.invoke('bot-control', { body });
+  if (error){ let m = error.message; try { const j = await error.context.json(); if (j?.error) m = j.error; } catch(e){} throw new Error(m); }
+  if (data?.error && !data.ok) throw new Error(data.error);
+  return data;
+}
+async function botDialogo(){
+  if (rol() !== 'admin') return;
+  await botCargar();
+  const d = BOTC.d || { modo:'encendido', horario:{} };
+  const H = JSON.parse(JSON.stringify(d.horario || {}));
+  BOT_DIAS.forEach(([k]) => { if (!Array.isArray(H[k])) H[k] = []; });
+  let modo = d.modo;
+  const w = dialogo(`<h3>Bot de WhatsApp</h3>
+    <div class="small muted">Cuando el bot está apagado no le contesta a nadie, pero los mensajes de los clientes siguen llegando a esta bandeja para atenderlos aquí.</div>
+    <div class="bh-modo" id="bhM">
+      ${[['encendido','Encendido siempre','Contesta a toda hora, todos los días.'],['apagado','Apagado','No contesta hasta que lo vuelva a encender.'],['horario','Por horario','Contesta solo en los días y horas que elija (hora de Honduras).']]
+        .map(([k, t, x]) => `<label class="${modo === k ? 'on' : ''}"><input type="radio" name="bhm" value="${k}" ${modo === k ? 'checked' : ''}><span><b>${t}</b><small>${x}</small></span></label>`).join('')}
+    </div>
+    <div id="bhH"></div>
+    <details style="margin-top:8px"><summary class="small" style="cursor:pointer;font-weight:700">Historial de cambios</summary><div class="bh-hist" id="bhHist"><div class="muted">Cargando…</div></div></details>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="bhG">Guardar</button></div>`);
+  const pintarH = () => {
+    const box = w.querySelector('#bhH');
+    if (modo !== 'horario'){ box.innerHTML = ''; return; }
+    box.innerHTML = `<b class="small">Días y horas en que contesta</b>
+      <div class="bh-dias">${BOT_DIAS.map(([k, n]) => `<div class="bh-dia${H[k].length ? '' : ' sin'}" data-d="${k}">
+        <label><input type="checkbox" data-dc ${H[k].length ? 'checked' : ''}>${n}</label>
+        <div class="bh-tr">${(H[k].length ? H[k] : [['08:30','16:30']]).map((t, i) => `<div class="bh-t"><input type="time" data-a="${i}" value="${t[0]}" aria-label="${n}: desde"> a <input type="time" data-b="${i}" value="${t[1]}" aria-label="${n}: hasta">
+          ${i ? `<button class="btn sm ghost" data-x="${i}" aria-label="Quitar este horario">${ico('x','sm')}</button>` : ''}</div>`).join('')}
+          ${H[k].length && H[k].length < 4 ? '<button class="btn sm ghost" data-mas style="align-self:flex-start">' + ico('plus','sm') + 'Otro horario este día</button>' : ''}</div></div>`).join('')}</div>
+      <button class="btn sm ghost" id="bhCopiar">Copiar el lunes a los demás días marcados</button>`;
+  };
+  const leer = () => { w.querySelectorAll('.bh-dia').forEach(r => { const k = r.dataset.d; if (!H[k].length) return;
+    H[k] = H[k].map((t, i) => [r.querySelector(`[data-a="${i}"]`)?.value || t[0], r.querySelector(`[data-b="${i}"]`)?.value || t[1]]); }); };
+  pintarH();
+  w.querySelector('#bhM').onchange = e => { modo = e.target.value; w.querySelectorAll('#bhM label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); leer(); pintarH(); };
+  w.querySelector('#bhH').onclick = e => {
+    const r = e.target.closest('.bh-dia'); if (e.target.id === 'bhCopiar'){ leer(); BOT_DIAS.forEach(([k]) => { if (k !== 1 && H[k].length) H[k] = H[1].map(t => [...t]); }); pintarH(); toast('Horario del lunes copiado'); return; }
+    if (!r) return; const k = r.dataset.d;
+    if (e.target.closest('[data-mas]')){ leer(); const u = H[k][H[k].length - 1]; H[k].push([u ? u[1] : '13:00', '17:00']); pintarH(); }
+    const bx = e.target.closest('[data-x]'); if (bx){ leer(); H[k].splice(+bx.dataset.x, 1); pintarH(); }
+  };
+  w.querySelector('#bhH').onchange = e => { if (!e.target.matches('[data-dc]')) return; leer(); const k = e.target.closest('.bh-dia').dataset.d;
+    H[k] = e.target.checked ? [['08:30','16:30']] : []; pintarH(); };
+  sb.from('bot_control_historial').select('*').order('en', { ascending:false }).limit(30).then(({ data }) => {
+    const b = w.querySelector('#bhHist'); if (!b) return;
+    b.innerHTML = (data || []).map(h => `<div><b>${esc(h.accion)}</b> · ${esc(new Date(h.en).toLocaleString('es-HN', { timeZone:TZ, day:'2-digit', month:'short', year:'numeric', hour:'numeric', minute:'2-digit' }))}${h.por ? ' · ' + esc(nombre(h.por)) : ''}${h.detalle ? `<div class="muted">${esc(h.detalle)}</div>` : ''}</div>`).join('') || '<div class="muted">Todavía no hay cambios.</div>';
+  });
+  w.querySelector('#bhG').onclick = e => run(e.currentTarget, async () => {
+    leer();
+    const r = await botFn({ accion:'guardar', modo, horario:H });
+    await botCargar(); cerrarDialogo(w);
+    if (r.error) toast('Se guardó, pero el bot no respondió. Se vuelve a intentar solo en un minuto.', true);
+    else toast(modo === 'encendido' ? 'Bot encendido' : modo === 'apagado' ? 'Bot apagado' : 'Horario guardado: el bot ' + (r.responde ? 'está contestando ahora' : 'no contesta en este momento'));
+  });
 }
 
 // ================== WhatsApp: respuestas rápidas ==================
@@ -15860,6 +15977,7 @@ function suscribir(){
     .on('postgres_changes', { event:'*', schema:'public', table:'bot_leads' }, p => pbCambio(p))
     .on('postgres_changes', { event:'*', schema:'public', table:'wa_mensajes' }, p => waCambio(p))
     .on('postgres_changes', { event:'*', schema:'public', table:'wa_conversaciones' }, p => waCambio(p))
+    .on('postgres_changes', { event:'*', schema:'public', table:'bot_control' }, p => { if (p.new && p.new.id === 1){ BOTC.d = p.new; if (S.tab === 'whatsapp') waRepintar(); } })
     .on('postgres_changes', { event:'*', schema:'public', table:'comentario_likes' }, () => { if (S.det) cargarComentarios(); })
     .on('postgres_changes', { event:'*', schema:'public', table:'ingresos' }, p => {
       const sid = p.new?.solicitud_id || p.old?.solicitud_id;

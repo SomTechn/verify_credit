@@ -1,0 +1,5 @@
+-- Encender, apagar o programar el horario del bot de WhatsApp (créditos). Aplicada con el MCP de Supabase el 13-dic-2026.
+-- Tablas bot_control (fila única: modo encendido/apagado/horario, horario por día isodow -> [["08:30","16:30"]],
+-- último estado aplicado en BuilderBot) y bot_control_historial; función bot_debe_responder();
+-- secreto bot_config.control_secreto; cron 'bot_control' cada minuto -> private.bot_control_tick() -> función bot-control.
+-- (Ver el texto completo en el historial de migraciones del proyecto: bot_control_horario.)
