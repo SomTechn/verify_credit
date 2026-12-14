@@ -1577,7 +1577,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1530';
+const APP_VER = '2026-12-14.1540';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -2392,10 +2392,11 @@ function listo(msg, det){
 // Solo cuando la acción la inició el usuario con un botón (enviar, guardar, subir, eliminar, editar…) o eligiendo un archivo,
 // y no ha escrito nada después: lo que se guarda solo mientras se escribe o se cambia un campo queda como aviso pequeño.
 const listoPorBoton = () => (S._btnAt || 0) > (S._teclaAt || 0) && Date.now() - S._btnAt < 15000;
-document.addEventListener('click', e => { if (e.target.closest('button,.btn,.mt-b,[type=submit],[role=button]')) S._btnAt = Date.now(); }, true);
+document.addEventListener('click', e => { if (e.target.closest('#listoPop')) return; if (e.target.closest('button,.btn,.mt-b,[type=submit],[role=button]')) S._btnAt = Date.now(); }, true);
 document.addEventListener('change', e => { if (e.target.type === 'file') S._btnAt = Date.now(); }, true);
 document.addEventListener('input', () => { S._teclaAt = Date.now(); }, true);
-function toast(msg, err, plano){ if (!err && !plano && listoPorBoton() && LISTO_RE.test(msg) && !LISTO_NO.test(msg)) { listo(msg); return; }
+// Una sola ventana por toque: la primera confirmación usa el toque; las que lleguen después (avisos en vivo, recargas) van como aviso pequeño
+function toast(msg, err, plano){ if (!err && !plano && listoPorBoton() && LISTO_RE.test(msg) && !LISTO_NO.test(msg)) { S._btnAt = 0; S._tn = (S._tn || 0) + 1; listo(msg); return; }   // _tn: que run() sepa que ya se confirmó
   S._tn = (S._tn || 0) + 1; const t = document.createElement('div'); t.className = 'toast' + (err?' err':''); t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), err ? 5000 : 2800); }
 function errMsg(e){
