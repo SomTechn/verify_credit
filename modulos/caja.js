@@ -7,7 +7,8 @@
 // clL2, clF, clFH, clCampoArchivo, clVisor, clComprimir, abrirFichaCliente.
 // =====================================================================================================
 
-const CJ = { modo:'dia', dia:null, desde:null, hasta:null, d:null, cargando:0, f:{ cuenta:'', doc:'', q:'' }, urls:{}, rt:null, rtT:null, abiertas:{} };
+const CJ = { modo:'dia', dia:null, desde:null, hasta:null, d:null, cargando:0, f:{ cuenta:'', doc:'', q:'' }, urls:{}, rt:null, rtT:null, abiertas:{},
+  agrupar:(() => { try { return localStorage.getItem('cj_agrupar') !== '0'; } catch(e){ return true; } })() };
 
 // ---------------------------------------------------------------- utilidades
 const cjHoy = () => hoyHN();
@@ -31,7 +32,11 @@ const cjCuenta2 = m => (CJ.d?.movimientos || []).find(x => x.traslado_id && x.tr
 const cjCuenta2Nombre = m => { const o = cjCuenta2(m); return o ? cjCuenta(o.cuenta_id)?.nombre : null; };
 const cjSuma = m => m.anulado || m.es_prueba ? 0 : (m.tipo === 'ingreso' ? +m.monto : -m.monto);
 const CJ_TIPO = { ingreso:'Ingreso', egreso:'Egreso', ambos:'Ingreso o egreso', traslado:'Traslado entre cuentas' };
-const CJ_ORIGEN = { pago:'Pago de cliente (automático)', desembolso:'Desembolso de préstamo (automático)', manual:'Registrado a mano', migracion:'Migrado de YIT' };
+const CJ_ORIGEN = { pago:'Pago de cliente (automático)', desembolso:'Desembolso de préstamo (automático)', manual:'Registrado a mano', migracion:'Migrado de YIT',
+  refinanciamiento:'Pago del préstamo anterior al refinanciar (automático)', traslado_desembolso:'Traslado del banco a caja para el desembolso (automático)' };
+const CJ_AUTO = ['pago', 'desembolso', 'refinanciamiento', 'traslado_desembolso'];
+// documentos que siempre son de un empleado: si no lo tienen, se avisa "Empleado sin indicar"
+const CJ_DOC_EMP = ['AS', 'RAS', 'AC', 'RAC', 'PPP', 'PCM', 'DAT', 'DPC', 'DSE', 'PS', 'VIA', 'UNI', 'CAR'];
 const CJ_SVG = {
   izq:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   der:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
@@ -188,7 +193,7 @@ function cjBloqueHTML(c, f, movs){
   return `<div class="card cj-bloque">
     <div class="cj-bhd"><h3>${esc(c.nombre)}</h3><span class="small muted">${movs.length} ${movs.length === 1 ? 'movimiento' : 'movimientos'}</span></div>
     <div class="cj-tabla"><table>
-      <thead><tr><th class="doc">Doc.</th><th>Descripción</th><th class="n">Ingreso</th><th class="n">Egreso</th><th class="n">Saldo</th></tr></thead>
+      <thead><tr><th class="doc">Doc.</th><th>Movimiento</th><th class="n">Ingreso</th><th class="n">Egreso</th><th class="n">Saldo</th></tr></thead>
       <tbody><tr class="cj-ini"><td></td><td>Saldo inicial del día</td><td></td><td></td><td class="n">${cjN(c.saldo_antes)}</td></tr>${filas}</tbody>
       <tfoot><tr><td></td><td>Total del día</td><td class="n">${cjN(ing)}</td><td class="n">${cjN(egr)}</td><td class="n ${saldo < 0 ? 'neg' : ''}">${cjN(saldo)}</td></tr></tfoot>
     </table></div>
@@ -199,26 +204,66 @@ function cjBloqueHTML(c, f, movs){
       : `<button class="btn sm" data-cierre="${c.id}">${CJ_SVG.candado}Cierre diario</button>`}</div>
   </div>`;
 }
-function cjFilaHTML(m, saldo, conFecha){
+// quién está detrás del movimiento: cliente (préstamos) o empleado (planilla y personal)
+function cjPersonaHTML(m){
+  const d = cjDoc(m.documento);
+  if (m.cliente) return `<span class="cj-per"><i>Cliente</i><b>${esc(m.cliente)}</b></span>`;
+  if (m.empleado) return `<span class="cj-per"><i>Empleado</i><b>${esc(m.empleado)}</b></span>`;
+  if (CJ_DOC_EMP.includes(m.documento)) return '<span class="cj-per falta"><i>Empleado</i><b>sin indicar</b></span>';
+  if (d && d.grupo === 'Préstamos') return '<span class="cj-per falta"><i>Cliente</i><b>sin indicar</b></span>';
+  return '';
+}
+// la descripción sin repetir el documento ni el nombre del cliente (los automáticos los traen escritos)
+function cjNota(m){
+  let t = String(m.descripcion || '').trim();
+  if (m.origen === 'traslado_desembolso' && m.cliente && t.includes('(' + m.cliente + ')')) return 'Dinero que pasó a caja para el desembolso';
+  if (m.cliente){ const k = ' · ' + m.cliente, i = t.indexOf(k); if (i >= 0) t = t.slice(i + k.length).trim().replace(/^·\s*/, '').replace(/^\((.*)\)$/, '$1').trim(); }
+  if (t && m.origen === 'refinanciamiento' && /^capital /.test(t)) t = 'Saldo del préstamo anterior: ' + t;
+  const nom = cjNorm(cjDoc(m.documento)?.nombre);
+  return !t || cjNorm(t) === nom ? '' : t;
+}
+function cjSubidoHTML(m){
+  return m.creado_por
+    ? `<span class="cj-sub" title="${esc(clFH(m.creado_en))}">${ico('user', 'sm')}Subido por <b>${esc(m.creado_por)}</b> · ${esc(clFH(m.creado_en))}</span>`
+    : `<span class="cj-sub sin">${ico('user', 'sm')}Sin usuario registrado${CJ_AUTO.includes(m.origen) ? ' (lo creó el sistema)' : ''}</span>`;
+}
+// conFecha: columna de fecha (lista); conCuenta: columna de cuenta (lista y agrupado por fecha)
+function cjFilaHTML(m, saldo, conFecha, conCuenta = conFecha){
   const otra = m.traslado_id ? cjCuenta2Nombre(m) : null;
   const est = [m.anulado ? '<span class="cl-chip ro">Anulado</span>' : '', m.es_prueba ? '<span class="cl-chip vi">Prueba</span>' : '',
     m.conciliado && !m.anulado ? '<span class="cl-chip ve">Conciliado</span>' : '',
-    m.origen === 'pago' || m.origen === 'desembolso' ? `<span class="cj-auto" title="${esc(CJ_ORIGEN[m.origen])}">${CJ_SVG.auto}</span>` : '',
+    CJ_AUTO.includes(m.origen) ? `<span class="cj-auto" title="${esc(CJ_ORIGEN[m.origen])}">${CJ_SVG.auto}</span>` : '',
     m.comprobante_path ? `<span class="cj-auto" title="Tiene comprobante">${CJ_SVG.clip}</span>` : ''].filter(Boolean).join('');
-  const desc = esc(m.descripcion || cjDoc(m.documento)?.nombre || '') + (otra ? ` <span class="small muted">(${m.tipo === 'egreso' ? 'hacia' : 'desde'} ${esc(otra)})</span>` : '');
+  const nombreDoc = cjDoc(m.documento)?.nombre || m.documento;
+  const nota = cjNota(m), per = cjPersonaHTML(m);
+  const tit = esc(nombreDoc) + (otra ? ` <span class="small muted">(${m.tipo === 'egreso' ? 'hacia' : 'desde'} ${esc(otra)})</span>` : '');
   return `<tr class="cj-fila${m.anulado ? ' anul' : ''}${m.es_prueba ? ' prueba' : ''}" data-mov="${m.id}" tabindex="0">
-    ${conFecha ? `<td class="fe">${esc(clF(m.fecha))}</td><td class="cta">${esc(cjCuenta(m.cuenta_id)?.nombre || '')}</td>` : ''}
-    <td class="doc"><span class="cj-cod" title="${esc(cjDoc(m.documento)?.nombre || '')}">${esc(m.documento)}</span></td>
-    <td class="de"><div>${desc}</div>${est ? `<div class="cj-est">${est}</div>` : ''}</td>
+    ${conFecha ? `<td class="fe">${esc(clF(m.fecha))}</td>` : ''}${conCuenta ? `<td class="cta">${esc(cjCuenta(m.cuenta_id)?.nombre || '')}</td>` : ''}
+    <td class="doc"><span class="cj-cod" title="${esc(nombreDoc)}">${esc(m.documento)}</span></td>
+    <td class="de"><div class="cj-dtit">${tit}</div>${per ? `<div class="cj-dper">${per}</div>` : ''}${nota ? `<div class="cj-dnota">${esc(nota)}</div>` : ''}
+      <div class="cj-dpie">${cjSubidoHTML(m)}${est ? `<span class="cj-est">${est}</span>` : ''}</div></td>
     <td class="n ing">${m.tipo === 'ingreso' ? cjN(m.monto) : ''}</td><td class="n egr">${m.tipo === 'egreso' ? cjN(m.monto) : ''}</td>
     ${saldo != null ? `<td class="n sal ${saldo < 0 ? 'neg' : ''}" data-l="Saldo">${cjN(saldo)}</td>` : ''}</tr>`;
+}
+// período agrupado: un encabezado por día con su cantidad y totales
+function cjPorFechaHTML(vis){
+  const dias = [];
+  vis.forEach(m => { const u = dias[dias.length - 1]; if (u && u.f === m.fecha) u.ms.push(m); else dias.push({ f:m.fecha, ms:[m] }); });
+  dias.forEach(d => d.ms.sort((a, b) => a.id - b.id));   // dentro del día, en el orden en que se registraron
+  return dias.map(({ f, ms }) => {
+    const ing = ms.reduce((a, m) => a + (m.anulado || m.es_prueba || m.tipo !== 'ingreso' ? 0 : +m.monto), 0);
+    const egr = ms.reduce((a, m) => a + (m.anulado || m.es_prueba || m.tipo !== 'egreso' ? 0 : +m.monto), 0);
+    return `<tr class="cj-dia"><td colspan="5"><div class="cj-diah"><b>${esc(cjFLarga(f))}</b><span class="small muted">${ms.length} ${ms.length === 1 ? 'movimiento' : 'movimientos'}</span>
+        <span class="cj-diat">${ing ? `<span class="ing">+ ${cjN(ing)}</span>` : ''}${egr ? `<span>− ${cjN(egr)}</span>` : ''}</span></div></td></tr>`
+      + ms.map(m => cjFilaHTML(m, null, false, true)).join('');
+  }).join('');
 }
 
 // período: lista filtrable y resumen por documento
 function cjFiltrados(){
   const q = cjNorm(CJ.f.q);
   return CJ.d.movimientos.filter(m => mfIn(CJ.f.cuenta, m.cuenta_id) && mfIn(CJ.f.doc, m.documento)
-    && (!q || cjNorm(`${m.descripcion} ${m.documento} ${m.cliente || ''} ${m.empleado || ''} ${m.monto}`).includes(q)));
+    && (!q || cjNorm(`${m.descripcion} ${m.documento} ${cjDoc(m.documento)?.nombre || ''} ${m.cliente || ''} ${m.empleado || ''} ${m.creado_por || ''} ${m.monto}`).includes(q)));
 }
 function cjPeriodoHTML(){
   const ls = cjFiltrados();
@@ -231,18 +276,21 @@ function cjPeriodoHTML(){
   const resLs = Object.entries(res).sort((a, b) => (b[1].ing + b[1].egr) - (a[1].ing + a[1].egr));
   const MAX = 400, vis = ls.slice(-MAX).reverse();
   return `<div class="card cj-fil">
-      <label class="cl-q cj-q">${ico('search')}<input id="cjQ" placeholder="Buscar descripción, cliente o monto" value="${esc(CJ.f.q)}" autocomplete="off"></label>
+      <label class="cl-q cj-q">${ico('search')}<input id="cjQ" placeholder="Buscar cliente, empleado, usuario o monto" value="${esc(CJ.f.q)}" autocomplete="off"></label>
       ${mfHtml('id="cjFC" aria-label="Cuenta"', 'Todas las cuentas', CJ.d.cuentas.map(c => [c.id, c.nombre]), CJ.f.cuenta)}
       ${mfHtml('id="cjFD" aria-label="Documento"', 'Todos los documentos', docsUsados.map(d => [d, `${d} · ${cjDoc(d)?.nombre || ''}`]), CJ.f.doc)}
       ${CJ.f.cuenta || CJ.f.doc || CJ.f.q ? '<button class="cl-link" id="cjFX">Quitar filtros</button>' : ''}
+      <div class="cj-seg cj-agr" role="group" aria-label="Cómo ver la lista"><button type="button" data-agr="1" class="${CJ.agrupar ? 'on' : ''}" aria-pressed="${CJ.agrupar}">Por fecha</button><button type="button" data-agr="0" class="${CJ.agrupar ? '' : 'on'}" aria-pressed="${!CJ.agrupar}">Lista</button></div>
     </div>
     <div class="cj-tots"><div><span>Ingresos</span><b class="ing">${clL2(ing)}</b></div><div><span>Egresos</span><b class="egr">${clL2(egr)}</b></div><div><span>Neto</span><b class="${ing - egr < 0 ? 'neg' : ''}">${clL2(ing - egr)}</b></div><div><span>Movimientos</span><b>${ls.length}</b></div></div>
     ${resLs.length ? `<details class="card cj-res"${CJ.abiertas.res ? ' open' : ''} data-det="res"><summary><b>Resumen por documento</b>${CJ_SVG.chev}</summary>
       <div class="cj-tabla"><table><thead><tr><th class="doc">Doc.</th><th>Documento</th><th class="n">Cant.</th><th class="n">Ingresos</th><th class="n">Egresos</th></tr></thead>
       <tbody>${resLs.map(([k, r]) => `<tr class="cj-fila" data-fdoc="${esc(k)}"><td class="doc"><span class="cj-cod">${esc(k)}</span></td><td>${esc(cjDoc(k)?.nombre || '')}<div class="small muted">${esc(cjDoc(k)?.grupo || '')}</div></td><td class="n">${r.n}</td><td class="n ing">${r.ing ? cjN(r.ing) : ''}</td><td class="n egr">${r.egr ? cjN(r.egr) : ''}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
     <div class="card cj-bloque">
-      ${!ls.length ? '<div class="empty">No hay movimientos con estos filtros.</div>' : `<div class="cj-tabla"><table class="per">
-        <thead><tr><th class="fe">Fecha</th><th class="cta">Cuenta</th><th class="doc">Doc.</th><th>Descripción</th><th class="n">Ingreso</th><th class="n">Egreso</th></tr></thead>
+      ${!ls.length ? '<div class="empty">No hay movimientos con estos filtros.</div>' : CJ.agrupar ? `<div class="cj-tabla"><table class="per agr">
+        <thead><tr><th class="cta">Cuenta</th><th class="doc">Doc.</th><th>Movimiento</th><th class="n">Ingreso</th><th class="n">Egreso</th></tr></thead>
+        <tbody>${cjPorFechaHTML(vis)}</tbody></table></div>` : `<div class="cj-tabla"><table class="per">
+        <thead><tr><th class="fe">Fecha</th><th class="cta">Cuenta</th><th class="doc">Doc.</th><th>Movimiento</th><th class="n">Ingreso</th><th class="n">Egreso</th></tr></thead>
         <tbody>${vis.map(m => cjFilaHTML(m, null, true)).join('')}</tbody></table></div>
         ${ls.length > MAX ? `<div class="small muted" style="padding:8px 2px">Se muestran los ${MAX} más recientes de ${ls.length}. Use los filtros para ver los demás (los totales sí incluyen todo).</div>` : ''}`}
     </div>`;
@@ -253,6 +301,10 @@ function cjEnlazarFiltros(){
   const fc = $('#cjFC'); if (fc) fc.onchange = () => { CJ.f.cuenta = fc.dataset.v || ''; cjPintarCuerpo(); };
   const fd = $('#cjFD'); if (fd) fd.onchange = () => { CJ.f.doc = fd.dataset.v || ''; cjPintarCuerpo(); };
   const fx = $('#cjFX'); if (fx) fx.onclick = () => { CJ.f = { cuenta:'', doc:'', q:'' }; cjPintarCuerpo(); toast('Filtros quitados'); };
+  document.querySelectorAll('#cjCuerpo [data-agr]').forEach(b => b.onclick = () => {
+    CJ.agrupar = b.dataset.agr === '1'; try { localStorage.setItem('cj_agrupar', CJ.agrupar ? '1' : '0'); } catch(e){}
+    cjPintarCuerpo();
+  });
   document.querySelectorAll('#cjCuerpo details[data-det]').forEach(d => d.ontoggle = () => { CJ.abiertas[d.dataset.det] = d.open; });
 }
 function cjClick(e){

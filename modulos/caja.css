@@ -178,3 +178,31 @@ button.cj-sal:hover{border-color:var(--brand)}
   .cj-tabla tfoot td:last-child::before{content:'Saldo al cierre: ';font-weight:500;color:var(--ink2);font-size:12px}
   .cj-res .cj-tabla tr{grid-template-columns:auto minmax(0,1fr) auto}
 }
+
+/* desglose de cada movimiento: documento, cliente o empleado, nota y quién lo subió */
+.cj-dtit{font-weight:600;color:var(--ink)}
+.cj-dper{margin-top:2px}
+.cj-per{display:inline-flex;align-items:baseline;gap:5px;font-size:12.5px;color:var(--ink)}
+.cj-per i{font-style:normal;font-size:11px;font-weight:600;color:var(--ink2)}
+.cj-per.falta b{font-weight:600;color:var(--amber)}
+.cj-dnota{font-size:12px;color:var(--ink2);margin-top:2px}
+.cj-dpie{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.cj-sub{display:inline;font-size:11.5px;color:var(--ink2);line-height:1.45}
+.cj-sub b{font-weight:600;color:var(--ink)}
+.cj-sub.sin{color:var(--muted)}
+.cj-sub .ic{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
+.cj-dpie .cj-est{margin-top:0}
+.cj-agr{margin-left:auto}
+.cj-tabla table.per.agr{min-width:640px}
+.cj-dia td{background:var(--bg);padding:8px 10px;border-bottom:1px solid var(--line)}
+.cj-diah{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cj-diah b{font-size:13.5px;color:var(--ink)}
+.cj-diat{margin-left:auto;display:flex;gap:12px;font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
+.cj-diat .ing{color:var(--green)}
+@media (max-width:640px){
+  .cj-agr{margin-left:0}
+  .cj-tabla table.per.agr{min-width:0}
+  .cj-tabla tr.cj-dia{display:block;padding:0;border:0}
+  .cj-tabla tr.cj-dia td{display:block;background:var(--bg)!important;border-radius:10px;padding:8px 10px;margin-top:8px}
+  .cj-tabla table.per.agr td.cta{grid-row:2}
+}
