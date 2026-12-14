@@ -501,7 +501,7 @@ function propuestaHTML(s){
   const p = s.propuesta || {}, ult = rfCuentaAnterior(s), ct = partirCuenta(p.cuenta || ult || ''), b = bancoDe(ct.banco);
   return `<div class="card" id="ppCard" style="border:1.5px solid var(--r-asesor)">
     <h4 class="sec" style="margin-top:0">Lo que acordó con el cliente</h4>
-    <div class="small muted">Anótelo antes de enviar. Si el analista aprueba este monto, la solicitud pasa directo a desembolso por transferencia y ya no regresa a usted para completarla.</div>
+    <div class="small muted">Anótelo antes de enviar. Si el análisis de Refinanciar está vigente, el analista lo confirma sin cambios y el cliente no cambió de domicilio ni de trabajo, pasa directo a desembolso por transferencia. Si no, regresa a usted para completar los datos.</div>
     <div id="ppAna" class="pp-ana small">Revisando el análisis de Refinanciar…</div>
     <div class="grid2"><div><label class="f">Monto del préstamo</label><input id="ppMonto" inputmode="decimal" value="${p.monto || ''}" placeholder="L"></div>
       <div><label class="f">Plazo</label><select id="ppPlazo"><option value="">—</option>${PLAZOS_CUOTA.map(n => `<option value="${n}" ${+p.plazo === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select></div></div>
@@ -561,8 +561,9 @@ function enlazarPropuesta(s){
     $f('#ppCuota').innerHTML = m > 0 && pl ? `Insoluto: <b>${rfCuotaTxt(s, m, pl)}</b>` : '';
     const act = $f('#ppDom').checked || $f('#ppTrab').checked, sobre = V && V.hay && V.limite > 0 && m > V.limite;
     $f('#ppDest').innerHTML = sobre ? `Pide más que el límite del análisis (${L(V.limite)}): el analista decide y, si aprueba menos, usted confirma el monto con el cliente.`
-      : act ? `Al aprobar pasa a <b>verificación</b> (${[$f('#ppDom').checked && 'domicilio', $f('#ppTrab').checked && 'trabajo'].filter(Boolean).join(' y ')}) y después a desembolso por transferencia.`
-      : 'Al aprobar pasa <b>directo a desembolso por transferencia</b>. No necesita verificador.';
+      : act ? `Cambió ${[$f('#ppDom').checked && 'domicilio', $f('#ppTrab').checked && 'trabajo'].filter(Boolean).join(' y ')}: al aprobar regresa a usted para <b>completar los datos</b> y pasa a verificación.`
+      : V && !V.ok ? 'Sin análisis vigente en Refinanciar: al aprobar regresa a usted para <b>completar los datos</b>.'
+      : 'Con el análisis vigente y sin cambios, al aprobar pasa <b>directo a desembolso por transferencia</b>. No necesita verificador.';
   };
   F.querySelectorAll('#ppBanco button').forEach(b => b.onclick = () => { S.dirty = true; F.querySelectorAll('#ppBanco button').forEach(x => x.classList.toggle('on', x === b)); });
   $f('#ppCta').addEventListener('input', () => { const v = $f('#ppCta').value.replace(/[^\d]/g, ''); if (v !== $f('#ppCta').value) $f('#ppCta').value = v; });
@@ -605,7 +606,9 @@ function enlazarConfirmaRefi(s){
     if (cs.politica_b) mot.push('Tiene política tipo B');
     const ok = v.hay && !mot.length;
     const destino = !p ? 'Sin lo acordado con el cliente: al aprobar regresa al asesor para completarla.'
-      : `El cliente pide <b>${L(p.monto)}</b> a <b>${p.plazo} meses</b>, transferencia a ${esc(rfCuentaCorta(p.cuenta))}. Al aprobar pasa ${p.act_domicilio || p.act_trabajo ? `a <b>verificación</b> (${[p.act_domicilio && 'domicilio', p.act_trabajo && 'trabajo'].filter(Boolean).join(' y ')})` : '<b>directo a desembolso</b>'}.`;
+      : p.act_domicilio || p.act_trabajo ? `El cliente pide <b>${L(p.monto)}</b> a <b>${p.plazo} meses</b>, pero cambió ${[p.act_domicilio && 'domicilio', p.act_trabajo && 'trabajo'].filter(Boolean).join(' y ')}: al aprobar regresa al asesor para completar los datos.`
+      : ok ? `El cliente pide <b>${L(p.monto)}</b> a <b>${p.plazo} meses</b>, transferencia a ${esc(rfCuentaCorta(p.cuenta))}. Si confirma con el análisis sin cambios, pasa <b>directo a desembolso</b>.`
+      : `El cliente pide <b>${L(p.monto)}</b> a <b>${p.plazo} meses</b>. Sin análisis vigente o con cambios: al aprobar regresa al asesor para completar los datos.`;
     const pagos = !v.cobro ? '' : !v.pagos.length ? `Cobro (carga del ${rfFd(v.cobro.carga_fecha)}): sin pagos registrados después del análisis.`
       : `Cobro (carga del ${rfFd(v.cobro.carga_fecha)}): ${v.pagos.length} pago${v.pagos.length > 1 ? 's' : ''} después del análisis, ${v.tard.length ? `<b style="color:var(--red)">${v.tard.length} tardío${v.tard.length > 1 ? 's' : ''}</b>: ${v.tard.map(t => `cuota del ${rfFd(t.fecha_cuota)} pagada el ${rfFd(t.fecha_pago)} (${t.dias} días)`).join('; ')}` : 'ninguno tardío'}.`;
     const capV = cs.saldo_capital != null && cs.saldo_capital !== '' ? +cs.saldo_capital : v.saldoCap;
@@ -634,14 +637,17 @@ function enlazarConfirmaRefi(s){
       const dm = document.querySelector('#dMonto'), dn = document.querySelector('#dNota');
       if (!dm || !document.querySelector('#dAprobar')) throw new Error('No se encontró el dictamen');
       dm.value = v.limite; S.montoTocado = true; S.actLibre && S.actLibre();
+      S.confirmaRefi = { id:s.id, monto:v.limite };   // aprobado con el análisis vigente, sin cambios: puede pasar directo a desembolso
       if (dn && !dn.value.trim()) dn.value = `Confirmada con el análisis de Refinanciar del ${rfFd(v.dia)}.`;
       document.querySelector('#dAprobar').click();
     });
   }).catch(e => { box.className = 'rc-box small warn'; box.textContent = 'No se pudo revisar el análisis de Refinanciar: ' + (e.message || e); });
 }
 // A dónde pasa la solicitud al aprobar con lo acordado (igual que dictaminar en la base): null si regresa al asesor
-function propuestaAplica(s, monto){
+// Pasa directo solo si el analista confirmó con el análisis vigente de Refinanciar (conf) y no cambió nada (14-dic-2026)
+function propuestaAplica(s, monto, conf){
   const p = s && s.propuesta;
-  if (!esRefiProp(s) || !p || s.politica_b || !(+p.monto > 0) || !(+monto >= +p.monto) || !p.cuenta) return null;
-  return p.act_domicilio || p.act_trabajo ? 'por_verificar' : 'desembolso_pendiente';
+  if (!conf || !esRefiProp(s) || !p || s.politica_b || !(+p.monto > 0) || !(+monto >= +p.monto) || !p.cuenta) return null;
+  if (p.act_domicilio || p.act_trabajo) return null;
+  return 'desembolso_pendiente';
 }

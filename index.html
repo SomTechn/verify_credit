@@ -1562,7 +1562,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
-<script src="modulos/refi-detalle.js?v=17"></script>
+<script src="modulos/refi-detalle.js?v=18"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=26"></script>
 <script src="modulos/caja.js?v=6"></script>
@@ -1577,7 +1577,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1520';
+const APP_VER = '2026-12-14.1530';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1588,6 +1588,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.1530', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciamientos: directo a desembolso solo con análisis vigente', r:['asesor','analista','admin'],
+      d:'Un refinanciamiento o reingreso pasa de análisis directo a desembolso por transferencia solo si tenía el análisis de Refinanciar vigente, el analista lo confirmó sin cambios y el cliente no cambió de domicilio ni de trabajo. En cualquier otro caso regresa al asesor para completar los datos.' }]},
   { v:'2026-12-14.1510', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Cuenta para la transferencia desde la captura', r:['asesor','admin'],
       d:'En el detalle de la solicitud, mientras está en captura o en análisis, el asesor puede dejar puesto el banco y el número de cuenta del cliente (opcional). Puede enviar a análisis sin la cuenta; al completar los datos se pide si el desembolso es por transferencia, ya llena con lo que se guardó.' }]},
@@ -2492,7 +2495,7 @@ function aplicarOp(op, nuevo){
       if (nuevo && a.p_dictamen === 'aprobada' && !a.p_monto) throw new Error('Indique el monto aprobado');
       if (nuevo && a.p_dictamen !== 'aprobada' && !a.p_nota) throw new Error(a.p_dictamen === 'denegada' ? 'Indique el motivo de la denegación' : 'Indique qué debe corregir el asesor');
       evento(a.p_id, a.p_dictamen === 'devolver' ? 'devuelta_asesor' : 'dictamen_' + a.p_dictamen, s?.estado, d, a.p_nota);
-      const pd = a.p_dictamen === 'aprobada' && s ? propuestaAplica(s, a.p_monto) : null, pp = pd ? s.propuesta : null;   // lo acordado con el cliente: pasa directo
+      const pd = a.p_dictamen === 'aprobada' && s ? propuestaAplica(s, a.p_monto, !!a.p_analisis?.confirma_refi) : null, pp = pd ? s.propuesta : null;   // lo acordado con el cliente: pasa directo
       est(s, pd || d, a.p_dictamen === 'devolver' ? {} : { analista_id:S.me.id, dictamen_en:op.ts, dictamen_nota:a.p_nota, monto_aprobado:a.p_dictamen === 'aprobada' ? a.p_monto : null,
         saldo_capital:a.p_saldo_capital ?? s?.saldo_capital, saldo_intereses:a.p_saldo_intereses ?? s?.saldo_intereses,
         ...(pp ? { forma_desembolso:'transferencia', cuenta_banco:pp.cuenta, actualizar_domicilio:!!pp.act_domicilio, actualizar_trabajo:!!pp.act_trabajo, actualizar_foto:false, monto_solicitado:+pp.monto, plazo_meses:+pp.plazo, enviado_verificar_en:op.ts } : {}) });
@@ -11017,10 +11020,12 @@ function enlazarDetalle(s, c){
       if (ponB) await rpc('actualizar_datos_refi', { p_id: s.id, p_datos: { politica_b: true, plazo_meses: S.params.tipob_plazo ?? 3 } });
       if (tipo === 'aprobada' && rf && rf.dictamen === 'RECHAZADO' && !confirm(`El análisis sugiere RECHAZADO (${rf.motivos.join('; ')}). ¿Aprobar de todos modos?`)) return;
       if (tipo === 'aprobada' && rf && rf.limAprob && num($('#dMonto').value) > rf.limAprob && !confirm(`El monto supera el límite aprobado calculado (${L(rf.limAprob)}). ¿Aprobar de todos modos?`)) return;
-      const snap = rf ? { tipo:'refinanciamiento', ...rf, cuotas: rf.cuotas, promedio: rf.prom } : { tipo:'nuevo', ...c, tasa_preferencial: false };
+      const conf = !!(rf && S.confirmaRefi && S.confirmaRefi.id === s.id && num($('#dMonto').value) === +S.confirmaRefi.monto);
+      const snap = rf ? { tipo:'refinanciamiento', ...rf, cuotas: rf.cuotas, promedio: rf.prom, confirma_refi: conf } : { tipo:'nuevo', ...c, tasa_preferencial: false };
       await rpc('dictaminar', { p_id: s.id, p_dictamen: tipo, p_nota: $('#dNota').value || null, p_monto: num($('#dMonto').value),
         p_saldo_capital: rf ? (+cs.saldo_capital || 0) : null, p_saldo_intereses: rf ? (+cs.saldo_intereses || 0) : null, p_analisis: snap });
-      const pr = tipo === 'aprobada' && rf && !ponB && !cs.politica_b ? propuestaAplica(cs, num($('#dMonto').value)) : null;
+      const pr = tipo === 'aprobada' && rf && !ponB && !cs.politica_b ? propuestaAplica(cs, num($('#dMonto').value), conf) : null;
+      S.confirmaRefi = null;
       toast(tipo === 'aprobada' ? (pr ? `Aprobada · pasa directo a ${pr === 'por_verificar' ? 'verificación' : 'desembolso por transferencia'}` : 'Aprobada · pasa a revisadas del asesor') : tipo === 'denegada' ? 'Denegada' : 'Devuelta al asesor');
       S.dirty = false; await cerrarDetalle(); await cargarSolicitudes(); pintarTabs(); pintar();
     });
