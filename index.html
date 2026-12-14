@@ -1561,6 +1561,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/tabla-orden.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=4"></script>
+<script src="modulos/comun/visor.js?v=1"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
 <script src="modulos/refi-detalle.js?v=18"></script>
 <script src="modulos/recorte.js?v=1"></script>
@@ -1571,13 +1572,13 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/ruta-zonas.js?v=3"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
 <script src="modulos/zonas-rojas.js?v=1"></script>
-<script src="modulos/cobro-wa.js?v=5"></script>
+<script src="modulos/cobro-wa.js?v=6"></script>
 <script src="modulos/familia.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1600';
+const APP_VER = '2026-12-14.1700';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1588,6 +1589,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.1700', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'Fotos y documentos se abren dentro de la app', r:['asesor','analista','admin','gestor'],
+      d:'En los chats de WhatsApp (bandeja y cobro) y en el contrato firmado, las fotos y documentos se abren en un visor dentro de la app: acercar la foto, girarla, pasar a la siguiente con las flechas, ver PDF, oír audios y ver videos, y descargar. Se cierra con Cerrar o con Esc.' }]},
   { v:'2026-12-14.1600', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Préstamos solo interés sin plazo', r:['asesor','analista','admin'],
       d:'Los refinanciamientos a solo interés no tienen plazo: las cuotas son solo de intereses y se cargan una a la vez en sus días de pago, y los intereses se generan por día (el perfil muestra los intereses al día de hoy). El capital se paga cuando el cliente quiera. Los días de pago de un refinanciamiento o reingreso se toman del préstamo anterior si la hoja no los trae.' }]},
@@ -10965,7 +10969,7 @@ function enlazarDetalle(s, c){
   if ($('#cfThumb') || $('#cfDescargar') || $('#sheetBody img.dt-cf')) (async () => {
     const cs = S.detData.s, path = cs.contrato_firmado_path; let url = null;
     try { const { data } = await sb.storage.from('evidencias').createSignedUrl(path, 3600); url = data?.signedUrl; } catch(e){}
-    if (url) document.querySelectorAll('#sheetBody img[data-cf]').forEach(im => { im.src = url; im.onclick = () => window.open(url, '_blank'); });
+    if (url) document.querySelectorAll('#sheetBody img[data-cf]').forEach(im => { im.src = url; im.onclick = () => visorAbrir({ url, tipo:'img', nombre:'Contrato firmado' }); });
     else document.querySelectorAll('#sheetBody img.dt-cf').forEach(im => im.replaceWith(Object.assign(document.createElement('div'), { className:'small muted', textContent:'(Se necesita conexión para ver la foto del contrato)' })));
     const dl = $('#cfDescargar');
     if (dl) dl.onclick = () => run(dl, async () => {
@@ -11115,7 +11119,7 @@ function enlazarDetalle(s, c){
   B.querySelectorAll('[data-req]').forEach(c => c.onchange = () => { c.disabled = true; marcarPaso(null, s.id, c.dataset.req, c.checked ? 'completar' : 'descompletar', refrescar, true).finally(() => { c.disabled = false; }); });
   B.querySelectorAll('img[data-path]').forEach(async img => {
     const { data } = await sb.storage.from('evidencias').createSignedUrl(img.dataset.path, 3600);
-    if (data?.signedUrl){ img.src = data.signedUrl; img.onclick = () => window.open(data.signedUrl, '_blank'); }
+    if (data?.signedUrl){ img.src = data.signedUrl; img.onclick = () => visorAbrir({ url:data.signedUrl, tipo:'img', nombre:'Contrato firmado' }); }
   });
   if ($('#vOk')) $('#vOk').onclick = e => run(e.target, async () => {
     const fc = $('#vFc') ? leerFechaColoc(s, 'vFc') : null;
@@ -15626,12 +15630,12 @@ function waBurbuja(m, g){
   let media = '';
   if (m.tipo === 'image'){
     const u = m.media_path && WA.urls[m.media_path];
-    media = u ? `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="wa-img" src="${esc(u)}" alt="Foto enviada por el cliente" loading="lazy"></a>`
+    media = u ? `<a href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="wa" data-visor-nombre="Foto · ${esc(new Date(m.enviado_en).toLocaleString('es-HN', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }))}"><img class="wa-img" src="${esc(u)}" alt="Foto enviada por el cliente" loading="lazy"></a>`
       : `<div class="wa-file"><span class="wa-fi gr">IMG</span><div>Foto<small>${m.media_estado === 'error' ? 'No disponible' : 'Cargando…'}</small></div></div>`;
   } else if (m.tipo !== 'text'){
     const u = m.media_path && WA.urls[m.media_path], ext = waExt(m), nom = { document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[m.tipo] || 'Archivo';
     const cuerpo = `<span class="wa-fi${ext === 'PDF' ? ' pdf' : ''}">${ext}</span><div>${nom}<small>${u ? 'Toque para abrir' : m.media_estado === 'error' ? 'No disponible' : 'Cargando…'}</small></div>`;
-    media = u ? `<a class="wa-file" href="${esc(u)}" target="_blank" rel="noopener">${cuerpo}</a>` : `<div class="wa-file">${cuerpo}</div>`;
+    media = u ? `<a class="wa-file" href="${esc(u)}" data-visor="${esc(u)}" data-visor-grupo="wa" data-visor-tipo="${{ PDF:'pdf', AUD:'audio', VID:'video' }[ext] || (m.tipo === 'sticker' ? 'img' : 'otro')}" data-visor-nombre="${esc(nom + (ext !== 'ARCH' ? ' ' + ext : ''))}">${cuerpo}</a>` : `<div class="wa-file">${cuerpo}</div>`;
   }
   const hora = new Date(m.enviado_en).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
   const cls = ['wa-b', m.autor, g && 'g', media && 'med', media && !m.texto && 'sin-tx', media && waDocDe(m) && 'wa-doc-on'].filter(Boolean).join(' ');
