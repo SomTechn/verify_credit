@@ -1557,7 +1557,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.0100';
+const APP_VER = '2026-12-14.0500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1568,6 +1568,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.0500', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'Cobro: la meta se compara solo con los intereses cobrados', r:['gestor','analista','admin'],
+      d:'Lo cobrado del ciclo ya no suma la mora: la meta a la fecha y al cierre, el logro, lo que falta y el ranking de gestores se calculan solo con los intereses cobrados. La mora cobrada se muestra aparte, en su propia columna y tarjeta.' }]},
   { v:'2026-12-14.0400', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: clientes que filtró el bot', r:['asistente','asesor','admin'],
       d:'Los clientes que el bot atendió fuera del horario laboral salen con la marca «Filtró el bot · revisar» y tienen su propio filtro. Al abrir la oficina, la asistente revisa lo que juntó el bot (fotos, sector y empresa) y lo pasa al asesor como siempre. Los chats donde el cliente espera respuesta muestran cuánto tiempo lleva esperando, contando solo el horario laboral.' },
@@ -5735,12 +5738,14 @@ function cbGestoresAlc(){
   if (cbSoyGestor()) return rows.filter(r => r.id === CB.d.yo);
   return rows.filter(r => !ids || (r.carteras || []).some(c => ids.includes(c)));
 }
+// Intereses cobrados sin la mora (lo real cobrado contra la meta); la mora se muestra aparte
+const cbI = r => r == null || r.im == null ? null : +r.im - (+r.mora || 0);
 // Lo cobrado del ciclo según el sistema general (intereses + mora cobrados por usuario). Null si falta para algún gestor.
 function cbCobradoSis(){
   const rs = cbGestoresAlc();
   if (!rs.length || rs.some(r => r.im == null)) return null;
   const conC = rs.filter(r => r.meta_cierre != null);
-  return { meta:cbSum(rs, r => r.meta), metaC:conC.length === rs.length ? cbSum(rs, r => r.meta_cierre) : null, im:cbSum(rs, r => r.im), mora:cbSum(rs, r => r.mora), cap:cbSum(rs, r => r.cap), imVc:cbSum(rs, r => +r.im_vc || 0), metaCVc:cbSum(rs, r => +r.meta_cierre_vc || 0), fecha:rs.map(r => r.fecha).sort()[0], rs };
+  return { meta:cbSum(rs, r => r.meta), metaC:conC.length === rs.length ? cbSum(rs, r => r.meta_cierre) : null, im:cbSum(rs, r => r.im), int:cbSum(rs, r => cbI(r)), mora:cbSum(rs, r => r.mora), cap:cbSum(rs, r => r.cap), imVc:cbSum(rs, r => +r.im_vc || 0), metaCVc:cbSum(rs, r => +r.meta_cierre_vc || 0), fecha:rs.map(r => r.fecha).sort()[0], rs };
 }
 // Pagos reportados hoy en las gestiones "Ya pagó" (control del día; el sistema los confirma después)
 function cbReportado(){
@@ -5809,35 +5814,35 @@ function cbSiguiente(excluir){
 function cbHero(){
   const d = CB.d, ci = d.ciclo || {}, est = cbMeta(cbAlcance()), sis = cbCobradoSis(), rep = cbReportado();
   if (!ci.fecha_meta) return `<div class="alert info">Aún no se ha cargado el reporte de cuotas del ciclo (${rfFd(ci.ini)} al ${rfFd(ci.fin)}) para calcular la meta.</div>`;
-  const metaF = sis ? sis.meta : est.meta, metaC = sis?.metaC ?? null, cob = sis ? sis.im : est.cob;
+  const metaF = sis ? sis.meta : est.meta, metaC = sis?.metaC ?? null, cob = sis ? sis.int : est.cob;
   const pF = cbPct(cob, metaF), pC = metaC ? cbPct(cob, metaC) : null, hab = cbHabiles(ci.fin);
   const base = metaC || metaF, falta = Math.max(0, base - cob);
   const quien = cbSoyGestor() ? '' : CB.f.cart ? ' · ' + esc(sis ? sis.rs.map(r => r.nombre).join(', ') : mfL(CB.f.cart).map(cbCN).filter(Boolean).join(', ')) : '';
   const barra = (t, v, p, cls) => `<div class="cb-hb2"><div class="cb-hb2-t"><span>${t}</span><b>${rfL0(v)} · ${p.toFixed(1)}%</b></div><div class="cb-pbar ${cls}"><i style="width:${Math.min(100, p)}%"></i>${cls === 'c' ? '<b style="left:85%"><span>85%</span></b>' : ''}</div></div>`;
   return `<div class="cb-hero"><div class="cb-hero-t">${cbSoyGestor() ? 'Mi meta del ciclo' : 'Meta del ciclo'} · ${rfFd(ci.ini)} al ${rfFd(ci.fin)}${quien}</div>
-    <div class="cb-hero-n">${rfL0(cob)} <span>cobrados${sis ? ` según el sistema al ${rfFd(sis.fecha)}` : ' (estimado)'}</span></div>
+    <div class="cb-hero-n">${rfL0(cob)} <span>${sis ? `intereses cobrados según el sistema al ${rfFd(sis.fecha)}` : 'cobrados (estimado)'}</span></div>${sis ? `<div class="small" style="margin:-2px 0 8px;opacity:.85">Mora cobrada aparte: <b>${rfL0(sis.mora)}</b> · capital cobrado ${rfL0(sis.cap)}</div>` : ''}
     ${barra('Meta a la fecha', metaF, pF, 'f')}${metaC ? barra('Meta al cierre del ciclo', metaC, pC, 'c') : ''}
     <div class="cb-hero-m">${falta > 0 ? `Faltan <b>${rfL0(falta)}</b> para la meta ${metaC ? 'al cierre' : 'a la fecha'}. Quedan ${hab} día${hab === 1 ? '' : 's'} hábil${hab === 1 ? '' : 'es'}${hab ? `: <b>${rfL0(falta / hab)} por día</b>` : ''}.` : `<b>Meta ${metaC ? 'al cierre' : 'a la fecha'} cumplida.</b>`}
       ${rep.n ? ` Hoy se reportaron <b>${rfL0(rep.monto)}</b> en ${rep.n} pago${rep.n > 1 ? 's' : ''} (mora e intereses ${rfL0(rep.mora + rep.interes)}), pendiente de confirmar con el sistema.` : ''}</div>
     <div class="cb-hero-s">Meta a la fecha = intereses de las cuotas del ciclo que vencen hasta hoy (reporte del ${rfFd(ci.fecha_meta)} y préstamos de VerifiCrédito). ${metaC ? `Meta al cierre = meta del sistema general${sis.metaCVc ? ` + ${rfL0(sis.metaCVc)} de préstamos de VerifiCrédito` : ''}. ` : d.carga ? 'Falta registrar la meta del sistema (al cierre). ' : ''}${sis
-      ? `Cobrado = intereses + mora según el sistema general${sis.imVc ? ` + ${rfL0(sis.imVc)} pagados en préstamos de VerifiCrédito` : ''} (de mora ${rfL0(sis.mora)}) · capital cobrado ${rfL0(sis.cap)}.`
+      ? `Cobrado = solo intereses (sin la mora) según el sistema general${sis.imVc ? `, con lo pagado en préstamos de VerifiCrédito` : ''}. La mora (${rfL0(sis.mora)}) se lleva aparte y no cuenta para la meta.`
       : `Cobrado estimado con el reporte de cuotas: falta registrar lo cobrado del sistema general.`}</div></div>`;
 }
 // Meta y cobrado por gestor (lo cobrado viene del sistema general, por usuario)
 // Meta y cobrado por gestor, ordenado por % de logro (meta a la fecha)
 function cbTablaCarteras(){
-  const rs = cbGestoresAlc().filter(r => +r.meta > 0 || r.im != null).slice().sort((a, b) => cbPct(b.im || 0, b.meta) - cbPct(a.im || 0, a.meta));
+  const rs = cbGestoresAlc().filter(r => +r.meta > 0 || r.im != null).slice().sort((a, b) => cbPct(cbI(b) || 0, b.meta) - cbPct(cbI(a) || 0, a.meta));
   if (!rs.length) return '';
   const bar = p => `<div class="row" style="gap:8px"><div class="nv-bar" style="height:8px;min-width:70px"><i style="width:${Math.min(100, p)}%;background:${p >= 100 ? 'var(--green)' : 'var(--brand)'}"></i></div><b>${p.toFixed(0)}%</b></div>`;
-  const fila = (r, i, b) => { const pf = cbPct(r.im || 0, r.meta), pc = r.meta_cierre ? cbPct(r.im || 0, r.meta_cierre) : null;
+  const fila = (r, i, b) => { const ri = cbI(r), pf = cbPct(ri || 0, r.meta), pc = r.meta_cierre ? cbPct(ri || 0, r.meta_cierre) : null;
     return `<tr${b ? ' class="nv-tot"' : ''}><td>${b ? '' : cbPos(i)}</td><td>${b ? '<b>Total</b>' : `<b>${esc(r.nombre)}</b><div class="small muted">${esc((r.carteras || []).map(cbCN).filter(Boolean).join(', '))}</div>`}</td>
       <td class="num">${rfL0(r.meta)}</td><td class="num">${r.meta_cierre != null ? rfL0(r.meta_cierre) : '—'}</td>
-      <td class="num"><b>${r.im == null ? '<span class="muted">Sin registrar</span>' : rfL0(r.im)}</b>${r.im != null ? `<div class="small muted">mora ${rfL0(r.mora)} · capital ${rfL0(r.cap)}</div>` : ''}</td>
+      <td class="num"><b>${r.im == null ? '<span class="muted">Sin registrar</span>' : rfL0(ri)}</b>${r.im != null ? `<div class="small muted">capital ${rfL0(r.cap)}</div>` : ''}</td><td class="num">${r.im == null ? '<span class="muted">—</span>' : rfL0(r.mora)}</td>
       <td class="nv-av">${bar(pf)}</td><td class="nv-av">${pc == null ? '<span class="muted">—</span>' : bar(pc)}</td>
-      <td class="num">${cbFalta(r.meta, r.im)}</td><td class="num">${rfL0(Math.max(0, (r.meta_cierre ?? r.meta ?? 0) - (r.im || 0)))}</td></tr>`; };
+      <td class="num">${cbFalta(r.meta, ri)}</td><td class="num">${rfL0(Math.max(0, (r.meta_cierre ?? r.meta ?? 0) - (ri || 0)))}</td></tr>`; };
   const tot = { meta:cbSum(rs, r => r.meta), meta_cierre:rs.every(r => r.meta_cierre != null) ? cbSum(rs, r => r.meta_cierre) : null, im:cbSum(rs, r => r.im), mora:cbSum(rs, r => r.mora), cap:cbSum(rs, r => r.cap) };
   const f = rs.map(r => r.fecha).filter(Boolean).sort();
-  return `<div class="mt-sec">Ranking de gestores <small>por % de logro de la meta a la fecha${f.length ? ' · cobrado según el sistema al ' + rfFd(f[f.length - 1]) : ''}</small></div><div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t nv-t"><thead><tr><th></th><th>Gestor</th><th class="num">Meta a la fecha</th><th class="num">Meta al cierre</th><th class="num">Intereses + mora cobrados</th><th>Logro a la fecha</th><th>Logro al cierre</th><th class="num">Falta a la fecha</th><th class="num">Falta al cierre</th></tr></thead>
+  return `<div class="mt-sec">Ranking de gestores <small>por % de logro de la meta a la fecha${f.length ? ' · cobrado según el sistema al ' + rfFd(f[f.length - 1]) : ''}</small></div><div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t nv-t"><thead><tr><th></th><th>Gestor</th><th class="num">Meta a la fecha</th><th class="num">Meta al cierre</th><th class="num">Intereses cobrados</th><th class="num">Mora cobrada (aparte)</th><th>Logro a la fecha</th><th>Logro al cierre</th><th class="num">Falta a la fecha</th><th class="num">Falta al cierre</th></tr></thead>
     <tbody>${rs.map((r, i) => fila(r, i)).join('')}${rs.length > 1 ? fila(tot, 0, true) : ''}</tbody></table></div>`;
 }
 // Supervisión: gestiones de hoy por gestor
@@ -5857,7 +5862,7 @@ function cbLado(){
   const d = CB.d, ids = cbAlcance(), hoy = cbHoy();
   const pagos = (d.pagos_hoy || []).filter(p => !ids || ids.includes(p.cartera_id));
   const proms = (d.clientes || []).filter(c => c.pr && (!ids || ids.includes(c.cartera_id)) && c.pr.fecha <= hoy).sort((a, b) => (a.pr.fecha + (a.pr.hora || '')).localeCompare(b.pr.fecha + (b.pr.hora || '')));
-  const sisR = (CB.x?.cobrado || []).filter(r => r.im != null && +r.meta > 0).map(r => ({ id:r.id, nombre:r.nombre, meta:+r.meta, cob:+r.im }));
+  const sisR = (CB.x?.cobrado || []).filter(r => r.im != null && +r.meta > 0).map(r => ({ id:r.id, nombre:r.nombre, meta:+r.meta, cob:cbI(r) }));
   const rk = (sisR.length > 1 ? sisR : (d.ranking || [])).slice().sort((a, b) => b.cob / b.meta - a.cob / a.meta), yo = d.yo, pos = rk.findIndex(r => r.id === yo);
   const pctR = r => r.meta ? r.cob / r.meta * 100 : 0;
   const p7 = d.promesas_7d || {};
@@ -6596,16 +6601,17 @@ async function pintarCobroSup(){
       ${k('Contacto efectivo', tot.n ? Math.round(tot.con / tot.n * 100) + '%' : '—', 'contactado, promesa, ya pagó o se niega')}
       ${k('Promesas de hoy', tot.ph, tot.ph ? rfL0(tot.pm) + ' prometidos' : 'sin promesas nuevas')}
       ${k('Cumplimiento de promesas', tot.cum + tot.inc ? Math.round(tot.cum / (tot.cum + tot.inc) * 100) + '%' : '—', `últimos 7 días: ${tot.cum} cumplidas, ${tot.inc} incumplidas`)}
-      ${k('Cobrado del ciclo', sis ? rfL0(sis.im) : '—', sis ? `${cbPct(sis.im, sis.meta).toFixed(0)}% de la meta a la fecha (${rfL0(sis.meta)})${sis.metaC ? ` · ${cbPct(sis.im, sis.metaC).toFixed(0)}% de la meta al cierre (${rfL0(sis.metaC)})` : ''}` : 'falta registrar lo cobrado del sistema', 'g', sis && sis.meta ? cbPct(sis.im, sis.meta) : null)}
+      ${k('Intereses cobrados del ciclo', sis ? rfL0(sis.int) : '—', sis ? `${cbPct(sis.int, sis.meta).toFixed(0)}% de la meta a la fecha (${rfL0(sis.meta)})${sis.metaC ? ` · ${cbPct(sis.int, sis.metaC).toFixed(0)}% de la meta al cierre (${rfL0(sis.metaC)})` : ''}` : 'falta registrar lo cobrado del sistema', 'g', sis && sis.meta ? cbPct(sis.int, sis.meta) : null)}
+      ${k('Mora cobrada del ciclo', sis ? rfL0(sis.mora) : '—', sis ? 'aparte, no cuenta para la meta' : 'falta registrar lo cobrado del sistema')}
       ${(() => { const r = cbReportado(); return k('Pagos reportados hoy', rfL0(r.monto), r.n ? `${r.n} pago(s) · mora e intereses ${rfL0(r.mora + r.interes)} · capital ${rfL0(r.capital)}` : 'gestiones marcadas "Ya pagó"'); })()}</div>
       <div class="mt-sec">Ranking del equipo <small>ordenado por % de logro de la meta a la fecha · gestiones de hoy</small></div>
-      <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t nv-t cb-rank"><thead><tr><th></th><th>Gestor</th><th class="num">Cobrado del ciclo</th><th>Logro a la fecha</th><th class="num">Falta a la fecha</th><th>Logro al cierre</th><th>Meta del día</th><th class="num">Contacto</th><th class="num">Promesas hoy</th><th class="num">Cumplidas 7 d</th></tr></thead>
-        <tbody>${gs.map(g => ({ g, a:act(g), p:prom(g), c:cob(g) })).sort((u, v) => cbPct(v.c.im || 0, v.c.meta) - cbPct(u.c.im || 0, u.c.meta) || v.a.n - u.a.n).map(({ g, a, p, c }, i) => {
-          const h = mhG[g.id], pr = h.meta ? Math.min(100, h.hechas / h.meta * 100) : 0, min = a.ult ? Math.round((ahora - new Date(a.ult)) / 60000) : null, av = c.meta && c.im != null ? cbPct(c.im, c.meta) : null, avC = c.meta_cierre && c.im != null ? cbPct(c.im, c.meta_cierre) : null;
+      <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t nv-t cb-rank"><thead><tr><th></th><th>Gestor</th><th class="num">Intereses cobrados</th><th>Logro a la fecha</th><th class="num">Falta a la fecha</th><th>Logro al cierre</th><th>Meta del día</th><th class="num">Contacto</th><th class="num">Promesas hoy</th><th class="num">Cumplidas 7 d</th></tr></thead>
+        <tbody>${gs.map(g => ({ g, a:act(g), p:prom(g), c:cob(g) })).sort((u, v) => cbPct(cbI(v.c) || 0, v.c.meta) - cbPct(cbI(u.c) || 0, u.c.meta) || v.a.n - u.a.n).map(({ g, a, p, c }, i) => {
+          const h = mhG[g.id], pr = h.meta ? Math.min(100, h.hechas / h.meta * 100) : 0, min = a.ult ? Math.round((ahora - new Date(a.ult)) / 60000) : null, ci = cbI(c), av = c.meta && ci != null ? cbPct(ci, c.meta) : null, avC = c.meta_cierre && ci != null ? cbPct(ci, c.meta_cierre) : null;
           const barL = v => v == null ? '<span class="muted">—</span>' : `<div class="row" style="gap:8px"><div class="nv-bar" style="height:8px;min-width:60px"><i style="width:${Math.min(100, v)}%;background:${v >= 100 ? 'var(--green)' : 'var(--brand)'}"></i></div><b>${v.toFixed(0)}%</b></div>`;
           return `<tr><td>${cbPos(i)}</td><td><b>${esc(g.nombre)}</b><div class="small muted">${esc((g.carteras || []).map(cbCN).filter(Boolean).join(', '))}</div></td>
-            <td class="num"><b>${c.im != null ? rfL0(c.im) : '—'}</b>${c.meta ? `<div class="small muted">meta a la fecha ${rfL0(c.meta)}</div>${c.meta_cierre ? `<div class="small muted">meta al cierre ${rfL0(c.meta_cierre)}</div>` : ''}` : ''}</td>
-            <td class="nv-av">${barL(av)}</td><td class="num">${c.meta ? cbFalta(c.meta, c.im) : '<span class="muted">—</span>'}</td><td class="nv-av">${barL(avC)}</td>
+            <td class="num"><b>${ci != null ? rfL0(ci) : '—'}</b>${ci != null ? `<div class="small muted">mora aparte ${rfL0(c.mora)}</div>` : ''}${c.meta ? `<div class="small muted">meta a la fecha ${rfL0(c.meta)}</div>${c.meta_cierre ? `<div class="small muted">meta al cierre ${rfL0(c.meta_cierre)}</div>` : ''}` : ''}</td>
+            <td class="nv-av">${barL(av)}</td><td class="num">${c.meta ? cbFalta(c.meta, ci) : '<span class="muted">—</span>'}</td><td class="nv-av">${barL(avC)}</td>
             <td class="nv-av">${h.meta ? `<div class="row" style="gap:8px"><div class="nv-bar" style="height:8px"><i style="width:${pr}%;background:${h.hechas >= h.meta ? 'var(--green)' : pr < 50 && hHN >= 13 ? '#E0A030' : 'var(--brand)'}"></i></div><b>${h.hechas}</b><span class="muted">/${h.meta}</span></div>` : '<span class="muted small">Sin cuotas hoy</span>'}<div class="small muted">${a.n} gestion${a.n === 1 ? '' : 'es'} hoy</div><div class="small" style="margin-top:3px">${min == null ? '<span class="muted">Sin gestiones hoy</span>' : enHorario && min > 30 ? `<span class="chip c-red">hace ${min} min</span>` : `<span class="muted">${hace(a.ult)}</span>`}</div></td>
             
             <td class="num">${a.n ? Math.round(a.con / a.n * 100) + '%' : '—'}</td><td class="num">${p.hoy_n}${p.hoy_n ? `<div class="small muted">${rfL0(p.hoy_m)}</div>` : ''}</td>

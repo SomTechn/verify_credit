@@ -552,7 +552,7 @@ const sinDatos = (t, d) => `<div class="card"><h3>${t}</h3><div class="empty">${
 function pintarCobros(C){
   if (!C) return { html: sinDatos('Cobros', 'No se pudieron cargar los datos de cobros.'), score: null };
   const gs = C.cobrado || [], cobG = gs.filter(g => g.im != null);
-  const im = sum(cobG, g => g.im), moraC = sum(cobG, g => g.mora), capC = sum(cobG, g => g.cap);
+  const im = sum(cobG, g => +g.im - (+g.mora || 0)), moraC = sum(cobG, g => g.mora), capC = sum(cobG, g => g.cap);
   const metaF = +C.meta_fecha || sum(gs, g => g.meta), metaC = C.meta_cierre != null ? +C.meta_cierre : null;
   const hayReg = cobG.length > 0 && metaF > 0;
   const pctF = hayReg ? im / metaF * 100 : null, pctC = hayReg && metaC ? im / metaC * 100 : null;
@@ -568,15 +568,15 @@ function pintarCobros(C){
   let h = `<div class="titulo"><div><h1>Cobros</h1><p>Ciclo del ${fDL(addDias(C.ciclo, 0))} al ${fDL(C.ciclo_fin)} · lista de préstamos del ${C.fecha_prestamos ? fDL(C.fecha_prestamos) : 'sin cargar'}</p></div>
       <div style="color:var(--muted);font-size:12.5px">Los datos de cobros siempre son del ciclo actual</div></div>
     <div class="grid g-hero">
-      <div class="card"><h3>Logro de la meta de intereses</h3><div class="sub">Intereses y mora cobrados según el sistema general contra la meta del ciclo</div>
+      <div class="card"><h3>Logro de la meta de intereses</h3><div class="sub">Intereses cobrados según el sistema general contra la meta del ciclo (la mora va aparte)</div>
         <div class="hero"><div class="anillo">${anillo(pctF, { size: 196, sw: 17, sub: 'a la fecha', fs: 44, aria: 'Logro de la meta de cobros' })}</div>
           <div class="datos"><span class="estado ${semCls(pctF)}">${estTxt}</span>
             <div class="cifras">
-              <div class="cifra"><div class="l">Cobrado del ciclo</div><div class="v">${hayReg ? L(im) : '—'}</div></div>
+              <div class="cifra"><div class="l">Intereses cobrados del ciclo</div><div class="v">${hayReg ? L(im) : '—'}</div></div>
               <div class="cifra"><div class="l">Meta a la fecha</div><div class="v">${metaF ? L(metaF) : '—'}</div></div>
               <div class="cifra"><div class="l">Falta cobrar a la fecha</div><div class="v" style="color:${falta ? 'var(--ink)' : 'var(--green)'}">${falta == null ? '—' : falta ? L(falta) : 'Al día'}${falta == null || falta ? '' : im > metaF ? `<br><small>${L(im - metaF)} por encima</small>` : ''}</div></div>
               <div class="cifra"><div class="l">Meta al cierre del ciclo</div><div class="v">${metaC != null ? L(metaC) : '—'}<br><small>${pctC == null ? '' : Math.round(pctC) + '% avanzado'}</small></div></div>
-              <div class="cifra"><div class="l">De lo cobrado: mora</div><div class="v">${hayReg ? L(moraC) : '—'}</div></div>
+              <div class="cifra"><div class="l">Mora cobrada (aparte)</div><div class="v">${hayReg ? L(moraC) : '—'}</div></div>
               <div class="cifra"><div class="l">De lo cobrado: capital</div><div class="v">${hayReg ? L(capC) : '—'}</div></div>
             </div>
             ${metaC ? `<div class="barra"><div class="f" style="width:${Math.min(100, pctC || 0)}%;background:${sem(pctF)}"></div>${metaF ? `<div class="m" style="left:${Math.min(100, metaF / metaC * 100)}%" title="Meta a la fecha"></div>` : ''}</div>
@@ -611,9 +611,9 @@ function pintarCobros(C){
         ${tr.length ? (() => { const mx = Math.max(...tr.map(x => x.saldo), 1), col = { '1-7': '#9db7ec', '8-15': '#f0b429', '16-30': '#e39a06', '31-60': '#e6711a', '61-90': '#d92d3a', '91-120': '#b91c2b', '121-150': '#9b1c28', '151+': '#6b0f1a' };
           return tr.map(x => hb((x.t === '151+' ? '151 en adelante' : x.t + ' días'), x.saldo / mx * 100, col[x.t] || '#98a2b3', `${Lc(x.saldo)} <span style="color:var(--muted);font-weight:500">· ${x.n}</span>`)).join(''); })() : '<div class="empty">Sin reporte de cuotas cargado</div>'}</div>
       <div class="card"><h3>Avance por gestor</h3><div class="sub">Cobrado contra la meta a la fecha y al cierre</div>
-        ${gs.some(x => x.meta > 0 || x.im != null) ? `<div class="scroll nobar"><table><thead><tr><th>Gestor</th><th class="num">Cobrado</th><th class="num">Meta fecha</th><th>Logro</th></tr></thead><tbody>
-          ${gs.filter(x => x.meta > 0 || x.im != null).slice().sort((a, b) => (b.im != null && b.meta ? b.im / b.meta : -1) - (a.im != null && a.meta ? a.im / a.meta : -1)).map(x => { const lg = x.im != null && x.meta ? x.im / x.meta * 100 : null;
-            return `<tr><td><b>${esc(x.nombre)}</b></td><td class="num">${x.im == null ? '<span style="color:var(--muted2)">Sin registrar</span>' : L(x.im)}</td><td class="num">${x.meta ? L(x.meta) : '—'}</td><td>${logroBar(lg)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">Aún no se registra lo cobrado del ciclo</div>'}</div>
+        ${gs.some(x => x.meta > 0 || x.im != null) ? `<div class="scroll nobar"><table><thead><tr><th>Gestor</th><th class="num">Intereses cobrados</th><th class="num">Meta fecha</th><th>Logro</th></tr></thead><tbody>
+          ${gs.filter(x => x.meta > 0 || x.im != null).slice().sort((a, b) => (b.im != null && b.meta ? (b.im - (+b.mora || 0)) / b.meta : -1) - (a.im != null && a.meta ? (a.im - (+a.mora || 0)) / a.meta : -1)).map(x => { const xi = x.im == null ? null : +x.im - (+x.mora || 0), lg = xi != null && x.meta ? xi / x.meta * 100 : null;
+            return `<tr><td><b>${esc(x.nombre)}</b></td><td class="num">${x.im == null ? '<span style="color:var(--muted2)">Sin registrar</span>' : L(xi)}</td><td class="num">${x.meta ? L(x.meta) : '—'}</td><td>${logroBar(lg)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">Aún no se registra lo cobrado del ciclo</div>'}</div>
     </div>`;
   return { html: h, score: topar(pctF), pctF, pctC, im, metaF, metaC, saldoMora, par, nRiesgo, t90, capCart, hayReg, prPend: g.prom_pend_m };
 }
