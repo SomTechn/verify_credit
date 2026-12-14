@@ -1557,7 +1557,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.0500';
+const APP_VER = '2026-12-14.0510';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -15667,7 +15667,7 @@ const CALQ = { per:'7d', datos:null, cargando:false, w:null };
 const waDur = s => s == null || isNaN(s) ? '—' : s < 60 ? Math.max(0, Math.round(s)) + ' s' : fmtDur(s);
 const calProm = ls => { const v = ls.filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
 const calPct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '—';
-const calNota = n => n == null ? '<span class="muted">—</span>' : `<span class="chip ${n >= 80 ? 'c-green' : n >= 60 ? 'c-amber' : 'c-red'}">${n}</span>`;
+const waCalNota = n => n == null ? '<span class="muted">—</span>' : `<span class="chip ${n >= 80 ? 'c-green' : n >= 60 ? 'c-amber' : 'c-red'}">${n}</span>`;
 function calRango(){
   const hoy = new Date().toLocaleDateString('en-CA', { timeZone:TZ }), d = new Date(hoy + 'T12:00'), f = x => x.toLocaleDateString('en-CA');
   if (CALQ.per === 'hoy') return [hoy, hoy];
@@ -15726,7 +15726,7 @@ function calPintar(){
         <td class="num">${calPct(h.filter(k => k.t_primera <= CAL_META.resp).length, h.length)}</td><td class="num">${b.length}</td>
         <td class="num" data-orden="${calProm(rev.map(k => k.t_revision)) ?? ''}">${waDur(calProm(rev.map(k => k.t_revision)))}</td>
         <td class="num">${ls.filter(k => k.resultado === 'asesora').length}</td><td class="num">${ls.filter(k => k.resultado === 'no_aplica').length}</td>
-        ${CAL_IA ? `<td class="num" data-orden="${iaDe(ls, id === 'bot' ? 'bot' : 'asistente') ?? ''}">${calNota(iaDe(ls, id === 'bot' ? 'bot' : 'asistente'))}</td>` : ''}</tr>`; }).join('') || '<tr><td colspan="9" class="muted">Sin datos en este período.</td></tr>'}
+        ${CAL_IA ? `<td class="num" data-orden="${iaDe(ls, id === 'bot' ? 'bot' : 'asistente') ?? ''}">${waCalNota(iaDe(ls, id === 'bot' ? 'bot' : 'asistente'))}</td>` : ''}</tr>`; }).join('') || '<tr><td colspan="9" class="muted">Sin datos en este período.</td></tr>'}
     </tbody></table></div>`;
   const ases = grp(pas, k => k.asesor_id || 'x');
   const tAses = `<h3 style="margin:14px 0 6px">Asesores</h3>
@@ -15735,7 +15735,7 @@ function calPintar(){
       <td class="num" data-orden="${calProm(ls.map(k => k.asesor_resp_en ? k.t_asesor : null)) ?? ''}">${waDur(calProm(ls.map(k => k.asesor_resp_en ? k.t_asesor : null)))}</td>
       <td class="num">${ls.filter(k => !k.asesor_resp_en && !k.solicitud_id).length}</td><td class="num">${ls.filter(k => k.solicitud_id).length}</td>
       <td class="num" data-orden="${calProm(ls.map(k => k.t_solicitud)) ?? ''}">${waDur(calProm(ls.filter(k => k.solicitud_id).map(k => k.t_solicitud)))}</td>
-      <td class="num">${ls.filter(k => k.sol_estado === 'desembolsada').length}</td>${CAL_IA ? `<td class="num" data-orden="${iaDe(ls, 'asesor') ?? ''}">${calNota(iaDe(ls, 'asesor'))}</td>` : ''}</tr>`).join('') || '<tr><td colspan="8" class="muted">Todavía no se ha pasado ningún cliente al asesor en este período.</td></tr>'}
+      <td class="num">${ls.filter(k => k.sol_estado === 'desembolsada').length}</td>${CAL_IA ? `<td class="num" data-orden="${iaDe(ls, 'asesor') ?? ''}">${waCalNota(iaDe(ls, 'asesor'))}</td>` : ''}</tr>`).join('') || '<tr><td colspan="8" class="muted">Todavía no se ha pasado ningún cliente al asesor en este período.</td></tr>'}
     </tbody></table></div>`;
   // Alertas de la IA
   const alertas = L.flatMap(k => (k.ia_detalle?.alertas || []).map(a => ({ k, a }))).slice(0, 8);
@@ -15748,7 +15748,7 @@ function calPintar(){
     ${L.map(k => { const [pt, pc] = paso(k); return `<tr data-calk="${k.id}" style="cursor:pointer"><td data-orden="${k.inicio}">${esc(fDT(k.inicio))}</td><td><b>${esc(k.nombre || waTelFmt(k.telefono))}</b></td>
       <td>${k.fuera_horario ? 'Fuera' : 'Oficina'}</td><td data-orden="${k.t_primera ?? k.t_sin_resp ?? ''}">${k.primera_resp_en ? (k.primera_resp_autor === 'bot' ? 'Bot · ' : esc(calNomU(k.primera_resp_por).split(' ')[0]) + ' · ') + waDur(k.t_primera) : `<span style="color:var(--red)">Espera ${waDur(k.t_sin_resp)}</span>`}</td>
       <td class="num" data-orden="${k.t_revision ?? ''}">${k.revisado_en ? waDur(k.t_revision) : '—'}</td><td class="num" data-orden="${k.t_asesor ?? ''}">${k.asesor_resp_en ? waDur(k.t_asesor) : k.resultado === 'asesora' ? '<span class="muted">Sin responder</span>' : '—'}</td>
-      <td><span class="chip ${pc}">${pt}</span></td>${CAL_IA ? `<td class="num" data-orden="${k.ia_puntaje ?? ''}">${calNota(k.ia_puntaje)}</td>` : ''}</tr>`; }).join('') || '<tr><td colspan="8" class="muted">Nadie escribió en este período.</td></tr>'}
+      <td><span class="chip ${pc}">${pt}</span></td>${CAL_IA ? `<td class="num" data-orden="${k.ia_puntaje ?? ''}">${waCalNota(k.ia_puntaje)}</td>` : ''}</tr>`; }).join('') || '<tr><td colspan="8" class="muted">Nadie escribió en este período.</td></tr>'}
     </tbody></table></div>
     <div class="small muted" style="margin-top:10px">Metas: 1.ª respuesta en ${CAL_META.resp / 60} min, revisión en ${CAL_META.rev / 60} min y respuesta del asesor en ${CAL_META.ase / 60} min, contando solo el horario laboral.${CAL_IA ? ' La IA califica cada conversación unas horas después de pasarla al asesor o al cerrarse.' : ''}</div>`;
   box.innerHTML = top + (CALQ.cargando ? '<div class="small muted">Actualizando…</div>' : '') + kpis + (CAL_IA ? tAl : '') + tFiltro + tAses + tCasos;
@@ -15768,9 +15768,9 @@ function calCaso(id){
       ${k.resultado === 'no_aplica' ? '' : fila('El asesor le respondió' + (k.asesor_id ? ' · ' + esc(calNomU(k.asesor_id)) : ''), k.asesor_resp_en, k.asesor_resp_en ? waDur(k.t_asesor) + meta(k.t_asesor, CAL_META.ase) : '')}
       ${k.resultado === 'no_aplica' ? '' : fila('Solicitud creada' + (k.sol_estado ? ' · ' + esc(k.sol_estado.replace(/_/g, ' ')) : ''), k.solicitud_en, k.solicitud_en ? waDur(k.t_solicitud) + ' desde que se pasó · total ' + waDur(k.t_total) : '')}
     </div>
-    ${!CAL_IA ? '' : `<h4 style="margin:14px 0 4px">Calificación con IA ${calNota(k.ia_puntaje)}</h4>
+    ${!CAL_IA ? '' : `<h4 style="margin:14px 0 4px">Calificación con IA ${waCalNota(k.ia_puntaje)}</h4>
     ${k.ia_en ? `<div class="small">${esc(k.ia_resumen || '')}</div>
-      ${Object.entries(partes).map(([p, v]) => `<div class="small" style="margin-top:6px"><b>${p === 'bot' ? 'Bot' : p === 'asistente' ? 'Asistente' : 'Asesor'}</b> ${calNota(v.puntaje)} ${esc(v.comentario || '')}</div>`).join('')}
+      ${Object.entries(partes).map(([p, v]) => `<div class="small" style="margin-top:6px"><b>${p === 'bot' ? 'Bot' : p === 'asistente' ? 'Asistente' : 'Asesor'}</b> ${waCalNota(v.puntaje)} ${esc(v.comentario || '')}</div>`).join('')}
       ${(d.alertas || []).map(a => `<div class="alert warn small" style="margin-top:6px">${esc(a)}</div>`).join('')}
       ${(d.criterios || []).length ? `<div class="tbl-wrap" style="margin-top:8px"><table class="t small"><thead><tr><th>Punto</th><th class="num">Nota</th><th>Comentario</th></tr></thead><tbody>${d.criterios.map(c => `<tr><td>${esc(CAL_CRIT[c.k] || c.k)}</td><td class="num">${c.nota} / 5</td><td>${esc(c.comentario || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
       <div class="small muted" style="margin-top:6px">Calificada el ${esc(fDT(k.ia_en))}</div>`
