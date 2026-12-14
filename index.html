@@ -95,6 +95,7 @@ header.top .who{min-width:0;flex:0 1 auto;overflow:hidden;white-space:nowrap} he
 .netpill.err{background:#fde8e6;color:#b42318}
 .netbar{background:#FFF4C2;color:#6b4e00;font-size:12.5px;padding:6px 16px;text-align:center;border-bottom:1px solid #f0d66a}
 .netbar b{color:#0A2A66}
+.netbar.srv{background:#FFE8D6;color:#7a3300;border-bottom-color:#f5b88a}
 .pushbar{background:#E7F0FF;color:#0A2A66;font-size:13px;padding:8px 12px;border-bottom:1px solid #c5d9fb;display:flex;align-items:center;gap:8px}
 .pushbar span{flex:1;min-width:0} .pushbar button{flex:0 0 auto;border:0;border-radius:999px;padding:8px 14px;font:700 13px Inter,sans-serif;cursor:pointer;background:#1877F2;color:#fff;min-height:36px} .pushbar button.x{background:transparent;color:#0A2A66;padding:8px 8px;font-size:15px}
 .ob-item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px}
@@ -1557,7 +1558,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.0510';
+const APP_VER = '2026-12-14.0600';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1568,6 +1569,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.0600', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'Aviso de conexión más claro', r:['admin'], pop:false,
+      d:'Cuando la base de datos tarda en responder, la barra ahora dice «El servidor está tardando en responder» en lugar de «Sin señal», porque la app prueba si el teléfono sí tiene internet. «Sin señal» queda solo para cuando de verdad no hay conexión.' }]},
   { v:'2026-12-14.0500', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Cobro: la meta se compara solo con los intereses cobrados', r:['gestor','analista','admin'],
       d:'Lo cobrado del ciclo ya no suma la mora: la meta a la fecha y al cierre, el logro, lo que falta y el ranking de gestores se calculan solo con los intereses cobrados. La mora cobrada se muestra aparte, en su propia columna y tarjeta.' }]},
@@ -2173,7 +2177,9 @@ const SB_URL = 'https://edmvfqelxsxevpmxgbav.supabase.co';
 const SB_KEY = 'sb_publishable_lgTmmLtUESDDyX2sff6ArQ_z65Ti9d6';
 const TZ = 'America/Tegucigalpa';
 // Con señal débil las peticiones pueden quedarse colgadas: se cortan a los 20 s y se tratan como "sin conexión"
-const fetchT = (url, opt = {}) => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+// RED.causa: 'servidor' si hay internet pero la base no responde (lenta o saturada), 'red' si de verdad no hay señal (14-dic-2026)
+const RED = { causa:null, probAt:0, prob:null };
+const fetchT = (url, opt = {}) => { const ac = new AbortController(), t = setTimeout(() => { RED.lento = Date.now(); ac.abort(); }, 20000);
   if (opt.signal){ if (opt.signal.aborted) ac.abort(); else opt.signal.addEventListener('abort', () => ac.abort()); }
   return fetch(url, { ...opt, signal: ac.signal }).finally(() => clearTimeout(t)); };
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: fetchT } });
@@ -2320,7 +2326,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-cpy]
   b.innerHTML = ICO_OK; b.classList.add('ok'); clearTimeout(b._t); b._t = setTimeout(() => { b.innerHTML = ICO_COPIAR; b.classList.remove('ok'); }, 1400); }, true);
 function toast(msg, err){ S._tn = (S._tn || 0) + 1; const t = document.createElement('div'); t.className = 'toast' + (err?' err':''); t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), err ? 5000 : 2800); }
-function errMsg(e){ return (e?.message || e?.error_description || String(e)).replace(/^.*?ERROR:\s*/,''); }
+function errMsg(e){
+  const m = String(e?.message || e?.error_description || e || ''), c = String(e?.code || '');
+  if (c === '57014' || c === 'PGRST003' || /statement timeout|acquiring connection/i.test(m)) return 'El servidor está ocupado y tardó en responder. Intente de nuevo en un momento.';
+  return m.replace(/^.*?ERROR:\s*/,''); }
 async function fnUsuarios(body){
   const { data, error } = await sb.functions.invoke('usuarios', { body });
   if (error){ let m = error.message; try { const j = await error.context.json(); if (j?.error) m = j.error; } catch(e){} throw new Error(m); }
@@ -2362,7 +2371,7 @@ async function rpc(fn, args){
   // Si ya hay cambios en cola (o no hay señal) se encola para respetar el orden
   if (COLA.has(fn) && (!navigator.onLine || outbox().length || JSON.stringify(args || {}).match(/"p_id":-\d/))) return encolar({ t:'rpc', fn, args });
   try { const { data, error } = await sb.rpc(fn, args); if (error) throw error; marcarConexion(true); if (RPC_CAMBIO.test(fn) && !RPC_SILENCIO.test(fn)) S._mut = (S._mut || 0) + 1; return data; }
-  catch(e){ if (COLA.has(fn) && esRed(e)){ marcarConexion(false); return encolar({ t:'rpc', fn, args }); } if (esRed(e)) { marcarConexion(false); throw new Error('Sin conexión: esta acción necesita señal'); } throw e; }
+  catch(e){ if (COLA.has(fn) && esRed(e)){ marcarConexion(false); return encolar({ t:'rpc', fn, args }); } if (esRed(e)) { marcarConexion(false); throw new Error(RED.causa === 'servidor' && navigator.onLine ? 'El servidor está tardando en responder. Intente de nuevo en un momento.' : 'Sin conexión: esta acción necesita señal'); } throw e; }
 }
 // Escrituras directas a tablas (ingresos, comentarios) con el mismo respaldo sin señal
 async function dbw(op){
@@ -2519,17 +2528,35 @@ async function enviarPendientes(){
 }
 function marcarConexion(ok){
   const antes = S.offline; S.offline = !ok;
-  if (ok){ S.syncAt = new Date(); if (antes) programarEnvio(500); }
-  if (antes !== S.offline) indicadorRed();
+  if (ok){ S.syncAt = new Date(); RED.causa = null; if (antes) programarEnvio(500); }
+  else probarRed();
+  if (antes !== S.offline || !ok) indicadorRed();
+}
+// Cuando una petición falla, se prueba si hay internet pidiendo un archivo pequeño de la propia app (sin pasar por la copia guardada).
+// Si llega, el problema es del servidor de datos y no de la señal del teléfono. Máximo una prueba cada 15 s.
+function probarRed(){
+  if (!navigator.onLine){ RED.causa = 'red'; return Promise.resolve('red'); }
+  if (RED.prob) return RED.prob;
+  if (Date.now() - RED.probAt < 15000) return Promise.resolve(RED.causa);
+  RED.probAt = Date.now();
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 6000);
+  RED.prob = fetch('manifest.json?vc=ping&t=' + Date.now(), { cache:'no-store', signal:ac.signal })
+    .then(r => r.ok ? 'servidor' : 'red').catch(() => 'red')
+    .then(c => { clearTimeout(t); RED.prob = null; if (S.offline) { RED.causa = c; indicadorRed(); } return c; });
+  return RED.prob;
 }
 function indicadorRed(){
   const pill = $('#netPill'), bar = $('#netBar'); if (!pill) return;
   const n = outbox().length, f = fallidos().length, off = S.offline || !navigator.onLine;
   pill.classList.toggle('hidden', !off && !n && !f);
   pill.className = 'netpill ' + (f ? 'err' : off ? 'off' : 'pend') + (!off && !n && !f ? ' hidden' : '');
-  pill.textContent = f ? `⚠ ${f} con error` : off ? `Sin señal${n ? ' · ' + n : ''}` : enviando ? `⟳ Enviando ${n}…` : `⟳ ${n} por enviar`;
+  const srv = off && navigator.onLine && RED.causa === 'servidor';
+  const hora = S.syncAt ? ' a las ' + new Date(S.syncAt).toLocaleTimeString('es-HN', { timeZone:TZ, hour:'numeric', minute:'2-digit' }) : '';
+  pill.textContent = f ? `⚠ ${f} con error` : srv ? `Servidor lento${n ? ' · ' + n : ''}` : off ? `Sin señal${n ? ' · ' + n : ''}` : enviando ? `⟳ Enviando ${n}…` : `⟳ ${n} por enviar`;
   bar.classList.toggle('hidden', !off);
-  if (off) bar.innerHTML = `<b>Sin señal.</b> Mostrando datos guardados${S.syncAt ? ' a las ' + new Date(S.syncAt).toLocaleTimeString('es-HN', { timeZone:TZ, hour:'numeric', minute:'2-digit' }) : ''}. Puede seguir trabajando: ${n ? `<b>${n} cambio(s)</b> esperan señal para enviarse.` : 'los cambios se guardan en el teléfono y se envían solos.'}`;
+  bar.classList.toggle('srv', srv);
+  if (srv) bar.innerHTML = `<b>El servidor está tardando en responder.</b> Su internet funciona bien; el problema es del sistema y se reintenta solo. Mostrando datos guardados${hora}. ${n ? `<b>${n} cambio(s)</b> se enviarán cuando el servidor responda.` : 'Puede seguir trabajando: los cambios se guardan y se envían solos.'}`;
+  else if (off) bar.innerHTML = `<b>Sin señal.</b> Mostrando datos guardados${hora}. Puede seguir trabajando: ${n ? `<b>${n} cambio(s)</b> esperan señal para enviarse.` : 'los cambios se guardan en el teléfono y se envían solos.'}`;
 }
 function verPendientes(){
   const l = outbox(), f = fallidos();
