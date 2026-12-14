@@ -1589,7 +1589,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1845';
+const APP_VER = '2026-12-14.1850';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1601,19 +1601,19 @@ const APP_AVISO = 'admin';
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
   { v:'2026-12-14.1845', f:'14 de diciembre de 2026', items:[
-    { i:'•', t:'WhatsApp: nuevos colores de los chats', r:['asesor','analista','admin'],
+    { i:'•', t:'WhatsApp: nuevos colores de los chats', r:['asistente','asesor','analista','admin'],
       d:'Chats sin responder (el último mensaje es del cliente): anaranjado. Perfil completo (4 de 4): verde parpadeando. Clientes registrados: azul más visible. No aplica: rojo suave.' }]},
   { v:'2026-12-14.1830', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Calidad de atención: número o nombre del cliente', r:['admin'],
       d:'En la tabla de Clientes y en las alertas de la IA ya no sale el nombre del perfil de WhatsApp («Unknown», emojis, etc.): sale el número de celular o, si ya es cliente registrado, su nombre.' }]},
   { v:'2026-12-14.1815', f:'14 de diciembre de 2026', items:[
-    { i:'•', t:'WhatsApp: nombre del cliente en el chat abierto', r:['asesor','analista','admin'],
+    { i:'•', t:'WhatsApp: nombre del cliente en el chat abierto', r:['asistente','asesor','analista','admin'],
       d:'Al abrir el chat de un cliente ya registrado, arriba sale primero su nombre en letra más grande y debajo el número de celular.' }]},
   { v:'2026-12-14.1800', f:'14 de diciembre de 2026', items:[
-    { i:'•', t:'WhatsApp: chats marcados por color', r:['asesor','analista','admin'],
+    { i:'•', t:'WhatsApp: chats marcados por color', r:['asistente','asesor','analista','admin'],
       d:'En la lista de chats: los de clientes ya registrados salen en azul suave, con el nombre del cliente más grande y debajo el número de celular. Los que no aplican salen en rojo suave. Los que ya tienen el perfil completo (4 de 4) salen en amarillo suave parpadeando, para pasarlos a la asesora.' }]},
   { v:'2026-12-14.1730', f:'14 de diciembre de 2026', items:[
-    { i:'•', t:'WhatsApp: número de celular en lugar del nombre del perfil', r:['asesor','analista','admin'],
+    { i:'•', t:'WhatsApp: número de celular en lugar del nombre del perfil', r:['asistente','asesor','analista','admin'],
       d:'En la lista de chats y en el encabezado sale el número del cliente. Si ya se le puso nombre, sale ese nombre con el número a la par. Los paneles de los lados son más anchos y Enter envía el mensaje (Shift + Enter hace otra línea). Si el número ya está registrado en un cliente, sale «Cliente: nombre». Los filtros de arriba se ven completos.' },
   ]},
   { v:'2026-12-14.1700', f:'14 de diciembre de 2026', items:[
@@ -13268,7 +13268,7 @@ function salirVerComo(){
 // a los demás roles (tabla novedades_envios). En esas entradas, r es solo la sugerencia de a quién enviarla.
 // Las anteriores a NOV_CORTE siguen con su regla vieja (r = roles que la ven).
 const NOV_CORTE = '2026-12-05.1200';
-const NOV_ROLES = [['asesor','Asesor'],['analista','Analista'],['verificador','Verificador'],['gestor','Gestor de cobro']];
+const NOV_ROLES = [['asistente','Asistente'],['asesor','Asesor'],['analista','Analista'],['verificador','Verificador'],['gestor','Gestor de cobro']];
 const NOV = { env:{}, cargado:false };
 const novClave = (n, it) => n.v + ' · ' + it.t;
 async function novCargarEnvios(){
