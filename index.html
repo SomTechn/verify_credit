@@ -1588,7 +1588,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1815';
+const APP_VER = '2026-12-14.1830';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1599,6 +1599,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.1830', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'Calidad de atención: número o nombre del cliente', r:['admin'],
+      d:'En la tabla de Clientes y en las alertas de la IA ya no sale el nombre del perfil de WhatsApp («Unknown», emojis, etc.): sale el número de celular o, si ya es cliente registrado, su nombre.' }]},
   { v:'2026-12-14.1815', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: nombre del cliente en el chat abierto', r:['asesor','analista','admin'],
       d:'Al abrir el chat de un cliente ya registrado, arriba sale primero su nombre en letra más grande y debajo el número de celular.' }]},
@@ -15955,7 +15958,10 @@ function calRango(){
 }
 async function calCargar(){
   CALQ.cargando = true; calPintar();
-  try { const [a, b] = calRango(); CALQ.datos = await rpc('wa_calidad', { p_desde:a, p_hasta:b }) || []; CALQ.error = null; }
+  try { const [a, b] = calRango(); CALQ.datos = await rpc('wa_calidad', { p_desde:a, p_hasta:b }) || []; CALQ.error = null;
+    // Nombres de clientes registrados para los números de la tabla (como en la bandeja)
+    const nv = [...new Set(CALQ.datos.map(k => k.telefono))].filter(t => t && !(waTel8(t) in (WA.cli ||= {})));
+    if (nv.length){ const r = await sb.rpc('wa_clientes_de', { p_tels:nv }); if (!r.error){ nv.forEach(t => WA.cli[waTel8(t)] = null); (r.data || []).forEach(x => WA.cli[x.tel8] = x.nombre); } } }
   catch(e){ CALQ.error = e.message || String(e); }
   CALQ.cargando = false; calPintar();
 }
@@ -15968,6 +15974,8 @@ function calAbrir(){
   });
   calCargar();
 }
+// Nombre en la tabla de calidad: cliente registrado; si no, el que puso la asistente; si no, el número (no el nombre del perfil de WhatsApp)
+const calNomK = k => waCliDe(k.telefono) || waNomV(WA.convs.find(c => c.telefono === k.telefono) || { telefono:k.telefono });
 const calNomU = id => id ? (S.perfiles[id]?.nombre || 'Otra persona') : '—';
 function calPintar(){
   const box = CALQ.w?.querySelector('#calC'); if (!box) return;
@@ -16017,13 +16025,13 @@ function calPintar(){
     </tbody></table></div>`;
   // Alertas de la IA
   const alertas = L.flatMap(k => (k.ia_detalle?.alertas || []).map(a => ({ k, a }))).slice(0, 8);
-  const tAl = alertas.length ? `<h3 style="margin:14px 0 6px">Alertas de la IA</h3>${alertas.map(({ k, a }) => `<div class="alert warn small" style="cursor:pointer" data-calk="${k.id}"><b>${esc(k.nombre || waTelFmt(k.telefono))}:</b> ${esc(a)}</div>`).join('')}` : '';
+  const tAl = alertas.length ? `<h3 style="margin:14px 0 6px">Alertas de la IA</h3>${alertas.map(({ k, a }) => `<div class="alert warn small" style="cursor:pointer" data-calk="${k.id}"><b>${esc(calNomK(k))}:</b> ${esc(a)}</div>`).join('')}` : '';
   // Casos
   const paso = k => k.cierre === 'solicitud' ? ['Con solicitud', 'c-violet'] : k.resultado === 'no_aplica' ? ['No aplica', 'c-gray'] : k.resultado === 'asesora' ? ['Con el asesor', 'c-blue']
     : k.cierre === 'sin_respuesta' ? ['Se fue', 'c-gray'] : !k.primera_resp_en ? ['Sin respuesta', 'c-red'] : k.bot_filtro_en ? ['Filtró el bot', 'c-teal'] : ['En filtro', 'c-amber'];
   const tCasos = `<h3 style="margin:14px 0 6px">Clientes</h3><div class="small muted">Toque un cliente para ver los tiempos de cada paso y la calificación.</div>
     <div class="tbl-wrap"><table class="t"><thead><tr><th>Escribió</th><th>Cliente</th><th>Horario</th><th>1.ª respuesta</th><th class="num">Revisión</th><th class="num">Asesor</th><th>Paso</th>${CAL_IA ? '<th class="num">IA</th>' : ''}</tr></thead><tbody>
-    ${L.map(k => { const [pt, pc] = paso(k); return `<tr data-calk="${k.id}" style="cursor:pointer"><td data-orden="${k.inicio}">${esc(fDT(k.inicio))}</td><td><b>${esc(k.nombre || waTelFmt(k.telefono))}</b></td>
+    ${L.map(k => { const [pt, pc] = paso(k); return `<tr data-calk="${k.id}" style="cursor:pointer"><td data-orden="${k.inicio}">${esc(fDT(k.inicio))}</td><td><b>${esc(calNomK(k))}</b></td>
       <td>${k.fuera_horario ? 'Fuera' : 'Oficina'}</td><td data-orden="${k.t_primera ?? k.t_sin_resp ?? ''}">${k.primera_resp_en ? (k.primera_resp_autor === 'bot' ? 'Bot · ' : esc(calNomU(k.primera_resp_por).split(' ')[0]) + ' · ') + waDur(k.t_primera) : `<span style="color:var(--red)">Espera ${waDur(k.t_sin_resp)}</span>`}</td>
       <td class="num" data-orden="${k.t_revision ?? ''}">${k.revisado_en ? waDur(k.t_revision) : '—'}</td><td class="num" data-orden="${k.t_asesor ?? ''}">${k.asesor_resp_en ? waDur(k.t_asesor) : k.resultado === 'asesora' ? '<span class="muted">Sin responder</span>' : '—'}</td>
       <td><span class="chip ${pc}">${pt}</span></td>${CAL_IA ? `<td class="num" data-orden="${k.ia_puntaje ?? ''}">${waCalNota(k.ia_puntaje)}</td>` : ''}</tr>`; }).join('') || '<tr><td colspan="8" class="muted">Nadie escribió en este período.</td></tr>'}
@@ -16036,7 +16044,7 @@ function calCaso(id){
   const meta = (t, m) => t == null ? '' : t <= m ? ' <span class="chip c-green">en meta</span>' : ' <span class="chip c-red">fuera de meta</span>';
   const fila = (t, cuando, dur) => `<div class="cal-paso${cuando ? '' : ' no'}"><i></i><div><b>${t}</b><div class="small muted">${cuando ? esc(fDT(cuando)) : 'Pendiente'}${dur ? ' · ' + dur : ''}</div></div></div>`;
   const d = k.ia_detalle || {}, partes = d.partes || {};
-  const w = dialogo(`<h3>${esc(k.nombre || waTelFmt(k.telefono))}</h3>
+  const w = dialogo(`<h3>${esc(calNomK(k))}</h3>
     <div class="small muted">${waTelFmt(k.telefono)} · escribió ${k.fuera_horario ? 'fuera del horario laboral' : 'en horario laboral'}</div>
     <div class="cal-pasos">
       ${fila('Escribió por primera vez', k.inicio)}
