@@ -42,8 +42,8 @@ function insTablaHTML(monto, tasa, op = {}){
   if (op.ambas){   // Refinanciar: quincenal y mensual lado a lado, se toca la cuota
     const celda = (n, fr) => { const c = insoluto(monto, tasa, n, fr), on = op.sel && op.sel.plazo === n && op.sel.frec === fr;
       return `<td class="num nv-cel${on ? ' on' : ''}"${op.tocar ? ` data-pl="${n}" data-fr="${fr}"` : ' style="cursor:default"'}><span class="nv-rd"></span><b>${insL(c.cuota)}</b><small>${c.n} pagos</small></td>`; };
-    return `<table class="t nv-proy"><thead><tr><th>Plazo</th><th class="num">Quincenal</th><th class="num">Mensual</th></tr></thead><tbody>
-      ${plazos.map(n => `<tr><td>${n} meses</td>${celda(n, 'Quincenal')}${celda(n, 'Mensual')}</tr>`).join('')}</tbody></table>
+    return `<div style="overflow-x:auto"><table class="t nv-proy"><thead><tr><th>Plazo</th><th class="num">Quincenal</th><th class="num">Mensual</th></tr></thead><tbody>
+      ${plazos.map(n => `<tr><td>${n} meses</td>${celda(n, 'Quincenal')}${celda(n, 'Mensual')}</tr>`).join('')}</tbody></table></div>
       <div class="small muted" style="margin-top:4px">Insoluto (francés): tasa ${pctT(tasa)} mensual · ${pctT(tasa / 2)} por quincena. Cuota fija; la última puede variar unos centavos.</div>`;
   }
   const tp = insFrec(op.tipoPago), lbl = tp === 'Mensual' ? 'mensual' : 'quincenal';

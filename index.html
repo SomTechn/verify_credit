@@ -1487,7 +1487,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 .vtool .msel{width:auto;min-width:190px}.vtool .msel-b{padding:7px 10px}
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=1">
-<link rel="stylesheet" href="modulos/comun/pagos.css?v=2">
+<link rel="stylesheet" href="modulos/comun/pagos.css?v=3">
 <link rel="stylesheet" href="modulos/clientes.css?v=20">
 <link rel="stylesheet" href="modulos/recorte.css?v=1">
 <link rel="stylesheet" href="modulos/caja.css?v=4">
@@ -1561,7 +1561,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/tabla-orden.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=4"></script>
-<script src="modulos/comun/insoluto.js?v=2"></script>
+<script src="modulos/comun/insoluto.js?v=3"></script>
 <script src="modulos/refi-detalle.js?v=17"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=25"></script>
@@ -1577,7 +1577,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1200';
+const APP_VER = '2026-12-14.1400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
