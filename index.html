@@ -1524,6 +1524,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 </div>
 
 <script src="modulos/comun/telefono.js?v=1"></script>
+<script src="modulos/comun/tabla-orden.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
@@ -1553,6 +1554,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.0300', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'Todas las tablas se pueden ordenar por columna', r:['analista','asesor','verificador','gestor','admin'],
+      d:'En cualquier tabla de la app, toque el encabezado de una columna para ordenarla: los textos de la A a la Z y los montos, cantidades y fechas de mayor a menor. Tóquelo otra vez para invertir el orden y una tercera vez para volver al orden original. Las filas de Total se quedan al final y, en las tablas agrupadas (por fecha o por banco), se ordena dentro de cada grupo. El orden elegido se mantiene aunque la tabla se actualice.' }] },
   { v:'2026-12-14.0100', f:'14 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Caja y bancos: movimientos más claros', r:['admin'],
       d:'Cada movimiento muestra el nombre del documento, el cliente (pagos, desembolsos y refinanciamientos) o el empleado (adelantos y otros temas de planilla), y quién lo subió con la fecha y hora. En Período, la lista se puede ver agrupada por fecha o por banco, con sus totales, o como lista corrida. El buscador también encuentra por empleado y por usuario.' },

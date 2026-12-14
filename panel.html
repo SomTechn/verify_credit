@@ -995,5 +995,6 @@ document.addEventListener('click', e => { const t = e.target.closest && e.target
   tipEl.innerHTML = t.getAttribute('data-tip'); tipEl.style.opacity = 1; tipEl.style.left = Math.max(8, Math.min(e.clientX - 60, innerWidth - 270)) + 'px'; tipEl.style.top = (e.clientY + 18) + 'px'; setTimeout(() => tipEl.style.opacity = 0, 2500); });
 entrar();
 </script>
+<script src="modulos/comun/tabla-orden.js?v=1"></script>
 </body>
 </html>
