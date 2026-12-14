@@ -1577,7 +1577,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1440';
+const APP_VER = '2026-12-14.1450';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1590,7 +1590,7 @@ const APP_AVISO = 'admin';
 const NOVEDADES = [
   { v:'2026-12-14.1430', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Coincidencias en rojo por cartera de cobro', r:['admin','analista'],
-      d:'En el detalle de la solicitud, en «Cruce de teléfonos» y «Sistema anterior», la tarjeta sale en rojo si el cliente, una referencia, el referente o un familiar está en cobro Presencial o en carteras de Incobrables, Recuperación o Investigación, con la cartera marcada.' }]},
+      d:'En el detalle de la solicitud, en «Cruce de teléfonos» y «Sistema anterior», la tarjeta sale en rojo si el cliente, una referencia, el referente o un familiar está en cualquier cartera que no sea Gestión Telefónica o Gestión Telefónica #2 (Presencial, Mora Temprana, Tipo B, Incobrables, Recuperación, Investigación…), con la cartera marcada. De otros sistemas sale en verde solo si no tuvo arreglos ni rechazos.' }]},
   { v:'2026-12-14.1200', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Ventana de confirmación «Listo»', r:['asesor','verificador','analista','gestor','admin','gerente'],
       d:'Cada vez que se guarda un pago, un desembolso, una gestión, un mensaje, una solicitud o cualquier cambio, aparece al centro una ventana «Listo» confirmando que ya se hizo. Se cierra sola a los 2 segundos o al tocarla. Solo sale al presionar un botón (enviar, guardar, subir, eliminar, editar…), no mientras se escribe.' },
@@ -9513,14 +9513,16 @@ function coinEnlazar(desde, raiz = '#sheetBody'){
     S.detPila = (S.detPila || []).concat(desde); history.pushState({ sheet:1 }, ''); S.dirty = false; abrirDetalle(id);
   });
 }
-// Carteras que ponen en rojo una coincidencia (pedido de Somar 14-dic-2026): si el cliente, una referencia, el referente o un
-// familiar está en cobro Presencial o en carteras de Incobrables, Recuperación o Investigación.
-const CART_ROJA = /presencial|incobrable|recuperaci|investigaci/i;
+// Carteras en las coincidencias (pedido de Somar 14-dic-2026): solo Gestión Telefónica y Gestión Telefónica #2 pueden salir en verde;
+// cualquier otra cartera (Presencial, Mora Temprana, Tipo B, Incobrables, Recuperación, Investigación, zonas…) pone la tarjeta en rojo.
+const CART_VERDE = /^\s*gesti[oó]n\s+telef[oó]nica(\s*#\s*2)?\s*$/i;
+const CART_ROJA = { test:c => !!String(c || '').trim() && !CART_VERDE.test(c) };
 // Cartera actual de esa persona según la carga diaria de Cobro (corte de refinanciamiento) o el historial de Presencial; null si no es roja
 function cartRojaDe(nombre){
   if (!RF.corte || !nombre) return null;
   const k = rfKey(nombre), ls = (RF.corte.prestamos || []).filter(p => rfKey(p.c) === k), pc = ls.find(p => CART_ROJA.test(p.cart || ''));
   if (pc) return pc.cart;
+  if (ls.length) return null;   // está en Cobro y en una cartera telefónica
   const x = RF.pres?.[k]; return x?.en_presencial && CART_ROJA.test(x.cartera_actual || 'Presencial') ? (x.cartera_actual || 'Gestión Presencial') : null;
 }
 let CRUCE_IDX = null;
@@ -9574,7 +9576,7 @@ function cruceTelHTML(s){
   };
   const nRojo = new Set(lista.filter(h => h.rojo).map(h => h.x.o.id)).size;
   return `<div class="coin" id="cruceTel"><div class="coin-h">Cruce de teléfonos (${lista.length})</div>
-    ${nRojo ? `<div class="alert err small" style="margin:0 0 8px">Relacionado con ${nRojo} solicitud${nRojo === 1 ? '' : 'es'} de clientes en atraso, bloqueados, en cobro Presencial, Incobrables o Recuperación, denegados, rechazados o desistidos. Revise antes de aprobar.</div>` : ''}
+    ${nRojo ? `<div class="alert err small" style="margin:0 0 8px">Relacionado con ${nRojo} solicitud${nRojo === 1 ? '' : 'es'} de clientes en atraso, bloqueados, en una cartera de cobro que no es Telefónica o Telefónica #2, denegados, rechazados o desistidos. Revise antes de aprobar.</div>` : ''}
     ${lista.slice(0, 10).map(item).join('')}${lista.length > 10 ? `<div class="coin-s">y ${lista.length - 10} más</div>` : ''}
     ${!RF.corte ? `<div class="coin-s">${RF.cargando || (!RF.cargado && navigator.onLine) ? 'Revisando la cartera…' : 'Sin el reporte de cuotas no se puede ver el atraso en cartera.'}</div>` : ''}</div>`;
 }
@@ -9723,7 +9725,7 @@ async function hsBuscar(dni, nombre, tels){
 }
 const hsYo = h => h.mi_rol === 'cliente' ? 'El teléfono del cliente' : h.mi_rol === 'referencia' ? `La referencia${h.mi_quien ? ' ' + h.mi_quien : ''}` : `El referente${h.mi_quien ? ' ' + h.mi_quien : ''}`;
 function hsItem(c){
-  const tono = c.malo ? 'rojo' : (c.por_dni || c.por_nombre || c.tels) && c.n_prestamos ? 'verde' : 'amar';
+  const tono = c.malo ? 'rojo' : (c.por_dni || c.por_nombre || c.tels) && (c.n_prestamos || (c.fuente === 'actual' && CART_VERDE.test(c.zona || ''))) ? 'verde' : 'amar';
   const marcas = [c.arreglo && `<span class="crz-b">Arreglo de pago${c.n_arreglos > 1 ? ` (${c.n_arreglos})` : ''}</span>`, c.bloqueado && '<span class="crz-b">Crédito bloqueado</span>',
     c.incobrable && '<span class="crz-b">Incobrable</span>', c.rechazado && '<span class="crz-b">Solicitud rechazada</span>', (c.cartera_rechazo || c.cart_roja) && `<span class="crz-b">Cartera ${esc(c.cart_roja || c.zona || '')}</span>`, !c.malo && c.n_prestamos ? '<span class="crz-ok">Sin arreglos</span>' : ''].filter(Boolean).join('');
   const por = [c.por_dni && 'Misma identidad', c.por_nombre && 'Mismo nombre', c.por_apellidos && 'Mismos apellidos (posible familiar)'].filter(Boolean);
@@ -9747,13 +9749,15 @@ function hsItem(c){
 function hsHTML(r, revisados){
   if (!r || !r.fuentes) return '';
   // Cartera roja: la del sistema actual (YIT) o la de hoy en Cobro (Presencial, Incobrables, Recuperación, Investigación)
-  (r.clientes || []).forEach(c => { const cr = (c.fuente === 'actual' && CART_ROJA.test(c.zona || '') ? c.zona : null) || cartRojaDe(c.nombre);
+  // Si hoy está en la carga de Cobro, manda la cartera de hoy; si no, la última cartera de YIT
+  (r.clientes || []).forEach(c => { const k = rfKey(c.nombre || ''), enCobro = !!RF.corte && (RF.corte.prestamos || []).some(p => rfKey(p.c) === k);
+    const cr = enCobro ? cartRojaDe(c.nombre) : (c.fuente === 'actual' && CART_ROJA.test(c.zona || '') ? c.zona : null) || cartRojaDe(c.nombre);
     if (cr){ c.cart_roja = cr; c.malo = true; } });
   const cs = r.clientes || [], fuertes = cs.filter(c => c.por_dni || c.por_nombre || c.tels), flojos = cs.filter(c => !(c.por_dni || c.por_nombre || c.tels));
   if (!cs.length) return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior</div><div class="small muted">${ico('check', 'sm')} No aparece en los históricos (${esc(revisados)}).</div></div>`;
   const malos = fuertes.filter(c => c.malo).length;
   return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior (${fuertes.length}${flojos.length ? ' + ' + flojos.length + ' por apellidos' : ''})</div>
-    ${malos ? `<div class="alert err small" style="margin:0 0 8px">${fuertes.some(c => c.malo && (c.por_dni || c.por_nombre)) ? 'Este cliente' : 'Una persona relacionada por teléfono'} tuvo arreglo de pago, bloqueo de crédito, cuenta incobrable o una solicitud rechazada, o está en cobro Presencial o en una cartera de Incobrables, Recuperación o Investigación. Revise antes de aprobar.</div>` : ''}
+    ${malos ? `<div class="alert err small" style="margin:0 0 8px">${fuertes.some(c => c.malo && (c.por_dni || c.por_nombre)) ? 'Este cliente' : 'Una persona relacionada por teléfono'} tuvo arreglo de pago, bloqueo de crédito, cuenta incobrable o una solicitud rechazada, o está en una cartera que no es Gestión Telefónica o Telefónica #2. Revise antes de aprobar.</div>` : ''}
     ${fuertes.map(hsItem).join('')}
     ${flojos.length ? `<details class="hs-det hs-ape"${fuertes.length ? '' : ' open'}><summary>Mismos apellidos: ${flojos.length} posible${flojos.length === 1 ? '' : 's'} familiar${flojos.length === 1 ? '' : 'es'}${flojos.some(c => c.malo) ? ` (${flojos.filter(c => c.malo).length} con arreglo o bloqueo)` : ''}</summary>${flojos.map(hsItem).join('')}</details>` : ''}
   </div>`;
