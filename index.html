@@ -5604,7 +5604,13 @@ const CB_NIV_RES = { no_contesta:'No contesta', volver_llamar:'Volver a llamar',
 // se reintenta una vez sola y, si sigue fallando, se conserva lo último cargado con un aviso claro.
 const cbEsTimeout = e => /statement timeout|timed out|timeout/i.test(String(e?.message || e || ''));
 const cbErrTxt = e => cbEsTimeout(e) ? 'La base de datos tardó en responder. Se muestra lo último cargado y se reintenta sola en un minuto.' : errMsg(e);
+// Después de guardar una gestión, promesa, visita o solicitud desde Cobro, la pantalla ya muestra el cambio al momento.
+// La recarga completa de la cartera espera 20 s sin nuevos guardados: con «Guardar y siguiente» se pide una sola vez al final
+// y no una por cada gestión (14-dic-2026, para bajar el consumo de la base).
+let cbRecT = null;
+function cbCargarLuego(){ clearTimeout(cbRecT); cbRecT = setTimeout(() => { cbRecT = null; cbCargar(true); }, 20000); }
 async function cbCargar(silencioso, reintento){
+  if (!reintento){ clearTimeout(cbRecT); cbRecT = null; }   // una recarga normal reemplaza la que estaba en espera
   const [a, b] = await Promise.allSettled([rpc('cobro_datos', {}), soloPresencial() ? Promise.resolve({}) : rpc('cobro_extra', {}), cbwNumero()]);
   if (a.status === 'fulfilled'){ CB.d = a.value; CB.x = b.status === 'fulfilled' ? b.value : (CB.x || {}); CB.err = b.status === 'fulfilled' ? null : 'Supervisión: ' + cbErrTxt(b.reason); CB.cargado = true; CB.at = Date.now(); cbResSync(); cbPrep(); }
   else {
@@ -6112,7 +6118,7 @@ function cbVistaPintar(w, k){
     cbToastGestion(c);
     const nx = siguiente ? cbSiguiente(k) : null;
     if (nx){ cbVistaPintar(w, nx.k); w.scrollTop = 0; } else { const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; }
-    cbCargar(true);
+    cbCargarLuego();
   });
   q('#cbGuardar').onclick = e => guardar(false, e.target);
   if (q('#cbGuardarSig')) q('#cbGuardarSig').onclick = e => guardar(true, e.target);
@@ -6139,7 +6145,7 @@ async function cbHistorial(w, c){
     await rpc('cobro_promesa_cerrar', { p_id:pend.id, p_estado:est, p_nota:nota || null });
     toast(est === 'cumplida' ? 'Promesa marcada como cumplida' : 'Promesa marcada como incumplida');
     if (est !== 'pendiente'){ c.pr = null; c.prVence = false; }
-    cbHistorial(w, c); cbCargar(true);
+    cbHistorial(w, c); cbCargarLuego();
   }));
   vsFicha(w, c, h);
   const it = [];
@@ -6214,7 +6220,7 @@ function vsFicha(w, c, h){
   box.querySelector('[data-vscan]')?.addEventListener('click', e => run(e.currentTarget, async () => {
     const nota = prompt('¿Por qué se cancela la visita? (opcional)'); if (nota === null) return;
     await rpc('cobro_visita_cancelar', { p_id:v.id, p_nota:nota || null });
-    c.vp = null; VS.at = 0; toast('Visita cancelada'); repintar(); cbCargar(true);
+    c.vp = null; VS.at = 0; toast('Visita cancelada'); repintar(); cbCargarLuego();
   }));
 }
 // Programar o cambiar la visita
@@ -6249,7 +6255,7 @@ function vsProgramarDlg(c, actual, despues){
     c.vp = { id, fecha, hora, motivo, g };
     await cerrarDialogo(w);
     toast(`Visita programada para ${vsFechaTxt(fecha, hora)} con ${(pres.find(p => p.id === g)?.nombre || '').split(' ')[0]}`);
-    despues && despues(); cbCargar(true);
+    despues && despues(); cbCargarLuego();
   });
 }
 // Pestaña «Visitas de cobro»
@@ -6405,7 +6411,7 @@ async function cbRefiDlg(c, st, vw, btn){
           toast(`Solicitud ${r?.codigo || ''} creada: ya la tiene el asesor. Quedó registrada la gestión.`);
         } catch(e){ toast('La solicitud se creó, pero no se pudo registrar la gestión: ' + errMsg(e), true); }
         if (vw.isConnected){ const y = vw.scrollTop; cbVistaPintar(vw, c.k); vw.scrollTop = y; }
-        cbCargar(true);
+        cbCargarLuego();
       } });
   });
 }
