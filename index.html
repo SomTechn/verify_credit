@@ -864,6 +864,14 @@ body.dia-on{overflow:hidden}
 .rd-page .huella{position:absolute;border:.75pt solid #000;border-radius:8pt;background:#fff}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:92vw;box-shadow:0 4px 16px rgba(0,0,0,.3)}
 .toast.err{background:var(--red);color:#fff}
+.listo-w{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(10,20,40,.28);animation:listoIn .15s ease-out}
+.listo-w.fuera{opacity:0;transition:opacity .18s}
+.listo{position:relative;overflow:hidden;background:#fff;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:22px 26px 18px;min-width:280px;max-width:min(420px,90vw);text-align:center}
+.listo-i{width:52px;height:52px;border-radius:50%;background:#E3F6EA;color:var(--green);display:flex;align-items:center;justify-content:center;margin:0 auto 8px}
+.listo-i svg{width:28px;height:28px}.listo b{display:block;font:700 18px Poppins,Inter,sans-serif;color:var(--ink)}
+.listo p{margin:6px 0 0;font-size:14.5px;color:var(--ink)}.listo .mt-b{margin-top:14px;min-width:110px;justify-content:center}
+.listo-bar{position:absolute;left:0;bottom:0;height:3px;background:var(--green);animation:listoBar 3s linear forwards}
+@keyframes listoIn{from{opacity:0}to{opacity:1}}@keyframes listoBar{from{width:100%}to{width:0}}
 /* Celebraciones y mensajes motivadores */
 .cel-wrap{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,20,40,.45);animation:celIn .25s ease}
 .cel{background:var(--card);color:var(--ink);border-radius:22px;padding:26px 22px 20px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:celPop .45s cubic-bezier(.2,1.4,.4,1)}
@@ -1563,13 +1571,13 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/ruta-zonas.js?v=3"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
 <script src="modulos/zonas-rojas.js?v=1"></script>
-<script src="modulos/cobro-wa.js?v=4"></script>
+<script src="modulos/cobro-wa.js?v=5"></script>
 <script src="modulos/familia.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1100';
+const APP_VER = '2026-12-14.1200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1580,6 +1588,11 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.1200', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'Ventana de confirmación «Listo»', r:['asesor','verificador','analista','gestor','admin','gerente'],
+      d:'Cada vez que se guarda un pago, un desembolso, una gestión, un mensaje, una solicitud o cualquier cambio, aparece al centro una ventana «Listo» confirmando que ya se hizo. Se cierra sola a los 3 segundos o al tocarla.' },
+    { i:'•', t:'Cobro: probar recordatorio de pago', r:['admin'],
+      d:'En Cobro y Supervisión de cobro, el botón «Probar recordatorio» manda la plantilla de WhatsApp a un número de prueba, con datos de ejemplo que se pueden cambiar y la vista de cómo le llega. No se registra como gestión.' }]},
   { v:'2026-12-14.1100', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Cobro: el recordatorio se manda desde el chat', r:['gestor','analista','admin'],
       d:'Se quitó el botón «Recordatorio» de la lista de clientes. Al tocar «Gestionar», la gestión se abre con WhatsApp como canal y el botón «Recordatorio» está en el chat del cliente.' }]},
@@ -2347,7 +2360,23 @@ async function copiarTexto(t){
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-cpy]'); if (!b) return; e.stopPropagation(); e.preventDefault(); copiarTexto(b.dataset.cpy);
   b.innerHTML = ICO_OK; b.classList.add('ok'); clearTimeout(b._t); b._t = setTimeout(() => { b.innerHTML = ICO_COPIAR; b.classList.remove('ok'); }, 1400); }, true);
-function toast(msg, err){ S._tn = (S._tn || 0) + 1; const t = document.createElement('div'); t.className = 'toast' + (err?' err':''); t.textContent = msg;
+// Ventana "Listo" (pedido de Somar 14-dic-2026): cada acción realizada (pago, desembolso, mensaje, gestión, guardar, crear,
+// anular…) se confirma con una ventana al centro que se cierra sola a los 3 s (o al tocarla / Esc). Los demás avisos siguen como toast.
+const LISTO_RE = /(guardad|registrad|enviad|cread|anulad|postead|asignad|cambiad|actualizad|agregad|borrad|eliminad|cancelad|programad|firmad|aplicad|quitad|tomad|cerrad|reabiert|marcad|corregid|restablecid|reanudad|regresad|adjunt|anotad|recalculad|instalad|activad|desactivad|cargad|subid|se quitó|se completó|en espera)/i;
+const LISTO_NO = /^(Filtros quitados|Escaneando|No hay novedades|La solicitud no está|Esta visita no|Google Maps|Está a )|copiad|descargad/i;
+function listo(msg, det){
+  document.getElementById('listoPop')?.remove(); clearTimeout(S._listoT);
+  const txt = String(msg || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  const w = document.createElement('div'); w.id = 'listoPop'; w.className = 'listo-w'; w.setAttribute('role', 'status'); w.setAttribute('aria-live', 'polite');
+  w.innerHTML = `<div class="listo"><div class="listo-i">${ICO_OK}</div><b>Listo</b><p></p>${det ? '<p class="small muted"></p>' : ''}<button type="button" class="mt-b">Aceptar</button><i class="listo-bar"></i></div>`;
+  const ps = w.querySelectorAll('p'); ps[0].textContent = txt; if (det) ps[1].textContent = det;
+  const cerrar = () => { w.classList.add('fuera'); setTimeout(() => w.remove(), 180); document.removeEventListener('keydown', esc_); };
+  const esc_ = e => { if (e.key === 'Escape') cerrar(); };
+  w.onclick = cerrar; document.addEventListener('keydown', esc_);
+  document.body.appendChild(w); S._listoT = setTimeout(cerrar, 3000);
+}
+function toast(msg, err, plano){ if (!err && !plano && LISTO_RE.test(msg) && !LISTO_NO.test(msg)) { listo(msg); return; }
+  S._tn = (S._tn || 0) + 1; const t = document.createElement('div'); t.className = 'toast' + (err?' err':''); t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), err ? 5000 : 2800); }
 function errMsg(e){
   const m = String(e?.message || e?.error_description || e || ''), c = String(e?.code || '');
@@ -3251,7 +3280,7 @@ function avisoApp(t, b, id, o = {}){
   Object.keys(AVISO.ult).forEach(x => { if (ahora - AVISO.ult[x] > 15000) delete AVISO.ult[x]; });
   if (AVISO.ult[k]) return false;
   AVISO.ult[k] = ahora;
-  if (o.k) avisoGrande(t, b); else toast(`${t}: ${b}`);
+  if (o.k) avisoGrande(t, b); else toast(`${t}: ${b}`, false, true);
   sonarAviso(t, b, o.voz); return true;
 }
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
@@ -6066,7 +6095,7 @@ async function pintarCobro(){
   const kpisMora = `<div class="mt-kpis">${k('Clientes en mora', mora.length, `${cbSum(mora, c => c.nq)} cuotas que cuentan`)}${k('Interés vencido en mora', rfL0(cbSum(mora, c => c.ip)), 'interés pendiente de las cuotas que cuentan como mora')}${k('Sin gestionar hoy', sinHoy, 'clientes en mora')}${(() => { const mh = cbMetaHoy(ids); return `<div class="mt-kpi cb-kl" data-irhoy title="Abrir Gestiones de hoy"><span>Meta del día</span><b>${mh.hechas} <small class="muted">de ${mh.meta}</small></b><div class="cb-kbar"><i style="width:${mh.meta ? Math.min(100, mh.hechas / mh.meta * 100) : 0}%"></i></div><span class="small">cuotas y promesas de hoy gestionadas${mh.pagados.length ? ` · ${mh.pagados.length} ya pagaron` : ''}</span></div>`; })()}${k('Al día', todos.filter(c => c.aldia).length, `sin cuotas pendientes · ${todos.filter(c => c.residual && !c.aldia).length} con saldo residual`)}</div>`;
   m.innerHTML = `<div class="mt-hdr"><div><h2>${gestor ? `Hola, ${esc(nombreYo)}` : 'Cobro'}</h2><div class="muted small">${d.todos ? 'Todas las carteras' : mias.length ? esc(mias.map(c => c.nombre).join(' · ')) : 'Sin carteras asignadas'}${fq ? ` · reporte de cuotas del ${rfFd(fq)}` : ''}</div></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">${sig ? `<button class="mt-b cb-sig" id="cbSig">${ico('play')}Siguiente sin gestionar</button>` : ''}
-        ${d.carga ? `<button class="mt-b gh" id="cbCargarB">${ico('file')}Cargar archivos del día</button>` : ''}${d.carga ? `<button class="mt-b gh" id="cbCobB">${ico('cash')}Cobrado del sistema</button><button class="mt-b gh" id="cbMetaB">${ico('chart')}Meta del sistema</button>` : ''}${d.todos && d.carga ? `<button class="mt-b gh" id="cbPlant">${ico('msg')}Plantillas</button>` : ''}${d.admin ? `<button class="mt-b gh" id="cbResB">${ico('sliders')}Resultados de gestión</button>` : ''}</div>
+        ${d.carga ? `<button class="mt-b gh" id="cbCargarB">${ico('file')}Cargar archivos del día</button>` : ''}${d.carga ? `<button class="mt-b gh" id="cbCobB">${ico('cash')}Cobrado del sistema</button><button class="mt-b gh" id="cbMetaB">${ico('chart')}Meta del sistema</button>` : ''}${d.todos && d.carga ? `<button class="mt-b gh" id="cbPlant">${ico('msg')}Plantillas</button>` : ''}${d.admin ? `<button class="mt-b gh" id="cbResB">${ico('sliders')}Resultados de gestión</button><button class="mt-b gh" id="cbWaPrueba">${ico('send')}Probar recordatorio</button>` : ''}</div>
 </div>
     ${CB.err && !navigator.onLine ? '<div class="alert warn small">Sin señal: mostrando lo último guardado.</div>' : ''}
     ${!fq ? `<div class="alert info">${d.carga ? 'Aún no se han cargado los archivos de cobro. Toque "Cargar archivos del día" y elija el reporte de cuotas pendientes, la lista de préstamos y el reporte de cuotas del ciclo.' : 'Aún no se han cargado los archivos de cobro.'}</div>` : `
@@ -6096,6 +6125,7 @@ async function pintarCobro(){
   if ($('#cbCart')) $('#cbCart').onchange = e => { f.cart = e.target.value; CB.pag = 1; pintarCobro(); };
   if ($('#cbOrd')) $('#cbOrd').onchange = e => { f.ord = e.target.value; CB.pag = 1; pintarCobro(); };
   if ($('#cbResB')) $('#cbResB').onclick = () => cbResultadosDlg();
+  if ($('#cbWaPrueba')) $('#cbWaPrueba').onclick = () => cbwPruebaDlg();
   m.querySelectorAll('[data-irhoy]').forEach(b => b.onclick = () => cbIrTab('cobrohoy'));
   m.querySelectorAll('[data-cbv]').forEach(b => b.onclick = () => { f.v = b.dataset.cbv; CB.pag = 1; pintarCobro(); });
   const qi = $('#cbQ'); if (qi) qi.oninput = e => { f.q = e.target.value; CB.pag = 1; if ($('#cbL')){ $('#cbL').innerHTML = cbLista(cbFiltrar()); cbEnlazar(); } };
@@ -6727,7 +6757,7 @@ async function pintarCobroSup(){
   m.innerHTML = `<div class="mt-hdr"><div><h2>Supervisión de cobro</h2><div class="muted small"><span class="cb-live"><i></i>En vivo</span> · ${cbFechaLarga(hoy)} · <span id="cbsAct">actualizado ${hace(new Date(CB.at).toISOString())}</span></div></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">${mias.length > 1 ? mfHtml('id="cbsCart"', 'Todas las carteras', mias.map(c => [c.id, c.nombre]), f.cart, 'style="width:auto;min-width:200px"') : ''}
         ${d.carga ? `<button class="mt-b gh" id="cbsCob">${ico('cash')}Cobrado del sistema</button><button class="mt-b gh" id="cbsCarga">${ico('file')}Cargar archivos del día</button>` : ''}
-        <button class="mt-b gh" id="cbsHist">${ico('clock')}Historial de gestiones</button>${d.admin ? `<button class="mt-b gh" id="cbsRes">${ico('sliders')}Resultados de gestión</button>` : ''}</div></div>
+        <button class="mt-b gh" id="cbsHist">${ico('clock')}Historial de gestiones</button>${d.admin ? `<button class="mt-b gh" id="cbsRes">${ico('sliders')}Resultados de gestión</button><button class="mt-b gh" id="cbsWaPrueba">${ico('send')}Probar recordatorio</button>` : ''}</div></div>
     ${CB.err ? `<div class="alert warn small">${esc(CB.err)}</div>` : ''}
     <div class="mt-kpis"><div class="mt-kpi cb-kl" data-irhoy title="Abrir Gestiones de hoy"><span>Meta del día del equipo</span><b>${mt.hechas} <small class="muted">/ ${mt.meta}</small></b><div class="cb-kbar"><i style="width:${mt.meta ? Math.min(100, mt.hechas / mt.meta * 100) : 0}%"></i></div><span class="small">clientes con cuota o promesa de hoy gestionados · ${tot.n} gestiones en total</span></div>
       ${k('Clientes tocados hoy', tocados, `de ${mora.length} en mora`, '', tocados / Math.max(1, mora.length) * 100)}
@@ -6770,6 +6800,7 @@ async function pintarCobroSup(){
   if ($('#cbsCarga')) $('#cbsCarga').onclick = () => cbCargaDlg();
   if ($('#cbsHist')) $('#cbsHist').onclick = () => cbIrTab('cobrohist');
   if ($('#cbsRes')) $('#cbsRes').onclick = () => cbResultadosDlg();
+  if ($('#cbsWaPrueba')) $('#cbsWaPrueba').onclick = () => cbwPruebaDlg();
   m.querySelectorAll('[data-irhoy]').forEach(b => b.onclick = () => cbIrTab('cobrohoy'));
   m.querySelectorAll('[data-cbk]').forEach(b => b.onclick = () => cbDetalle(b.dataset.cbk));
   // Las alertas de clientes llevan a la lista de Cobro ya filtrada

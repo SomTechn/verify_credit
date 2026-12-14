@@ -222,3 +222,45 @@ function cbwRestoHTML(c, st){
     ${st.resto ? `<div class="cb-prf"><div><label class="f">Fecha de la promesa</label><input type="date" id="cbYrf" min="${hoyHN()}" max="${cbMas(hoyHN(), 45)}" value="${esc(st.restoF || cbMas(hoyHN(), 7))}"></div>
       <div><label class="f">Monto que falta</label><input id="cbYrm" inputmode="decimal" value="${esc(mo)}"><div class="small muted">Total en mora ${cbL(c.bt)} menos lo pagado</div></div></div>` : ''}</div>`;
 }
+
+// ----- Prueba de recordatorios (solo admin, 14-dic-2026) -----
+// Manda la plantilla de cobro a un número de prueba con datos de ejemplo. No registra gestión ni toma la conversación.
+const CBW_PLANT_DEF = {
+  recordatorio_pago:{ vars:[['nombre','Nombre del cliente'],['gestor','Gestor'],['fecha_cuota','Fecha de la cuota'],['saldo','Saldo (L)']],
+    texto:'Hola {{1}}, le saluda {{2}} de Más Pisto. Le recordamos que su cuota del {{3}} está pendiente, con un saldo de L {{4}}. ¿Nos confirma cuándo realizará su pago? Muchas gracias.' },
+  pago_atrasado:{ vars:[['nombre','Nombre del cliente'],['gestor','Gestor'],['atraso','Días de atraso'],['saldo','Saldo (L)']],
+    texto:'Buen día {{1}}, le saluda {{2}} de Más Pisto. Su préstamo tiene {{3}} días de atraso y un saldo pendiente de L {{4}}. Queremos ayudarle a ponerse al día: ¿podemos acordar una fecha de pago?' },
+};
+function cbwPruebaDlg(){
+  let telG = ''; try { telG = localStorage.getItem('cbwTelPrueba') || ''; } catch(e){}
+  const ej = { nombre:'Cliente de prueba', gestor:cbPrimerNombre(S.me?.nombre || '') || 'Gestor', fecha_cuota:new Date().toLocaleDateString('es-HN', { day:'numeric', month:'long' }), saldo:'1,250.00', atraso:'12' };
+  const w = dialogo(`<h3 style="margin-top:0">Probar recordatorio de pago</h3>
+    <div class="small muted">Manda la plantilla de WhatsApp aprobada por Meta a un número de prueba, con los datos que escriba abajo. No se registra como gestión de ningún cliente.${CBW.num ? ` Sale del número <b>${esc(CBW.num)}</b>.` : ''}</div>
+    <div class="grid2" style="margin-top:12px">
+      <div><label class="f" for="cwpTel">Número de prueba</label><input id="cwpTel" inputmode="tel" maxlength="16" placeholder="9999-9999" value="${esc(telG)}"></div>
+      <div><label class="f" for="cwpPl">Plantilla</label><select id="cwpPl">${Object.keys(CBW_PLANT_DEF).map(k => `<option value="${k}">${esc(CBW_PLANT_TXT[k])}</option>`).join('')}</select></div>
+    </div>
+    <div class="grid2" id="cwpVars"></div>
+    <div class="small muted" style="margin-top:10px">Así le llega:</div>
+    <div id="cwpPrev" style="margin:6px 0 0;background:#E7F6EC;border:1px solid #CDEBD6;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45"></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="cwpEnv">${ico('send', 'sm')} Enviar prueba</button></div>`);
+  const vals = { ...ej };
+  const pl = () => w.querySelector('#cwpPl').value;
+  const prev = () => { const d = CBW_PLANT_DEF[pl()]; w.querySelector('#cwpPrev').textContent = d.vars.reduce((t, [k], i) => t.replace(`{{${i + 1}}}`, vals[k] || `{{${i + 1}}}`), d.texto); };
+  const pintarVars = () => {
+    w.querySelector('#cwpVars').innerHTML = CBW_PLANT_DEF[pl()].vars.map(([k, t]) => `<div><label class="f">${esc(t)}</label><input data-v="${k}" maxlength="60" value="${esc(vals[k] || '')}"></div>`).join('');
+    w.querySelectorAll('[data-v]').forEach(i => i.oninput = () => { vals[i.dataset.v] = i.value; prev(); });
+    prev();
+  };
+  w.querySelector('#cwpPl').onchange = pintarVars; pintarVars();
+  w.querySelector('#cwpEnv').onclick = e => run(e.currentTarget, async () => {
+    const tel = w.querySelector('#cwpTel').value.replace(/\D/g, '');
+    if (tel.length < 8) throw new Error('Escriba el número de prueba (8 dígitos)');
+    const d = CBW_PLANT_DEF[pl()];
+    if (d.vars.some(([k]) => !String(vals[k] || '').trim())) throw new Error('Llene todos los datos de la plantilla');
+    const r = await waFn({ accion:'recordatorio_prueba', telefono:tel, plantilla:pl(), vars:Object.fromEntries(d.vars.map(([k]) => [k, vals[k]])) });
+    try { localStorage.setItem('cbwTelPrueba', tel); } catch(e){}
+    await cerrarDialogo(w);
+    toast(`Mensaje de prueba enviado al ${telFmt(tel.slice(-8))}${r?.numero ? ` desde el ${r.numero}` : ''}`);
+  });
+}

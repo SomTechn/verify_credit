@@ -4,6 +4,7 @@
 //   { accion: "soltar", telefono }          → el bot vuelve a atender ese número
 //   { accion: "recordatorio", telefono, clave, plantilla, vars } → manda la plantilla de cobro aprobada por Meta y
 //        registra la gestión "Recordatorio enviado" (botón Recordatorio del cobrador, 13-dic-2026)
+//   { accion: "recordatorio_prueba", telefono, plantilla, vars, numero_id? } → solo admin: prueba de la plantilla a cualquier número
 // Usuarios con perfiles.ver_whatsapp (toda la bandeja) o gestores de cobro con el cliente (clave) en su cartera
 // y ese teléfono entre los del cliente (función cobro_wa_permiso). Desplegada con verify_jwt = true.
 // Cobro (con clave): sale del número asignado al usuario en wa_numeros; los admin usan el número de admin (el de pruebas).
@@ -82,6 +83,29 @@ Deno.serve(async (req) => {
     if (tel.length < 8) return resp({ ok: false, error: "Teléfono no válido" }, 400);
     if (tel.length === 8) tel = "504" + tel;
     const clave = String(body.clave ?? "");
+    // Prueba de las plantillas de cobro (solo admin, 14-dic-2026): manda la plantilla a cualquier número con datos de ejemplo.
+    // No registra gestión ni toma la conversación. Sale del número elegido (numero_id) o del número de admin.
+    if (accion === "recordatorio_prueba") {
+      if (perfil.rol !== "admin") return resp({ ok: false, error: "Solo un administrador puede enviar pruebas" }, 403);
+      const pl = PLANTILLAS[String(body.plantilla ?? "")];
+      if (!pl) return resp({ ok: false, error: "Plantilla no válida" }, 400);
+      const v = (body.vars ?? {}) as Record<string, unknown>;
+      const vals = pl.vars.map((k) => String(v[k] ?? "").replace(/\s+/g, " ").trim().slice(0, 60));
+      if (vals.some((x) => !x)) return resp({ ok: false, error: "Llene todos los datos de la plantilla" }, 400);
+      const { data: nums } = await admin.from("wa_numeros").select("id, proyecto, numero, gestor_id, uso").eq("activo", true);
+      const n = (nums ?? []).find((x) => body.numero_id ? String(x.id) === String(body.numero_id) : x.uso === "admin" && !x.gestor_id);
+      if (!n) return resp({ ok: false, error: "No hay un número de WhatsApp activo para enviar la prueba" }, 400);
+      try {
+        await bb("POST", `/api/v2/${n.proyecto}/whatsapp-template`, {
+          to: tel, templateName: String(body.plantilla), languageCode: "es",
+          components: [{ type: "body", parameters: vals.map((text) => ({ type: "text", text })) }],
+        });
+      } catch (e) {
+        console.error("plantilla prueba", (e as Error).message);
+        return resp({ ok: false, error: `No se pudo enviar la prueba desde el ${n.numero}. Revise que Meta ya aprobó la plantilla para ese número.` }, 502);
+      }
+      return resp({ ok: true, numero: n.numero, texto: vals.reduce((t, x, i) => t.replace(`{{${i + 1}}}`, x), pl.texto) });
+    }
     // Gestor de cobro: solo clientes de su cartera y teléfonos de ese cliente (se revisa con la sesión del usuario)
     if (!perfil.ver_whatsapp || accion === "recordatorio") {
       if (!clave) return resp({ ok: false, error: "No tiene permiso para los chats de WhatsApp" }, 403);
