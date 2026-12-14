@@ -1362,6 +1362,7 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:12.5px} button.wa-bot:hover{
 .wa-chat-h .av{width:40px;height:40px;font-size:14px}
 .wa-chat-t{flex:1;min-width:0;display:flex;flex-direction:column} .wa-chat-t b{font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wa-chat-t small{font-size:13px;color:var(--wa-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa-chat-t b.wa-chat-nc{font-size:18px;font-weight:600;color:#0f2f6b} .wa-chat-t small.wa-chat-telc{font-size:14px;color:var(--wa-t)}
 .wa-ib.wa-back{display:none;margin-left:-8px}
 .wa-tomar{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:20px;padding:8px 14px;background:var(--wa-v);color:#fff;font:600 13.5px Inter,sans-serif;cursor:pointer}
 .wa-tomar:hover{background:var(--wa-v2)} .wa-tomar:disabled{opacity:.6}
@@ -1587,7 +1588,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1800';
+const APP_VER = '2026-12-14.1815';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1598,6 +1599,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.1815', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: nombre del cliente en el chat abierto', r:['asesor','analista','admin'],
+      d:'Al abrir el chat de un cliente ya registrado, arriba sale primero su nombre en letra más grande y debajo el número de celular.' }]},
   { v:'2026-12-14.1800', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: chats marcados por color', r:['asesor','analista','admin'],
       d:'En la lista de chats: los de clientes ya registrados salen en azul suave, con el nombre del cliente más grande y debajo el número de celular. Los que no aplican salen en rojo suave. Los que ya tienen el perfil completo (4 de 4) salen en amarillo suave parpadeando, para pasarlos a la asesora.' }]},
@@ -15698,7 +15702,7 @@ function waTira(tel){
 }
 function waChat(tel){
   const c = WA.convs.find(x => x.telefono === tel) || { telefono:tel }, conPf = WA.convs.includes(c);
-  const nom = waNomV(c), ms = WA.msjs[tel];
+  const cliH = waCliDe(tel), nom = cliH || waNomV(c), ms = WA.msjs[tel];
   let dia = '', cuerpo = '', prev = '', pase = c.etapa && c.pasado_en ? new Date(c.pasado_en) : null;
   const paseTxt = () => c.etapa === 'asesora' ? `${esc(waNom1(c.pasado_por))} le pasó la conversación a ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')} · ${fDT(c.pasado_en)}`
     : `${esc(waNom1(c.pasado_por))} lo marcó como No aplica · ${fDT(c.pasado_en)}`;
@@ -15713,7 +15717,7 @@ function waChat(tel){
   const quien = c.atendido_por ? 'Lo atiende ' + (S.perfiles[c.atendido_por]?.nombre || 'un asesor') : 'Sin tomar';
   return `<div class="wa-chat-h"><button class="wa-ib wa-back" data-waback aria-label="Volver a los chats">${ico('chevL')}</button>
       <div class="av" style="background:${avColor(tel)}">${esc(iniciales(nom))}</div>
-      <div class="wa-chat-t"${conPf ? ' data-wapfa role="button" tabindex="0" title="Ver el perfil del cliente"' : ''}><b>${esc(nom)}</b>${waCliDe(tel) ? `<small class="wa-chat-cli">Cliente: ${esc(waCliDe(tel))}</small>` : ''}<small>${(c.nombre_cliente || '').trim() ? esc(waTelFmt(tel)) + ' · ' : (c.nombre || '').trim() ? 'En WhatsApp: ~' + esc(c.nombre.trim()) + ' · ' : ''}${esc(quien)}</small></div>
+      <div class="wa-chat-t"${conPf ? ' data-wapfa role="button" tabindex="0" title="Ver el perfil del cliente"' : ''}>${cliH ? `<b class="wa-chat-nc">${esc(cliH)}</b><small class="wa-chat-telc">${esc(waTelFmt(tel))}</small>` : `<b>${esc(nom)}</b>`}<small>${cliH ? '' : (c.nombre_cliente || '').trim() ? esc(waTelFmt(tel)) + ' · ' : (c.nombre || '').trim() ? 'En WhatsApp: ~' + esc(c.nombre.trim()) + ' · ' : ''}${esc(quien)}</small></div>
       ${c.atendido_por ? '' : `<button class="wa-tomar" data-waac="tomar">${ico('user','sm')}Tomar</button>`}
       ${conPf ? `<button class="wa-ib wa-pfb" data-wapfa aria-label="Ver el perfil del cliente" title="Perfil del cliente">${ico('idcard')}</button>` : ''}
       ${c.atendido_por ? `<details class="wa-menu"><summary class="wa-ib" aria-label="Más opciones">${ico('more')}</summary><div><button data-waac="soltar">Devolver al bot</button></div></details>` : ''}</div>
