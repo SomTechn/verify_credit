@@ -1344,13 +1344,14 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:12.5px} button.wa-bot:hover{
 .wa-it.nl .wa-it-2 > span{color:var(--wa-t)}
 .wa-nl{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#25d366;color:#fff;font:700 12px/20px Inter,sans-serif;text-align:center}
 .wa-it-3{display:flex;gap:6px;align-items:center;margin-top:2px} .wa-it-3 .chip{font-size:11px;padding:1px 8px}
-/* Color de la tarjeta del chat (14-dic-2026): cliente registrado = azul suave; no aplica = rojo suave; perfil completo = amarillo suave parpadeando */
-.wa-it.k-cli{background:#eaf2ff} .wa-it.k-cli:hover{background:#dde9fd} .wa-it.k-cli.on{background:#cfe0fb}
+/* Color de la tarjeta del chat (14-dic-2026): cliente registrado = azul; no aplica = rojo suave; sin responder = anaranjado; perfil completo = verde parpadeando */
+.wa-it.k-cli{background:#c9ddff} .wa-it.k-cli:hover{background:#b9d2fe} .wa-it.k-cli.on{background:#a9c7fc}
+.wa-it.k-sr{background:#ffe2bf} .wa-it.k-sr:hover{background:#ffd6a6} .wa-it.k-sr.on{background:#ffca8e}
 .wa-it.k-no{background:#fdeeee} .wa-it.k-no:hover{background:#fbe3e3} .wa-it.k-no.on{background:#f7d6d6}
-.wa-it.k-pf{animation:waPfParpadeo 1.6s ease-in-out infinite} .wa-it.k-pf.on{box-shadow:inset 4px 0 0 #d4a017}
-@keyframes waPfParpadeo{0%,100%{background:#fffbe6}50%{background:#fdeba2}}
-@media (prefers-reduced-motion: reduce){ .wa-it.k-pf{animation:none;background:#fdf2c4} }
-.wa-it.k-cli .wa-it-t,.wa-it.k-no .wa-it-t,.wa-it.k-pf .wa-it-t{border-bottom-color:rgba(255,255,255,.9)}
+.wa-it.k-pf{animation:waPfParpadeo 1.6s ease-in-out infinite} .wa-it.k-pf.on{box-shadow:inset 4px 0 0 #16a34a}
+@keyframes waPfParpadeo{0%,100%{background:#ecfbf0}50%{background:#b4ecc4}}
+@media (prefers-reduced-motion: reduce){ .wa-it.k-pf{animation:none;background:#cdf3d7} }
+.wa-it.k-cli .wa-it-t,.wa-it.k-no .wa-it-t,.wa-it.k-pf .wa-it-t,.wa-it.k-sr .wa-it-t{border-bottom-color:rgba(255,255,255,.9)}
 .wa-it-1 b.wa-it-nc{font-size:17px;font-weight:600;color:#0f2f6b}
 .wa-it-telc{font-size:13.5px;color:var(--wa-t2);margin-top:-1px}
 /* Chat */
@@ -1588,7 +1589,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1830';
+const APP_VER = '2026-12-14.1845';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1599,6 +1600,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.1845', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: nuevos colores de los chats', r:['asesor','analista','admin'],
+      d:'Chats sin responder (el último mensaje es del cliente): anaranjado. Perfil completo (4 de 4): verde parpadeando. Clientes registrados: azul más visible. No aplica: rojo suave.' }]},
   { v:'2026-12-14.1830', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Calidad de atención: número o nombre del cliente', r:['admin'],
       d:'En la tabla de Clientes y en las alertas de la IA ya no sale el nombre del perfil de WhatsApp («Unknown», emojis, etc.): sale el número de celular o, si ya es cliente registrado, su nombre.' }]},
@@ -15627,10 +15631,11 @@ const waNomC = c => (c?.nombre_cliente || '').trim() || (c?.nombre || '').trim()
 // si la asistente ya le puso nombre al cliente, sale ese nombre con el número a la par
 const waNomV = c => (c?.nombre_cliente || '').trim() || waTelFmt(c?.telefono || '');
 const waCliDe = tel => (WA.cli || {})[waTel8(tel)] || '';
-// Color de la tarjeta: no aplica (rojo) > perfil completo por pasar (amarillo parpadeando) > cliente registrado (azul)
+// Color de la tarjeta: no aplica (rojo) > sin responder (anaranjado) > perfil completo por pasar (verde parpadeando) > cliente registrado (azul)
 function waKind(c){
   const et = waEtapa(c);
   if (et === 'no_aplica') return 'k-no';
+  if (c.ultimo_autor === 'cliente') return 'k-sr';
   const p = PB.lista.find(x => waTel8(x.telefono) === waTel8(c.telefono));
   if (et !== 'asesora' && p?.estado !== 'convertido' && waNPasos(WA.pf[c.telefono] || waPerfil(c)) === 4) return 'k-pf';
   return waCliDe(c.telefono) ? 'k-cli' : '';
@@ -16396,7 +16401,7 @@ function waPerfilEnlazar(tel){
 function pintarItem(c){
   const el = $('#main')?.querySelector(`.wa-it[data-wa="${CSS.escape(c.telefono)}"] .wa-it-3 .chip`); if (!el) return;
   const [t, cl] = waEtiqueta(c); el.className = 'chip ' + cl; el.textContent = t;
-  const it = el.closest('.wa-it'); it.classList.remove('k-cli','k-no','k-pf'); const k = waKind(c); if (k) it.classList.add(k);
+  const it = el.closest('.wa-it'); it.classList.remove('k-cli','k-no','k-pf','k-sr'); const k = waKind(c); if (k) it.classList.add(k);
 }
 function waMotivoNoAplica(nom){
   return new Promise(res => {
