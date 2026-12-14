@@ -1,0 +1,4 @@
+-- Aplicada con el MCP de Supabase el 13-dic-2026 (migración wa_casos_tiempos_calidad), más:
+--  * private.wa_calidad_tick() y cron 'wa_calidad_ia' (7,22,37,52 * * * *) → función wa-calidad-ia { accion: "lote" }
+-- Tabla wa_casos (un caso por cliente que escribe), triggers en wa_mensajes, bot_leads, wa_conversaciones y solicitudes,
+-- es_hora_laboral(t) y wa_calidad(desde, hasta) para la pantalla "Calidad de la atención" (admin y gerencia).

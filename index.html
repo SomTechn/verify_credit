@@ -1294,6 +1294,9 @@ body:has(main.wa-full) #fab{display:none!important}
 .wa-lh{flex:none;display:flex;align-items:center;gap:6px;padding:12px 10px 4px 16px} .wa-lh h2{flex:1;margin:0;font:700 21px Inter,sans-serif;color:var(--wa-t)}
 .wa-bus{flex:none;display:flex;align-items:center;gap:10px;margin:6px 12px 8px;height:38px;padding:0 12px;border-radius:9px;background:var(--wa-gris);color:#54656f;cursor:text}
 .wa-bus:focus-within{box-shadow:inset 0 0 0 2px var(--wa-v)} .wa-bus input{all:unset;flex:1;min-width:0;font-size:14.5px;color:var(--wa-t)} .wa-bus input::placeholder{color:var(--wa-t2)}
+.cal-pasos{margin:12px 0 4px;border-left:2px solid var(--line);padding-left:14px;display:flex;flex-direction:column;gap:10px}
+.cal-paso{position:relative;display:flex;gap:8px} .cal-paso i{position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--green)}
+.cal-paso.no i{background:#fff;border:2px solid var(--line)} .cal-paso.no b{color:var(--muted)} .cal-paso .chip{font-size:11px;padding:1px 7px}
 .wa-bot{flex:none;display:flex;align-items:center;gap:8px;margin:0 12px 8px;padding:7px 10px;border-radius:10px;font-size:12.5px;line-height:1.3;border:1px solid var(--line);background:#f7f8fa;color:var(--ink);text-align:left;width:calc(100% - 24px);box-sizing:border-box}
 button.wa-bot{cursor:pointer;font:inherit;font-size:12.5px} button.wa-bot:hover{background:#eef1f4}
 .wa-bot i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--green)} .wa-bot.off i{background:#c0392b} .wa-bot.off{background:#fdf1f0;border-color:#f3c9c4}
@@ -1565,6 +1568,11 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.0400', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: clientes que filtró el bot', r:['asistente','asesor','admin'],
+      d:'Los clientes que el bot atendió fuera del horario laboral salen con la marca «Filtró el bot · revisar» y tienen su propio filtro. Al abrir la oficina, la asistente revisa lo que juntó el bot (fotos, sector y empresa) y lo pasa al asesor como siempre. Los chats donde el cliente espera respuesta muestran cuánto tiempo lleva esperando, contando solo el horario laboral.' },
+    { i:'•', t:'WhatsApp: calidad de la atención', r:['admin'],
+      d:'El botón de gráfica arriba de los chats abre «Calidad de la atención»: cuántos clientes escribieron y cuántos fuera de horario, el tiempo de la primera respuesta (bot y personas), los que siguen sin respuesta, cuántos pasaron al asesor, llegaron a solicitud y se desembolsaron. Hay tablas por persona (asistente y asesores) y la lista de clientes con el tiempo de cada paso. Los tiempos de las personas cuentan solo el horario laboral. Además, la IA califica cada conversación (saludo, rapidez, tono, ortografía, requisitos, dudas, siguiente paso y que no se prometa de más) y avisa las fallas graves.' }] },
   { v:'2026-12-14.0320', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: encender, apagar o programar el horario del bot', r:['admin'],
       d:'Arriba de los chats se ve si el bot está contestando. El administrador lo toca para dejarlo encendido siempre, apagarlo o ponerle horario (por ejemplo, de lunes a viernes de 8:30 a 4:30, con más de un horario por día si hace falta). Con «Solo fuera de estas horas» se pone el horario laboral y el bot contesta en la noche, la madrugada y los días sin marcar. El bot se enciende y se apaga solo según el horario, con una diferencia de hasta un minuto. Apagado no le contesta a nadie, pero los mensajes de los clientes siguen llegando a la bandeja. Cada cambio queda en el historial con fecha, hora y quién lo hizo.' }] },
@@ -15316,12 +15324,18 @@ function waVentana(tel){
   const h = Math.floor(resta / 3600e3), mi = Math.floor(resta % 3600e3 / 60e3);
   return { abierta:true, txt:`Ventana de 24 h abierta · quedan ${h ? h + ' h ' : ''}${mi} min` };
 }
+// El bot terminó de juntar los datos del cliente (fuera de horario) y la asistente aún no lo revisa
+const waLeadBot = c => { if (waEtapa(c) !== 'filtro') return null; const p = waLead(c.telefono);
+  return p && !['descartado','convertido'].includes(p.estado) ? p : null; };
+// Cliente esperando respuesta (minutos en horario laboral desde su último mensaje)
+const waEspera = c => c.ultimo_autor === 'cliente' && waEtapa(c) !== 'no_aplica' && c.ultimo_en ? segHabiles(c.ultimo_en, new Date()) : 0;
 function waEtiqueta(c){
   const p = PB.lista.find(x => waTel8(x.telefono) === waTel8(c.telefono)), et = waEtapa(c);
   if (p?.estado === 'convertido') return ['Con solicitud','c-violet'];
   if (et === 'asesora') return ['Con ' + waNom1(c.atendido_por),'c-violet'];
   if (et === 'no_aplica') return ['No aplica','c-gray'];
   const pf = WA.pf[c.telefono] || waPerfil(c), n = waNPasos(pf);
+  if (waLeadBot(c)) return [`Filtró el bot · revisar${n < 4 ? ' · ' + n + ' de 4' : ''}`, n === 4 ? 'c-green' : 'c-teal'];
   if (n === 4) return ['Perfil completo','c-green'];
   if (c.atendido_por) return [`Lo atiende ${waNom1(c.atendido_por)} · ${n} de 4`,'c-amber'];
   return [`Sin tomar · ${n} de 4`,'c-blue'];
@@ -15336,7 +15350,7 @@ function waItem(c){
     <div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(nom))}</div>
     <div class="wa-it-t"><div class="wa-it-1"><b>${esc(nom)}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
       <div class="wa-it-2"><span>${esc(pre + (c.ultimo_texto || '').replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
-      <div class="wa-it-3"><span class="chip ${cl}">${et}</span></div></div></button>`;
+      <div class="wa-it-3"><span class="chip ${cl}">${et}</span>${(() => { const e = waEspera(c); return e >= 300 ? `<span class="chip ${e >= 900 ? 'c-red' : 'c-amber'}" title="Tiempo en horario laboral desde su último mensaje">Espera ${waDur(e)}</span>` : ''; })()}</div></div></button>`;
 }
 // Qué es cada foto o archivo del cliente (identidad, comprobante, estado de cuenta)
 const waDocDe = m => (WA.pf[m.telefono] || waPerfil(WA.convs.find(x => x.telefono === m.telefono)))?.docs?.[m.id] || '';
@@ -15424,7 +15438,7 @@ function waChat(tel){
 // Vistas de la lista: la asistente trabaja en «Por filtrar» y «Perfil completo»; la asesora en «Míos»
 function waFiltros(){
   const pf = c => WA.pf[c.telefono] || waPerfil(c), fil = c => waEtapa(c) === 'filtro';
-  const f = [['filtro','Por filtrar', c => fil(c) && !waCompleto(pf(c))], ['completo','Perfil completo', c => fil(c) && waCompleto(pf(c))],
+  const f = [['filtro','Por filtrar', c => fil(c) && !waCompleto(pf(c))], ['bot','Filtró el bot', c => !!waLeadBot(c)], ['completo','Perfil completo', c => fil(c) && waCompleto(pf(c))],
     ['asesora','Con asesora', c => waEtapa(c) === 'asesora'], ['noaplica','No aplica', c => waEtapa(c) === 'no_aplica']];
   if (rol() !== 'asistente') f.unshift(['mios','Míos', c => c.atendido_por === S.me?.id]);
   return [...f, ['sinleer','Sin leer', c => c.no_leidos > 0], ['todos','Todos', () => true]];
@@ -15456,6 +15470,7 @@ function pintarWhatsapp(alFinal){
   $('#main').innerHTML = `<div class="wa-wrap${WA.sel ? ' con-chat' : ''}${WA.sel && WA.pfAbierto ? ' pf-abierto' : ''}">
     <section class="wa-lista" aria-label="Conversaciones">
       <div class="wa-lh"><h2>Chats</h2>${navigator.onLine && !S.rtCaido ? '<span class="pb-vivo"><i></i>En vivo</span>' : '<span class="pb-vivo off"><i></i>Sin conexión</span>'}
+        ${calVe() ? `<button class="wa-ib" data-wacal aria-label="Calidad de la atención" title="Calidad de la atención">${ico('chart')}</button>` : ''}
         <button class="wa-ib" data-warradm aria-label="Respuestas rápidas" title="Respuestas rápidas">${ico('rayo')}</button></div>
       <label class="wa-bus">${ico('search','sm')}<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
       ${botBarra()}
@@ -15485,6 +15500,7 @@ function pintarWhatsapp(alFinal){
   $('#main').querySelectorAll('[data-wapfx]').forEach(b => b.onclick = () => waPfAbrir(false));
   $('#main [data-warradm]').onclick = () => waRrAdmin();
   const bb = $('#main [data-wabot]'); if (bb) bb.onclick = () => botDialogo();
+  const bc = $('#main [data-wacal]'); if (bc) bc.onclick = () => calAbrir();
   if (WA.sel) waPerfilEnlazar(WA.sel);
   const tel = WA.sel, tx = $('#waTx'), env = $('#waEnv');
   if (tx){
@@ -15623,6 +15639,137 @@ async function botDialogo(){
     await botCargar(); cerrarDialogo(w);
     if (r.error) toast('Se guardó, pero el bot no respondió. Se vuelve a intentar solo en un minuto.', true);
     else toast(modo === 'encendido' ? 'Bot encendido' : modo === 'apagado' ? 'Bot apagado' : 'Horario guardado: el bot ' + (r.responde ? 'está contestando ahora' : 'no contesta en este momento'));
+  });
+}
+
+// ================== WhatsApp: tiempos y calidad de la atención (pedido de Somar 13-dic-2026) ==================
+// Cada cliente que escribe abre un caso (tabla wa_casos). En horario laboral filtra la asistente; fuera de horario, el bot,
+// y la asistente lo revisa al abrir la oficina. Los tiempos de las personas cuentan solo horario laboral; el bot, tiempo real.
+// La IA califica cada conversación (función wa-calidad-ia). Solo lo ven el administrador y la gerencia.
+const calVe = () => rol() === 'admin' || gerenteAct();
+const CAL_META = { resp:5 * 60, rev:30 * 60, ase:30 * 60 };   // metas: 1.ª respuesta 5 min, revisión 30 min, asesor 30 min (hábiles)
+const CAL_CRIT = { saludo:'Saludo y presentación', rapidez:'Rapidez y seguimiento', tono:'Cortesía y tono', claridad:'Claridad y ortografía',
+  requisitos:'Pidió bien los requisitos', dudas:'Respondió las dudas', siguiente:'Dejó claro el siguiente paso', cuidado:'No prometió de más' };
+const CALQ = { per:'7d', datos:null, cargando:false, w:null };
+const waDur = s => s == null || isNaN(s) ? '—' : s < 60 ? Math.max(0, Math.round(s)) + ' s' : fmtDur(s);
+const calProm = ls => { const v = ls.filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const calPct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '—';
+const calNota = n => n == null ? '<span class="muted">—</span>' : `<span class="chip ${n >= 80 ? 'c-green' : n >= 60 ? 'c-amber' : 'c-red'}">${n}</span>`;
+function calRango(){
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone:TZ }), d = new Date(hoy + 'T12:00'), f = x => x.toLocaleDateString('en-CA');
+  if (CALQ.per === 'hoy') return [hoy, hoy];
+  if (CALQ.per === '7d'){ const a = new Date(d); a.setDate(a.getDate() - 6); return [f(a), hoy]; }
+  if (CALQ.per === 'mes') return [hoy.slice(0, 8) + '01', hoy];
+  const a = new Date(d.getFullYear(), d.getMonth() - 1, 1, 12), b = new Date(d.getFullYear(), d.getMonth(), 0, 12); return [f(a), f(b)];
+}
+async function calCargar(){
+  CALQ.cargando = true; calPintar();
+  try { const [a, b] = calRango(); CALQ.datos = await rpc('wa_calidad', { p_desde:a, p_hasta:b }) || []; CALQ.error = null; }
+  catch(e){ CALQ.error = e.message || String(e); }
+  CALQ.cargando = false; calPintar();
+}
+function calAbrir(){
+  if (!calVe()) return;
+  CALQ.w = dialogo('<div id="calC"></div>', { pantalla:'Calidad de la atención por WhatsApp' });
+  CALQ.w.addEventListener('click', e => {
+    const p = e.target.closest('[data-calper]'); if (p){ CALQ.per = p.dataset.calper; calCargar(); return; }
+    const r = e.target.closest('[data-calk]'); if (r) calCaso(+r.dataset.calk);
+  });
+  calCargar();
+}
+const calNomU = id => id ? (S.perfiles[id]?.nombre || 'Otra persona') : '—';
+function calPintar(){
+  const box = CALQ.w?.querySelector('#calC'); if (!box) return;
+  const per = [['hoy','Hoy'],['7d','Últimos 7 días'],['mes','Este mes'],['ant','Mes anterior']];
+  const top = `<div class="rk-sort" style="margin:0 0 12px">${per.map(([k, t]) => `<button data-calper="${k}" class="${CALQ.per === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  if (CALQ.error){ box.innerHTML = top + `<div class="alert warn">${esc(CALQ.error)}</div>`; return; }
+  if (!CALQ.datos){ box.innerHTML = top + '<div class="empty">Cargando…</div>'; return; }
+  const L = CALQ.datos, n = L.length;
+  const bot = L.filter(k => k.primera_resp_autor === 'bot'), hum = L.filter(k => k.primera_resp_autor === 'asesor');
+  const sinR = L.filter(k => k.t_sin_resp != null), pas = L.filter(k => k.resultado === 'asesora'), noap = L.filter(k => k.resultado === 'no_aplica');
+  const sol = L.filter(k => k.solicitud_id), des = L.filter(k => k.sol_estado === 'desembolsada'), ia = L.filter(k => k.ia_puntaje != null);
+  const fuera = L.filter(k => k.fuera_horario).length, enMeta = hum.filter(k => k.t_primera <= CAL_META.resp).length;
+  const kpi = (l, v, sub, st) => `<div class="kpi"${st ? ` style="${st}"` : ''}><div class="l">${l}</div><div class="v">${v}</div><div class="s">${sub || ''}</div></div>`;
+  const kpis = `<div class="kpis" style="margin-bottom:14px">
+    ${kpi('Clientes que escribieron', n, `${fuera} fuera de horario (${calPct(fuera, n)})`)}
+    ${kpi('1.ª respuesta de personas', waDur(calProm(hum.map(k => k.t_primera))), `${calPct(enMeta, hum.length)} en ${CAL_META.resp / 60} min o menos (horario laboral)`)}
+    ${kpi('1.ª respuesta del bot', waDur(calProm(bot.map(k => k.t_primera))), `${bot.length} clientes`)}
+    ${kpi('Sin respuesta ahora', sinR.length, sinR.length ? 'el que más espera: ' + waDur(Math.max(...sinR.map(k => k.t_sin_resp || 0))) : 'Todos atendidos', sinR.length ? 'border-top:3px solid var(--red)' : '')}
+    ${kpi('Pasados al asesor', pas.length, `${calPct(pas.length, n)} · ${noap.length} no aplican`)}
+    ${kpi('Con solicitud', sol.length, `${calPct(sol.length, pas.length)} de los pasados al asesor`)}
+    ${kpi('Desembolsados', des.length, `${calPct(des.length, n)} de los que escribieron`)}
+    ${kpi('Calificación con IA', ia.length ? Math.round(calProm(ia.map(k => k.ia_puntaje))) + ' / 100' : '—', `${ia.length} de ${n} conversaciones calificadas`)}
+  </div>`;
+  // Por responsable
+  const grp = (ls, key) => { const m = new Map(); ls.forEach(k => { const id = key(k); if (id === undefined) return; if (!m.has(id)) m.set(id, []); m.get(id).push(k); }); return [...m.entries()]; };
+  const iaDe = (ls, parte) => { const v = ls.map(k => k.ia_detalle?.partes?.[parte]?.puntaje).filter(x => x != null); return v.length ? Math.round(calProm(v)) : null; };
+  const filtro = grp(L.filter(k => k.primera_resp_autor || k.revisado_por), k => k.revisado_por || (k.primera_resp_autor === 'bot' ? 'bot' : k.humano_primera_por || k.primera_resp_por || 'x'));
+  const tFiltro = `<h3 style="margin:14px 0 6px">Primer contacto y filtro</h3>
+    <div class="small muted">Asistente: 1.ª respuesta y tiempo hasta pasarlo al asesor o marcarlo como No aplica (horario laboral). En los que filtró el bot, la revisión cuenta desde que la oficina abre.</div>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Quién</th><th class="num">Clientes</th><th class="num">1.ª respuesta</th><th class="num">En meta</th><th class="num">Filtró el bot</th><th class="num">Revisión</th><th class="num">Pasados</th><th class="num">No aplica</th><th class="num">IA</th></tr></thead><tbody>
+    ${filtro.map(([id, ls]) => { const h = ls.filter(k => k.primera_resp_autor === 'asesor'), b = ls.filter(k => k.bot_filtro_en), rev = ls.filter(k => k.revisado_en);
+      return `<tr><td><b>${id === 'bot' ? 'Bot (sin revisar)' : id === 'x' ? 'Sin dato' : esc(calNomU(id))}</b></td><td class="num">${ls.length}</td>
+        <td class="num" data-orden="${calProm(ls.map(k => k.primera_resp_autor === 'bot' ? null : k.t_primera)) ?? ''}">${waDur(calProm(h.map(k => k.t_primera)))}</td>
+        <td class="num">${calPct(h.filter(k => k.t_primera <= CAL_META.resp).length, h.length)}</td><td class="num">${b.length}</td>
+        <td class="num" data-orden="${calProm(rev.map(k => k.t_revision)) ?? ''}">${waDur(calProm(rev.map(k => k.t_revision)))}</td>
+        <td class="num">${ls.filter(k => k.resultado === 'asesora').length}</td><td class="num">${ls.filter(k => k.resultado === 'no_aplica').length}</td>
+        <td class="num" data-orden="${iaDe(ls, id === 'bot' ? 'bot' : 'asistente') ?? ''}">${calNota(iaDe(ls, id === 'bot' ? 'bot' : 'asistente'))}</td></tr>`; }).join('') || '<tr><td colspan="9" class="muted">Sin datos en este período.</td></tr>'}
+    </tbody></table></div>`;
+  const ases = grp(pas, k => k.asesor_id || 'x');
+  const tAses = `<h3 style="margin:14px 0 6px">Asesores</h3>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Asesor</th><th class="num">Recibidos</th><th class="num">Le respondió en</th><th class="num">Sin responderle</th><th class="num">Con solicitud</th><th class="num">Hasta la solicitud</th><th class="num">Desembolsados</th><th class="num">IA</th></tr></thead><tbody>
+    ${ases.map(([id, ls]) => `<tr><td><b>${esc(calNomU(id))}</b></td><td class="num">${ls.length}</td>
+      <td class="num" data-orden="${calProm(ls.map(k => k.asesor_resp_en ? k.t_asesor : null)) ?? ''}">${waDur(calProm(ls.map(k => k.asesor_resp_en ? k.t_asesor : null)))}</td>
+      <td class="num">${ls.filter(k => !k.asesor_resp_en && !k.solicitud_id).length}</td><td class="num">${ls.filter(k => k.solicitud_id).length}</td>
+      <td class="num" data-orden="${calProm(ls.map(k => k.t_solicitud)) ?? ''}">${waDur(calProm(ls.filter(k => k.solicitud_id).map(k => k.t_solicitud)))}</td>
+      <td class="num">${ls.filter(k => k.sol_estado === 'desembolsada').length}</td><td class="num" data-orden="${iaDe(ls, 'asesor') ?? ''}">${calNota(iaDe(ls, 'asesor'))}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">Todavía no se ha pasado ningún cliente al asesor en este período.</td></tr>'}
+    </tbody></table></div>`;
+  // Alertas de la IA
+  const alertas = L.flatMap(k => (k.ia_detalle?.alertas || []).map(a => ({ k, a }))).slice(0, 8);
+  const tAl = alertas.length ? `<h3 style="margin:14px 0 6px">Alertas de la IA</h3>${alertas.map(({ k, a }) => `<div class="alert warn small" style="cursor:pointer" data-calk="${k.id}"><b>${esc(k.nombre || waTelFmt(k.telefono))}:</b> ${esc(a)}</div>`).join('')}` : '';
+  // Casos
+  const paso = k => k.cierre === 'solicitud' ? ['Con solicitud', 'c-violet'] : k.resultado === 'no_aplica' ? ['No aplica', 'c-gray'] : k.resultado === 'asesora' ? ['Con el asesor', 'c-blue']
+    : k.cierre === 'sin_respuesta' ? ['Se fue', 'c-gray'] : !k.primera_resp_en ? ['Sin respuesta', 'c-red'] : k.bot_filtro_en ? ['Filtró el bot', 'c-teal'] : ['En filtro', 'c-amber'];
+  const tCasos = `<h3 style="margin:14px 0 6px">Clientes</h3><div class="small muted">Toque un cliente para ver los tiempos de cada paso y la calificación.</div>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Escribió</th><th>Cliente</th><th>Horario</th><th>1.ª respuesta</th><th class="num">Revisión</th><th class="num">Asesor</th><th>Paso</th><th class="num">IA</th></tr></thead><tbody>
+    ${L.map(k => { const [pt, pc] = paso(k); return `<tr data-calk="${k.id}" style="cursor:pointer"><td data-orden="${k.inicio}">${esc(fDT(k.inicio))}</td><td><b>${esc(k.nombre || waTelFmt(k.telefono))}</b></td>
+      <td>${k.fuera_horario ? 'Fuera' : 'Oficina'}</td><td data-orden="${k.t_primera ?? k.t_sin_resp ?? ''}">${k.primera_resp_en ? (k.primera_resp_autor === 'bot' ? 'Bot · ' : esc(calNomU(k.primera_resp_por).split(' ')[0]) + ' · ') + waDur(k.t_primera) : `<span style="color:var(--red)">Espera ${waDur(k.t_sin_resp)}</span>`}</td>
+      <td class="num" data-orden="${k.t_revision ?? ''}">${k.revisado_en ? waDur(k.t_revision) : '—'}</td><td class="num" data-orden="${k.t_asesor ?? ''}">${k.asesor_resp_en ? waDur(k.t_asesor) : k.resultado === 'asesora' ? '<span class="muted">Sin responder</span>' : '—'}</td>
+      <td><span class="chip ${pc}">${pt}</span></td><td class="num" data-orden="${k.ia_puntaje ?? ''}">${calNota(k.ia_puntaje)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">Nadie escribió en este período.</td></tr>'}
+    </tbody></table></div>
+    <div class="small muted" style="margin-top:10px">Metas: 1.ª respuesta en ${CAL_META.resp / 60} min, revisión en ${CAL_META.rev / 60} min y respuesta del asesor en ${CAL_META.ase / 60} min, contando solo el horario laboral. La IA califica cada conversación unas horas después de pasarla al asesor o al cerrarse.</div>`;
+  box.innerHTML = top + (CALQ.cargando ? '<div class="small muted">Actualizando…</div>' : '') + kpis + tAl + tFiltro + tAses + tCasos;
+}
+function calCaso(id){
+  const k = (CALQ.datos || []).find(x => x.id === id); if (!k) return;
+  const meta = (t, m) => t == null ? '' : t <= m ? ' <span class="chip c-green">en meta</span>' : ' <span class="chip c-red">fuera de meta</span>';
+  const fila = (t, cuando, dur) => `<div class="cal-paso${cuando ? '' : ' no'}"><i></i><div><b>${t}</b><div class="small muted">${cuando ? esc(fDT(cuando)) : 'Pendiente'}${dur ? ' · ' + dur : ''}</div></div></div>`;
+  const d = k.ia_detalle || {}, partes = d.partes || {};
+  const w = dialogo(`<h3>${esc(k.nombre || waTelFmt(k.telefono))}</h3>
+    <div class="small muted">${waTelFmt(k.telefono)} · escribió ${k.fuera_horario ? 'fuera del horario laboral' : 'en horario laboral'}</div>
+    <div class="cal-pasos">
+      ${fila('Escribió por primera vez', k.inicio)}
+      ${fila(k.primera_resp_autor === 'bot' ? 'Le respondió el bot' : 'Le respondió ' + esc(calNomU(k.primera_resp_por)), k.primera_resp_en, k.primera_resp_en ? waDur(k.t_primera) + (k.primera_resp_autor === 'bot' ? '' : meta(k.t_primera, CAL_META.resp)) : (k.t_sin_resp != null ? 'Espera ' + waDur(k.t_sin_resp) : ''))}
+      ${k.bot_filtro_en ? fila('El bot terminó de juntar los datos', k.bot_filtro_en, waDur(k.t_bot_filtro)) : ''}
+      ${fila(k.resultado === 'no_aplica' ? `No aplica (${esc(k.motivo || 'sin motivo')}) · ${esc(calNomU(k.revisado_por))}` : 'Revisado y pasado al asesor' + (k.revisado_por ? ' · ' + esc(calNomU(k.revisado_por)) : ''), k.revisado_en, k.revisado_en ? waDur(k.t_revision) + meta(k.t_revision, CAL_META.rev) : '')}
+      ${k.resultado === 'no_aplica' ? '' : fila('El asesor le respondió' + (k.asesor_id ? ' · ' + esc(calNomU(k.asesor_id)) : ''), k.asesor_resp_en, k.asesor_resp_en ? waDur(k.t_asesor) + meta(k.t_asesor, CAL_META.ase) : '')}
+      ${k.resultado === 'no_aplica' ? '' : fila('Solicitud creada' + (k.sol_estado ? ' · ' + esc(k.sol_estado.replace(/_/g, ' ')) : ''), k.solicitud_en, k.solicitud_en ? waDur(k.t_solicitud) + ' desde que se pasó · total ' + waDur(k.t_total) : '')}
+    </div>
+    <h4 style="margin:14px 0 4px">Calificación con IA ${calNota(k.ia_puntaje)}</h4>
+    ${k.ia_en ? `<div class="small">${esc(k.ia_resumen || '')}</div>
+      ${Object.entries(partes).map(([p, v]) => `<div class="small" style="margin-top:6px"><b>${p === 'bot' ? 'Bot' : p === 'asistente' ? 'Asistente' : 'Asesor'}</b> ${calNota(v.puntaje)} ${esc(v.comentario || '')}</div>`).join('')}
+      ${(d.alertas || []).map(a => `<div class="alert warn small" style="margin-top:6px">${esc(a)}</div>`).join('')}
+      ${(d.criterios || []).length ? `<div class="tbl-wrap" style="margin-top:8px"><table class="t small"><thead><tr><th>Punto</th><th class="num">Nota</th><th>Comentario</th></tr></thead><tbody>${d.criterios.map(c => `<tr><td>${esc(CAL_CRIT[c.k] || c.k)}</td><td class="num">${c.nota} / 5</td><td>${esc(c.comentario || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      <div class="small muted" style="margin-top:6px">Calificada el ${esc(fDT(k.ia_en))}</div>`
+      : `<div class="small muted">${k.ia_error ? 'No se pudo calificar: ' + esc(k.ia_error) : 'Todavía no se califica. Se hace sola unas horas después de pasarla al asesor o al cerrarse.'}</div>`}
+    <div class="btns"><button class="btn ghost" data-close>Cerrar</button>${waVe() ? '<button class="btn ghost" id="calChat">Abrir el chat</button>' : ''}<button class="btn pri" id="calIA">${k.ia_en ? 'Volver a calificar' : 'Calificar ahora'}</button></div>`);
+  const ch = w.querySelector('#calChat'); if (ch) ch.onclick = async () => { await cerrarDialogo(w); if (CALQ.w) await cerrarDialogo(CALQ.w); S.tab = 'whatsapp'; pintarTabs(); waAbrir(k.telefono); };
+  w.querySelector('#calIA').onclick = e => run(e.currentTarget, async () => {
+    if (!navigator.onLine) throw new Error('Sin conexión: esta acción necesita señal');
+    const { data, error } = await sb.functions.invoke('wa-calidad-ia', { body:{ accion:'caso', id:k.id } });
+    if (error){ let m = error.message; try { const j = await error.context.json(); if (j?.error) m = j.error; } catch(x){} throw new Error(m); }
+    if (!data?.ok) throw new Error(data?.error || 'No se pudo calificar');
+    toast('Conversación calificada: ' + data.puntaje + ' / 100'); await cerrarDialogo(w); await calCargar(); calCaso(k.id);
   });
 }
 
