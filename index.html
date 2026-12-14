@@ -1344,6 +1344,15 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:12.5px} button.wa-bot:hover{
 .wa-it.nl .wa-it-2 > span{color:var(--wa-t)}
 .wa-nl{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#25d366;color:#fff;font:700 12px/20px Inter,sans-serif;text-align:center}
 .wa-it-3{display:flex;gap:6px;align-items:center;margin-top:2px} .wa-it-3 .chip{font-size:11px;padding:1px 8px}
+/* Color de la tarjeta del chat (14-dic-2026): cliente registrado = azul suave; no aplica = rojo suave; perfil completo = amarillo suave parpadeando */
+.wa-it.k-cli{background:#eaf2ff} .wa-it.k-cli:hover{background:#dde9fd} .wa-it.k-cli.on{background:#cfe0fb}
+.wa-it.k-no{background:#fdeeee} .wa-it.k-no:hover{background:#fbe3e3} .wa-it.k-no.on{background:#f7d6d6}
+.wa-it.k-pf{animation:waPfParpadeo 1.6s ease-in-out infinite} .wa-it.k-pf.on{box-shadow:inset 4px 0 0 #d4a017}
+@keyframes waPfParpadeo{0%,100%{background:#fffbe6}50%{background:#fdeba2}}
+@media (prefers-reduced-motion: reduce){ .wa-it.k-pf{animation:none;background:#fdf2c4} }
+.wa-it.k-cli .wa-it-t,.wa-it.k-no .wa-it-t,.wa-it.k-pf .wa-it-t{border-bottom-color:rgba(255,255,255,.9)}
+.wa-it-1 b.wa-it-nc{font-size:17px;font-weight:600;color:#0f2f6b}
+.wa-it-telc{font-size:13.5px;color:var(--wa-t2);margin-top:-1px}
 /* Chat */
 .wa-chat{display:flex;flex-direction:column;background:var(--wa-fondo)}
 .wa-chat:has(.wa-vacio){background:var(--wa-gris);border-bottom:6px solid var(--wa-v)}
@@ -1578,7 +1587,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1730';
+const APP_VER = '2026-12-14.1800';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1589,6 +1598,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.1800', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: chats marcados por color', r:['asesor','analista','admin'],
+      d:'En la lista de chats: los de clientes ya registrados salen en azul suave, con el nombre del cliente más grande y debajo el número de celular. Los que no aplican salen en rojo suave. Los que ya tienen el perfil completo (4 de 4) salen en amarillo suave parpadeando, para pasarlos a la asesora.' }]},
   { v:'2026-12-14.1730', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: número de celular en lugar del nombre del perfil', r:['asesor','analista','admin'],
       d:'En la lista de chats y en el encabezado sale el número del cliente. Si ya se le puso nombre, sale ese nombre con el número a la par. Los paneles de los lados son más anchos y Enter envía el mensaje (Shift + Enter hace otra línea). Si el número ya está registrado en un cliente, sale «Cliente: nombre». Los filtros de arriba se ven completos.' },
@@ -15608,13 +15620,22 @@ const waNomC = c => (c?.nombre_cliente || '').trim() || (c?.nombre || '').trim()
 // si la asistente ya le puso nombre al cliente, sale ese nombre con el número a la par
 const waNomV = c => (c?.nombre_cliente || '').trim() || waTelFmt(c?.telefono || '');
 const waCliDe = tel => (WA.cli || {})[waTel8(tel)] || '';
+// Color de la tarjeta: no aplica (rojo) > perfil completo por pasar (amarillo parpadeando) > cliente registrado (azul)
+function waKind(c){
+  const et = waEtapa(c);
+  if (et === 'no_aplica') return 'k-no';
+  const p = PB.lista.find(x => waTel8(x.telefono) === waTel8(c.telefono));
+  if (et !== 'asesora' && p?.estado !== 'convertido' && waNPasos(WA.pf[c.telefono] || waPerfil(c)) === 4) return 'k-pf';
+  return waCliDe(c.telefono) ? 'k-cli' : '';
+}
 function waItem(c){
-  const [et, cl] = waEtiqueta(c), nom = waNomV(c);
+  const [et, cl] = waEtiqueta(c), cli = waCliDe(c.telefono), nom = cli || waNomV(c), k = waKind(c);
   const pre = c.ultimo_autor === 'bot' ? 'Bot: ' : c.ultimo_autor === 'asesor' ? 'Asesor: ' : '';
-  return `<button class="wa-it${WA.sel === c.telefono ? ' on' : ''}${c.no_leidos ? ' nl' : ''}" data-wa="${esc(c.telefono)}">
+  return `<button class="wa-it${k ? ' ' + k : ''}${WA.sel === c.telefono ? ' on' : ''}${c.no_leidos ? ' nl' : ''}" data-wa="${esc(c.telefono)}">
     <div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(nom))}</div>
-    <div class="wa-it-t"><div class="wa-it-1"><b>${esc(nom)}${(c.nombre_cliente || '').trim() ? `<small class="wa-it-tel">${esc(waTelFmt(c.telefono))}</small>` : ''}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
-      ${waCliDe(c.telefono) ? `<div class="wa-it-cli">Cliente: ${esc(waCliDe(c.telefono))}</div>` : ''}<div class="wa-it-2"><span>${esc(pre + (c.ultimo_texto || '').replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
+    <div class="wa-it-t">${cli ? `<div class="wa-it-1"><b class="wa-it-nc">${esc(cli)}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
+      <div class="wa-it-telc">${esc(waTelFmt(c.telefono))}</div>` : `<div class="wa-it-1"><b>${esc(nom)}${(c.nombre_cliente || '').trim() ? `<small class="wa-it-tel">${esc(waTelFmt(c.telefono))}</small>` : ''}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>`}
+      <div class="wa-it-2"><span>${esc(pre + (c.ultimo_texto || '').replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
       <div class="wa-it-3"><span class="chip ${cl}">${et}</span>${(() => { const e = waEspera(c); return e >= 300 ? `<span class="chip ${e >= 900 ? 'c-red' : 'c-amber'}" title="Tiempo en horario laboral desde su último mensaje">Espera ${waDur(e)}</span>` : ''; })()}</div></div></button>`;
 }
 // Qué es cada foto o archivo del cliente (identidad, comprobante, estado de cuenta)
@@ -16363,6 +16384,7 @@ function waPerfilEnlazar(tel){
 function pintarItem(c){
   const el = $('#main')?.querySelector(`.wa-it[data-wa="${CSS.escape(c.telefono)}"] .wa-it-3 .chip`); if (!el) return;
   const [t, cl] = waEtiqueta(c); el.className = 'chip ' + cl; el.textContent = t;
+  const it = el.closest('.wa-it'); it.classList.remove('k-cli','k-no','k-pf'); const k = waKind(c); if (k) it.classList.add(k);
 }
 function waMotivoNoAplica(nom){
   return new Promise(res => {
