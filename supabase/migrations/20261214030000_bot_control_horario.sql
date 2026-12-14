@@ -3,3 +3,5 @@
 -- último estado aplicado en BuilderBot) y bot_control_historial; función bot_debe_responder();
 -- secreto bot_config.control_secreto; cron 'bot_control' cada minuto -> private.bot_control_tick() -> función bot-control.
 -- (Ver el texto completo en el historial de migraciones del proyecto: bot_control_horario.)
+-- 13-dic-2026 (bot_control_fuera_horario): columna bot_control.fuera; con fuera = true el horario es el laboral y
+-- bot_debe_responder() devuelve true FUERA de esos tramos (y todo el día en los días sin horario).

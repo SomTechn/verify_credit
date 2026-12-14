@@ -1,5 +1,6 @@
 // VerifyCredit · encender, apagar o programar el horario del bot de WhatsApp (créditos) — pedido de Somar 13-dic-2026.
-//   Admin (sesión de VerifyCredit):  { accion: "guardar", modo: "encendido" | "apagado" | "horario", horario? }
+//   Admin (sesión de VerifyCredit):  { accion: "guardar", modo: "encendido" | "apagado" | "horario", horario?, fuera? }
+//                                    fuera = true: el horario es el laboral y el bot contesta solo FUERA de esas horas
 //                                    { accion: "aplicar" }  → vuelve a mandar el estado a BuilderBot ahora
 //   Reloj de la base (cron, cada minuto, cabecera x-control-secreto = bot_config.control_secreto): { accion: "aplicar" }
 // El bot se apaga con el "silencio" de BuilderBot (POST /api/v2/{proyecto}/mute): no contesta, pero los mensajes
@@ -39,7 +40,7 @@ function limpiarHorario(h: any): Record<string, string[][]> {
     for (const t of ls.slice(0, 4)) {
       const a = String(t?.[0] ?? ""), b = String(t?.[1] ?? "");
       if (!HORA.test(a) || !HORA.test(b)) throw new Error(`Hora no válida el ${DIAS[d]}`);
-      if (a >= b) throw new Error(`El ${DIAS[d]} la hora de inicio debe ser antes de la de fin`);
+      if (a >= b) throw new Error(`El ${DIAS[d]} la hora de inicio debe ser antes de la de fin. Para que el bot conteste de noche, ponga el horario de oficina y elija "Solo fuera de estas horas"`);
       tr.push([a, b]);
     }
     tr.sort((x, y) => x[0].localeCompare(y[0]));
@@ -49,7 +50,7 @@ function limpiarHorario(h: any): Record<string, string[][]> {
   return out;
 }
 const resumen = (h: Record<string, string[][]>) =>
-  [1, 2, 3, 4, 5, 6, 7].map((d) => `${DIAS[d]} ${h[String(d)].length ? h[String(d)].map((t) => t.join("-")).join(", ") : "sin bot"}`).join("; ");
+  [1, 2, 3, 4, 5, 6, 7].map((d) => `${DIAS[d]} ${h[String(d)].length ? h[String(d)].map((t) => t.join("-")).join(", ") : "—"}`).join("; ");
 
 // Manda a BuilderBot el estado que corresponde ahora y lo anota
 async function aplicar(por: string | null) {
@@ -99,18 +100,19 @@ Deno.serve(async (req) => {
     if (body.accion === "guardar") {
       const modo = String(body.modo ?? "");
       if (!["encendido", "apagado", "horario"].includes(modo)) return resp({ ok: false, error: "Elija cómo debe estar el bot" }, 400);
-      const { data: ant } = await admin.from("bot_control").select("modo, horario").eq("id", 1).single();
+      const { data: ant } = await admin.from("bot_control").select("modo, horario, fuera").eq("id", 1).single();
+      const fuera = body.fuera == null ? !!ant?.fuera : body.fuera === true;
       let horario = ant?.horario ?? {};
       if (body.horario != null) {
         try { horario = limpiarHorario(body.horario); } catch (e) { return resp({ ok: false, error: (e as Error).message }, 400); }
       }
-      if (modo === "horario" && !Object.values(horario as Record<string, string[][]>).some((x) => x.length)) return resp({ ok: false, error: "Ponga al menos un día con horario" }, 400);
-      await admin.from("bot_control").update({ modo, horario, actualizado_por: perfil.id, actualizado_en: new Date().toISOString() }).eq("id", 1);
+      if (modo === "horario" && !fuera && !Object.values(horario as Record<string, string[][]>).some((x) => x.length)) return resp({ ok: false, error: "Ponga al menos un día con horario" }, 400);
+      await admin.from("bot_control").update({ modo, horario, fuera, actualizado_por: perfil.id, actualizado_en: new Date().toISOString() }).eq("id", 1);
       const cambioH = JSON.stringify(ant?.horario) !== JSON.stringify(horario);
-      if (ant?.modo !== modo || (modo === "horario" && cambioH)) {
+      if (ant?.modo !== modo || (modo === "horario" && (cambioH || !!ant?.fuera !== fuera))) {
         await admin.from("bot_control_historial").insert({ por: perfil.id,
-          accion: modo === "encendido" ? "Siempre encendido" : modo === "apagado" ? "Apagado" : "Por horario",
-          detalle: modo === "horario" ? resumen(horario as Record<string, string[][]>) : null });
+          accion: modo === "encendido" ? "Siempre encendido" : modo === "apagado" ? "Apagado" : fuera ? "Por horario: solo fuera del horario laboral" : "Por horario",
+          detalle: modo === "horario" ? (fuera ? "Horario laboral (sin bot): " : "Con bot: ") + resumen(horario as Record<string, string[][]>) : null });
       }
       return resp({ ok: true, ...(await aplicar(perfil.id)) });
     }

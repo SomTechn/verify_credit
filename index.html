@@ -1298,9 +1298,10 @@ body:has(main.wa-full) #fab{display:none!important}
 button.wa-bot{cursor:pointer;font:inherit;font-size:12.5px} button.wa-bot:hover{background:#eef1f4}
 .wa-bot i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--green)} .wa-bot.off i{background:#c0392b} .wa-bot.off{background:#fdf1f0;border-color:#f3c9c4}
 .wa-bot b{font-weight:700} .wa-bot span{flex:1;min-width:0} .wa-bot small{color:var(--muted)}
-.bh-modo{display:flex;flex-direction:column;gap:6px;margin:8px 0} .bh-modo label{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.bh-modo{display:flex;flex-direction:column;gap:6px;margin:8px 0} .bh-modo label,.bh-dia>label{justify-content:flex-start;text-align:left}
+.bh-modo input[type=radio],.bh-dia input[type=checkbox]{width:auto;flex:none;margin-left:0} .bh-sub label{padding:7px 10px} .bh-modo label{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .bh-modo label.on{border-color:var(--ink);background:#f7f8fa} .bh-modo input{margin-top:3px} .bh-modo small{display:block;color:var(--muted);font-size:12px}
-.bh-dias{display:flex;flex-direction:column;gap:4px;margin:6px 0 4px} .bh-dia{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:start;padding:5px 0;border-bottom:1px solid var(--line)}
+.bh-dias{display:flex;flex-direction:column;gap:4px;margin:6px 0 4px} .bh-dia{display:grid;grid-template-columns:minmax(96px,120px) 1fr;gap:8px;align-items:start;padding:5px 0;border-bottom:1px solid var(--line)}
 .bh-dia>label{display:flex;gap:7px;align-items:center;font-weight:600;font-size:13.5px;padding-top:6px} .bh-tr{display:flex;flex-direction:column;gap:4px}
 .bh-t{display:flex;gap:6px;align-items:center;font-size:13px} .bh-t input{width:auto;padding:4px 6px} .bh-dia.sin .bh-tr{opacity:.45;pointer-events:none}
 .bh-hist{max-height:180px;overflow:auto;font-size:12.5px} .bh-hist div{padding:5px 0;border-bottom:1px solid var(--line)}
@@ -1566,7 +1567,7 @@ const APP_AVISO = 'admin';
 const NOVEDADES = [
   { v:'2026-12-14.0320', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: encender, apagar o programar el horario del bot', r:['admin'],
-      d:'Arriba de los chats se ve si el bot está contestando. El administrador lo toca para dejarlo encendido siempre, apagarlo o ponerle horario (por ejemplo, de lunes a viernes de 8:30 a 4:30, con más de un horario por día si hace falta). El bot se enciende y se apaga solo según el horario, con una diferencia de hasta un minuto. Apagado no le contesta a nadie, pero los mensajes de los clientes siguen llegando a la bandeja. Cada cambio queda en el historial con fecha, hora y quién lo hizo.' }] },
+      d:'Arriba de los chats se ve si el bot está contestando. El administrador lo toca para dejarlo encendido siempre, apagarlo o ponerle horario (por ejemplo, de lunes a viernes de 8:30 a 4:30, con más de un horario por día si hace falta). Con «Solo fuera de estas horas» se pone el horario laboral y el bot contesta en la noche, la madrugada y los días sin marcar. El bot se enciende y se apaga solo según el horario, con una diferencia de hasta un minuto. Apagado no le contesta a nadie, pero los mensajes de los clientes siguen llegando a la bandeja. Cada cambio queda en el historial con fecha, hora y quién lo hizo.' }] },
   { v:'2026-12-14.0300', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Todas las tablas se pueden ordenar por columna', r:['analista','asesor','verificador','gestor','admin'],
       d:'En cualquier tabla de la app, toque el encabezado de una columna para ordenarla: los textos de la A a la Z y los montos, cantidades y fechas de mayor a menor. Tóquelo otra vez para invertir el orden y una tercera vez para volver al orden original. Las filas de Total se quedan al final y, en las tablas agrupadas (por fecha o por banco), se ordena dentro de cada grupo. El orden elegido se mantiene aunque la tabla se actualice.' }] },
@@ -15528,25 +15529,29 @@ async function botCargar(){
 }
 const botH = t => { const [h, m] = String(t).split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' }); };
 // ¿Debe responder ahora? (misma regla que la función SQL bot_debe_responder, en hora de Honduras)
+const botAhora = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone:TZ, weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { dia:{ Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6, Sun:7 }[p.weekday], min:(+p.hour % 24) * 60 + +p.minute }; };
+const botMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+// ¿Contesta ese día y minuto? (misma regla que la función SQL bot_debe_responder)
+const botEn = (d, dia, min) => (d.horario?.[dia] || []).some(t => min >= botMin(t[0]) && min < botMin(t[1])) !== !!d.fuera;
 function botResponde(d){
   if (!d || d.modo === 'encendido') return true;
   if (d.modo === 'apagado') return false;
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone:TZ, weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
-  const dia = { Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6, Sun:7 }[p.weekday], hm = p.hour + ':' + p.minute;
-  return (d.horario?.[dia] || []).some(t => hm >= t[0] && hm < t[1]);
+  const a = botAhora(); return botEn(d, a.dia, a.min);
 }
-// Próximo cambio del horario (para "Responde hasta las 4:30 p. m." / "Vuelve el lunes a las 8:30 a. m.")
+// Próximo cambio del horario: "Responde hasta el lunes a las 8:30 a. m." / "Vuelve a responder hoy a las 4:30 p. m."
 function botProximo(d){
   if (!d || d.modo !== 'horario') return '';
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone:TZ, weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
-  const hoy = { Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6, Sun:7 }[p.weekday], hm = p.hour + ':' + p.minute;
-  const ahora = (d.horario?.[hoy] || []).find(t => hm >= t[0] && hm < t[1]);
-  if (ahora) return 'Responde hasta las ' + botH(ahora[1]);
-  for (let i = 0; i < 8; i++){
-    const dia = ((hoy - 1 + i) % 7) + 1, t = (d.horario?.[dia] || []).find(x => i > 0 || x[0] > hm);
-    if (t) return 'Vuelve a responder ' + (i === 0 ? 'hoy' : i === 1 ? 'mañana' : 'el ' + BOT_DIAS[dia - 1][1].toLowerCase()) + ' a las ' + botH(t[0]);
+  const a = botAhora(), on = botEn(d, a.dia, a.min);
+  for (let i = 1; i <= 7 * 1440; i++){
+    const t = a.min + i, k = Math.floor(t / 1440), dia = ((a.dia - 1 + k) % 7) + 1, min = t % 1440;
+    if (botEn(d, dia, min) !== on){
+      const h = botH(String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'));
+      const cuando = (k === 0 ? 'hoy' : k === 1 ? 'mañana' : 'el ' + BOT_DIAS[dia - 1][1].toLowerCase()) + ' a las ' + h;
+      return on ? 'Responde hasta ' + cuando : 'Vuelve a responder ' + cuando;
+    }
   }
-  return '';
+  return on ? 'Responde siempre' : 'No responde en ningún momento';
 }
 function botBarra(){
   const d = BOTC.d; if (!d) return '';
@@ -15570,7 +15575,7 @@ async function botDialogo(){
   const d = BOTC.d || { modo:'encendido', horario:{} };
   const H = JSON.parse(JSON.stringify(d.horario || {}));
   BOT_DIAS.forEach(([k]) => { if (!Array.isArray(H[k])) H[k] = []; });
-  let modo = d.modo;
+  let modo = d.modo, fuera = d.modo === 'horario' ? !!d.fuera : true;   // lo normal: horario laboral y bot fuera de él
   const w = dialogo(`<h3>Bot de WhatsApp</h3>
     <div class="small muted">Cuando el bot está apagado no le contesta a nadie, pero los mensajes de los clientes siguen llegando a esta bandeja para atenderlos aquí.</div>
     <div class="bh-modo" id="bhM">
@@ -15583,10 +15588,14 @@ async function botDialogo(){
   const pintarH = () => {
     const box = w.querySelector('#bhH');
     if (modo !== 'horario'){ box.innerHTML = ''; return; }
-    box.innerHTML = `<b class="small">Días y horas en que contesta</b>
+    box.innerHTML = `<div class="bh-modo bh-sub" id="bhF">
+        <label class="${fuera ? 'on' : ''}"><input type="radio" name="bhf" value="1" ${fuera ? 'checked' : ''}><span><b>Solo fuera de estas horas</b><small>Ponga su horario laboral: el bot contesta en la noche, en la madrugada y en los días sin marcar.</small></span></label>
+        <label class="${fuera ? '' : 'on'}"><input type="radio" name="bhf" value="0" ${fuera ? '' : 'checked'}><span><b>Solo en estas horas</b><small>El bot contesta únicamente en los horarios marcados.</small></span></label></div>
+      <b class="small">${fuera ? 'Horario laboral (en estas horas el bot no contesta)' : 'Días y horas en que el bot contesta'}</b>
       <div class="bh-dias">${BOT_DIAS.map(([k, n]) => `<div class="bh-dia${H[k].length ? '' : ' sin'}" data-d="${k}">
         <label><input type="checkbox" data-dc ${H[k].length ? 'checked' : ''}>${n}</label>
-        <div class="bh-tr">${(H[k].length ? H[k] : [['08:30','16:30']]).map((t, i) => `<div class="bh-t"><input type="time" data-a="${i}" value="${t[0]}" aria-label="${n}: desde"> a <input type="time" data-b="${i}" value="${t[1]}" aria-label="${n}: hasta">
+        ${H[k].length ? '' : `<div class="small muted" style="padding-top:7px">${fuera ? 'Sin horario laboral: el bot contesta todo el día' : 'El bot no contesta este día'}</div>`}
+        <div class="bh-tr"${H[k].length ? '' : ' hidden'}>${(H[k].length ? H[k] : [['08:30','16:30']]).map((t, i) => `<div class="bh-t"><input type="time" data-a="${i}" value="${t[0]}" aria-label="${n}: desde"> a <input type="time" data-b="${i}" value="${t[1]}" aria-label="${n}: hasta">
           ${i ? `<button class="btn sm ghost" data-x="${i}" aria-label="Quitar este horario">${ico('x','sm')}</button>` : ''}</div>`).join('')}
           ${H[k].length && H[k].length < 4 ? '<button class="btn sm ghost" data-mas style="align-self:flex-start">' + ico('plus','sm') + 'Otro horario este día</button>' : ''}</div></div>`).join('')}</div>
       <button class="btn sm ghost" id="bhCopiar">Copiar el lunes a los demás días marcados</button>`;
@@ -15601,7 +15610,8 @@ async function botDialogo(){
     if (e.target.closest('[data-mas]')){ leer(); const u = H[k][H[k].length - 1]; H[k].push([u ? u[1] : '13:00', '17:00']); pintarH(); }
     const bx = e.target.closest('[data-x]'); if (bx){ leer(); H[k].splice(+bx.dataset.x, 1); pintarH(); }
   };
-  w.querySelector('#bhH').onchange = e => { if (!e.target.matches('[data-dc]')) return; leer(); const k = e.target.closest('.bh-dia').dataset.d;
+  w.querySelector('#bhH').onchange = e => { if (e.target.name === 'bhf'){ leer(); fuera = e.target.value === '1'; pintarH(); return; }
+    if (!e.target.matches('[data-dc]')) return; leer(); const k = e.target.closest('.bh-dia').dataset.d;
     H[k] = e.target.checked ? [['08:30','16:30']] : []; pintarH(); };
   sb.from('bot_control_historial').select('*').order('en', { ascending:false }).limit(30).then(({ data }) => {
     const b = w.querySelector('#bhHist'); if (!b) return;
@@ -15609,7 +15619,7 @@ async function botDialogo(){
   });
   w.querySelector('#bhG').onclick = e => run(e.currentTarget, async () => {
     leer();
-    const r = await botFn({ accion:'guardar', modo, horario:H });
+    const r = await botFn({ accion:'guardar', modo, horario:H, fuera });
     await botCargar(); cerrarDialogo(w);
     if (r.error) toast('Se guardó, pero el bot no respondió. Se vuelve a intentar solo en un minuto.', true);
     else toast(modo === 'encendido' ? 'Bot encendido' : modo === 'apagado' ? 'Bot apagado' : 'Horario guardado: el bot ' + (r.responde ? 'está contestando ahora' : 'no contesta en este momento'));
