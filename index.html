@@ -1561,10 +1561,10 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/tabla-orden.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=4"></script>
-<script src="modulos/comun/insoluto.js?v=3"></script>
+<script src="modulos/comun/insoluto.js?v=4"></script>
 <script src="modulos/refi-detalle.js?v=17"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=25"></script>
+<script src="modulos/clientes.js?v=26"></script>
 <script src="modulos/caja.js?v=6"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
@@ -1577,7 +1577,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1450';
+const APP_VER = '2026-12-14.1500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1588,6 +1588,11 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.1500', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciamientos: modalidad Solo interés', r:['analista','admin'],
+      d:'En el análisis de un refinanciamiento se puede elegir la modalidad: Insoluto (francés) o Solo interés. Si es Solo interés, al desembolsar el préstamo queda en solo interés (cuotas de intereses y el capital al final).' },
+    { i:'•', t:'Perfil del cliente más completo', r:['asesor','analista','admin'],
+      d:'El perfil del cliente se llena con lo que falte tomando todas sus solicitudes y los históricos de otros sistemas (Excel de solicitudes y Jarsoft): fecha de nacimiento, referente, ingreso, domicilio, trabajo y referencias. Ya se completaron los clientes existentes; solo se llena lo vacío.' }]},
   { v:'2026-12-14.1430', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Coincidencias en rojo por cartera de cobro', r:['admin','analista'],
       d:'En el detalle de la solicitud, en «Cruce de teléfonos» y «Sistema anterior», la tarjeta sale en rojo si el cliente, una referencia, el referente o un familiar está en cualquier cartera que no sea Gestión Telefónica o Gestión Telefónica #2 (Presencial, Mora Temprana, Tipo B, Incobrables, Recuperación, Investigación…), con la cartera marcada. De otros sistemas sale en verde solo si no tuvo arreglos ni rechazos.' }]},
@@ -11857,7 +11862,8 @@ function refiHTML(s, c, edit){
       ${inp('saldo_intereses', 'Intereses atrasados (PP)', 'text', false, 'L')}
       ${inp('int_cuota_curso', 'Intereses de la cuota en curso (CDI)', 'text', false, 'Se condonan, no se descuentan')}
       ${inp('tasa_actual', 'Tasa actual %', 'text', true, 'Ej. 12')}
-      ${esInsoluto(s) && !s.politica_b ? `<div><label class="f">Plan</label><input value="Insoluto (francés)" disabled></div>` : `<div><label class="f">Plan</label><select data-rf="plan_pago" ${dis} ${s.politica_b ? 'disabled title="Política tipo B: solo nivelado"' : ''}><option value="nivelado">Nivelado</option><option value="solo_interes" ${s.plan_pago === 'solo_interes' ? 'selected' : ''}>Solo interés</option></select></div>`}
+      ${s.tipo === 'refinanciamiento' && !s.politica_b ? `<div><label class="f">Modalidad</label><select data-rf="plan_pago" ${dis}><option value="nivelado">Insoluto (francés)</option><option value="solo_interes" ${s.plan_pago === 'solo_interes' ? 'selected' : ''}>Solo interés</option></select></div>`
+        : esInsoluto(s) && !s.politica_b ? `<div><label class="f">Plan</label><input value="Insoluto (francés)" disabled></div>` : `<div><label class="f">Plan</label><select data-rf="plan_pago" ${dis} ${s.politica_b ? 'disabled title="Política tipo B: solo nivelado"' : ''}><option value="nivelado">Nivelado</option><option value="solo_interes" ${s.plan_pago === 'solo_interes' ? 'selected' : ''}>Solo interés</option></select></div>`}
     </div>
     <label class="f" style="margin-top:14px">Comportamiento de pago</label>
     <div id="rfPagos">${pgTablaHTML(r.pa, { edit })}</div>

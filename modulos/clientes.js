@@ -546,7 +546,7 @@ function clDatosHTML(st){
   const c = st.f.cliente;
   const v = (l, x) => `<div><div class="cl-lbl">${l}</div><div class="cl-val">${x}</div></div>`;
   return `<section class="cl-card">
-    <div class="cl-hd"><h3>Datos generales</h3>${puedeEditarCliente() ? '<div class="acc"><button class="cl-mini" data-a="completar" title="Completar con la solicitud">Completar</button><button class="cl-link" data-a="editar-datos">Editar</button></div>' : ''}</div>
+    <div class="cl-hd"><h3>Datos generales</h3>${puedeEditarCliente() ? '<div class="acc"><button class="cl-mini" data-a="completar" title="Completar lo vacío con sus solicitudes y los históricos">Completar</button><button class="cl-link" data-a="editar-datos">Editar</button></div>' : ''}</div>
     <div class="cl-datos">
       ${v('DNI', esc(c.dni || '—'))}
       ${clTelefonosFila(st)}
@@ -1577,8 +1577,8 @@ function dlgDetalleAbono(st, id){
 }
 async function clCompletar(st){
   const r = await rpc('cliente_completar_desde_solicitud', { p_cliente_id:st.id });
-  if (!r || !r.encontrada) return toast('No se encontró una solicitud de este cliente en VerifyCredit', true);
-  toast('Se completó lo que estaba vacío con los datos de su solicitud');
+  if (!r || !r.encontrada) return toast('No se encontró una solicitud de este cliente en VerifyCredit ni en los históricos', true);
+  toast(`Se completó lo que estaba vacío con ${[r.solicitudes ? 'sus solicitudes' : '', r.historicos ? 'los históricos de otros sistemas' : ''].filter(Boolean).join(' y ')}`);
   await clRefrescar(st);
 }
 

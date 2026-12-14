@@ -31,6 +31,7 @@ function insoluto(monto, tasa, meses, tipoPago){
 function esInsoluto(s){
   if (!s) return true;
   if (['cambio_modalidad','reestructuracion'].includes(s.tipo)) return false;
+  if (s.tipo === 'refinanciamiento' && s.plan_pago === 'solo_interes') return false;   // refinanciamiento a solo interés (14-dic-2026)
   if (s.plan_pago === 'insoluto') return true;
   const f = String(s.desembolsado_en || s.cerrado_en || '').slice(0, 10);
   return !(s.estado === 'desembolsada' && f && f < INS_DESDE);
