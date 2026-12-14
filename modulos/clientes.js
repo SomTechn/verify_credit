@@ -350,14 +350,15 @@ function clPlan(pr){
       saldo:Math.max(saldo, 0), est, cls, vencida, pagada:!!q.pagada_en, pend, capPend: q.pagada_en ? 0 : Math.max(+q.capital - +(q.pagado_capital || 0), 0) };
   });
   if (abierto){
-    // Intereses al día de hoy: lo pendiente de las cuotas vencidas + lo que lleva generado (por día) la cuota en curso
-    let prev = pr.fecha_desembolso, hoyI = 0;
+    // Intereses al día de hoy: la base ya carga la cuota en curso solo con los días que van (se suma cada mañana)
+    let prev = pr.fecha_desembolso, hoyI = 0, curso = null;
+    const tm = +pr.tasa_mensual || (+pr.tasa / 100) * (pr.frecuencia === 'mensual' ? 1 : 2);
     for (const q of cs){
-      if (q.fecha < hoy){ if (!q.pagada_en) hoyI += Math.max(+q.interes - +(q.pagado_interes || 0), 0); prev = q.fecha; continue; }
-      const per = Math.max(clD360(prev, q.fecha), 1), d = Math.min(Math.max(clD360(prev, hoy), 0), per);
-      hoyI += Math.max(Math.round(+q.interes * d / per * 100) / 100 - +(q.pagado_interes || 0), 0); break;
+      if (!q.pagada_en) hoyI += Math.max(+q.interes - +(q.pagado_interes || 0), 0);
+      if (!curso && q.fecha >= hoy) curso = { fecha:q.fecha, total:Math.round(saldoAb * tm / 30 * Math.max(clD360(prev, q.fecha), 0) * 100) / 100 };
+      prev = q.fecha;
     }
-    return { yit:false, abierto:true, filas, saldo:saldoAb, intHoy:Math.round(hoyI * 100) / 100 };
+    return { yit:false, abierto:true, filas, saldo:saldoAb, intHoy:Math.round(hoyI * 100) / 100, curso };
   }
   return { yit:false, filas };
 }
@@ -682,7 +683,7 @@ function clPlanHTML(st){
       <div><span class="cl-lbl">Cuotas</span><b>${esc(r.cuotas)}</b></div>
       <div><span class="cl-lbl">Mora</span><b style="${r.mora > 0 ? 'color:var(--red)' : ''}">${clL2(r.mora)}</b></div>
     </div>
-    ${plan.abierto && p.estado === 'activo' ? `<div class="small muted" style="margin:6px 0 8px">Solo interés sin plazo: las cuotas son solo de intereses y se cargan una a la vez, en sus días de pago (${esc((p.dias_pago || []).join(' y '))}). Los intereses se generan por día. <b>Intereses al día de hoy: ${clL2(plan.intHoy)}</b>. El capital (${clL2(plan.saldo)}) se paga cuando el cliente quiera, como abono a capital o al cancelar.</div>` : ''}
+    ${plan.abierto && p.estado === 'activo' ? `<div class="small muted" style="margin:6px 0 8px">Solo interés sin plazo: las cuotas son solo de intereses y se cargan una a la vez, en sus días de pago (${esc((p.dias_pago || []).join(' y '))}). Los intereses se generan cada día y la cuota en curso los va sumando. <b>Intereses al día de hoy: ${clL2(plan.intHoy)}</b>${plan.curso ? ` (al ${clF(plan.curso.fecha)} serán ${clL2(plan.curso.total)})` : ''}. El capital (${clL2(plan.saldo)}) se paga cuando el cliente quiera, como abono a capital o al cancelar.</div>` : ''}
     ${ley}${tabla}
   </section>`;
 }
