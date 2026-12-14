@@ -206,3 +206,5 @@ button.cj-sal:hover{border-color:var(--brand)}
   .cj-tabla tr.cj-dia td{display:block;background:var(--bg)!important;border-radius:10px;padding:8px 10px;margin-top:8px}
   .cj-tabla table.per.agr td.cta{grid-row:2}
 }
+/* movimientos que no mueven dinero (CDI al refinanciar) */
+.cj-fila td.n.ns{color:var(--muted);font-weight:400;opacity:.75}

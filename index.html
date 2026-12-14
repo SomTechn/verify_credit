@@ -1456,7 +1456,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=2">
 <link rel="stylesheet" href="modulos/clientes.css?v=20">
 <link rel="stylesheet" href="modulos/recorte.css?v=1">
-<link rel="stylesheet" href="modulos/caja.css?v=3">
+<link rel="stylesheet" href="modulos/caja.css?v=4">
 <link rel="stylesheet" href="modulos/incobrables.css?v=2">
 <link rel="stylesheet" href="modulos/calidad.css?v=3">
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=2">
@@ -1527,10 +1527,10 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/insoluto.js?v=2"></script>
-<script src="modulos/refi-detalle.js?v=16"></script>
+<script src="modulos/refi-detalle.js?v=17"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=25"></script>
-<script src="modulos/caja.js?v=5"></script>
+<script src="modulos/caja.js?v=6"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
 <script src="modulos/ruta-zonas.js?v=3"></script>
@@ -1555,7 +1555,9 @@ const APP_AVISO = 'admin';
 const NOVEDADES = [
   { v:'2026-12-14.0100', f:'14 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Caja y bancos: movimientos más claros', r:['admin'],
-      d:'Cada movimiento muestra el nombre del documento, el cliente (pagos, desembolsos y refinanciamientos) o el empleado (adelantos y otros temas de planilla), y quién lo subió con la fecha y hora. En Período, la lista se puede ver agrupada por fecha, con los totales de cada día, o como lista corrida. El buscador también encuentra por empleado y por usuario.' }
+      d:'Cada movimiento muestra el nombre del documento, el cliente (pagos, desembolsos y refinanciamientos) o el empleado (adelantos y otros temas de planilla), y quién lo subió con la fecha y hora. En Período, la lista se puede ver agrupada por fecha, con los totales de cada día, o como lista corrida. El buscador también encuentra por empleado y por usuario.' },
+    { i:'•', t:'Refinanciamiento en Caja y bancos con sus documentos', r:['admin','analista'],
+      d:'Al desembolsar un refinanciamiento quedan en este orden: NP desembolso del préstamo nuevo; CDI condonación de los intereses de la cuota en curso (se cobran en el préstamo nuevo y no mueven dinero); PP intereses atrasados; PPR solo el capital; y, si salió del banco, TFB ingreso de fondos a Caja y TFB traslado de fondos desde el banco. En el análisis del refinanciamiento los intereses se anotan aparte: atrasados (PP) y de la cuota en curso (CDI).' }
   ]},
   { v:'2026-12-13.1500', f:'13 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Zonas rojas y de precaución', r:['admin','analista','asesor'],
@@ -7951,7 +7953,7 @@ const pstCambio = s => s.tipo === 'cambio_modalidad';
 const pstCaja = s => pstCambio(s) ? 0 : s.tipo !== 'nuevo' ? montoLibre(s) : +(s.monto_solicitado || s.monto_aprobado || 0);
 const pstActivos = () => Object.keys(PST_DEF).filter(k => !['ord','m2'].includes(k) && PST[k] !== PST_DEF[k]).length + (PST.m1 === '' && PST.m2 !== '' ? 1 : 0);
 const BANCOS_FIN = ['BAC', 'Ficohsa', 'Atlántida', 'Banpaís', 'Occidente', 'Banrural'];
-const PST_PASOS = { desembolso:'Desembolso en el sistema general', intereses:'Pago de intereses al día', capital:'Pago del saldo de capital',
+const PST_PASOS = { desembolso:'Desembolso en el sistema general', intereses:'Intereses del préstamo anterior', capital:'Pago del saldo de capital',
   ingreso:'Ingreso de fondos (banco → caja)', traslado:'Traslado de fondos (banco → caja)' };
 async function cargarPosteos(){
   try { const { data, error } = await sb.from('posteos').select('*'); if (!error) S.posteos = Object.fromEntries((data || []).map(p => [p.solicitud_id, p])); } catch(e){}
@@ -7962,7 +7964,7 @@ const posteoAplica = s => s.estado === 'desembolsada' && !s.importado && (diaCol
 const posteoPendiente = s => posteoAplica(s) && !(S.posteos || {})[s.id]?.completo_en;
 function pstReq(s){
   const refi = s.tipo !== 'nuevo';
-  return ['desembolso', ...(refi && +s.saldo_intereses > 0 ? ['intereses'] : []), ...(refi && +s.saldo_capital > 0 ? ['capital'] : []), 'ingreso', 'traslado'];
+  return ['desembolso', ...(refi && (+s.saldo_intereses > 0 || +s.int_cuota_curso > 0) ? ['intereses'] : []), ...(refi && +s.saldo_capital > 0 ? ['capital'] : []), 'ingreso', 'traslado'];
 }
 const pstMonto = n => (Math.round((+n || 0) * 100) / 100).toFixed(2);
 const pstCopia = (v, txt) => `<span class="cpy-wrap"><b>${txt ?? L(v)}</b><button type="button" class="cpy" data-cpy="${esc(String(v))}" title="Copiar" aria-label="Copiar">${ICO_COPIAR}</button></span>`;
@@ -7983,9 +7985,9 @@ function pstCard(s){
       <div class="pst-est">${p.completo_en ? `<span class="chip c-green">${ico('check', 'sm')} Posteado</span><div class="small muted">${fDT(p.completo_en)}</div>` : `<span class="chip c-amber">${hechos} de ${req.length}</span>`}</div></div>
     ${paso('desembolso', ++i, `<div class="small">Préstamo ${pstCopia(pstMonto(prestamo), L(prestamo))}${s.tipo_pago ? ' · ' + esc(s.tipo_pago) : ''}${s.plazo_meses ? ' · ' + s.plazo_meses + ' meses' : ''}</div>
       ${ct ? `<div class="small muted">Cuenta del cliente: ${esc(ct.banco || '')} ${esc(ct.cuenta || '')}</div>` : ''}`)}
-    ${refi ? (+s.saldo_intereses > 0 ? paso('intereses', ++i, `<div class="small">Saldo de intereses ${pstCopia(pstMonto(s.saldo_intereses), L(s.saldo_intereses))}</div>`)
-      : `<div class="pst-p na"><span class="pst-chk">—</span><div class="pst-t small muted">Intereses al día: L 0 · no requiere pago</div></div>`) : ''}
-    ${refi ? (+s.saldo_capital > 0 ? paso('capital', ++i, `<div class="small">Saldo de capital ${pstCopia(pstMonto(s.saldo_capital), L(s.saldo_capital))}</div>`) : '') : ''}
+    ${refi ? (+s.saldo_intereses > 0 || +s.int_cuota_curso > 0 ? paso('intereses', ++i, `${+s.int_cuota_curso > 0 ? `<div class="small">Condonación de intereses (CDI) de la cuota en curso ${pstCopia(pstMonto(s.int_cuota_curso), L(s.int_cuota_curso))} <span class="muted">(se cobran en el préstamo nuevo)</span></div>` : ''}${+s.saldo_intereses > 0 ? `<div class="small">Pago de intereses atrasados (PP) ${pstCopia(pstMonto(s.saldo_intereses), L(s.saldo_intereses))}</div>` : ''}`)
+      : `<div class="pst-p na"><span class="pst-chk">—</span><div class="pst-t small muted">Intereses del préstamo anterior: L 0 · no requiere CDI ni PP</div></div>`) : ''}
+    ${refi ? (+s.saldo_capital > 0 ? paso('capital', ++i, `<div class="small">Pago de capital (PPR) ${pstCopia(pstMonto(s.saldo_capital), L(s.saldo_capital))}</div>`) : '') : ''}
     <div class="pst-banco"><span class="small muted">Banco de donde salió el dinero:</span>${BANCOS_FIN.map(b => `<button type="button" class="${b === banco ? 'on' : ''}" data-pb="${b}" data-sid="${s.id}">${b}</button>`).join('')}</div>
     ${paso('ingreso', ++i, `<div class="small">Monto ${pstCopia(pstMonto(libre), L(libre))}${refi ? ' <span class="muted">(préstamo − capital − intereses)</span>' : ''}</div><div class="pst-txt">${pstCopia(pstTexto('ingreso', banco, s), esc(pstTexto('ingreso', banco, s)))}</div>`)}
     ${paso('traslado', ++i, `<div class="small">Monto ${pstCopia(pstMonto(libre), L(libre))}</div><div class="pst-txt">${pstCopia(pstTexto('traslado', banco, s), esc(pstTexto('traslado', banco, s)))}</div>`)}
@@ -11624,7 +11626,8 @@ function refiHTML(s, c, edit){
       ${inp('limite_actual', 'Límite actual', 'text', false, 'L')}
       ${inp('pct_manual', '% límite manual (opcional)', 'text', true, 'Vacío = automático')}
       ${inp('saldo_capital', 'Capital actual', 'text', false, 'L')}
-      ${inp('saldo_intereses', 'Intereses al día', 'text', false, 'L')}
+      ${inp('saldo_intereses', 'Intereses atrasados (PP)', 'text', false, 'L')}
+      ${inp('int_cuota_curso', 'Intereses de la cuota en curso (CDI)', 'text', false, 'Se condonan, no se descuentan')}
       ${inp('tasa_actual', 'Tasa actual %', 'text', true, 'Ej. 12')}
       ${esInsoluto(s) && !s.politica_b ? `<div><label class="f">Plan</label><input value="Insoluto (francés)" disabled></div>` : `<div><label class="f">Plan</label><select data-rf="plan_pago" ${dis} ${s.politica_b ? 'disabled title="Política tipo B: solo nivelado"' : ''}><option value="nivelado">Nivelado</option><option value="solo_interes" ${s.plan_pago === 'solo_interes' ? 'selected' : ''}>Solo interés</option></select></div>`}
     </div>

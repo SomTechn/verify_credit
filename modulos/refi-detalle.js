@@ -616,17 +616,20 @@ function enlazarConfirmaRefi(s){
       <div>${destino}</div>
       ${!ok && mot.length ? `<ul class="rc-mot">${mot.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
       ${ok ? `<div class="grid2" style="margin-top:8px"><div><label class="f">Capital actual</label><input id="rcCap" inputmode="decimal" value="${capV != null ? capV : ''}" placeholder="L">${cs.saldo_capital == null && v.saldoCap != null ? '<div class="small muted">Del préstamo en Cobro</div>' : ''}</div>
-        <div><label class="f">Intereses al día</label><input id="rcInt" inputmode="decimal" value="${cs.saldo_intereses ?? ''}" placeholder="L"></div></div>
+        <div><label class="f">Intereses atrasados (se pagan con PP)</label><input id="rcInt" inputmode="decimal" value="${cs.saldo_intereses ?? ''}" placeholder="L"></div>
+        <div><label class="f">Intereses de la cuota en curso (se condonan con CDI)</label><input id="rcCdi" inputmode="decimal" value="${cs.int_cuota_curso ?? ''}" placeholder="L"><div class="small muted">Se cobran en el préstamo nuevo, no se descuentan</div></div></div>
         <div class="btns"><button class="btn ok" id="rcOk">${ico('check', 'sm')}Confirmar y aprobar ${L(v.limite)}</button></div>` : ''}`;
     const b = box.querySelector('#rcOk'); if (!b) return;
     b.onclick = () => run(b, async () => {
       const cap = num(box.querySelector('#rcCap').value), it = num(box.querySelector('#rcInt').value);
+      const cdiV = box.querySelector('#rcCdi').value.trim(), cdi = cdiV === '' ? 0 : num(cdiV);
+      if (cdi == null || isNaN(cdi)) throw new Error('Revise los intereses de la cuota en curso');
       if (cap == null || isNaN(cap) || box.querySelector('#rcCap').value.trim() === '') throw new Error('Escriba el capital actual del préstamo');
-      if (it == null || isNaN(it) || box.querySelector('#rcInt').value.trim() === '') throw new Error('Escriba los intereses al día (0 si no tiene)');
+      if (it == null || isNaN(it) || box.querySelector('#rcInt').value.trim() === '') throw new Error('Escriba los intereses atrasados (0 si no tiene)');
       const S0 = S.detData.s;
-      if (+S0.saldo_capital !== cap || +S0.saldo_intereses !== it || S0.saldo_capital == null || S0.saldo_intereses == null){
-        await rpc('actualizar_datos_refi', { p_id:s.id, p_datos:{ saldo_capital:cap, saldo_intereses:it } });
-        Object.assign(S0, { saldo_capital:cap, saldo_intereses:it });
+      if (+S0.saldo_capital !== cap || +S0.saldo_intereses !== it || +(S0.int_cuota_curso || 0) !== cdi || S0.saldo_capital == null || S0.saldo_intereses == null){
+        await rpc('actualizar_datos_refi', { p_id:s.id, p_datos:{ saldo_capital:cap, saldo_intereses:it, int_cuota_curso:cdi } });
+        Object.assign(S0, { saldo_capital:cap, saldo_intereses:it, int_cuota_curso:cdi });
       }
       const dm = document.querySelector('#dMonto'), dn = document.querySelector('#dNota');
       if (!dm || !document.querySelector('#dAprobar')) throw new Error('No se encontró el dictamen');

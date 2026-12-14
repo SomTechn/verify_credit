@@ -30,10 +30,12 @@ const cjDoc = cod => (CJ.d?.documentos || []).find(d => d.codigo === cod);
 const cjCierre = (f, c) => (CJ.d?.cierres || []).find(x => x.fecha === f && x.cuenta_id === +c);
 const cjCuenta2 = m => (CJ.d?.movimientos || []).find(x => x.traslado_id && x.traslado_id === m.traslado_id && x.id !== m.id);
 const cjCuenta2Nombre = m => { const o = cjCuenta2(m); return o ? cjCuenta(o.cuenta_id)?.nombre : null; };
-const cjSuma = m => m.anulado || m.es_prueba ? 0 : (m.tipo === 'ingreso' ? +m.monto : -m.monto);
+// no suman: anulados, pruebas y los que no mueven dinero (condonación de intereses al refinanciar)
+const cjNoSuma = m => m.anulado || m.es_prueba || m.sin_efectivo;
+const cjSuma = m => cjNoSuma(m) ? 0 : (m.tipo === 'ingreso' ? +m.monto : -m.monto);
 const CJ_TIPO = { ingreso:'Ingreso', egreso:'Egreso', ambos:'Ingreso o egreso', traslado:'Traslado entre cuentas' };
 const CJ_ORIGEN = { pago:'Pago de cliente (automático)', desembolso:'Desembolso de préstamo (automático)', manual:'Registrado a mano', migracion:'Migrado de YIT',
-  refinanciamiento:'Pago del préstamo anterior al refinanciar (automático)', traslado_desembolso:'Traslado del banco a caja para el desembolso (automático)' };
+  refinanciamiento:'Cierre del préstamo anterior al refinanciar (automático)', traslado_desembolso:'Traslado del banco a caja para el desembolso (automático)' };
 const CJ_AUTO = ['pago', 'desembolso', 'refinanciamiento', 'traslado_desembolso'];
 // documentos que siempre son de un empleado: si no lo tienen, se avisa "Empleado sin indicar"
 const CJ_DOC_EMP = ['AS', 'RAS', 'AC', 'RAC', 'PPP', 'PCM', 'DAT', 'DPC', 'DSE', 'PS', 'VIA', 'UNI', 'CAR'];
@@ -185,8 +187,8 @@ function cjDiaHTML(){
 }
 function cjBloqueHTML(c, f, movs){
   let saldo = +c.saldo_antes;
-  const ing = movs.reduce((a, m) => a + (m.anulado || m.es_prueba || m.tipo !== 'ingreso' ? 0 : +m.monto), 0);
-  const egr = movs.reduce((a, m) => a + (m.anulado || m.es_prueba || m.tipo !== 'egreso' ? 0 : +m.monto), 0);
+  const ing = movs.reduce((a, m) => a + (cjNoSuma(m) || m.tipo !== 'ingreso' ? 0 : +m.monto), 0);
+  const egr = movs.reduce((a, m) => a + (cjNoSuma(m) || m.tipo !== 'egreso' ? 0 : +m.monto), 0);
   const ci = cjCierre(f, c.id);
   const filas = movs.map(m => { saldo += cjSuma(m); return cjFilaHTML(m, saldo); }).join('');
   const cambio = ci && Math.abs(+ci.saldo_actual - +ci.saldo_sistema) > 0.005;
@@ -216,9 +218,11 @@ function cjPersonaHTML(m){
 // la descripción sin repetir el documento ni el nombre del cliente (los automáticos los traen escritos)
 function cjNota(m){
   let t = String(m.descripcion || '').trim();
-  if (m.origen === 'traslado_desembolso' && m.cliente && t.includes('(' + m.cliente + ')')) return 'Dinero que pasó a caja para el desembolso';
-  if (m.cliente){ const k = ' · ' + m.cliente, i = t.indexOf(k); if (i >= 0) t = t.slice(i + k.length).trim().replace(/^·\s*/, '').replace(/^\((.*)\)$/, '$1').trim(); }
-  if (t && m.origen === 'refinanciamiento' && /^capital /.test(t)) t = 'Saldo del préstamo anterior: ' + t;
+  // "Ingreso de fondos entre BAC a CAJA, Préstamo aprobado" en Caja y "Traslado de fondos ..." en el banco; el cliente ya se ve arriba
+  if (m.origen === 'traslado_desembolso' && m.cliente && t.endsWith('(' + m.cliente + ')')) return t.slice(0, -(m.cliente.length + 2)).trim();
+  if (m.cliente){ const k = ' · ' + m.cliente, i = t.indexOf(k);
+    // al refinanciar la explicación va antes del nombre ("Capital del préstamo anterior · Cliente")
+    if (i >= 0) t = m.origen === 'refinanciamiento' ? t.slice(0, i).trim() : t.slice(i + k.length).trim().replace(/^·\s*/, '').replace(/^\((.*)\)$/, '$1').trim(); }
   const nom = cjNorm(cjDoc(m.documento)?.nombre);
   return !t || cjNorm(t) === nom ? '' : t;
 }
@@ -232,6 +236,7 @@ function cjFilaHTML(m, saldo, conFecha, conCuenta = conFecha){
   const otra = m.traslado_id ? cjCuenta2Nombre(m) : null;
   const est = [m.anulado ? '<span class="cl-chip ro">Anulado</span>' : '', m.es_prueba ? '<span class="cl-chip vi">Prueba</span>' : '',
     m.conciliado && !m.anulado ? '<span class="cl-chip ve">Conciliado</span>' : '',
+    m.sin_efectivo && !m.anulado ? '<span class="cl-chip vi" title="Queda registrado, pero no suma ni resta en el saldo">No mueve dinero</span>' : '',
     CJ_AUTO.includes(m.origen) ? `<span class="cj-auto" title="${esc(CJ_ORIGEN[m.origen])}">${CJ_SVG.auto}</span>` : '',
     m.comprobante_path ? `<span class="cj-auto" title="Tiene comprobante">${CJ_SVG.clip}</span>` : ''].filter(Boolean).join('');
   const nombreDoc = cjDoc(m.documento)?.nombre || m.documento;
@@ -242,7 +247,7 @@ function cjFilaHTML(m, saldo, conFecha, conCuenta = conFecha){
     <td class="doc"><span class="cj-cod" title="${esc(nombreDoc)}">${esc(m.documento)}</span></td>
     <td class="de"><div class="cj-dtit">${tit}</div>${per ? `<div class="cj-dper">${per}</div>` : ''}${nota ? `<div class="cj-dnota">${esc(nota)}</div>` : ''}
       <div class="cj-dpie">${cjSubidoHTML(m)}${est ? `<span class="cj-est">${est}</span>` : ''}</div></td>
-    <td class="n ing">${m.tipo === 'ingreso' ? cjN(m.monto) : ''}</td><td class="n egr">${m.tipo === 'egreso' ? cjN(m.monto) : ''}</td>
+    <td class="n ing${m.sin_efectivo ? ' ns' : ''}">${m.tipo === 'ingreso' ? cjN(m.monto) : ''}</td><td class="n egr${m.sin_efectivo ? ' ns' : ''}">${m.tipo === 'egreso' ? cjN(m.monto) : ''}</td>
     ${saldo != null ? `<td class="n sal ${saldo < 0 ? 'neg' : ''}" data-l="Saldo">${cjN(saldo)}</td>` : ''}</tr>`;
 }
 // período agrupado: un encabezado por día con su cantidad y totales
@@ -251,8 +256,8 @@ function cjPorFechaHTML(vis){
   vis.forEach(m => { const u = dias[dias.length - 1]; if (u && u.f === m.fecha) u.ms.push(m); else dias.push({ f:m.fecha, ms:[m] }); });
   dias.forEach(d => d.ms.sort((a, b) => a.id - b.id));   // dentro del día, en el orden en que se registraron
   return dias.map(({ f, ms }) => {
-    const ing = ms.reduce((a, m) => a + (m.anulado || m.es_prueba || m.tipo !== 'ingreso' ? 0 : +m.monto), 0);
-    const egr = ms.reduce((a, m) => a + (m.anulado || m.es_prueba || m.tipo !== 'egreso' ? 0 : +m.monto), 0);
+    const ing = ms.reduce((a, m) => a + (cjNoSuma(m) || m.tipo !== 'ingreso' ? 0 : +m.monto), 0);
+    const egr = ms.reduce((a, m) => a + (cjNoSuma(m) || m.tipo !== 'egreso' ? 0 : +m.monto), 0);
     return `<tr class="cj-dia"><td colspan="5"><div class="cj-diah"><b>${esc(cjFLarga(f))}</b><span class="small muted">${ms.length} ${ms.length === 1 ? 'movimiento' : 'movimientos'}</span>
         <span class="cj-diat">${ing ? `<span class="ing">+ ${cjN(ing)}</span>` : ''}${egr ? `<span>− ${cjN(egr)}</span>` : ''}</span></div></td></tr>`
       + ms.map(m => cjFilaHTML(m, null, false, true)).join('');
@@ -267,13 +272,13 @@ function cjFiltrados(){
 }
 function cjPeriodoHTML(){
   const ls = cjFiltrados();
-  const ing = ls.reduce((a, m) => a + (m.anulado || m.es_prueba || m.tipo !== 'ingreso' ? 0 : +m.monto), 0);
-  const egr = ls.reduce((a, m) => a + (m.anulado || m.es_prueba || m.tipo !== 'egreso' ? 0 : +m.monto), 0);
+  const ing = ls.reduce((a, m) => a + (cjNoSuma(m) || m.tipo !== 'ingreso' ? 0 : +m.monto), 0);
+  const egr = ls.reduce((a, m) => a + (cjNoSuma(m) || m.tipo !== 'egreso' ? 0 : +m.monto), 0);
   const docsUsados = [...new Set(CJ.d.movimientos.map(m => m.documento))].sort();
   // resumen por documento (sin anulados ni pruebas)
   const res = {};
-  ls.filter(m => !m.anulado && !m.es_prueba).forEach(m => { const r = res[m.documento] || (res[m.documento] = { n:0, ing:0, egr:0 }); r.n++; r[m.tipo === 'ingreso' ? 'ing' : 'egr'] += +m.monto; });
-  const resLs = Object.entries(res).sort((a, b) => (b[1].ing + b[1].egr) - (a[1].ing + a[1].egr));
+  ls.filter(m => !m.anulado && !m.es_prueba).forEach(m => { const r = res[m.documento] || (res[m.documento] = { n:0, ing:0, egr:0, sin:0 }); r.n++; r[m.sin_efectivo ? 'sin' : m.tipo === 'ingreso' ? 'ing' : 'egr'] += +m.monto; });
+  const resLs = Object.entries(res).sort((a, b) => (b[1].ing + b[1].egr + b[1].sin) - (a[1].ing + a[1].egr + a[1].sin));
   const MAX = 400, vis = ls.slice(-MAX).reverse();
   return `<div class="card cj-fil">
       <label class="cl-q cj-q">${ico('search')}<input id="cjQ" placeholder="Buscar cliente, empleado, usuario o monto" value="${esc(CJ.f.q)}" autocomplete="off"></label>
@@ -285,7 +290,7 @@ function cjPeriodoHTML(){
     <div class="cj-tots"><div><span>Ingresos</span><b class="ing">${clL2(ing)}</b></div><div><span>Egresos</span><b class="egr">${clL2(egr)}</b></div><div><span>Neto</span><b class="${ing - egr < 0 ? 'neg' : ''}">${clL2(ing - egr)}</b></div><div><span>Movimientos</span><b>${ls.length}</b></div></div>
     ${resLs.length ? `<details class="card cj-res"${CJ.abiertas.res ? ' open' : ''} data-det="res"><summary><b>Resumen por documento</b>${CJ_SVG.chev}</summary>
       <div class="cj-tabla"><table><thead><tr><th class="doc">Doc.</th><th>Documento</th><th class="n">Cant.</th><th class="n">Ingresos</th><th class="n">Egresos</th></tr></thead>
-      <tbody>${resLs.map(([k, r]) => `<tr class="cj-fila" data-fdoc="${esc(k)}"><td class="doc"><span class="cj-cod">${esc(k)}</span></td><td>${esc(cjDoc(k)?.nombre || '')}<div class="small muted">${esc(cjDoc(k)?.grupo || '')}</div></td><td class="n">${r.n}</td><td class="n ing">${r.ing ? cjN(r.ing) : ''}</td><td class="n egr">${r.egr ? cjN(r.egr) : ''}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+      <tbody>${resLs.map(([k, r]) => `<tr class="cj-fila" data-fdoc="${esc(k)}"><td class="doc"><span class="cj-cod">${esc(k)}</span></td><td>${esc(cjDoc(k)?.nombre || '')}<div class="small muted">${esc(cjDoc(k)?.grupo || '')}${r.sin ? ` · ${cjN(r.sin)} sin mover dinero` : ''}</div></td><td class="n">${r.n}</td><td class="n ing">${r.ing ? cjN(r.ing) : ''}</td><td class="n egr">${r.egr ? cjN(r.egr) : ''}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
     <div class="card cj-bloque">
       ${!ls.length ? '<div class="empty">No hay movimientos con estos filtros.</div>' : CJ.agrupar ? `<div class="cj-tabla"><table class="per agr">
         <thead><tr><th class="cta">Cuenta</th><th class="doc">Doc.</th><th>Movimiento</th><th class="n">Ingreso</th><th class="n">Egreso</th></tr></thead>
