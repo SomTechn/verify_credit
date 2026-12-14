@@ -1577,7 +1577,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1500';
+const APP_VER = '2026-12-14.1510';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1588,6 +1588,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.1510', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'Cuenta para la transferencia desde la captura', r:['asesor','admin'],
+      d:'En el detalle de la solicitud, mientras está en captura o en análisis, el asesor puede dejar puesto el banco y el número de cuenta del cliente (opcional). Puede enviar a análisis sin la cuenta; al completar los datos se pide si el desembolso es por transferencia, ya llena con lo que se guardó.' }]},
   { v:'2026-12-14.1500', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciamientos: modalidad Solo interés', r:['analista','admin'],
       d:'En el análisis de un refinanciamiento se puede elegir la modalidad: Insoluto (francés) o Solo interés. Si es Solo interés, al desembolsar el préstamo queda en solo interés (cuotas de intereses y el capital al final).' },
@@ -10680,6 +10683,8 @@ function accionesHTML(s, c){
       <div class="btns"><button class="btn ok" id="dAprobar">Aprobar</button><button class="btn bad" id="dDenegar">Denegar</button></div>
       <div class="btns" style="margin-top:6px"><button class="btn ghost sm" id="dDevolver">↩ Devolver al asesor para corregir</button></div></div>`;
   }
+  // Asesor: banco y cuenta opcionales desde la captura (14-dic-2026); en Completar datos son obligatorios si es transferencia
+  if (['borrador','cola_analisis','en_analisis'].includes(s.estado) && es('asesor')) h += cuentaPreviaHTML(s);
   // Asesor: completar (revisadas)
   if (s.estado === 'aprobada' && es('asesor')) h += completarHTML(s);
   // Desembolso por transferencia
@@ -10713,6 +10718,30 @@ async function repetirSolicitud(s, btn){
   });
 }
 
+function cuentaPreviaHTML(s){
+  const ct = partirCuenta(s.cuenta_banco), b = bancoDe(ct.banco);
+  return `<div class="card" id="cpCard"><h4 class="sec" style="margin-top:0">Cuenta para la transferencia <span class="small muted" style="font-weight:400">(opcional)</span></h4>
+    <div class="small muted" style="margin-bottom:6px">Si ya la tiene, déjela puesta. Puede enviar a análisis sin ella; se pide al completar los datos si el desembolso es por transferencia.</div>
+    <label class="f">Banco del cliente</label>
+    <div class="bancos" id="cpBanco">${BANCOS.map(x => `<button type="button" data-v="${x}" class="${x === b ? 'on' : ''}">${x}</button>`).join('')}</div>
+    <label class="f" style="margin-top:10px">Número de cuenta</label>
+    <input id="cpCta" inputmode="numeric" autocomplete="off" value="${esc(ct.cuenta || '')}" placeholder="Solo números">
+    ${s.cuenta_banco && !b ? `<div class="small muted" style="margin-top:4px">Dato anterior: ${esc(s.cuenta_banco)}</div>` : ''}
+    <div class="btns"><button class="btn sm pri" id="cpOk">Guardar cuenta</button>${s.cuenta_banco ? '<button class="btn sm ghost" id="cpQuitar">Quitar</button>' : ''}</div></div>`;
+}
+function enlazarCuentaPrevia(s, refrescar){
+  const c = $('#cpCard'); if (!c) return;
+  let banco = c.querySelector('#cpBanco button.on')?.dataset.v || '';
+  c.querySelectorAll('#cpBanco button').forEach(b => b.onclick = () => { banco = b.dataset.v; c.querySelectorAll('#cpBanco button').forEach(x => x.classList.toggle('on', x === b)); });
+  const inp = c.querySelector('#cpCta'); inp.addEventListener('input', () => { const v = inp.value.replace(/[^\d]/g, ''); if (v !== inp.value) inp.value = v; });
+  const guardar = async (val, b) => run(b, async () => { await rpc('solicitud_cuenta_guardar', { p_id:s.id, p_cuenta:val }); s.cuenta_banco = val;
+    const l = S.sols.find(x => x.id === s.id); if (l) l.cuenta_banco = val; toast(val ? 'Cuenta guardada' : 'Cuenta quitada'); await refrescar?.(); });
+  c.querySelector('#cpOk').onclick = e => { const n = inp.value.replace(/[^\d]/g, '');
+    if (!banco) return toast('Seleccione el banco del cliente', true);
+    if (n.length < 6) return toast(n ? 'El número de cuenta parece incompleto' : 'Escriba el número de cuenta', true);
+    guardar(`${banco} ${n}`, e.currentTarget); };
+  const q = c.querySelector('#cpQuitar'); if (q) q.onclick = e => guardar(null, e.currentTarget);
+}
 function completarHTML(s){
   const nuevo = s.tipo === 'nuevo', pp = !nuevo && s.propuesta && !s.forma_desembolso ? s.propuesta : null;
   if (pp) s = { ...s, forma_desembolso:'transferencia', cuenta_banco:pp.cuenta, actualizar_domicilio:!!pp.act_domicilio, actualizar_trabajo:!!pp.act_trabajo,
@@ -11020,6 +11049,7 @@ function enlazarDetalle(s, c){
 
   // Completar
   if ($('#cForm')) enlazarCompletar(s, refrescar);
+  enlazarCuentaPrevia(s, refrescar);
 
   // Desembolso
   enlazarFechaColoc(document.body);
