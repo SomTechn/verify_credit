@@ -8,7 +8,8 @@
 // =====================================================================================================
 
 const CJ = { modo:'dia', dia:null, desde:null, hasta:null, d:null, cargando:0, f:{ cuenta:'', doc:'', q:'' }, urls:{}, rt:null, rtT:null, abiertas:{},
-  agrupar:(() => { try { return localStorage.getItem('cj_agrupar') !== '0'; } catch(e){ return true; } })() };
+  // cómo ver la lista del período: 'fecha', 'banco' o 'lista'
+  agrupar:(() => { try { const v = localStorage.getItem('cj_agrupar'); return v === '0' ? 'lista' : v === 'banco' ? 'banco' : 'fecha'; } catch(e){ return 'fecha'; } })() };
 
 // ---------------------------------------------------------------- utilidades
 const cjHoy = () => hoyHN();
@@ -264,6 +265,21 @@ function cjPorFechaHTML(vis){
   }).join('');
 }
 
+// período agrupado por banco: un bloque por cuenta (en su orden), con sus totales; dentro, por fecha y en el orden de registro
+function cjPorBancoHTML(vis){
+  const orden = new Map(CJ.d.cuentas.map((c, i) => [c.id, i]));
+  const grupos = new Map();
+  vis.forEach(m => { if (!grupos.has(m.cuenta_id)) grupos.set(m.cuenta_id, []); grupos.get(m.cuenta_id).push(m); });
+  return [...grupos.entries()].sort((a, b) => (orden.get(a[0]) ?? 999) - (orden.get(b[0]) ?? 999)).map(([cta, ms]) => {
+    ms.sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : a.id - b.id);
+    const ing = ms.reduce((a, m) => a + (cjNoSuma(m) || m.tipo !== 'ingreso' ? 0 : +m.monto), 0);
+    const egr = ms.reduce((a, m) => a + (cjNoSuma(m) || m.tipo !== 'egreso' ? 0 : +m.monto), 0);
+    return `<tr class="cj-dia"><td colspan="5"><div class="cj-diah"><b>${esc(cjCuenta(cta)?.nombre || 'Cuenta ' + cta)}</b><span class="small muted">${ms.length} ${ms.length === 1 ? 'movimiento' : 'movimientos'}</span>
+        <span class="cj-diat">${ing ? `<span class="ing">+ ${cjN(ing)}</span>` : ''}${egr ? `<span>− ${cjN(egr)}</span>` : ''}</span></div></td></tr>`
+      + ms.map(m => cjFilaHTML(m, null, true, false)).join('');
+  }).join('');
+}
+
 // período: lista filtrable y resumen por documento
 function cjFiltrados(){
   const q = cjNorm(CJ.f.q);
@@ -285,16 +301,18 @@ function cjPeriodoHTML(){
       ${mfHtml('id="cjFC" aria-label="Cuenta"', 'Todas las cuentas', CJ.d.cuentas.map(c => [c.id, c.nombre]), CJ.f.cuenta)}
       ${mfHtml('id="cjFD" aria-label="Documento"', 'Todos los documentos', docsUsados.map(d => [d, `${d} · ${cjDoc(d)?.nombre || ''}`]), CJ.f.doc)}
       ${CJ.f.cuenta || CJ.f.doc || CJ.f.q ? '<button class="cl-link" id="cjFX">Quitar filtros</button>' : ''}
-      <div class="cj-seg cj-agr" role="group" aria-label="Cómo ver la lista"><button type="button" data-agr="1" class="${CJ.agrupar ? 'on' : ''}" aria-pressed="${CJ.agrupar}">Por fecha</button><button type="button" data-agr="0" class="${CJ.agrupar ? '' : 'on'}" aria-pressed="${!CJ.agrupar}">Lista</button></div>
+      <div class="cj-seg cj-agr" role="group" aria-label="Cómo ver la lista">${[['fecha', 'Por fecha'], ['banco', 'Por banco'], ['lista', 'Lista']].map(([k, t]) => `<button type="button" data-agr="${k}" class="${CJ.agrupar === k ? 'on' : ''}" aria-pressed="${CJ.agrupar === k}">${t}</button>`).join('')}</div>
     </div>
     <div class="cj-tots"><div><span>Ingresos</span><b class="ing">${clL2(ing)}</b></div><div><span>Egresos</span><b class="egr">${clL2(egr)}</b></div><div><span>Neto</span><b class="${ing - egr < 0 ? 'neg' : ''}">${clL2(ing - egr)}</b></div><div><span>Movimientos</span><b>${ls.length}</b></div></div>
     ${resLs.length ? `<details class="card cj-res"${CJ.abiertas.res ? ' open' : ''} data-det="res"><summary><b>Resumen por documento</b>${CJ_SVG.chev}</summary>
       <div class="cj-tabla"><table><thead><tr><th class="doc">Doc.</th><th>Documento</th><th class="n">Cant.</th><th class="n">Ingresos</th><th class="n">Egresos</th></tr></thead>
       <tbody>${resLs.map(([k, r]) => `<tr class="cj-fila" data-fdoc="${esc(k)}"><td class="doc"><span class="cj-cod">${esc(k)}</span></td><td>${esc(cjDoc(k)?.nombre || '')}<div class="small muted">${esc(cjDoc(k)?.grupo || '')}${r.sin ? ` · ${cjN(r.sin)} sin mover dinero` : ''}</div></td><td class="n">${r.n}</td><td class="n ing">${r.ing ? cjN(r.ing) : ''}</td><td class="n egr">${r.egr ? cjN(r.egr) : ''}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
     <div class="card cj-bloque">
-      ${!ls.length ? '<div class="empty">No hay movimientos con estos filtros.</div>' : CJ.agrupar ? `<div class="cj-tabla"><table class="per agr">
+      ${!ls.length ? '<div class="empty">No hay movimientos con estos filtros.</div>' : CJ.agrupar === 'fecha' ? `<div class="cj-tabla"><table class="per agr">
         <thead><tr><th class="cta">Cuenta</th><th class="doc">Doc.</th><th>Movimiento</th><th class="n">Ingreso</th><th class="n">Egreso</th></tr></thead>
-        <tbody>${cjPorFechaHTML(vis)}</tbody></table></div>` : `<div class="cj-tabla"><table class="per">
+        <tbody>${cjPorFechaHTML(vis)}</tbody></table></div>` : CJ.agrupar === 'banco' ? `<div class="cj-tabla"><table class="per agr">
+        <thead><tr><th class="fe">Fecha</th><th class="doc">Doc.</th><th>Movimiento</th><th class="n">Ingreso</th><th class="n">Egreso</th></tr></thead>
+        <tbody>${cjPorBancoHTML(vis)}</tbody></table></div>` : `<div class="cj-tabla"><table class="per">
         <thead><tr><th class="fe">Fecha</th><th class="cta">Cuenta</th><th class="doc">Doc.</th><th>Movimiento</th><th class="n">Ingreso</th><th class="n">Egreso</th></tr></thead>
         <tbody>${vis.map(m => cjFilaHTML(m, null, true)).join('')}</tbody></table></div>
         ${ls.length > MAX ? `<div class="small muted" style="padding:8px 2px">Se muestran los ${MAX} más recientes de ${ls.length}. Use los filtros para ver los demás (los totales sí incluyen todo).</div>` : ''}`}
@@ -307,7 +325,7 @@ function cjEnlazarFiltros(){
   const fd = $('#cjFD'); if (fd) fd.onchange = () => { CJ.f.doc = fd.dataset.v || ''; cjPintarCuerpo(); };
   const fx = $('#cjFX'); if (fx) fx.onclick = () => { CJ.f = { cuenta:'', doc:'', q:'' }; cjPintarCuerpo(); toast('Filtros quitados'); };
   document.querySelectorAll('#cjCuerpo [data-agr]').forEach(b => b.onclick = () => {
-    CJ.agrupar = b.dataset.agr === '1'; try { localStorage.setItem('cj_agrupar', CJ.agrupar ? '1' : '0'); } catch(e){}
+    CJ.agrupar = b.dataset.agr; try { localStorage.setItem('cj_agrupar', CJ.agrupar === 'lista' ? '0' : CJ.agrupar === 'banco' ? 'banco' : '1'); } catch(e){}
     cjPintarCuerpo();
   });
   document.querySelectorAll('#cjCuerpo details[data-det]').forEach(d => d.ontoggle = () => { CJ.abiertas[d.dataset.det] = d.open; });
