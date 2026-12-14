@@ -1328,7 +1328,7 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:12.5px} button.wa-bot:hover{
 .bh-dia>label{display:flex;gap:7px;align-items:center;font-weight:600;font-size:13.5px;padding-top:6px} .bh-tr{display:flex;flex-direction:column;gap:4px}
 .bh-t{display:flex;gap:6px;align-items:center;font-size:13px} .bh-t input{width:auto;padding:4px 6px} .bh-dia.sin .bh-tr{opacity:.45;pointer-events:none}
 .bh-hist{max-height:180px;overflow:auto;font-size:12.5px} .bh-hist div{padding:5px 0;border-bottom:1px solid var(--line)}
-.wa-fil{flex:none;display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none} .wa-fil::-webkit-scrollbar{display:none}
+.wa-fil{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px} .wa-fil::-webkit-scrollbar{display:none}
 .wa-fil button{flex:none;border:0;border-radius:999px;padding:6px 12px;background:var(--wa-gris);color:#54656f;font:500 13.5px Inter,sans-serif;cursor:pointer;white-space:nowrap}
 .wa-fil button:hover{background:#e4e7ea} .wa-fil button.on{background:#d9fdd3;color:var(--wa-v2);font-weight:600}
 .wa-lista .alert{margin:0 12px 8px}
@@ -1339,7 +1339,7 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:12.5px} button.wa-bot:hover{
 .wa-it .av{width:49px;height:49px;font-size:16px}
 .wa-it-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:11px 14px 11px 0;border-bottom:1px solid var(--wa-l)}
 .wa-it-1{display:flex;align-items:baseline;gap:8px} .wa-it-1 b{flex:1;min-width:0;font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wa-it-tel{font-size:13px;font-weight:400;color:var(--wa-t2);margin-left:6px} .wa-it-1 span{flex:none;font-size:12px;color:var(--wa-t2)} .wa-it.nl .wa-it-1 span{color:#1daa61;font-weight:600}
+.wa-it-cli{font-size:12.5px;font-weight:600;color:#1d4ed8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .wa-chat-cli{color:#1d4ed8!important;font-weight:600} .wa-it-tel{font-size:13px;font-weight:400;color:var(--wa-t2);margin-left:6px} .wa-it-1 span{flex:none;font-size:12px;color:var(--wa-t2)} .wa-it.nl .wa-it-1 span{color:#1daa61;font-weight:600}
 .wa-it-2{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--wa-t2)} .wa-it-2 > span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wa-it.nl .wa-it-2 > span{color:var(--wa-t)}
 .wa-nl{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#25d366;color:#fff;font:700 12px/20px Inter,sans-serif;text-align:center}
@@ -1578,7 +1578,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1720';
+const APP_VER = '2026-12-14.1730';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1589,9 +1589,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
-  { v:'2026-12-14.1720', f:'14 de diciembre de 2026', items:[
+  { v:'2026-12-14.1730', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: número de celular en lugar del nombre del perfil', r:['asesor','analista','admin'],
-      d:'En la lista de chats y en el encabezado sale el número del cliente. Si ya se le puso nombre, sale ese nombre con el número a la par. Los paneles de los lados son más anchos y Enter envía el mensaje (Shift + Enter hace otra línea).' },
+      d:'En la lista de chats y en el encabezado sale el número del cliente. Si ya se le puso nombre, sale ese nombre con el número a la par. Los paneles de los lados son más anchos y Enter envía el mensaje (Shift + Enter hace otra línea). Si el número ya está registrado en un cliente, sale «Cliente: nombre». Los filtros de arriba se ven completos.' },
   ]},
   { v:'2026-12-14.1700', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Fotos y documentos se abren dentro de la app', r:['asesor','analista','admin','gestor'],
@@ -15516,6 +15516,12 @@ async function waCargar(){
     const { data, error } = await sb.from('wa_conversaciones').select('*').order('ultimo_en', { ascending:false, nullsFirst:false }).limit(300);
     if (error) throw error;
     WA.convs = data || []; WA.error = null; WA.cargado = true; WA.at = Date.now();
+    // Números que ya están registrados en un cliente: «Cliente: nombre»
+    const nuevos = WA.convs.map(c => c.telefono).filter(t => t && !(waTel8(t) in (WA.cli ||= {})));
+    if (nuevos.length){
+      const r = await sb.rpc('wa_clientes_de', { p_tels:nuevos });
+      if (!r.error){ nuevos.forEach(t => WA.cli[waTel8(t)] = null); (r.data || []).forEach(x => WA.cli[x.tel8] = x.nombre); }
+    }
   } catch(e){ WA.error = esRed(e) ? 'Sin señal: los chats se cargan al volver la conexión.' : errMsg(e); }
   finally { WA.cargando = false; }
   pintarTabs();
@@ -15601,13 +15607,14 @@ const waNomC = c => (c?.nombre_cliente || '').trim() || (c?.nombre || '').trim()
 // En la lista y el encabezado del chat sale el número de celular en lugar del nombre del perfil de WhatsApp (pedido de Somar 14-dic-2026);
 // si la asistente ya le puso nombre al cliente, sale ese nombre con el número a la par
 const waNomV = c => (c?.nombre_cliente || '').trim() || waTelFmt(c?.telefono || '');
+const waCliDe = tel => (WA.cli || {})[waTel8(tel)] || '';
 function waItem(c){
   const [et, cl] = waEtiqueta(c), nom = waNomV(c);
   const pre = c.ultimo_autor === 'bot' ? 'Bot: ' : c.ultimo_autor === 'asesor' ? 'Asesor: ' : '';
   return `<button class="wa-it${WA.sel === c.telefono ? ' on' : ''}${c.no_leidos ? ' nl' : ''}" data-wa="${esc(c.telefono)}">
     <div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(nom))}</div>
     <div class="wa-it-t"><div class="wa-it-1"><b>${esc(nom)}${(c.nombre_cliente || '').trim() ? `<small class="wa-it-tel">${esc(waTelFmt(c.telefono))}</small>` : ''}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
-      <div class="wa-it-2"><span>${esc(pre + (c.ultimo_texto || '').replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
+      ${waCliDe(c.telefono) ? `<div class="wa-it-cli">Cliente: ${esc(waCliDe(c.telefono))}</div>` : ''}<div class="wa-it-2"><span>${esc(pre + (c.ultimo_texto || '').replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
       <div class="wa-it-3"><span class="chip ${cl}">${et}</span>${(() => { const e = waEspera(c); return e >= 300 ? `<span class="chip ${e >= 900 ? 'c-red' : 'c-amber'}" title="Tiempo en horario laboral desde su último mensaje">Espera ${waDur(e)}</span>` : ''; })()}</div></div></button>`;
 }
 // Qué es cada foto o archivo del cliente (identidad, comprobante, estado de cuenta)
@@ -15685,7 +15692,7 @@ function waChat(tel){
   const quien = c.atendido_por ? 'Lo atiende ' + (S.perfiles[c.atendido_por]?.nombre || 'un asesor') : 'Sin tomar';
   return `<div class="wa-chat-h"><button class="wa-ib wa-back" data-waback aria-label="Volver a los chats">${ico('chevL')}</button>
       <div class="av" style="background:${avColor(tel)}">${esc(iniciales(nom))}</div>
-      <div class="wa-chat-t"${conPf ? ' data-wapfa role="button" tabindex="0" title="Ver el perfil del cliente"' : ''}><b>${esc(nom)}</b><small>${(c.nombre_cliente || '').trim() ? esc(waTelFmt(tel)) + ' · ' : (c.nombre || '').trim() ? 'En WhatsApp: ~' + esc(c.nombre.trim()) + ' · ' : ''}${esc(quien)}</small></div>
+      <div class="wa-chat-t"${conPf ? ' data-wapfa role="button" tabindex="0" title="Ver el perfil del cliente"' : ''}><b>${esc(nom)}</b>${waCliDe(tel) ? `<small class="wa-chat-cli">Cliente: ${esc(waCliDe(tel))}</small>` : ''}<small>${(c.nombre_cliente || '').trim() ? esc(waTelFmt(tel)) + ' · ' : (c.nombre || '').trim() ? 'En WhatsApp: ~' + esc(c.nombre.trim()) + ' · ' : ''}${esc(quien)}</small></div>
       ${c.atendido_por ? '' : `<button class="wa-tomar" data-waac="tomar">${ico('user','sm')}Tomar</button>`}
       ${conPf ? `<button class="wa-ib wa-pfb" data-wapfa aria-label="Ver el perfil del cliente" title="Perfil del cliente">${ico('idcard')}</button>` : ''}
       ${c.atendido_por ? `<details class="wa-menu"><summary class="wa-ib" aria-label="Más opciones">${ico('more')}</summary><div><button data-waac="soltar">Devolver al bot</button></div></details>` : ''}</div>
@@ -15721,7 +15728,7 @@ function pintarWhatsapp(alFinal){
   const q = WA.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
   const F = waFiltros(), fsel = F.find(f => f[0] === WA.filtro) || F[0];
   let lista = WA.convs.filter(fsel[2]);
-  if (q) lista = lista.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.nombre_cliente || '').toLowerCase().includes(q) || (c.ultimo_texto || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.telefono).includes(qd)));
+  if (q) lista = lista.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.nombre_cliente || '').toLowerCase().includes(q) || waCliDe(c.telefono).toLowerCase().includes(q) || (c.ultimo_texto || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.telefono).includes(qd)));
   const prevScroll = $('#waMsjs') ? $('#waMsjs').scrollTop : null, prevLista = $('#main .wa-items')?.scrollTop, prevPf = $('#main .wa-pf-c')?.scrollTop;
   $('#main').classList.add('wa-full'); document.body.classList.toggle('wa-en-chat', !!WA.sel);
   if (WA.rrUI) WA.rrUI.abierto = false;
