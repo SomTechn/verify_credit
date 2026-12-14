@@ -1572,7 +1572,7 @@ const NOVEDADES = [
     { i:'•', t:'WhatsApp: clientes que filtró el bot', r:['asistente','asesor','admin'],
       d:'Los clientes que el bot atendió fuera del horario laboral salen con la marca «Filtró el bot · revisar» y tienen su propio filtro. Al abrir la oficina, la asistente revisa lo que juntó el bot (fotos, sector y empresa) y lo pasa al asesor como siempre. Los chats donde el cliente espera respuesta muestran cuánto tiempo lleva esperando, contando solo el horario laboral.' },
     { i:'•', t:'WhatsApp: calidad de la atención', r:['admin'],
-      d:'El botón de gráfica arriba de los chats abre «Calidad de la atención»: cuántos clientes escribieron y cuántos fuera de horario, el tiempo de la primera respuesta (bot y personas), los que siguen sin respuesta, cuántos pasaron al asesor, llegaron a solicitud y se desembolsaron. Hay tablas por persona (asistente y asesores) y la lista de clientes con el tiempo de cada paso. Los tiempos de las personas cuentan solo el horario laboral. Además, la IA califica cada conversación (saludo, rapidez, tono, ortografía, requisitos, dudas, siguiente paso y que no se prometa de más) y avisa las fallas graves.' }] },
+      d:'El botón de gráfica arriba de los chats abre «Calidad de la atención»: cuántos clientes escribieron y cuántos fuera de horario, el tiempo de la primera respuesta (bot y personas), los que siguen sin respuesta, cuántos pasaron al asesor, llegaron a solicitud y se desembolsaron. Hay tablas por persona (asistente y asesores) y la lista de clientes con el tiempo de cada paso. Los tiempos de las personas cuentan solo el horario laboral.' }] },
   { v:'2026-12-14.0320', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: encender, apagar o programar el horario del bot', r:['admin'],
       d:'Arriba de los chats se ve si el bot está contestando. El administrador lo toca para dejarlo encendido siempre, apagarlo o ponerle horario (por ejemplo, de lunes a viernes de 8:30 a 4:30, con más de un horario por día si hace falta). Con «Solo fuera de estas horas» se pone el horario laboral y el bot contesta en la noche, la madrugada y los días sin marcar. El bot se enciende y se apaga solo según el horario, con una diferencia de hasta un minuto. Apagado no le contesta a nadie, pero los mensajes de los clientes siguen llegando a la bandeja. Cada cambio queda en el historial con fecha, hora y quién lo hizo.' }] },
@@ -15647,6 +15647,7 @@ async function botDialogo(){
 // y la asistente lo revisa al abrir la oficina. Los tiempos de las personas cuentan solo horario laboral; el bot, tiempo real.
 // La IA califica cada conversación (función wa-calidad-ia). Solo lo ven el administrador y la gerencia.
 const calVe = () => rol() === 'admin' || gerenteAct();
+const CAL_IA = false;   // calificación con IA: apagada por ahora (no hay clave de IA). Se prende cambiando a true y volviendo a programar el cron wa_calidad_ia
 const CAL_META = { resp:5 * 60, rev:30 * 60, ase:30 * 60 };   // metas: 1.ª respuesta 5 min, revisión 30 min, asesor 30 min (hábiles)
 const CAL_CRIT = { saludo:'Saludo y presentación', rapidez:'Rapidez y seguimiento', tono:'Cortesía y tono', claridad:'Claridad y ortografía',
   requisitos:'Pidió bien los requisitos', dudas:'Respondió las dudas', siguiente:'Dejó claro el siguiente paso', cuidado:'No prometió de más' };
@@ -15698,7 +15699,7 @@ function calPintar(){
     ${kpi('Pasados al asesor', pas.length, `${calPct(pas.length, n)} · ${noap.length} no aplican`)}
     ${kpi('Con solicitud', sol.length, `${calPct(sol.length, pas.length)} de los pasados al asesor`)}
     ${kpi('Desembolsados', des.length, `${calPct(des.length, n)} de los que escribieron`)}
-    ${kpi('Calificación con IA', ia.length ? Math.round(calProm(ia.map(k => k.ia_puntaje))) + ' / 100' : '—', `${ia.length} de ${n} conversaciones calificadas`)}
+    ${!CAL_IA ? '' : kpi('Calificación con IA', ia.length ? Math.round(calProm(ia.map(k => k.ia_puntaje))) + ' / 100' : '—', `${ia.length} de ${n} conversaciones calificadas`)}
   </div>`;
   // Por responsable
   const grp = (ls, key) => { const m = new Map(); ls.forEach(k => { const id = key(k); if (id === undefined) return; if (!m.has(id)) m.set(id, []); m.get(id).push(k); }); return [...m.entries()]; };
@@ -15706,23 +15707,23 @@ function calPintar(){
   const filtro = grp(L.filter(k => k.primera_resp_autor || k.revisado_por), k => k.revisado_por || (k.primera_resp_autor === 'bot' ? 'bot' : k.humano_primera_por || k.primera_resp_por || 'x'));
   const tFiltro = `<h3 style="margin:14px 0 6px">Primer contacto y filtro</h3>
     <div class="small muted">Asistente: 1.ª respuesta y tiempo hasta pasarlo al asesor o marcarlo como No aplica (horario laboral). En los que filtró el bot, la revisión cuenta desde que la oficina abre.</div>
-    <div class="tbl-wrap"><table class="t"><thead><tr><th>Quién</th><th class="num">Clientes</th><th class="num">1.ª respuesta</th><th class="num">En meta</th><th class="num">Filtró el bot</th><th class="num">Revisión</th><th class="num">Pasados</th><th class="num">No aplica</th><th class="num">IA</th></tr></thead><tbody>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Quién</th><th class="num">Clientes</th><th class="num">1.ª respuesta</th><th class="num">En meta</th><th class="num">Filtró el bot</th><th class="num">Revisión</th><th class="num">Pasados</th><th class="num">No aplica</th>${CAL_IA ? '<th class="num">IA</th>' : ''}</tr></thead><tbody>
     ${filtro.map(([id, ls]) => { const h = ls.filter(k => k.primera_resp_autor === 'asesor'), b = ls.filter(k => k.bot_filtro_en), rev = ls.filter(k => k.revisado_en);
       return `<tr><td><b>${id === 'bot' ? 'Bot (sin revisar)' : id === 'x' ? 'Sin dato' : esc(calNomU(id))}</b></td><td class="num">${ls.length}</td>
         <td class="num" data-orden="${calProm(ls.map(k => k.primera_resp_autor === 'bot' ? null : k.t_primera)) ?? ''}">${waDur(calProm(h.map(k => k.t_primera)))}</td>
         <td class="num">${calPct(h.filter(k => k.t_primera <= CAL_META.resp).length, h.length)}</td><td class="num">${b.length}</td>
         <td class="num" data-orden="${calProm(rev.map(k => k.t_revision)) ?? ''}">${waDur(calProm(rev.map(k => k.t_revision)))}</td>
         <td class="num">${ls.filter(k => k.resultado === 'asesora').length}</td><td class="num">${ls.filter(k => k.resultado === 'no_aplica').length}</td>
-        <td class="num" data-orden="${iaDe(ls, id === 'bot' ? 'bot' : 'asistente') ?? ''}">${calNota(iaDe(ls, id === 'bot' ? 'bot' : 'asistente'))}</td></tr>`; }).join('') || '<tr><td colspan="9" class="muted">Sin datos en este período.</td></tr>'}
+        ${CAL_IA ? `<td class="num" data-orden="${iaDe(ls, id === 'bot' ? 'bot' : 'asistente') ?? ''}">${calNota(iaDe(ls, id === 'bot' ? 'bot' : 'asistente'))}</td>` : ''}</tr>`; }).join('') || '<tr><td colspan="9" class="muted">Sin datos en este período.</td></tr>'}
     </tbody></table></div>`;
   const ases = grp(pas, k => k.asesor_id || 'x');
   const tAses = `<h3 style="margin:14px 0 6px">Asesores</h3>
-    <div class="tbl-wrap"><table class="t"><thead><tr><th>Asesor</th><th class="num">Recibidos</th><th class="num">Le respondió en</th><th class="num">Sin responderle</th><th class="num">Con solicitud</th><th class="num">Hasta la solicitud</th><th class="num">Desembolsados</th><th class="num">IA</th></tr></thead><tbody>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Asesor</th><th class="num">Recibidos</th><th class="num">Le respondió en</th><th class="num">Sin responderle</th><th class="num">Con solicitud</th><th class="num">Hasta la solicitud</th><th class="num">Desembolsados</th>${CAL_IA ? '<th class="num">IA</th>' : ''}</tr></thead><tbody>
     ${ases.map(([id, ls]) => `<tr><td><b>${esc(calNomU(id))}</b></td><td class="num">${ls.length}</td>
       <td class="num" data-orden="${calProm(ls.map(k => k.asesor_resp_en ? k.t_asesor : null)) ?? ''}">${waDur(calProm(ls.map(k => k.asesor_resp_en ? k.t_asesor : null)))}</td>
       <td class="num">${ls.filter(k => !k.asesor_resp_en && !k.solicitud_id).length}</td><td class="num">${ls.filter(k => k.solicitud_id).length}</td>
       <td class="num" data-orden="${calProm(ls.map(k => k.t_solicitud)) ?? ''}">${waDur(calProm(ls.filter(k => k.solicitud_id).map(k => k.t_solicitud)))}</td>
-      <td class="num">${ls.filter(k => k.sol_estado === 'desembolsada').length}</td><td class="num" data-orden="${iaDe(ls, 'asesor') ?? ''}">${calNota(iaDe(ls, 'asesor'))}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">Todavía no se ha pasado ningún cliente al asesor en este período.</td></tr>'}
+      <td class="num">${ls.filter(k => k.sol_estado === 'desembolsada').length}</td>${CAL_IA ? `<td class="num" data-orden="${iaDe(ls, 'asesor') ?? ''}">${calNota(iaDe(ls, 'asesor'))}</td>` : ''}</tr>`).join('') || '<tr><td colspan="8" class="muted">Todavía no se ha pasado ningún cliente al asesor en este período.</td></tr>'}
     </tbody></table></div>`;
   // Alertas de la IA
   const alertas = L.flatMap(k => (k.ia_detalle?.alertas || []).map(a => ({ k, a }))).slice(0, 8);
@@ -15731,14 +15732,14 @@ function calPintar(){
   const paso = k => k.cierre === 'solicitud' ? ['Con solicitud', 'c-violet'] : k.resultado === 'no_aplica' ? ['No aplica', 'c-gray'] : k.resultado === 'asesora' ? ['Con el asesor', 'c-blue']
     : k.cierre === 'sin_respuesta' ? ['Se fue', 'c-gray'] : !k.primera_resp_en ? ['Sin respuesta', 'c-red'] : k.bot_filtro_en ? ['Filtró el bot', 'c-teal'] : ['En filtro', 'c-amber'];
   const tCasos = `<h3 style="margin:14px 0 6px">Clientes</h3><div class="small muted">Toque un cliente para ver los tiempos de cada paso y la calificación.</div>
-    <div class="tbl-wrap"><table class="t"><thead><tr><th>Escribió</th><th>Cliente</th><th>Horario</th><th>1.ª respuesta</th><th class="num">Revisión</th><th class="num">Asesor</th><th>Paso</th><th class="num">IA</th></tr></thead><tbody>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Escribió</th><th>Cliente</th><th>Horario</th><th>1.ª respuesta</th><th class="num">Revisión</th><th class="num">Asesor</th><th>Paso</th>${CAL_IA ? '<th class="num">IA</th>' : ''}</tr></thead><tbody>
     ${L.map(k => { const [pt, pc] = paso(k); return `<tr data-calk="${k.id}" style="cursor:pointer"><td data-orden="${k.inicio}">${esc(fDT(k.inicio))}</td><td><b>${esc(k.nombre || waTelFmt(k.telefono))}</b></td>
       <td>${k.fuera_horario ? 'Fuera' : 'Oficina'}</td><td data-orden="${k.t_primera ?? k.t_sin_resp ?? ''}">${k.primera_resp_en ? (k.primera_resp_autor === 'bot' ? 'Bot · ' : esc(calNomU(k.primera_resp_por).split(' ')[0]) + ' · ') + waDur(k.t_primera) : `<span style="color:var(--red)">Espera ${waDur(k.t_sin_resp)}</span>`}</td>
       <td class="num" data-orden="${k.t_revision ?? ''}">${k.revisado_en ? waDur(k.t_revision) : '—'}</td><td class="num" data-orden="${k.t_asesor ?? ''}">${k.asesor_resp_en ? waDur(k.t_asesor) : k.resultado === 'asesora' ? '<span class="muted">Sin responder</span>' : '—'}</td>
-      <td><span class="chip ${pc}">${pt}</span></td><td class="num" data-orden="${k.ia_puntaje ?? ''}">${calNota(k.ia_puntaje)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">Nadie escribió en este período.</td></tr>'}
+      <td><span class="chip ${pc}">${pt}</span></td>${CAL_IA ? `<td class="num" data-orden="${k.ia_puntaje ?? ''}">${calNota(k.ia_puntaje)}</td>` : ''}</tr>`; }).join('') || '<tr><td colspan="8" class="muted">Nadie escribió en este período.</td></tr>'}
     </tbody></table></div>
-    <div class="small muted" style="margin-top:10px">Metas: 1.ª respuesta en ${CAL_META.resp / 60} min, revisión en ${CAL_META.rev / 60} min y respuesta del asesor en ${CAL_META.ase / 60} min, contando solo el horario laboral. La IA califica cada conversación unas horas después de pasarla al asesor o al cerrarse.</div>`;
-  box.innerHTML = top + (CALQ.cargando ? '<div class="small muted">Actualizando…</div>' : '') + kpis + tAl + tFiltro + tAses + tCasos;
+    <div class="small muted" style="margin-top:10px">Metas: 1.ª respuesta en ${CAL_META.resp / 60} min, revisión en ${CAL_META.rev / 60} min y respuesta del asesor en ${CAL_META.ase / 60} min, contando solo el horario laboral.${CAL_IA ? ' La IA califica cada conversación unas horas después de pasarla al asesor o al cerrarse.' : ''}</div>`;
+  box.innerHTML = top + (CALQ.cargando ? '<div class="small muted">Actualizando…</div>' : '') + kpis + (CAL_IA ? tAl : '') + tFiltro + tAses + tCasos;
 }
 function calCaso(id){
   const k = (CALQ.datos || []).find(x => x.id === id); if (!k) return;
@@ -15755,16 +15756,16 @@ function calCaso(id){
       ${k.resultado === 'no_aplica' ? '' : fila('El asesor le respondió' + (k.asesor_id ? ' · ' + esc(calNomU(k.asesor_id)) : ''), k.asesor_resp_en, k.asesor_resp_en ? waDur(k.t_asesor) + meta(k.t_asesor, CAL_META.ase) : '')}
       ${k.resultado === 'no_aplica' ? '' : fila('Solicitud creada' + (k.sol_estado ? ' · ' + esc(k.sol_estado.replace(/_/g, ' ')) : ''), k.solicitud_en, k.solicitud_en ? waDur(k.t_solicitud) + ' desde que se pasó · total ' + waDur(k.t_total) : '')}
     </div>
-    <h4 style="margin:14px 0 4px">Calificación con IA ${calNota(k.ia_puntaje)}</h4>
+    ${!CAL_IA ? '' : `<h4 style="margin:14px 0 4px">Calificación con IA ${calNota(k.ia_puntaje)}</h4>
     ${k.ia_en ? `<div class="small">${esc(k.ia_resumen || '')}</div>
       ${Object.entries(partes).map(([p, v]) => `<div class="small" style="margin-top:6px"><b>${p === 'bot' ? 'Bot' : p === 'asistente' ? 'Asistente' : 'Asesor'}</b> ${calNota(v.puntaje)} ${esc(v.comentario || '')}</div>`).join('')}
       ${(d.alertas || []).map(a => `<div class="alert warn small" style="margin-top:6px">${esc(a)}</div>`).join('')}
       ${(d.criterios || []).length ? `<div class="tbl-wrap" style="margin-top:8px"><table class="t small"><thead><tr><th>Punto</th><th class="num">Nota</th><th>Comentario</th></tr></thead><tbody>${d.criterios.map(c => `<tr><td>${esc(CAL_CRIT[c.k] || c.k)}</td><td class="num">${c.nota} / 5</td><td>${esc(c.comentario || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
       <div class="small muted" style="margin-top:6px">Calificada el ${esc(fDT(k.ia_en))}</div>`
-      : `<div class="small muted">${k.ia_error ? 'No se pudo calificar: ' + esc(k.ia_error) : 'Todavía no se califica. Se hace sola unas horas después de pasarla al asesor o al cerrarse.'}</div>`}
-    <div class="btns"><button class="btn ghost" data-close>Cerrar</button>${waVe() ? '<button class="btn ghost" id="calChat">Abrir el chat</button>' : ''}<button class="btn pri" id="calIA">${k.ia_en ? 'Volver a calificar' : 'Calificar ahora'}</button></div>`);
+      : `<div class="small muted">${k.ia_error ? 'No se pudo calificar: ' + esc(k.ia_error) : 'Todavía no se califica. Se hace sola unas horas después de pasarla al asesor o al cerrarse.'}</div>`}`}
+    <div class="btns"><button class="btn ghost" data-close>Cerrar</button>${waVe() ? '<button class="btn ghost" id="calChat">Abrir el chat</button>' : ''}${CAL_IA ? `<button class="btn pri" id="calIA">${k.ia_en ? 'Volver a calificar' : 'Calificar ahora'}</button>` : ''}</div>`);
   const ch = w.querySelector('#calChat'); if (ch) ch.onclick = async () => { await cerrarDialogo(w); if (CALQ.w) await cerrarDialogo(CALQ.w); S.tab = 'whatsapp'; pintarTabs(); waAbrir(k.telefono); };
-  w.querySelector('#calIA').onclick = e => run(e.currentTarget, async () => {
+  const bIA = w.querySelector('#calIA'); if (bIA) bIA.onclick = e => run(e.currentTarget, async () => {
     if (!navigator.onLine) throw new Error('Sin conexión: esta acción necesita señal');
     const { data, error } = await sb.functions.invoke('wa-calidad-ia', { body:{ accion:'caso', id:k.id } });
     if (error){ let m = error.message; try { const j = await error.context.json(); if (j?.error) m = j.error; } catch(x){} throw new Error(m); }
