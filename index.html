@@ -1564,7 +1564,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/insoluto.js?v=4"></script>
 <script src="modulos/refi-detalle.js?v=18"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=26"></script>
+<script src="modulos/clientes.js?v=27"></script>
 <script src="modulos/caja.js?v=6"></script>
 <script src="modulos/incobrables.js?v=2"></script>
 <script src="modulos/calidad.js?v=11"></script>
@@ -1577,7 +1577,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1540';
+const APP_VER = '2026-12-14.1600';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1588,6 +1588,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.1600', f:'14 de diciembre de 2026', items:[
+    { i:'•', t:'Préstamos solo interés sin plazo', r:['asesor','analista','admin'],
+      d:'Los refinanciamientos a solo interés no tienen plazo: las cuotas son solo de intereses y se cargan una a la vez en sus días de pago, y los intereses se generan por día (el perfil muestra los intereses al día de hoy). El capital se paga cuando el cliente quiera. Los días de pago de un refinanciamiento o reingreso se toman del préstamo anterior si la hoja no los trae.' }]},
   { v:'2026-12-14.1530', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciamientos: directo a desembolso solo con análisis vigente', r:['asesor','analista','admin'],
       d:'Un refinanciamiento o reingreso pasa de análisis directo a desembolso por transferencia solo si tenía el análisis de Refinanciar vigente, el analista lo confirmó sin cambios y el cliente no cambió de domicilio ni de trabajo. En cualquier otro caso regresa al asesor para completar los datos.' }]},

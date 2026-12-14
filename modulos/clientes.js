@@ -328,20 +328,37 @@ function clPlan(pr){
     return { yit:true, filas: (pr.cuotas || []).map(q => ({ n:q.numero, fecha:q.fecha, cap:+(q.cap_pendiente || 0), int:+(q.int_pendiente || 0), mora:+(q.mora || 0), dias:Math.max(clEntre(q.fecha, hoy), 0) })) };
   }
   const cs = pr.cuotas || [];
+  // Solo interés sin plazo (refinanciamientos desde 14-dic-2026): las cuotas son de intereses y se van cargando; el capital no es
+  // parte de la cuota (se abona cuando el cliente quiera), aunque la base lo guarde en la última cuota cargada.
+  const abierto = pr.modalidad === 'solo_interes' && (pr.dias_pago || []).length > 0;
+  const saldoAb = Math.max(cs.reduce((s, q) => s + +q.capital - +(q.pagado_capital || 0), 0), 0);
   const filas = cs.map((q, k) => {
     const saldo = Math.round(cs.slice(k + 1).reduce((s, x) => s + +x.capital, 0) * 100) / 100;
     const pagCI = +(q.pagado_capital || 0) + +(q.pagado_interes || 0), d = clD360(q.fecha, hoy);
     // mora: la cargada al registrar pagos; si aún no se cargó y la cuota pasa de 3 días vencida, la que corresponde hoy
     let mora = +(q.mora_cargo || 0);
     if (!mora && !q.pagada_en && d > 3) mora = clMora(+q.cuota, pr.frecuencia);
-    const pend = q.pagada_en ? 0 : Math.max(+q.cuota - pagCI, 0) + Math.max(mora - +(q.pagado_mora || 0), 0);
+    const pend = q.pagada_en ? 0 : abierto ? Math.max(+q.interes - +(q.pagado_interes || 0), 0) + Math.max(mora - +(q.pagado_mora || 0), 0)
+      : Math.max(+q.cuota - pagCI, 0) + Math.max(mora - +(q.pagado_mora || 0), 0);
     let est, cls, vencida = false;
     if (q.pagada_en){ const t = clD360(q.fecha, q.pagada_en); est = t > 0 ? `Pagada · ${t} ${t === 1 ? 'día' : 'días'} tarde` : 'Pagada'; cls = t > 3 ? 'am' : 've'; }
     else if (d > 0){ est = (pagCI > 0 ? 'Parcial' : 'Vencida') + ` · ${d} ${d === 1 ? 'día' : 'días'}`; cls = d > 3 ? 'ro' : 'am'; vencida = true; }
     else { est = pagCI > 0 ? 'Parcial' : 'Pendiente'; cls = 'gr'; }
+    if (abierto) return { n:q.numero, fecha:q.fecha, cap:0, int:+q.interes, mora, moraPend:Math.max(mora - +(q.pagado_mora || 0), 0), cuota:+q.interes,
+      saldo:saldoAb, est, cls, vencida, pagada:!!q.pagada_en, pend, capPend:0 };
     return { n:q.numero, fecha:q.fecha, cap:+q.capital, int:+q.interes, mora, moraPend:Math.max(mora - +(q.pagado_mora || 0), 0), cuota:+q.cuota,
       saldo:Math.max(saldo, 0), est, cls, vencida, pagada:!!q.pagada_en, pend, capPend: q.pagada_en ? 0 : Math.max(+q.capital - +(q.pagado_capital || 0), 0) };
   });
+  if (abierto){
+    // Intereses al día de hoy: lo pendiente de las cuotas vencidas + lo que lleva generado (por día) la cuota en curso
+    let prev = pr.fecha_desembolso, hoyI = 0;
+    for (const q of cs){
+      if (q.fecha < hoy){ if (!q.pagada_en) hoyI += Math.max(+q.interes - +(q.pagado_interes || 0), 0); prev = q.fecha; continue; }
+      const per = Math.max(clD360(prev, q.fecha), 1), d = Math.min(Math.max(clD360(prev, hoy), 0), per);
+      hoyI += Math.max(Math.round(+q.interes * d / per * 100) / 100 - +(q.pagado_interes || 0), 0); break;
+    }
+    return { yit:false, abierto:true, filas, saldo:saldoAb, intHoy:Math.round(hoyI * 100) / 100 };
+  }
   return { yit:false, filas };
 }
 const clMora = (cuota, frecuencia) => Math.round(Math.min(cuota * 0.15, frecuencia === 'mensual' ? 400 : 200) * 100) / 100;
@@ -352,7 +369,8 @@ function clResumen(pr, plan){
   if (plan.yit) return { pagado, saldo:+(pr.saldo_capital || 0), cuotas:`${plan.filas.length} vencidas`, mora:+(pr.saldo_mora || 0) };
   return { pagado,
     saldo: Math.max((pr.cuotas || []).reduce((s, q) => s + +q.capital - +(q.pagado_capital || 0), 0), 0),
-    cuotas:`${plan.filas.filter(f => f.pagada).length} de ${(pr.cuotas || []).length}`, mora: plan.filas.reduce((s, f) => s + f.moraPend, 0) };
+    cuotas: plan.abierto ? `${plan.filas.filter(f => f.pagada).length} pagadas · sin plazo` : `${plan.filas.filter(f => f.pagada).length} de ${(pr.cuotas || []).length}`,
+    mora: plan.filas.reduce((s, f) => s + f.moraPend, 0) };
 }
 // ---- marcas del plan de pago: cuotas atrasadas, cuota desde la que alcanza el mínimo para refinanciar y cuota del aumento de límite
 // Refinanciar: disponible = límite − saldo de capital (de este préstamo y de los otros activos) ≥ disponible mínimo (Parámetros, L 2,000).
@@ -664,6 +682,7 @@ function clPlanHTML(st){
       <div><span class="cl-lbl">Cuotas</span><b>${esc(r.cuotas)}</b></div>
       <div><span class="cl-lbl">Mora</span><b style="${r.mora > 0 ? 'color:var(--red)' : ''}">${clL2(r.mora)}</b></div>
     </div>
+    ${plan.abierto && p.estado === 'activo' ? `<div class="small muted" style="margin:6px 0 8px">Solo interés sin plazo: las cuotas son solo de intereses y se cargan una a la vez, en sus días de pago (${esc((p.dias_pago || []).join(' y '))}). Los intereses se generan por día. <b>Intereses al día de hoy: ${clL2(plan.intHoy)}</b>. El capital (${clL2(plan.saldo)}) se paga cuando el cliente quiera, como abono a capital o al cancelar.</div>` : ''}
     ${ley}${tabla}
   </section>`;
 }
