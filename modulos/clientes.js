@@ -341,7 +341,8 @@ function clPlan(pr){
     const pend = q.pagada_en ? 0 : abierto ? Math.max(+q.interes - +(q.pagado_interes || 0), 0) + Math.max(mora - +(q.pagado_mora || 0), 0)
       : Math.max(+q.cuota - pagCI, 0) + Math.max(mora - +(q.pagado_mora || 0), 0);
     let est, cls, vencida = false;
-    if (q.pagada_en){ const t = clD360(q.fecha, q.pagada_en); est = t > 0 ? `Pagada · ${t} ${t === 1 ? 'día' : 'días'} tarde` : 'Pagada'; cls = t > 3 ? 'am' : 've'; }
+    if (q.pagada_en && pr.inicio_vc && q.fecha < pr.inicio_vc){ est = 'Pagada en YIT'; cls = 've'; }
+    else if (q.pagada_en){ const t = clD360(q.fecha, q.pagada_en); est = t > 0 ? `Pagada · ${t} ${t === 1 ? 'día' : 'días'} tarde` : 'Pagada'; cls = t > 3 ? 'am' : 've'; }
     else if (d > 0){ est = (pagCI > 0 ? 'Parcial' : 'Vencida') + ` · ${d} ${d === 1 ? 'día' : 'días'}`; cls = d > 3 ? 'ro' : 'am'; vencida = true; }
     else { est = pagCI > 0 ? 'Parcial' : 'Pendiente'; cls = 'gr'; }
     if (abierto) return { n:q.numero, fecha:q.fecha, cap:0, int:+q.interes, mora, moraPend:Math.max(mora - +(q.pagado_mora || 0), 0), cuota:+q.interes,
@@ -355,7 +356,9 @@ function clPlan(pr){
     const tm = +pr.tasa_mensual || (+pr.tasa / 100) * (pr.frecuencia === 'mensual' ? 1 : 2);
     for (const q of cs){
       if (!q.pagada_en) hoyI += Math.max(+q.interes - +(q.pagado_interes || 0), 0);
-      if (!curso && q.fecha >= hoy) curso = { fecha:q.fecha, total:Math.round(saldoAb * tm / 30 * Math.max(clD360(prev, q.fecha), 0) * 100) / 100 };
+      // la cuota con que pasó de YIT lleva los intereses que traía (int_inicial), no un período completo
+      if (!curso && q.fecha >= hoy) curso = { fecha:q.fecha, total: pr.inicio_vc && q.fecha === pr.inicio_vc && +pr.int_inicial > 0 ? +pr.int_inicial
+        : Math.round(saldoAb * tm / 30 * Math.max(clD360(prev, q.fecha), 0) * 100) / 100 };
       prev = q.fecha;
     }
     return { yit:false, abierto:true, filas, saldo:saldoAb, intHoy:Math.round(hoyI * 100) / 100, curso };
