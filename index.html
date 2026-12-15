@@ -1599,7 +1599,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.1305';
+const APP_VER = '2026-12-15.1320';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1610,6 +1610,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.1320', f:'15 de diciembre de 2026', items:[
+    { i:'•', t:'Mensajes del celular sin nombre cuando no se sabe quién los escribió', r:['asistente','asesor','admin'],
+      d:'En los chats de WhatsApp, un mensaje escrito en el celular o en WhatsApp Web ya no lleva el nombre de la asistente por defecto. Si el chat lo tiene una asesora (se lo pasaron o lo tomó), sale su nombre; si no, dice "Enviado desde el teléfono".' } ] },
   { v:'2026-12-15.1305', f:'15 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciamiento sin análisis: ya no se pide monto ni plazo', r:['asesor','analista'],
       d:'Si el cliente no tiene el análisis vigente en Refinanciar, en «Lo que acordó con el cliente» solo se anota la cuenta y si cambió de domicilio o trabajo. El monto, el plazo y el envío de cuotas por WhatsApp aparecen solo cuando el análisis está vigente; si no, se acuerdan con el cliente después de que el analista apruebe.' } ] },
@@ -15801,12 +15804,8 @@ const waExt = m => { const t = String(m.media_mime || ''), e = String(m.media_pa
     : /^audio/.test(t) || m.tipo === 'audio' ? 'AUD' : /^video/.test(t) || m.tipo === 'video' ? 'VID' : 'ARCH'; };
 // Mensajes escritos en el celular de WhatsApp Business: WhatsApp no dice quién los escribió, así que se deduce (pedido de Somar 14-dic-2026):
 // después de pasar el chat a la asesora (o de tomarlo) = quien lo tiene; antes = quien lo pasó; si nadie lo tenía = la persona que usa el
-// celular (la elige el admin en el botón del bot; si no la eligió, la asistente de crédito cuando hay una sola).
-function waTelUsuario(){
-  if (WA.telUsr) return WA.telUsr;
-  const as = Object.values(S.perfiles || {}).filter(u => u.activo && u.rol === 'asistente');
-  return as.length === 1 ? as[0].id : null;
-}
+// celular solo si el admin la eligió en el botón del bot. Si no se puede saber, dice "Enviado desde el teléfono" sin nombre (15-dic-2026).
+function waTelUsuario(){ return WA.telUsr || null; }
 function waQuienTel(m){
   const c = WA.convs.find(x => x.telefono === m.telefono) || {}, t = new Date(m.enviado_en);
   let id = null;
@@ -15815,7 +15814,7 @@ function waQuienTel(m){
   else if (c.atendido_por && c.atendido_en && t >= new Date(c.atendido_en)) id = c.atendido_por;
   else id = waTelUsuario();
   const n = id && S.perfiles[id]?.nombre;
-  return n ? n + ' (desde el teléfono)' : 'Asesor (desde el teléfono)';
+  return n ? n + ' (desde el teléfono)' : 'Enviado desde el teléfono';
 }
 // Burbuja: g = primera de un grupo (lleva la "colita" y, si sale de nosotros, quién la mandó)
 function waBurbuja(m, g){
@@ -16120,7 +16119,7 @@ async function botDialogo(){
     </div>
     <div id="bhH"></div>
     <label class="f" for="bhTel" style="margin-top:10px">Quién contesta desde el celular de WhatsApp</label>
-    <select id="bhTel"><option value="">${(() => { const a = Object.values(S.perfiles || {}).filter(u => u.activo && u.rol === 'asistente'); return a.length === 1 ? 'Automático (' + esc(a[0].nombre) + ')' : 'Sin definir'; })()}</option>${Object.values(S.perfiles || {}).filter(u => u.activo && ['asistente','asesor','analista','admin'].includes(u.rol)).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '')).map(u => `<option value="${u.id}"${u.id === WA.telUsr ? ' selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select>
+    <select id="bhTel"><option value="">Sin definir (dice "Enviado desde el teléfono")</option>${Object.values(S.perfiles || {}).filter(u => u.activo && ['asistente','asesor','analista','admin'].includes(u.rol)).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '')).map(u => `<option value="${u.id}"${u.id === WA.telUsr ? ' selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select>
     <div class="small muted">WhatsApp no dice quién escribió desde el celular. Esos mensajes salen con este nombre; si el chat ya lo tomó o lo tiene alguien, sale el nombre de esa persona.</div>
     <details style="margin-top:8px"><summary class="small" style="cursor:pointer;font-weight:700">Historial de cambios</summary><div class="bh-hist" id="bhHist"><div class="muted">Cargando…</div></div></details>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="bhG">Guardar</button></div>`);
