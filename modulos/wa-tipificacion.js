@@ -8,7 +8,12 @@
 // run, toast, rol, WA, waNomV, pintarWhatsapp, waCargar, errMsg, calPct.
 // =====================================================================================================
 
-const TIP = { cat:null, cargando:false, info:{}, pidiendo:{} };
+const TIP = { cat:null, cargando:false, info:{}, pidiendo:{}, lista:{} };
+
+// Tipo de gestión guardado de todos los chats (para la lista y los requisitos sin abrir cada chat)
+async function tipCargarLista(){
+  try { const r = await rpc('wa_tip_lista', {}); TIP.lista = r || {}; } catch(e){}
+}
 
 async function tipCargarCat(forzar){
   if ((TIP.cat && !forzar) || TIP.cargando) return TIP.cat;
@@ -27,6 +32,8 @@ async function tipInfo(tel, forzar){
   try { await tipCargarCat(); TIP.info[tel] = await rpc('wa_tip_info', { p_tel: tel }) || {}; }
   catch(e){ TIP.info[tel] = { error: errMsg(e) }; }
   finally { delete TIP.pidiendo[tel]; }
+  const sub = TIP.info[tel]?.submotivo || '';
+  if (sub !== (TIP.lista[tel] || '')){ if (sub) TIP.lista[tel] = sub; else delete TIP.lista[tel]; if (WA.sel === tel && S.tab === 'whatsapp'){ waRepintar(); return TIP.info[tel]; } }
   const box = $('#main .wa-perfil #tipBox');
   if (box && WA.sel === tel){ box.outerHTML = tipBloque(tel, box.dataset.solo === '1'); tipEnlazar($('#main .wa-perfil'), tel); }
   return TIP.info[tel];
@@ -69,8 +76,10 @@ function tipEnlazar(box, tel){
     if (!m.value || !s.value) return;
     await rpc('wa_tipificar', { p_tel: tel, p_motivo: m.value, p_submotivo: s.value });
     Object.assign(TIP.info[tel] ||= {}, { motivo: m.value, submotivo: s.value, en: new Date().toISOString(), por: S.me?.id });
+    TIP.lista[tel] = s.value;
   };
-  const repintar = () => { const b = box.querySelector('#tipBox'); if (b){ b.outerHTML = tipBloque(tel, false); tipEnlazar(box, tel); } };
+  // Los requisitos cambian según el tipo (refinanciamiento pide menos): se repinta todo el panel
+  const repintar = () => { if (document.activeElement && box.contains(document.activeElement)) document.activeElement.blur(); pintarWhatsapp(); };
   m.onchange = () => {
     s.innerHTML = '<option value="">Elija…</option>' + tipLista('submotivo', m.value).map(x => `<option value="${x.clave}">${esc(x.nombre)}</option>`).join('');
   };
@@ -85,7 +94,7 @@ async function tipAsegurar(tel){
   if (TIP.info[tel]?.submotivo && (!m || (m === TIP.info[tel].motivo && s === TIP.info[tel].submotivo))) return;
   if (!m || !s) throw new Error('Elija el tipo de gestión antes de pasarlo');
   await rpc('wa_tipificar', { p_tel: tel, p_motivo: m, p_submotivo: s });
-  Object.assign(TIP.info[tel] ||= {}, { motivo: m, submotivo: s });
+  Object.assign(TIP.info[tel] ||= {}, { motivo: m, submotivo: s }); TIP.lista[tel] = s;
 }
 
 // Cerrar el caso: motivo, tipo y resultado obligatorios; «No califica» y «No le interesó» piden el porqué
