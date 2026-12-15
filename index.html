@@ -1600,7 +1600,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.1350';
+const APP_VER = '2026-12-15.1400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1611,6 +1611,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.1400', f:'15 de diciembre de 2026', items:[
+    { i:'•', t:'Estadísticas: prospectos pasados a la asesora', r:['admin','analista'],
+      d:'En Estadísticas, pestaña Solicitudes, la sección «Prospectos pasados a la asesora» muestra cuántos chats de WhatsApp pasó la asistente a la asesora cada día, el promedio por día hábil y cuántos llegaron a solicitud y a desembolso. Los chats de clientes que pasan solos no cuentan.' } ] },
   { v:'2026-12-15.1350', f:'15 de diciembre de 2026', items:[
     { i:'•', t:'Filtro «Clientes» en WhatsApp', r:['asistente','asesor','admin'],
       d:'Los chats de quienes ya son clientes (con la etiqueta Cliente) salen en el filtro nuevo «Clientes». En «Con asesora» quedan solo los que todavía no han sido desembolsados.' } ] },
@@ -13939,7 +13942,7 @@ async function pintarStats(){
     resumen: () => heroHTML + tiempoHTML + notaCmp,
     colocacion: () => grafD + porTipo + ritmoC + tendencia + notaCmp,
     calidad: () => calidadHTML(),
-    solicitudes: () => solK + queP + motD + motC + embudo + enProc + (sinMonto ? '' : canalesHTML(d0, d1)) + notaCmp,
+    solicitudes: () => solK + queP + motD + motC + embudo + enProc + (sinMonto ? '' : canalesHTML(d0, d1)) + stPasesHTML(fRango) + notaCmp,
     tiempos: () => metaPasos + stDondeHTML(rd, fRango),
     personas: () => stCard('Rendimiento por persona', `${fRango} · toque a una persona para ver su ritmo`, '<div id="stRend"><div class="muted small">Cargando…</div></div>'),
     visitas: () => visK + visT + visD + notaCmp };
@@ -13954,6 +13957,7 @@ async function pintarStats(){
     if (S.statsTab === 'visitas' && es('analista')) mapaVisitas(d0, d1);
     if (S.statsTab === 'personas') rendPintar(d0, d1, p0, p1);
     if (S.statsTab === 'calidad') calidadPintar();
+    if (S.statsTab === 'solicitudes') stPasesPintar(d0, d1);
   };
   pintarTab();
 }
@@ -14210,6 +14214,32 @@ function metaHTML(r, d0, d1, dFin){
 }
 // Gráficos simples: una serie, etiqueta de valor encima (como el dashboard de Excel), tooltip al pasar/tocar
 // ----- Estadística: qué canal atrae más clientes y más capital -----
+// Prospectos de WhatsApp que la asistente pasa a la asesora, por día (15-dic-2026). No cuentan los chats de clientes que pasan solos.
+const stPasesHTML = fRango => stCard('Prospectos pasados a la asesora', `${fRango} · chats de WhatsApp que la asistente revisó y pasó a la asesora con el perfil completo. No cuentan los de clientes, que pasan solos.`, '<div id="stPases"><div class="muted small">Cargando…</div></div>');
+async function stPasesPintar(d0, d1){
+  const box = $('#stPases'); if (!box) return;
+  let rows;
+  try { rows = await rpc('wa_pases_dia', { p_desde:d0, p_hasta:d1 }) || []; }
+  catch(e){ if (document.body.contains(box)) box.innerHTML = `<div class="alert err small">${esc(errMsg(e))}</div>`; return; }
+  if (!document.body.contains(box)) return;
+  if (!rows.length) return box.innerHTML = '<div class="muted small">Ningún prospecto pasado a la asesora en el período.</div>';
+  const sum = (l, k) => l.reduce((a, x) => a + (+x[k] || 0), 0);
+  const tot = sum(rows, 'n'), sol = sum(rows, 'con_solicitud'), des = sum(rows, 'desembolsadas');
+  const dias = [...new Set(rows.map(x => x.dia))].sort().reverse();
+  const hab = diasEntreISO(d0, d1 < hoyHN() ? d1 : hoyHN()).filter(x => metaDia(x) > 0).length || dias.length;
+  const porDia = dias.map(d => { const l = rows.filter(x => x.dia === d); return { d, n:sum(l, 'n'), s:sum(l, 'con_solicitud'), e:sum(l, 'desembolsadas') }; });
+  const per = {}; rows.forEach(x => { const o = per[x.pasado_por] = per[x.pasado_por] || { n:0, s:0, e:0 }; o.n += +x.n; o.s += +x.con_solicitud; o.e += +x.desembolsadas; });
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+  box.innerHTML = `<div class="st-g4">
+      ${stKp('send', 'Prospectos pasados', tot, '<span>en el período</span>')}
+      ${stKp('cal', 'Promedio por día hábil', (Math.round(tot / hab * 10) / 10).toLocaleString('es-HN'), `<span>${hab} día(s) hábil(es)</span>`)}
+      ${stKp('file', 'Con solicitud', sol, `<span>${pct(sol, tot)} de los pasados</span>`)}
+      ${stKp('cash', 'Desembolsados', des, `<span>${pct(des, tot)} de los pasados</span>`)}</div>
+    <div style="overflow-x:auto;margin-top:8px"><table class="t"><thead><tr><th>Día</th><th class="num">Pasados</th><th class="num">Con solicitud</th><th class="num">Desembolsados</th></tr></thead><tbody>
+      ${porDia.map(f => `<tr${f.d === hoyHN() ? ' class="st-hoy"' : ''}><td>${new Date(f.d + 'T12:00').toLocaleDateString('es-HN', { weekday:'short', day:'2-digit', month:'short' })}${f.d === hoyHN() ? ' · hoy' : ''}</td><td class="num"><b>${f.n}</b></td><td class="num">${f.s}</td><td class="num">${f.e}</td></tr>`).join('')}</tbody></table></div>
+    ${Object.keys(per).length > 1 ? `<div style="overflow-x:auto;margin-top:8px"><table class="t"><thead><tr><th>Quién los pasó</th><th class="num">Pasados</th><th class="num">Con solicitud</th><th class="num">Desembolsados</th></tr></thead><tbody>
+      ${Object.entries(per).sort((a, b) => b[1].n - a[1].n).map(([k, o]) => `<tr><td>${esc(nombre(k))}</td><td class="num"><b>${o.n}</b></td><td class="num">${o.s}</td><td class="num">${o.e}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+}
 function canalesHTML(d0, d1){
   const nv = S.sols.filter(s => s.tipo === 'nuevo' && s.id > 0 && diaHN(s.creado_en) >= d0 && diaHN(s.creado_en) <= d1);
   const asum = nv.filter(s => s.origen_asumido).length;
