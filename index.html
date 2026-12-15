@@ -1582,7 +1582,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/visor.js?v=3"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
-<script src="modulos/refi-detalle.js?v=20"></script>
+<script src="modulos/refi-detalle.js?v=21"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=31"></script>
 <script src="modulos/caja.js?v=6"></script>
@@ -1599,7 +1599,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.1300';
+const APP_VER = '2026-12-15.1305';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1610,6 +1610,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.1305', f:'15 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciamiento sin análisis: ya no se pide monto ni plazo', r:['asesor','analista'],
+      d:'Si el cliente no tiene el análisis vigente en Refinanciar, en «Lo que acordó con el cliente» solo se anota la cuenta y si cambió de domicilio o trabajo. El monto, el plazo y el envío de cuotas por WhatsApp aparecen solo cuando el análisis está vigente; si no, se acuerdan con el cliente después de que el analista apruebe.' } ] },
   { v:'2026-12-15.1300', f:'15 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Los chats de quienes ya son clientes van directo a la asesora', r:['asistente','asesor','admin'],
       d:'Si el número del chat ya está registrado en un cliente, la conversación pasa sola a la asesora de su última solicitud (o a la asesora con menos chats), sin pasar por la asistente. La asesora recibe el aviso y el chat sale en «Míos» con la nota «Ya es cliente: pasó directo». Los números que todavía no son clientes siguen llegando a la asistente como siempre.' }]},
@@ -10887,7 +10890,7 @@ function enlazarCuentaPrevia(s, refrescar){
 function completarHTML(s){
   const nuevo = s.tipo === 'nuevo', pp = !nuevo && s.propuesta && !s.forma_desembolso ? s.propuesta : null;
   if (pp) s = { ...s, forma_desembolso:'transferencia', cuenta_banco:pp.cuenta, actualizar_domicilio:!!pp.act_domicilio, actualizar_trabajo:!!pp.act_trabajo,
-    plazo_meses:s.plazo_meses || pp.plazo, monto_solicitado:s.monto_solicitado || Math.min(+pp.monto, +s.monto_aprobado || Infinity) };
+    plazo_meses:s.plazo_meses || pp.plazo, monto_solicitado:s.monto_solicitado || (+pp.monto > 0 ? Math.min(+pp.monto, +s.monto_aprobado || Infinity) : null) };
   return `<div class="card" id="cForm"><h4 class="sec" style="margin-top:0">Completar con el cliente</h4>
     ${pp && +pp.monto > +s.monto_aprobado ? `<div class="alert warn small">El cliente pidió ${L(pp.monto)} y se aprobó ${L(s.monto_aprobado)}. Confirme con el cliente el monto y el plazo.</div>` : ''}
     <div class="alert ok small">Aprobada por ${L(s.monto_aprobado)}${s.tipo !== 'nuevo' && montoLibre(s) != null ? ` · Monto libre ${L(montoLibre(s))}` : ''}${s.politica_b ? `<br><b>🅱️ Política tipo B:</b> tasa ${+((S.params.tipob_tasa ?? 0.2) * 100).toFixed(2)}% mensual nivelado · plazo ${(S.params.tipob_plazo ?? 3)} meses` : ''}</div>

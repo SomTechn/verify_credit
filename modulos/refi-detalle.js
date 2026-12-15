@@ -529,9 +529,9 @@ function propuestaHTML(s){
     <h4 class="sec" style="margin-top:0">Lo que acordó con el cliente</h4>
     <div class="small muted">Anótelo antes de enviar. Si el análisis de Refinanciar está vigente, el analista lo confirma sin cambios y el cliente no cambió de domicilio ni de trabajo, pasa directo a desembolso por transferencia. Si no, regresa a usted para completar los datos.</div>
     <div id="ppAna" class="pp-ana small">Revisando el análisis de Refinanciar…</div>
-    <div class="grid2"><div><label class="f">Monto del préstamo</label><input id="ppMonto" inputmode="decimal" value="${p.monto || ''}" placeholder="L"></div>
+    <div id="ppMP" ${+p.monto > 0 ? '' : 'hidden'}><div class="grid2"><div><label class="f">Monto del préstamo</label><input id="ppMonto" inputmode="decimal" value="${p.monto || ''}" placeholder="L"></div>
       <div><label class="f">Plazo</label><select id="ppPlazo"><option value="">—</option>${PLAZOS_CUOTA.map(n => `<option value="${n}" ${+p.plazo === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select></div></div>
-    <div id="ppCuota" class="small" style="margin-top:4px"></div>
+    <div id="ppCuota" class="small" style="margin-top:4px"></div></div>
     <label class="f" style="margin-top:10px">Banco del cliente</label>
     <div class="bancos" id="ppBanco">${BANCOS.map(x => `<button type="button" data-v="${x}" class="${x === b ? 'on' : ''}">${x}</button>`).join('')}</div>
     <label class="f" style="margin-top:10px">Número de cuenta</label>
@@ -541,23 +541,25 @@ function propuestaHTML(s){
     <label class="chk"><input type="checkbox" id="ppDom" ${p.act_domicilio ? 'checked' : ''}> 🏠 Se cambió de domicilio</label>
     <label class="chk"><input type="checkbox" id="ppTrab" ${p.act_trabajo ? 'checked' : ''}> 🏢 Cambió de trabajo</label>
     <div id="ppDest" class="alert info small" style="margin-top:10px"></div>
-    <div class="btns"><button class="btn pri" id="ppGuardar">${s.propuesta ? 'Guardar cambios' : 'Guardar lo acordado'}</button><button class="btn ghost" id="ppWa">${ico('msg', 'sm')}Enviar cuotas por WhatsApp</button>${s.propuesta ? '<button class="btn ghost sm" id="ppQuitar">Quitar</button>' : ''}</div>
+    <div class="btns"><button class="btn pri" id="ppGuardar">${s.propuesta ? 'Guardar cambios' : 'Guardar lo acordado'}</button><button class="btn ghost" id="ppWa" ${+p.monto > 0 ? '' : 'hidden'}>${ico('msg', 'sm')}Enviar cuotas por WhatsApp</button>${s.propuesta ? '<button class="btn ghost sm" id="ppQuitar">Quitar</button>' : ''}</div>
     ${s.propuesta ? `<div class="small" style="margin-top:6px;color:var(--green)">Guardado ${fDT(s.propuesta.en)}</div>` : ''}
   </div>`;
 }
 function ppLeer(s, estricto){
   const F = document.querySelector('#ppCard'); if (!F) return null;
-  const m = num(F.querySelector('#ppMonto').value) || 0, pl = +F.querySelector('#ppPlazo').value || 0;
+  // Sin análisis vigente en Refinanciar no se pide monto ni plazo: se acuerdan con el cliente después del análisis (15-dic-2026)
+  const conMP = !F.querySelector('#ppMP').hidden;
+  const m = conMP ? num(F.querySelector('#ppMonto').value) || 0 : 0, pl = conMP ? +F.querySelector('#ppPlazo').value || 0 : 0;
   const banco = F.querySelector('#ppBanco button.on')?.dataset.v || '', n = F.querySelector('#ppCta').value.replace(/[^\d]/g, '');
   const vacio = !m && !pl && !n;
   if (estricto || !vacio){
-    if (!(m > 0)) throw new Error('Escriba el monto que toma el cliente');
-    if (!pl) throw new Error('Escoja el plazo que eligió el cliente');
+    if (conMP && !(m > 0)) throw new Error('Escriba el monto que toma el cliente');
+    if (conMP && !pl) throw new Error('Escoja el plazo que eligió el cliente');
     if (!banco) throw new Error('Seleccione el banco del cliente');
     if (n.length < 6) throw new Error('Escriba el número de cuenta completo');
   }
   if (vacio) return null;
-  return { monto:m, plazo:pl, cuenta:`${banco} ${n}`, act_domicilio:F.querySelector('#ppDom').checked, act_trabajo:F.querySelector('#ppTrab').checked };
+  return { monto:m || null, plazo:pl || null, cuenta:`${banco} ${n}`, act_domicilio:F.querySelector('#ppDom').checked, act_trabajo:F.querySelector('#ppTrab').checked };
 }
 const ppIgual = (a, b) => !!a && !!b && +a.monto === +b.monto && +a.plazo === +b.plazo && a.cuenta === b.cuenta && !!a.act_domicilio === !!b.act_domicilio && !!a.act_trabajo === !!b.act_trabajo;
 async function ppGuardar(s, p){
@@ -570,7 +572,8 @@ function ppNotaEnviar(s){
   if (!document.querySelector('#ppCard')) return '';
   let p = null; try { p = ppLeer(s); } catch(e){ return ''; }
   const x = p || s.propuesta;
-  return x ? `\n\nAcordado con el cliente: ${L(x.monto)} a ${x.plazo} meses, transferencia a ${rfCuentaCorta(x.cuenta)}.` : '\n\nSin lo acordado con el cliente: cuando se apruebe, usted la completa.';
+  return x ? (+x.monto > 0 ? `\n\nAcordado con el cliente: ${L(x.monto)} a ${x.plazo} meses, transferencia a ${rfCuentaCorta(x.cuenta)}.`
+      : `\n\nAcordado con el cliente: transferencia a ${rfCuentaCorta(x.cuenta)}. El monto y el plazo se acuerdan después del análisis.`) : '\n\nSin lo acordado con el cliente: cuando se apruebe, usted la completa.';
 }
 async function ppAntesDeEnviar(s){
   if (!document.querySelector('#ppCard')) return;
@@ -588,7 +591,7 @@ function enlazarPropuesta(s){
     const act = $f('#ppDom').checked || $f('#ppTrab').checked, sobre = V && V.hay && V.limite > 0 && m > V.limite;
     $f('#ppDest').innerHTML = sobre ? `Pide más que el límite del análisis (${L(V.limite)}): el analista decide y, si aprueba menos, usted confirma el monto con el cliente.`
       : act ? `Cambió ${[$f('#ppDom').checked && 'domicilio', $f('#ppTrab').checked && 'trabajo'].filter(Boolean).join(' y ')}: al aprobar regresa a usted para <b>completar los datos</b> y pasa a verificación.`
-      : V && !V.ok ? 'Sin análisis vigente en Refinanciar: al aprobar regresa a usted para <b>completar los datos</b>.'
+      : V && !V.ok ? 'Sin análisis vigente en Refinanciar: al aprobar regresa a usted para acordar el <b>monto y el plazo</b> con el cliente y <b>completar los datos</b>.'
       : 'Con el análisis vigente y sin cambios, al aprobar pasa <b>directo a desembolso por transferencia</b>. No necesita verificador.';
   };
   F.querySelectorAll('#ppBanco button').forEach(b => b.onclick = () => { S.dirty = true; F.querySelectorAll('#ppBanco button').forEach(x => x.classList.toggle('on', x === b)); });
@@ -607,9 +610,10 @@ function enlazarPropuesta(s){
   };
   rfVigencia(s).then(v => {
     V = v; const el = $f('#ppAna'); if (!el || !document.body.contains(el)) return;
+    $f('#ppMP').hidden = !v.ok; $f('#ppWa').hidden = !v.ok;   // monto, plazo y cuotas solo con el análisis vigente
     const disp = v.saldoCap != null ? Math.max(0, v.limite - v.saldoCap) : null;
     el.className = 'pp-ana small ' + (v.ok ? 'ok' : 'warn');
-    el.innerHTML = !v.hay ? 'Este cliente no tiene el análisis hecho en Refinanciar: el analista lo hará completo.'
+    el.innerHTML = !v.hay ? 'Este cliente no tiene el análisis hecho en Refinanciar: el analista lo hará completo. El monto y el plazo se acuerdan con el cliente después del análisis.'
       : `${v.ok ? '✅' : '⚠️'} Análisis de Refinanciar del <b>${rfFd(v.dia)}</b>, ${v.vigente ? `vale hasta el <b>${rfFd(v.vence)}</b>` : `<b>venció el ${rfFd(v.vence)}</b>`}. Límite <b>${L(v.limite)}</b>${disp != null ? ` · monto libre aprox. <b>${L(disp)}</b> (debe ${L(v.saldoCap)} de capital según Cobro)` : ''}.
         ${v.ok ? '<div>El analista solo confirma.</div>' : `<div>El analista lo revisa: ${v.motivos.map(esc).join('; ')}.</div>`}`;
     if (!$f('#ppMonto').value && v.hay && v.limite > 0) $f('#ppMonto').placeholder = `Hasta ${L(v.limite)}`;
@@ -632,6 +636,7 @@ function enlazarConfirmaRefi(s){
     if (cs.politica_b) mot.push('Tiene política tipo B');
     const ok = v.hay && !mot.length;
     const destino = !p ? 'Sin lo acordado con el cliente: al aprobar regresa al asesor para completarla.'
+      : !(+p.monto > 0) ? `Sin monto acordado (no tenía análisis vigente), transferencia a ${esc(rfCuentaCorta(p.cuenta))}: al aprobar regresa al asesor para acordar el monto y el plazo con el cliente.`
       : p.act_domicilio || p.act_trabajo ? `El cliente pide <b>${L(p.monto)}</b> a <b>${p.plazo} meses</b>, pero cambió ${[p.act_domicilio && 'domicilio', p.act_trabajo && 'trabajo'].filter(Boolean).join(' y ')}: al aprobar regresa al asesor para completar los datos.`
       : ok ? `El cliente pide <b>${L(p.monto)}</b> a <b>${p.plazo} meses</b>, transferencia a ${esc(rfCuentaCorta(p.cuenta))}. Si confirma con el análisis sin cambios, pasa <b>directo a desembolso</b>.`
       : `El cliente pide <b>${L(p.monto)}</b> a <b>${p.plazo} meses</b>. Sin análisis vigente o con cambios: al aprobar regresa al asesor para completar los datos.`;
