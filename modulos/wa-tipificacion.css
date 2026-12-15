@@ -19,3 +19,7 @@
 .tip-et i{display:block;height:100%;background:var(--brand);border-radius:6px}
 .tip-et.p i{background:#f59e0b}
 @media (max-width:640px){.tip-ops{grid-template-columns:1fr}.tip-er{grid-template-columns:1fr 70px 36px}.tip-er>span:last-child{display:none}}
+/* Seguimientos (15-dic-2026) */
+.seg-box{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.seg-box.v{box-shadow:inset 3px 0 0 var(--red,#dc2626)}
+#spOtra input{width:100%}

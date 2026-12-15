@@ -1348,7 +1348,7 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:calc(12.5px + var(--fs,0px))
 .wa-it-2{display:flex;align-items:center;gap:6px;font-size:calc(14px + var(--fs,0px));color:var(--wa-t2)} .wa-it-2 > span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wa-it.nl .wa-it-2 > span{color:var(--wa-t)}
 .wa-nl{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#25d366;color:#fff;font:700 calc(12px + var(--fs,0px))/20px Inter,sans-serif;text-align:center}
-.wa-it-3{display:flex;gap:6px;align-items:center;margin-top:2px} .wa-it-3 .chip{font-size:calc(11px + var(--fs,0px));padding:1px 8px}
+.wa-it-3{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:2px} .wa-it-3 .chip{font-size:calc(11px + var(--fs,0px));padding:1px 8px}
 /* Color de la tarjeta del chat (14-dic-2026): cliente registrado = azul; no aplica = rojo suave; sin responder = anaranjado; perfil completo = verde parpadeando */
 .wa-it.k-cli{background:#c9ddff} .wa-it.k-cli:hover{background:#b9d2fe} .wa-it.k-cli.on{background:#a9c7fc}
 .wa-it.k-sr{background:#ffe2bf} .wa-it.k-sr:hover{background:#ffd6a6} .wa-it.k-sr.on{background:#ffca8e}
@@ -1514,7 +1514,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
 <link rel="stylesheet" href="modulos/cobro-wa.css?v=3">
 <link rel="stylesheet" href="modulos/familia.css?v=2">
-<link rel="stylesheet" href="modulos/wa-tipificacion.css?v=1">
+<link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
 </head>
 <body>
 
@@ -1592,11 +1592,12 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/cobro-wa.js?v=8"></script>
 <script src="modulos/familia.js?v=1"></script>
 <script src="modulos/wa-tipificacion.js?v=3"></script>
+<script src="modulos/wa-seguimiento.js?v=2"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.0020';
+const APP_VER = '2026-12-15.0100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1607,6 +1608,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.0100', f:'15 de diciembre de 2026', pop:true, items:[
+    { i:'•', t:'Seguimientos a los clientes que dejan de contestar', r:['asistente','asesor','analista','admin'],
+      d:'Si el cliente no contesta, el sistema programa solo el seguimiento 1 a las 2 horas hábiles de su último mensaje y el seguimiento 2 al día hábil siguiente a las 9:00 a. m. Cuando toca, el chat sube en la lista con «Seguimiento · ya toca» y sale en el filtro «Seguimientos de hoy». En el perfil, «Escribir seguimiento» pone el mensaje en la caja; al enviarlo queda hecho. Si después del segundo no contesta en 1 día hábil, el caso se cierra solo como «Sin respuesta». Si el cliente dice cuándo manda lo que falta, use «Programar seguimiento» con fecha y nota.' }]},
   { v:'2026-12-15.0020', f:'15 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Contactos guardados en la cuenta de la empresa', r:['asistente','asesor','analista','admin'],
       d:'«Guardar en contactos» guarda al cliente directo en los contactos de la cuenta de Google de la empresa, la del celular de WhatsApp Business. Si el número ya estaba, le actualiza el nombre. Ya no hay que abrir el archivo del contacto.' }]},
@@ -15601,7 +15605,7 @@ async function waCargar(){
     const { data, error } = await sb.from('wa_conversaciones').select('*').order('ultimo_en', { ascending:false, nullsFirst:false }).limit(300);
     if (error) throw error;
     WA.convs = data || []; WA.error = null; WA.cargado = true; WA.at = Date.now();
-    if (typeof tipCargarLista === 'function') await tipCargarLista();
+    if (typeof tipCargarLista === 'function') await Promise.all([tipCargarLista(), typeof segCargar === 'function' ? segCargar() : null]);
     // Números que ya están registrados en un cliente: «Cliente: nombre»
     const nuevos = WA.convs.map(c => c.telefono).filter(t => t && !(waTel8(t) in (WA.cli ||= {})));
     if (nuevos.length){
@@ -15695,14 +15699,17 @@ const waNomC = c => (c?.nombre_cliente || '').trim() || (c?.nombre || '').trim()
 // si la asistente ya le puso nombre al cliente, sale ese nombre con el número a la par
 const waNomV = c => (c?.nombre_cliente || '').trim() || waTelFmt(c?.telefono || '');
 const waCliDe = tel => (WA.cli || {})[waTel8(tel)] || '';
-// 0 = el cliente espera respuesta · 1 = requisitos completos, falta pasarlo · 2 = lo demás (cerrados, con asesora sin mensaje nuevo, esperando al cliente)
+// 0 = el cliente espera respuesta · 1 = ya toca el seguimiento · 2 = requisitos completos, falta pasarlo · 3 = lo demás
 function waPrioridad(c){
   const et = waEtapa(c);
-  if (et === 'no_aplica' || et === 'cerrado') return 2;
+  if (et === 'no_aplica' || et === 'cerrado') return 3;
   if (c.ultimo_autor === 'cliente') return 0;
-  if (et === 'filtro' && waCompleto(WA.pf[c.telefono] || waPerfil(c), c.telefono)) return 1;
-  return 2;
+  if (typeof segVencido === 'function' && segVencido(c)) return 1;
+  if (et === 'filtro' && waCompleto(WA.pf[c.telefono] || waPerfil(c), c.telefono)) return 2;
+  return 3;
 }
+// Fecha para ordenar dentro de cada grupo: los seguimientos por la hora en que tocan
+const waOrdenFecha = c => waPrioridad(c) === 1 ? new Date(segDe(c.telefono).en) : new Date(c.ultimo_en || 0);
 // Color de la tarjeta: no aplica (rojo) > sin responder (anaranjado) > perfil completo por pasar (verde parpadeando) > cliente registrado (azul)
 function waKind(c){
   const et = waEtapa(c);
@@ -15720,7 +15727,7 @@ function waItem(c){
     <div class="wa-it-t">${cli ? `<div class="wa-it-1"><b class="wa-it-nc">${esc(cli)}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
       <div class="wa-it-telc">${esc(waTelFmt(c.telefono))}</div>` : `<div class="wa-it-1"><b>${esc(nom)}${(c.nombre_cliente || '').trim() ? `<small class="wa-it-tel">${esc(waTelFmt(c.telefono))}</small>` : ''}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>`}
       <div class="wa-it-2"><span>${esc(pre + (c.ultimo_texto || '').replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
-      <div class="wa-it-3"><span class="chip ${cl}">${et}</span>${(() => { const e = waEspera(c); return e >= 300 ? `<span class="chip ${e >= 900 ? 'c-red' : 'c-amber'}" title="Tiempo en horario laboral desde su último mensaje">Espera ${waDur(e)}</span>` : ''; })()}</div></div></button>`;
+      <div class="wa-it-3"><span class="chip ${cl}">${et}</span>${(() => { const e = waEspera(c); return e >= 300 ? `<span class="chip ${e >= 900 ? 'c-red' : 'c-amber'}" title="Tiempo en horario laboral desde su último mensaje">Espera ${waDur(e)}</span>` : ''; })()}${c.ultimo_autor !== 'cliente' && typeof segChip === 'function' ? segChip(c) : ''}</div></div></button>`;
 }
 // Qué es cada foto o archivo del cliente (identidad, comprobante, estado de cuenta)
 const waDocDe = m => (WA.pf[m.telefono] || waPerfil(WA.convs.find(x => x.telefono === m.telefono)))?.docs?.[m.id] || '';
@@ -15808,7 +15815,7 @@ function waChat(tel){
 // Vistas de la lista: la asistente trabaja en «Por filtrar» y «Perfil completo»; la asesora en «Míos»
 function waFiltros(){
   const pf = c => WA.pf[c.telefono] || waPerfil(c), fil = c => waEtapa(c) === 'filtro';
-  const f = [['filtro','Por filtrar', c => fil(c) && !waCompleto(pf(c), c.telefono)], ['bot','Filtró el bot', c => !!waLeadBot(c)], ['completo','Perfil completo', c => fil(c) && waCompleto(pf(c), c.telefono)],
+  const f = [['filtro','Por filtrar', c => fil(c) && !waCompleto(pf(c), c.telefono)], ['seg','Seguimientos de hoy', c => typeof segHoy === 'function' && segHoy(c)], ['bot','Filtró el bot', c => !!waLeadBot(c)], ['completo','Perfil completo', c => fil(c) && waCompleto(pf(c), c.telefono)],
     ['asesora','Con asesora', c => waEtapa(c) === 'asesora'], ['noaplica','Cerrados', c => ['no_aplica','cerrado'].includes(waEtapa(c))]];
   if (rol() !== 'asistente') f.unshift(['mios','Míos', c => c.atendido_por === S.me?.id]);
   return [...f, ['sinleer','Sin leer', c => c.no_leidos > 0], ['todos','Todos', () => true]];
@@ -15835,7 +15842,7 @@ function pintarWhatsapp(alFinal){
   let lista = WA.convs.filter(fsel[2]);
   // Orden por prioridad (pedido de Somar 14-dic-2026): primero los que esperan respuesta, del más antiguo al más nuevo;
   // luego los que ya tienen los requisitos y falta pasarlos; al final el resto, del más reciente al más viejo
-  lista = lista.slice().sort((a, b) => (waPrioridad(a) - waPrioridad(b)) || (waPrioridad(a) < 2 ? new Date(a.ultimo_en || 0) - new Date(b.ultimo_en || 0) : new Date(b.ultimo_en || 0) - new Date(a.ultimo_en || 0)));
+  lista = lista.slice().sort((a, b) => (waPrioridad(a) - waPrioridad(b)) || (waPrioridad(a) < 3 ? waOrdenFecha(a) - waOrdenFecha(b) : waOrdenFecha(b) - waOrdenFecha(a)));
   if (q) lista = lista.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.nombre_cliente || '').toLowerCase().includes(q) || waCliDe(c.telefono).toLowerCase().includes(q) || (c.ultimo_texto || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.telefono).includes(qd)));
   const prevScroll = $('#waMsjs') ? $('#waMsjs').scrollTop : null, prevLista = $('#main .wa-items')?.scrollTop, prevPf = $('#main .wa-pf-c')?.scrollTop;
   $('#main').classList.add('wa-full'); document.body.classList.toggle('wa-en-chat', !!WA.sel);
@@ -16412,6 +16419,7 @@ function waPerfilPanel(tel){
     <div class="wa-pf-c">
     ${waContacto(c)}
     ${tipBloque(tel, false)}
+    ${typeof segBloque === 'function' ? segBloque(tel) : ''}
     <div class="wa-reqs" id="wpReq">${waReqLista(pf, tel)}</div>
     ${pf.delBot ? '<div class="small muted">Algunos datos los dio el cliente antes en el chat: confírmelos con él.</div>' : ''}
     <div class="wa-pf-g">
@@ -16442,7 +16450,7 @@ function waPerfilLeer(box, tel){
 }
 function waPerfilEnlazar(tel){
   const box = $('#main .wa-perfil'); if (!box) return;
-  tipEnlazar(box, tel);
+  tipEnlazar(box, tel); if (typeof segEnlazar === 'function') segEnlazar(box, tel);
   const vp = box.querySelector('[data-waprosp]'); if (vp) vp.onclick = () => { S.tab = 'prospectos'; PB.filtro = 'todos'; PB.q = waTel8(tel); pintarTabs(); pintar(); window.scrollTo(0, 0); };
   const vo = box.querySelector('[data-wapf="volver"]');
   if (vo) vo.onclick = e => run(e.currentTarget, async () => { await rpc('wa_volver_a_filtro', { p_tel: tel }); const c = WA.convs.find(x => x.telefono === tel); if (c){ c.etapa = 'filtro'; c.no_aplica_motivo = null; } delete TIP.info[tel]; toast('El cliente volvió a revisión'); pintarWhatsapp(); waCargar(); });
