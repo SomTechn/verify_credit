@@ -1598,7 +1598,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.1145';
+const APP_VER = '2026-12-15.1200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1609,6 +1609,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.1200', f:'15 de diciembre de 2026', pop:true, items:[
+    { i:'•', t:'Aviso cuando le pasan un cliente de WhatsApp', r:['asesor','admin'],
+      d:'Cuando la asistente le pasa un chat, suena el aviso y sale un recuadro con el nombre del cliente y el botón «Abrir chat». Si tenía la app cerrada, el aviso sale al abrirla. Para que también le llegue al celular o a la computadora con la app cerrada, active las notificaciones con la campana de arriba.' }]},
   { v:'2026-12-15.1145', f:'15 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Fotos: acercar, alejar y mover', r:['asistente','asesor','analista','admin','verificador','gestor'],
       d:'Al abrir una foto: en la computadora acerque o aleje con la rueda del mouse o con los botones − y +, y arrástrela para ver cualquier parte. En el celular, pellizque con dos dedos y arrastre con uno. Tocar la foto la acerca y otro toque la vuelve a ajustar. «Ajustar» la regresa a pantalla completa. Al soltar después de mover la foto, el visor ya no se cierra.' }]},
@@ -15628,6 +15631,7 @@ async function waCargar(){
     WA.convs = data || []; WA.error = null; WA.cargado = true; WA.at = Date.now();
     const re = await sb.from('wa_empleados').select('tel8, telefono, nombre, nota, creado_en');
     if (!re.error){ WA.emp = {}; (re.data || []).forEach(x => WA.emp[x.tel8] = x); WA.empOk = true; }
+    waRevisarPases(WA.convs);
     if (typeof tipCargarLista === 'function') await Promise.all([tipCargarLista(), typeof segCargar === 'function' ? segCargar() : null]);
     // Números que ya están registrados en un cliente: «Cliente: nombre»
     const nuevos = WA.convs.map(c => c.telefono).filter(t => t && !(waTel8(t) in (WA.cli ||= {})));
@@ -15669,6 +15673,7 @@ function waRepintar(){
 let waT = null;
 function waCambio(p){
   if (!waVe()) return;
+  if (p?.table === 'wa_conversaciones' && p.new) waRevisarPases([p.new]);
   const m = p?.table === 'wa_mensajes' ? p.new : null;
   if (m && p.eventType === 'INSERT' && m.autor === 'cliente' && S.tab !== 'whatsapp' && !waEmpDe(m.telefono))
     toast('WhatsApp: mensaje de ' + waNomV(WA.convs.find(c => c.telefono === m.telefono) || { telefono:m.telefono }));
@@ -15935,6 +15940,42 @@ function pintarWhatsapp(alFinal){
     toast(ac === 'tomar' ? 'Conversación tomada: queda a su nombre' : 'Conversación devuelta al bot');
     pintarWhatsapp(); waCargar();
   }));
+}
+
+// Aviso a la asesora cuando la asistente le pasa un chat (pedido de Somar 15-dic-2026): además del push (que solo llega si
+// activó las notificaciones en ese dispositivo), suena el aviso y sale un recuadro con «Abrir chat» que se queda hasta que lo cierra.
+// Llega por tiempo real o, si la app estaba cerrada o sin señal, al cargar los chats. Cada pase se avisa una sola vez por dispositivo
+// (marca en localStorage con la fecha del último pase avisado; la primera vez solo guarda la marca para no avisar lo viejo).
+function waRevisarPases(convs){
+  if (!S.me?.id) return;
+  const k = 'vc_wa_pase_' + S.me.id; let marca;
+  try { marca = localStorage.getItem(k); } catch(e){}
+  const mios = (convs || []).filter(c => c && c.etapa === 'asesora' && c.atendido_por === S.me.id && c.pasado_en && c.pasado_por && c.pasado_por !== S.me.id);
+  const max = mios.reduce((a, c) => c.pasado_en > a ? c.pasado_en : a, '');
+  if (!marca){ try { localStorage.setItem(k, max || new Date().toISOString()); } catch(e){} return; }
+  const nuevos = mios.filter(c => new Date(c.pasado_en) > new Date(marca)).sort((a, b) => new Date(a.pasado_en) - new Date(b.pasado_en));
+  if (!nuevos.length) return;
+  try { localStorage.setItem(k, max); } catch(e){}
+  waAvisoPase(nuevos);
+}
+function waAvisoPase(nuevos){
+  const c = nuevos[nuevos.length - 1], nom = c.nombre_cliente || c.nombre || waTelFmt(c.telefono), quien = (S.perfiles[c.pasado_por]?.nombre || '').split(' ')[0];
+  const t = nuevos.length > 1 ? `${nuevos.length} clientes listos de WhatsApp` : 'Cliente listo de WhatsApp: ' + nom;
+  const b = nuevos.length > 1 ? nuevos.map(x => '· ' + (x.nombre_cliente || x.nombre || waTelFmt(x.telefono))).join('\n')
+    : `${quien || 'La asistente'} le pasó la conversación para que la atienda.`;
+  sonarAviso(t, b, nuevos.length > 1 ? t : `Cliente listo de WhatsApp, ${nom}`);
+  try { if (!PUSH.on && 'Notification' in window && Notification.permission === 'granted' && document.hidden){
+    const nt = new Notification(t, { body:b, tag:'vc-wa-pase', icon:'icon-192.png', badge:'badge-96.png' }); nt.onclick = () => { window.focus(); waIrChat(c.telefono); };
+  } } catch(e){}
+  document.querySelectorAll('.dlg-wrap[data-wapase]').forEach(x => cerrarDialogo(x));
+  const w = dialogo(`<h3>${esc(t)}</h3><div style="white-space:pre-wrap;font-size:calc(16px + var(--fs,0px));line-height:1.45;margin:8px 0 4px">${esc(b)}</div>
+    <div class="btns"><button class="btn ghost" data-close>Después</button><button class="btn pri" id="wpsAbrir">${ico('msg','sm')}${nuevos.length > 1 ? 'Ver mis chats' : 'Abrir chat'}</button></div>`);
+  w.setAttribute('data-wapase', '1');
+  w.querySelector('#wpsAbrir').onclick = async () => { await cerrarDialogo(w); waIrChat(nuevos.length > 1 ? null : c.telefono); };
+}
+function waIrChat(tel){
+  S.tab = 'whatsapp'; WA.filtro = 'mios'; pintarTabs(); pintar(); window.scrollTo(0, 0);
+  if (tel) waAbrir(tel);
 }
 
 // Envío al instante (pedido de Somar 15-dic-2026): el mensaje sale en el chat con «Enviando» y la caja queda libre
