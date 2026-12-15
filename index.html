@@ -1596,7 +1596,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.0010';
+const APP_VER = '2026-12-15.0020';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1607,6 +1607,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.0020', f:'15 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'Contactos guardados en la cuenta de la empresa', r:['asistente','asesor','analista','admin'],
+      d:'«Guardar en contactos» guarda al cliente directo en los contactos de la cuenta de Google de la empresa, la del celular de WhatsApp Business. Si el número ya estaba, le actualiza el nombre. Ya no hay que abrir el archivo del contacto.' }]},
   { v:'2026-12-15.0010', f:'15 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Cada chat nuevo llega con su tipo de gestión propuesto', r:['asistente','asesor','analista','admin'],
       d:'Apenas el cliente escribe, el sistema revisa si ya es cliente, si tiene préstamo o una solicitud en curso, y propone el tipo de gestión. Se ve en la lista (Refi, Reingreso, Nivelado) sin abrir el chat. Confírmelo antes de pasarlo a la asesora.' },
@@ -16331,6 +16334,18 @@ function waContacto(c){
     <div class="wa-ct-b"><button class="btn sm ghost" data-wanom>${ico('edit','sm')}${nc ? 'Cambiar nombre' : 'Poner nombre'}</button><button class="btn sm ghost" data-wavcf>${ico('user','sm')}Guardar en contactos</button></div>`;
 }
 // Contacto en formato vCard: el teléfono lo abre en Contactos para guardarlo
+// Guarda el contacto directo en la cuenta de Google de la empresa (prestamosexpress2020@gmail.com, la del celular de
+// WhatsApp Business) con la función contacto-google (pedido de Somar 14-dic-2026). Si todavía no está configurada,
+// descarga la tarjeta de contacto como antes.
+async function waGuardarContacto(c){
+  if (!navigator.onLine) throw new Error('Sin conexión: esta acción necesita señal');
+  const nom = waNomC(c);
+  const { data, error } = await sb.functions.invoke('contacto-google', { body:{ telefono:c.telefono, nombre:nom } });
+  if (error){ let m = error.message; try { const j = await error.context.json(); if (j?.error) m = j.error; } catch(e){} throw new Error(m); }
+  if (data && data.configurado === false){ waVcard(c); return; }
+  if (!data?.ok) throw new Error(data?.error || 'No se guardó el contacto');
+  toast(data.accion === 'actualizado' ? 'Contacto actualizado en la cuenta de la empresa: ' + nom : 'Contacto guardado en la cuenta de la empresa: ' + nom);
+}
 function waVcard(c){
   const e = v => String(v).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, ' ');
   const nom = waNomC(c) || waTelFmt(c.telefono), tel = '+' + String(c.telefono).replace(/\D/g, '');
@@ -16345,13 +16360,15 @@ function waNombrarDlg(tel){
   const w = dialogo(`<h3>Nombre del cliente</h3>
     <div class="small muted">Escríbalo como sale en la identidad. El chat queda con este nombre para todos.${c.nombre ? ` En WhatsApp se llama «${esc(c.nombre)}».` : ''}</div>
     <label class="f" for="wnNom">Nombre completo</label><input id="wnNom" maxlength="80" autocomplete="off" value="${esc(c.nombre_cliente || '')}" placeholder="Ej. Karla Patricia Mejía López">
-    <label class="chk" style="margin-top:10px"><input type="checkbox" id="wnCtc" checked> Agregarlo también a los contactos del teléfono</label>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="wnCtc" checked> Guardarlo también en los contactos de la empresa</label>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="wnOk">Guardar nombre</button></div>`);
   const inp = w.querySelector('#wnNom'); inp.focus(); inp.select();
   const guardar = async ct => {
     const v = inp.value.replace(/\s+/g, ' ').trim(); if (!v) return toast('Escriba el nombre', true);
     const r = await rpc('wa_nombrar', { p_tel: tel, p_nombre: v }); c.nombre_cliente = r || v;
-    if (ct) waVcard(c); await cerrarDialogo(w); if (!ct) toast('Nombre guardado'); pintarWhatsapp();
+    await cerrarDialogo(w);
+    if (ct){ try { await waGuardarContacto(c); } catch(e){ toast('Nombre guardado, pero el contacto no: ' + errMsg(e), true); } } else toast('Nombre guardado');
+    pintarWhatsapp();
   };
   w.querySelector('#wnOk').onclick = e => run(e.currentTarget, () => guardar(w.querySelector('#wnCtc').checked));
   inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); w.querySelector('#wnOk').click(); } };
@@ -16415,8 +16432,8 @@ function waPerfilEnlazar(tel){
   const vo = box.querySelector('[data-wapf="volver"]');
   if (vo) vo.onclick = e => run(e.currentTarget, async () => { await rpc('wa_volver_a_filtro', { p_tel: tel }); const c = WA.convs.find(x => x.telefono === tel); if (c){ c.etapa = 'filtro'; c.no_aplica_motivo = null; } delete TIP.info[tel]; toast('El cliente volvió a revisión'); pintarWhatsapp(); waCargar(); });
   const bn = box.querySelector('[data-wanom]'); if (bn) bn.onclick = () => waNombrarDlg(tel);
-  const bv = box.querySelector('[data-wavcf]'); if (bv) bv.onclick = () => { const c = WA.convs.find(x => x.telefono === tel); if (!c) return;
-    if (!(c.nombre_cliente || '').trim()) return waNombrarDlg(tel); waVcard(c); };
+  const bv = box.querySelector('[data-wavcf]'); if (bv) bv.onclick = e => { const c = WA.convs.find(x => x.telefono === tel); if (!c) return;
+    if (!(c.nombre_cliente || '').trim()) return waNombrarDlg(tel); run(e.currentTarget, () => waGuardarContacto(c)); };
   if (!box.querySelector('#wpPasar')) return;
   const L2 = () => S.lugares || [], E = () => S.empresas || [], igual = (a, b) => norm(a || '') === norm(b || ''), cbv = k => (box.querySelector(`[data-cb="${k}"] [data-cbi]`)?.value || '').trim();
   if (!S.lugares) cargarLugares(); if (!S.empresas) cargarEmpresas();
