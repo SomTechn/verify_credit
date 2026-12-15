@@ -1598,7 +1598,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.1030';
+const APP_VER = '2026-12-15.1100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1609,6 +1609,13 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.1100', f:'15 de diciembre de 2026', pop:true, items:[
+    { i:'•', t:'Los chats van en el orden de WhatsApp', r:['asistente','asesor','analista','admin'],
+      d:'El chat con el mensaje más reciente queda arriba, como en WhatsApp. Los colores y los avisos de espera y seguimiento siguen igual.' },
+    { i:'•', t:'Los mensajes salen al instante', r:['asistente','asesor','analista','admin'],
+      d:'Al dar Enter, el mensaje aparece de una vez en el chat con «Enviando» y puede seguir escribiendo. Cuando WhatsApp lo confirma sale la hora. Si no se pudo enviar, el texto vuelve a la caja.' },
+    { i:'•', t:'El bot no les contesta a los empleados', r:['admin'],
+      d:'Al registrar un número de empleado, el bot deja de contestarle. Si lo quita de empleados, el bot vuelve a atenderlo.' }]},
   { v:'2026-12-15.1030', f:'15 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Chats de números de empleados', r:['asistente','asesor','analista','admin'],
       d:'Los números de los compañeros salen con su nombre y la etiqueta «Empleado». No cuentan en el proceso: no tienen caso, seguimientos ni cierre automático, y no salen en Por filtrar, Míos, Sin leer, el número de la pestaña ni Calidad de la atención. Se ven en el filtro «Empleados».' },
@@ -15589,7 +15596,7 @@ function pintarProspectos(){
 // ================== WhatsApp: bandeja de conversaciones del bot (CRM, fase 2: solo lectura) ==================
 // Solo la ven los usuarios con perfiles.ver_whatsapp (lo concede el administrador en Usuarios).
 // Las tablas wa_conversaciones / wa_mensajes y las fotos (bucket privado wa-media) también lo exigen en la base de datos.
-const WA = { convs:[], cargado:false, cargando:false, error:null, sel:null, msjs:{}, urls:{}, q:'', filtro:null, bor:{}, pf:{}, ases:{}, emp:{} };
+const WA = { pend:{}, convs:[], cargado:false, cargando:false, error:null, sel:null, msjs:{}, urls:{}, q:'', filtro:null, bor:{}, pf:{}, ases:{}, emp:{} };
 // Números de empleados (pedido de Somar 15-dic-2026): salen con su nombre y no cuentan en el proceso
 const waEmpDe = tel => WA.emp[waTel8(tel)] || null;
 const waVe = () => !!S.me?.ver_whatsapp && !S.verComo;
@@ -15631,7 +15638,9 @@ async function waCargar(){
 async function waCargarChat(tel){
   const { data, error } = await sb.from('wa_mensajes').select('*').eq('telefono', tel).order('enviado_en').order('id').limit(800);
   if (error) throw error;
-  WA.msjs[tel] = data || [];
+  // Los que se están enviando se quedan al final (sin repetir el que ya guardó el servidor)
+  const pend = (WA.pend[tel] || []).filter(p => !(data || []).some(x => x.autor === 'asesor' && x.texto === p.texto && new Date(x.enviado_en) >= new Date(p.enviado_en) - 60000));
+  WA.msjs[tel] = (data || []).concat(pend);
   const rutas = WA.msjs[tel].filter(m => m.media_path && !WA.urls[m.media_path]).map(m => m.media_path);
   if (rutas.length){
     const { data:u } = await sb.storage.from('wa-media').createSignedUrls(rutas, 3600);
@@ -15776,7 +15785,7 @@ function waBurbuja(m, g){
   }
   const hora = new Date(m.enviado_en).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
   const cls = ['wa-b', m.autor, g && 'g', media && 'med', media && !m.texto && 'sin-tx', media && waDocDe(m) && 'wa-doc-on'].filter(Boolean).join(' ');
-  return `<div class="${cls}">${quien ? `<div class="wa-q">${esc(quien)}</div>` : ''}${media}${media ? waDocSel(m) : ''}${m.texto ? `<div class="wa-tx">${waFmt(m.texto)}<span class="wa-esp"></span></div>` : ''}<span class="wa-h">${hora}</span></div>`;
+  return `<div class="${cls}">${quien ? `<div class="wa-q">${esc(quien)}</div>` : ''}${media}${media ? waDocSel(m) : ''}${m.texto ? `<div class="wa-tx">${waFmt(m.texto)}<span class="wa-esp"></span></div>` : ''}<span class="wa-h">${m._pend ? `${ico('clock','sm')} Enviando` : hora}</span></div>`;
 }
 function waPie(tel, c){
   if (!WA.msjs[tel]) return '';
@@ -15854,9 +15863,8 @@ function pintarWhatsapp(alFinal){
   const q = WA.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
   const F = waFiltros(), fsel = F.find(f => f[0] === WA.filtro) || F[0];
   let lista = WA.convs.filter(fsel[2]);
-  // Orden por prioridad (pedido de Somar 14-dic-2026): primero los que esperan respuesta, del más antiguo al más nuevo;
-  // luego los que ya tienen los requisitos y falta pasarlos; al final el resto, del más reciente al más viejo
-  lista = lista.slice().sort((a, b) => (waPrioridad(a) - waPrioridad(b)) || (waPrioridad(a) < 3 ? waOrdenFecha(a) - waOrdenFecha(b) : waOrdenFecha(b) - waOrdenFecha(a)));
+  // Orden como en WhatsApp (pedido de Somar 15-dic-2026): el chat con el mensaje más reciente arriba
+  lista = lista.slice().sort((a, b) => new Date(b.ultimo_en || 0) - new Date(a.ultimo_en || 0));
   if (q) lista = lista.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.nombre_cliente || '').toLowerCase().includes(q) || waCliDe(c.telefono).toLowerCase().includes(q) || (waEmpDe(c.telefono)?.nombre || '').toLowerCase().includes(q) || (c.ultimo_texto || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.telefono).includes(qd)));
   const prevScroll = $('#waMsjs') ? $('#waMsjs').scrollTop : null, prevLista = $('#main .wa-items')?.scrollTop, prevPf = $('#main .wa-pf-c')?.scrollTop;
   $('#main').classList.add('wa-full'); document.body.classList.toggle('wa-en-chat', !!WA.sel);
@@ -15911,12 +15919,7 @@ function pintarWhatsapp(alFinal){
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && (pc2 || e.ctrlKey || e.metaKey)){ e.preventDefault(); env.click(); } };
     $('#waRrB').onclick = () => { if (WA.rrUI?.abierto) return waRrCerrar(); WA.rrUI = { abierto:true, q:'', i:0, modo:'boton' }; waRrPintar(); tx.focus(); };
   }
-  if (env) env.onclick = e => run(e.currentTarget, async () => {
-    const texto = (tx.value || '').trim(); if (!texto) throw new Error('Escriba un mensaje');
-    await waFn({ accion:'enviar', telefono:tel, texto });
-    WA.bor[tel] = ''; const c = WA.convs.find(x => x.telefono === tel); if (c && !c.atendido_por) c.atendido_por = S.me.id;
-    await waCargarChat(tel); pintarWhatsapp(true); waCargar(); $('#waTx')?.focus();
-  });
+  if (env) env.onclick = () => waEnviar(tel);
   $('#main').querySelectorAll('[data-waac]').forEach(b => b.onclick = e => run(e.currentTarget, async () => {
     const ac = b.dataset.waac, c = WA.convs.find(x => x.telefono === tel);
     b.closest('details')?.removeAttribute('open');
@@ -15926,6 +15929,41 @@ function pintarWhatsapp(alFinal){
     toast(ac === 'tomar' ? 'Conversación tomada: queda a su nombre' : 'Conversación devuelta al bot');
     pintarWhatsapp(); waCargar();
   }));
+}
+
+// Envío al instante (pedido de Somar 15-dic-2026): el mensaje sale en el chat con «Enviando» y la caja queda libre
+// para seguir escribiendo; la función wa-enviar tarda unos 3 s (BuilderBot). Los mensajes se mandan en orden, uno tras otro.
+// Si falla, el mensaje se quita y el texto vuelve a la caja.
+let waPendN = 0;
+function waEnviar(tel){
+  const tx = $('#waTx'); if (!tx) return;
+  const texto = (tx.value || '').trim(); if (!texto) return toast('Escriba un mensaje', true);
+  if (!navigator.onLine) return toast('Sin conexión: el mensaje no se envió', true);
+  const m = { id:'p' + (++waPendN), telefono:tel, autor:'asesor', tipo:'text', texto, enviado_en:new Date().toISOString(), enviado_por:S.me.id, _pend:true };
+  (WA.pend[tel] ||= []).push(m); (WA.msjs[tel] ||= []).push(m);
+  WA.bor[tel] = ''; tx.value = ''; tx.style.height = 'auto';
+  const c = WA.convs.find(x => x.telefono === tel);
+  if (c){ c.ultimo_texto = texto; c.ultimo_autor = 'asesor'; c.ultimo_en = m.enviado_en; if (!c.atendido_por && !waEmpDe(tel)) c.atendido_por = S.me.id; }
+  waRepintarChat(tel, true);
+  WA.cola = (WA.cola || Promise.resolve()).then(async () => {
+    try { await waFn({ accion:'enviar', telefono:tel, texto }); }
+    catch(e){
+      toast('No se envió el mensaje: ' + errMsg(e), true);
+      WA.msjs[tel] = (WA.msjs[tel] || []).filter(x => x !== m); waRepintarChat(tel);
+      const t = $('#waTx'); if (WA.sel === tel && t && !t.value.trim()){ t.value = texto; WA.bor[tel] = texto; }
+      else if (!WA.bor[tel]) WA.bor[tel] = texto;
+    }
+    finally { WA.pend[tel] = (WA.pend[tel] || []).filter(x => x !== m); }
+    if (!(WA.pend[tel] || []).length){ try { await waCargarChat(tel); } catch(e){ WA.msjs[tel] = (WA.msjs[tel] || []).filter(x => x !== m); } waRepintarChat(tel); waCargar(); }
+  });
+}
+// Repinta sin quitarle el cursor a quien está escribiendo
+function waRepintarChat(tel, alFinal){
+  if (S.tab !== 'whatsapp' || WA.sel !== tel) return;
+  const t = $('#waTx'), foco = t && document.activeElement === t, a = t?.selectionStart, b = t?.selectionEnd, box = $('#waMsjs');
+  const abajo = alFinal || !box || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  pintarWhatsapp(abajo);
+  const n = $('#waTx'); if (n && (foco || alFinal)){ n.focus(); if (foco && a != null) n.setSelectionRange(a, b); }
 }
 
 // ================== WhatsApp: encender, apagar o programar el horario del bot (pedido de Somar 13-dic-2026) ==================
@@ -16413,8 +16451,11 @@ async function waEmpGuardar(tel, nombre, nota){
   if (!/^\d{8}$/.test(t8)) throw new Error('El número debe tener 8 dígitos');
   const n = (nombre || '').replace(/\s+/g, ' ').trim(); if (!n) throw new Error('Escriba el nombre del empleado');
   const d = String(tel).replace(/\D/g, ''), telefono = d.length === 8 ? '504' + d : d;
+  const nuevo = !WA.emp[t8];
   const { error } = await sb.from('wa_empleados').upsert({ tel8:t8, telefono, nombre:n, nota:(nota || '').trim() || null }, { onConflict:'tel8' });
   if (error) throw error;
+  // El bot deja de contestarle (lista negra de BuilderBot)
+  if (nuevo) await waFn({ accion:'empleado_alta', telefono }).catch(e => toast('Quedó registrado, pero el bot todavía le contesta: ' + errMsg(e), true));
   WA.emp[t8] = { ...(WA.emp[t8] || {}), tel8:t8, telefono, nombre:n, nota:(nota || '').trim() || null };
 }
 function waEmpDlg(tel){
@@ -16440,6 +16481,7 @@ async function waEmpQuitar(t8, btn){
   if (!confirm(`¿Quitar a ${e.nombre} de los números de empleados? Cuando vuelva a escribir, su chat entra al proceso como cualquier cliente.`)) return;
   await run(btn, async () => {
     const { error } = await sb.from('wa_empleados').delete().eq('tel8', t8); if (error) throw error;
+    await waFn({ accion:'empleado_baja', telefono:e.telefono || t8 }).catch(x => toast('Se quitó de empleados, pero el bot sigue sin contestarle: ' + errMsg(x), true));
     delete WA.emp[t8]; toast('Número quitado de empleados');
     pintarWhatsapp(); if (WA.empListaW?.isConnected) waEmpListaPintar();
   });

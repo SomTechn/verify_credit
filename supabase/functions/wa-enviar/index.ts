@@ -2,6 +2,8 @@
 //   { accion: "enviar", telefono, texto }  → manda el texto al cliente por el bot y toma la conversación
 //   { accion: "tomar",  telefono }          → el bot deja de contestarle a ese número (lista negra de BuilderBot)
 //   { accion: "soltar", telefono }          → el bot vuelve a atender ese número
+//   { accion: "empleado_alta" | "empleado_baja", telefono } → solo admin: el bot deja de contestarle (o vuelve a contestarle)
+//        a un número de empleado de la tabla wa_empleados (15-dic-2026)
 //   { accion: "recordatorio", telefono, clave, plantilla, vars } → manda la plantilla de cobro aprobada por Meta y
 //        registra la gestión "Recordatorio enviado" (botón Recordatorio del cobrador, 13-dic-2026)
 //   { accion: "recordatorio_prueba", telefono, plantilla, vars, numero_id? } → solo admin: prueba de la plantilla a cualquier número
@@ -52,9 +54,8 @@ async function bb(metodo: string, ruta: string, cuerpo: unknown) {
 // Proyecto de BuilderBot (número) que usa ese usuario (cobro = la acción viene de la gestión de cobro):
 //   cobro → el número asignado a él; si es admin, el de admin; si no tiene, null (no puede mandar)
 //   bandeja de créditos → el de créditos o el de pruebas
-async function proyectoDe(usuario: string, cobro: boolean, esAdmin: boolean): Promise<string | null> {
-  const { data } = await admin.from("wa_numeros").select("proyecto, gestor_id, uso").eq("activo", true);
-  const ls = data ?? [];
+type Num = { proyecto: string; gestor_id: string | null; uso: string };
+function proyectoDe(ls: Num[], usuario: string, cobro: boolean, esAdmin: boolean): string | null {
   if (cobro) return ls.find((x) => x.gestor_id === usuario)?.proyecto
     ?? (esAdmin ? ls.find((x) => x.uso === "admin" && !x.gestor_id)?.proyecto : null) ?? null;
   return ls.find((x) => x.uso === "creditos" && !x.gestor_id)?.proyecto ?? PROYECTO;
@@ -71,17 +72,20 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return resp({ ok: false, error: "Método no permitido" }, 405);
   try {
+    // Para que el envío sea rápido, las consultas que no dependen entre sí van al mismo tiempo (15-dic-2026)
     const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-    const { data: u } = await admin.auth.getUser(jwt);
+    const [{ data: u }, body] = await Promise.all([admin.auth.getUser(jwt), req.json().catch(() => ({}))]);
     if (!u?.user) return resp({ ok: false, error: "Sesión no válida" }, 401);
-    const { data: perfil } = await admin.from("perfiles").select("id, rol, ver_whatsapp, activo").eq("id", u.user.id).maybeSingle();
-    if (!perfil || perfil.activo === false) return resp({ ok: false, error: "No tiene permiso para los chats de WhatsApp" }, 403);
-
-    const body = await req.json().catch(() => ({}));
     const accion = String(body.accion ?? "");
     let tel = String(body.telefono ?? "").replace(/\D/g, "");
     if (tel.length < 8) return resp({ ok: false, error: "Teléfono no válido" }, 400);
     if (tel.length === 8) tel = "504" + tel;
+    const [{ data: perfil }, { data: numsAct }, { data: conv }] = await Promise.all([
+      admin.from("perfiles").select("id, rol, ver_whatsapp, activo").eq("id", u.user.id).maybeSingle(),
+      admin.from("wa_numeros").select("proyecto, gestor_id, uso").eq("activo", true),
+      admin.from("wa_conversaciones").select("atendido_por").eq("telefono", tel).maybeSingle(),
+    ]);
+    if (!perfil || perfil.activo === false) return resp({ ok: false, error: "No tiene permiso para los chats de WhatsApp" }, 403);
     const clave = String(body.clave ?? "");
     // Prueba de las plantillas de cobro (solo admin, 14-dic-2026): manda la plantilla a cualquier número con datos de ejemplo.
     // No registra gestión ni toma la conversación. Sale del número elegido (numero_id) o del número de admin.
@@ -113,7 +117,7 @@ Deno.serve(async (req) => {
       const { data: ok } = await usr.rpc("cobro_wa_permiso", { p_clave: clave, p_tel: tel });
       if (ok !== true) return resp({ ok: false, error: "Este cliente o teléfono no es de su cartera" }, 403);
     }
-    const proyectoN = await proyectoDe(perfil.id, !!clave, perfil.rol === "admin");
+    const proyectoN = proyectoDe((numsAct ?? []) as Num[], perfil.id, !!clave, perfil.rol === "admin");
     if (!proyectoN) return resp({ ok: false, error: "Aún no tiene un número de WhatsApp asignado para cobro" }, 403);
     const proyecto: string = proyectoN;
 
@@ -134,7 +138,6 @@ Deno.serve(async (req) => {
       }
       const texto = vals.reduce((t, x, i) => t.replace(`{{${i + 1}}}`, x), pl.texto);
       // El chat queda a nombre del gestor: si el cliente contesta, el bot no responde encima
-      const { data: conv } = await admin.from("wa_conversaciones").select("atendido_por").eq("telefono", tel).maybeSingle();
       const { data: id, error } = await admin.rpc("wa_guardar_envio", { p_tel: tel, p_texto: texto, p_usuario: perfil.id });
       if (error) console.error("wa_guardar_envio", error.message);
       if (!conv?.atendido_por) await tomar(tel, perfil.id, proyecto).catch((e) => console.error("tomar", (e as Error).message));
@@ -145,6 +148,14 @@ Deno.serve(async (req) => {
       return resp({ ok: true, id, texto, gestion: g?.id ?? null });
     }
 
+    // Números de empleados: el bot no les contesta (lista negra de BuilderBot del número de créditos)
+    if (accion === "empleado_alta" || accion === "empleado_baja") {
+      if (perfil.rol !== "admin") return resp({ ok: false, error: "Solo un administrador puede registrar números de empleados" }, 403);
+      if (accion === "empleado_alta") await bb("POST", `/api/v1/manager/project/${proyecto}/blacklist`, { phones: [tel] });
+      // Al quitarlo, el bot solo vuelve a contestarle si nadie tiene tomado el chat
+      else if (!conv?.atendido_por) await bb("DELETE", `/api/v1/manager/project/${proyecto}/blacklist`, { phones: [tel] });
+      return resp({ ok: true });
+    }
     if (accion === "tomar") {
       await tomar(tel, perfil.id, proyecto);
       return resp({ ok: true });
@@ -158,10 +169,11 @@ Deno.serve(async (req) => {
       const texto = String(body.texto ?? "").trim();
       if (!texto) return resp({ ok: false, error: "Escriba un mensaje" }, 400);
       if (texto.length > 4000) return resp({ ok: false, error: "El mensaje es demasiado largo" }, 400);
-      // Quien contesta toma la conversación, para que el bot no responda encima
-      const { data: conv } = await admin.from("wa_conversaciones").select("atendido_por").eq("telefono", tel).maybeSingle();
-      if (!conv?.atendido_por) await tomar(tel, perfil.id, proyecto);
-      await bb("POST", `/api/v2/${proyecto}/messages`, { messages: { content: texto }, number: tel, checkIfExists: false });
+      // Quien contesta toma la conversación, para que el bot no responda encima (al mismo tiempo que se envía)
+      await Promise.all([
+        conv?.atendido_por ? null : tomar(tel, perfil.id, proyecto).catch((e) => console.error("tomar", (e as Error).message)),
+        bb("POST", `/api/v2/${proyecto}/messages`, { messages: { content: texto }, number: tel, checkIfExists: false }),
+      ]);
       const { data: id, error } = await admin.rpc("wa_guardar_envio", { p_tel: tel, p_texto: texto, p_usuario: perfil.id });
       if (error) console.error("wa_guardar_envio", error.message);
       return resp({ ok: true, id });
