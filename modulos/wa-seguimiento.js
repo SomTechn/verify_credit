@@ -8,8 +8,11 @@
 // waRrUsar, waVentana, pintarWhatsapp, waCargar, errMsg.
 // =====================================================================================================
 
-const SEG = { lista:{} };
-async function segCargar(){ try { SEG.lista = await rpc('wa_seg_lista', {}) || {}; } catch(e){} }
+// Los automáticos se pueden apagar (bot_config.seg_auto): desde el 15-dic-2026 están apagados y solo queda programar a mano
+const SEG = { lista:{}, auto:false };
+async function segCargar(){
+  try { const [l, a] = await Promise.all([rpc('wa_seg_lista', {}), rpc('wa_seg_auto_activo', {}).catch(() => false)]); SEG.lista = l || {}; SEG.auto = a === true; } catch(e){}
+}
 
 const segDe = tel => SEG.lista[tel] || null;
 const segFecha = d => { const x = new Date(d), hoy = new Date(), man = new Date(); man.setDate(hoy.getDate() + 1);
@@ -22,13 +25,14 @@ const segVencido = c => { const s = segActivo(c) && segDe(c.telefono); return !!
 const segHoy = c => { const s = segActivo(c) && segDe(c.telefono); if (!s || !s.en) return false;
   const fin = new Date(); fin.setHours(23, 59, 59, 999); return new Date(s.en) <= fin; };
 const segNum = s => Math.min((s?.n || 0) + 1, 2);
+const segNom = s => s.manual || !SEG.auto ? 'Seguimiento programado' : `Seguimiento ${segNum(s)} de 2`;
 
 // Etiqueta en la lista de chats
 function segChip(c){
   if (!segActivo(c)) return '';
   const s = segDe(c.telefono);
   if (s.en){
-    const v = new Date(s.en) <= new Date(), t = s.manual ? 'Seguimiento programado' : `Seguimiento ${segNum(s)} de 2`;
+    const v = new Date(s.en) <= new Date(), t = segNom(s);
     return `<span class="chip ${v ? 'c-red' : 'c-amber'}" title="${esc(t + (s.nota ? ': ' + s.nota : ''))}">Seguimiento · ${v ? 'ya toca' : esc(segFecha(s.en))}</span>`;
   }
   if (s.cierre_en) return `<span class="chip c-gray">Se cierra solo ${esc(segFecha(s.cierre_en))}</span>`;
@@ -40,11 +44,12 @@ function segBloque(tel){
   const c = WA.convs.find(x => x.telefono === tel); if (!c || waEtapa(c) !== 'filtro') return '';
   const s = segDe(tel), v = s?.en && new Date(s.en) <= new Date();
   let txt;
-  if (!s) txt = 'Si el cliente no contesta, el primer seguimiento se programa solo 2 horas hábiles después de su último mensaje.';
-  else if (s.en) txt = `${s.manual ? 'Seguimiento programado' : `Seguimiento ${segNum(s)} de 2`}: <b>${v ? 'ya toca' : esc(segFecha(s.en))}</b>.${s.nota ? ' ' + esc(s.nota) : ''}`;
+  if (!s) txt = SEG.auto ? 'Si el cliente no contesta, el primer seguimiento se programa solo 2 horas hábiles después de su último mensaje.'
+    : 'Si el cliente dice cuándo manda lo que falta, programe un seguimiento para que el chat le aparezca en «Seguimientos de hoy».';
+  else if (s.en) txt = `${segNom(s)}: <b>${v ? 'ya toca' : esc(segFecha(s.en))}</b>.${s.nota ? ' ' + esc(s.nota) : ''}`;
   else if (s.cierre_en) txt = `Ya se hicieron los 2 seguimientos. Si no contesta, el caso se cierra solo <b>${esc(segFecha(s.cierre_en))}</b> como «Sin respuesta».`;
   else txt = '';
-  return `<div class="seg-box${v ? ' v' : ''}" id="segBox"><div class="tip-h"><b>Seguimiento</b>${s?.n ? `<span class="chip c-gray">${s.n} de 2 hechos</span>` : ''}</div>
+  return `<div class="seg-box${v ? ' v' : ''}" id="segBox"><div class="tip-h"><b>Seguimiento</b>${s?.n && SEG.auto ? `<span class="chip c-gray">${s.n} de 2 hechos</span>` : ''}</div>
     <div class="small">${txt}</div>
     <div class="row" style="gap:8px;flex-wrap:wrap">${v ? `<button type="button" class="btn sm pri" data-segesc>${ico('send','sm')}Escribir seguimiento</button>` : ''}
       <button type="button" class="btn sm ghost" data-segprog>${ico('cal','sm')}Programar seguimiento</button></div>
