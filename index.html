@@ -1372,6 +1372,7 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:calc(12.5px + var(--fs,0px))
 .wa-chat-t small{font-size:calc(13px + var(--fs,0px));color:var(--wa-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wa-chat-t b.wa-chat-nc{font-size:calc(18px + var(--fs,0px));font-weight:600;color:#0f2f6b} .wa-chat-t small.wa-chat-telc{font-size:calc(14px + var(--fs,0px));color:var(--wa-t)}
 .wa-ib.wa-back{display:none;margin-left:-8px}
+.wa-ib.wa-cerrar{margin-right:-6px}
 .wa-tomar{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:20px;padding:8px 14px;background:var(--wa-v);color:#fff;font:600 calc(13.5px + var(--fs,0px)) Inter,sans-serif;cursor:pointer}
 .wa-tomar:hover{background:var(--wa-v2)} .wa-tomar:disabled{opacity:.6}
 .wa-menu{position:relative;flex:none} .wa-menu summary{list-style:none} .wa-menu summary::-webkit-details-marker{display:none}
@@ -1463,7 +1464,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 @container wa (max-width:699px){
   .wa-wrap{grid-template-columns:minmax(0,1fr)}
   .wa-wrap.con-chat .wa-lista{display:none} .wa-wrap:not(.con-chat) .wa-chat{display:none}
-  .wa-ib.wa-back{display:inline-flex}
+  .wa-ib.wa-back{display:inline-flex} .wa-ib.wa-cerrar{display:none}
   .wa-perfil{width:100%;border-left:0}
   .wa-b{max-width:86%} .wa-msjs{padding:10px 12px}
   .wa-chat-h{padding-left:10px;gap:8px} .wa-tomar{padding:8px 12px}
@@ -1599,7 +1600,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.1330';
+const APP_VER = '2026-12-15.1340';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1610,6 +1611,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.1340', f:'15 de diciembre de 2026', items:[
+    { i:'•', t:'Cerrar la conversación de WhatsApp', r:['asistente','asesor','admin'],
+      d:'En la computadora, la conversación abierta tiene una X arriba a la derecha para cerrarla (también con la tecla Esc). Lo que tenía escrito en el mensaje se conserva para cuando vuelva a abrir el chat.' } ] },
   { v:'2026-12-15.1330', f:'15 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Actualizaciones en silencio', r:['admin'],
       d:'La app se actualiza sola sin avisos ni barra: solo cuando está en segundo plano o lleva 3 minutos sin tocarse, y nunca con una ventana abierta, cambios sin guardar o un borrador de WhatsApp. Al recargar vuelve a la misma pestaña, solicitud y chat, sin mensaje de "App actualizada".' } ] },
@@ -15879,7 +15883,8 @@ function waChat(tel){
       <div class="wa-chat-t"${conPf ? ` data-wapfa role="button" tabindex="0" title="${emp ? 'Ver el registro del empleado' : 'Ver el perfil del cliente'}"` : ''}>${cliH ? `<b class="wa-chat-nc">${esc(cliH)}</b><small class="wa-chat-telc">${esc(waTelFmt(tel))}</small>` : `<b>${esc(nom)}</b>`}<small>${cliH ? '' : (c.nombre_cliente || '').trim() ? esc(waTelFmt(tel)) + ' · ' : (c.nombre || '').trim() ? 'En WhatsApp: ~' + esc(c.nombre.trim()) + ' · ' : ''}${esc(quien)}</small></div>
       ${c.atendido_por || emp ? '' : `<button class="wa-tomar" data-waac="tomar">${ico('user','sm')}Tomar</button>`}
       ${conPf ? `<button class="wa-ib wa-pfb" data-wapfa aria-label="Ver el perfil del cliente" title="Perfil del cliente">${ico('idcard')}</button>` : ''}
-      ${c.atendido_por ? `<details class="wa-menu"><summary class="wa-ib" aria-label="Más opciones">${ico('more')}</summary><div><button data-waac="soltar">Devolver al bot</button></div></details>` : ''}</div>
+      ${c.atendido_por ? `<details class="wa-menu"><summary class="wa-ib" aria-label="Más opciones">${ico('more')}</summary><div><button data-waac="soltar">Devolver al bot</button></div></details>` : ''}
+      <button class="wa-ib wa-cerrar" data-waback aria-label="Cerrar la conversación" title="Cerrar la conversación">${ico('x')}</button></div>
     ${conPf ? `<button class="wa-tira" id="waTira" data-wapfa aria-label="Requisitos del cliente: ver el perfil">${waTira(tel)}</button>` : ''}
     <div class="wa-msjs" id="waMsjs">${ms ? (cuerpo || '<div class="empty">Sin mensajes.</div>') : '<div class="empty">Cargando conversación…</div>'}</div>
     ${waPie(tel, c)}`;
@@ -15902,6 +15907,14 @@ function waAltura(){
 }
 window.addEventListener('resize', () => { if (S.tab === 'whatsapp') waAltura(); });
 const waPfAbrir = v => { WA.pfAbierto = v; $('#main .wa-wrap')?.classList.toggle('pf-abierto', !!v); if (v) setTimeout(() => $('#main .wa-perfil .wa-pf-x')?.focus(), 60); };
+// Cerrar la conversación abierta (botón X en PC, flecha en celular o tecla Escape); el borrador escrito se conserva
+function waCerrarChat(){ WA.sel = null; WA.pfAbierto = false; pintarWhatsapp(); }
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || S.tab !== 'whatsapp' || !WA.sel || WA.pfAbierto || WA.rrUI?.abierto || (S.dlgs || []).some(w => w.isConnected)) return;
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return;
+  if (document.querySelector('#main .wa-menu[open]')) return;
+  waCerrarChat();
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.tab === 'whatsapp' && WA.pfAbierto && !WA.rrUI?.abierto && !(S.dlgs || []).some(w => w.isConnected)) waPfAbrir(false); });
 function pintarWhatsapp(alFinal){
   if (!waVe()){ $('#main').classList.remove('wa-full'); if (S.tab === 'whatsapp') $('#main').innerHTML = '<div class="empty">Su usuario no tiene acceso a los chats de WhatsApp. El administrador lo activa en Usuarios.</div>'; return; }
@@ -15948,7 +15961,7 @@ function pintarWhatsapp(alFinal){
   const qi = $('#waQ'); qi.oninput = () => { WA.q = qi.value; const c = qi.selectionStart; pintarWhatsapp(); const n = $('#waQ'); n.focus(); n.setSelectionRange(c, c); };
   $('#main').querySelectorAll('[data-waf]').forEach(b => b.onclick = () => { WA.filtro = b.dataset.waf; pintarWhatsapp(); });
   $('#main').querySelectorAll('[data-wa]').forEach(b => b.onclick = () => waAbrir(b.dataset.wa));
-  const bk = $('#main [data-waback]'); if (bk) bk.onclick = () => { WA.sel = null; WA.pfAbierto = false; pintarWhatsapp(); };
+  document.querySelectorAll('#main [data-waback]').forEach(bk => bk.onclick = waCerrarChat);
   $('#main').querySelectorAll('[data-wapfa]').forEach(b => b.onclick = () => waPfAbrir(!WA.pfAbierto));
   $('#main').querySelectorAll('[data-wapfx]').forEach(b => b.onclick = () => waPfAbrir(false));
   $('#main [data-warradm]').onclick = () => waRrAdmin();
