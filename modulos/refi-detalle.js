@@ -424,8 +424,32 @@ async function rfPrecargaSolicitud(s){
   const l = S.sols.find(x => x.id === s.id); if (l && l !== s) Object.assign(l, datos, { tipo_pago:s.tipo_pago });
   return { conIng };
 }
+// Saldos del préstamo actual desde la última carga de Cobro (15-dic-2026): si la solicitud no los tiene, se llenan
+// «Capital actual» (balance de capital del préstamo) e «Intereses atrasados (PP)» (interés + mora de las cuotas ya vencidas).
+// Los intereses de la cuota en curso (CDI) no vienen en Cobro: los pone el analista.
+function rfPrecargaSaldos(s, edita){
+  RF.preS = RF.preS || {};
+  if (!edita || RF.preS[s.id] || !navigator.onLine) return;
+  const vacio = k => s[k] == null || s[k] === '';
+  if (!vacio('saldo_capital') && !vacio('saldo_intereses')) return;
+  RF.preS[s.id] = 1;
+  rpc('refi_revision_cobro', { p_clave:rfKey(s.nombre_cliente), p_desde:hoyHN() }).then(async c => {
+    const datos = {};
+    if (vacio('saldo_capital') && c && c.saldo_capital != null) datos.saldo_capital = +c.saldo_capital;
+    if (vacio('saldo_intereses') && c && c.saldo_capital != null) datos.saldo_intereses = +(c.intereses || 0);
+    if (!Object.keys(datos).length) return;
+    await rpc('actualizar_datos_refi', { p_id:s.id, p_datos:datos });
+    Object.assign(s, datos);
+    const l = S.sols.find(x => x.id === s.id); if (l && l !== s) Object.assign(l, datos);
+    if (S.det !== s.id) return;
+    toast(`Saldos del préstamo cargados de Cobro (carga del ${rfFd(c.carga_fecha)}). Revíselos.`);
+    renderDetalleParcial();
+  }).catch(e => { console.error(e); RF.preS[s.id] = 0; });
+}
 function rfPrecargaAuto(s){
   RF.pre = RF.pre || {};
+  if (s && ['refinanciamiento', 'reingreso'].includes(s.tipo) && s.id > 0)
+    rfPrecargaSaldos(s, rol() === 'admin' || (s.estado === 'borrador' && es('asesor')) || (s.estado === 'en_analisis' && es('analista')));
   if (!s || !['refinanciamiento', 'reingreso'].includes(s.tipo) || !(s.id > 0) || !navigator.onLine || RF.pre[s.id]) return;
   const edita = rol() === 'admin' || (s.estado === 'borrador' && es('asesor')) || (s.estado === 'en_analisis' && es('analista'));
   if (!edita || (s.pagos_historial || []).length || (S.detData?.ing || []).length) return;
@@ -463,6 +487,8 @@ async function rfVigencia(s, fresco){
     const tol = reglasCredito().tard;
     v.pagos = v.cobro.pagos || []; v.tard = v.pagos.filter(p => +p.dias > tol); v.atraso = v.cobro.atraso || null;
     v.saldoCap = v.cobro.saldo_capital != null ? +v.cobro.saldo_capital : null;
+    v.intCobro = v.cobro.saldo_capital != null ? +(v.cobro.intereses || 0) : null;
+    v.pendiente = v.cobro.pendiente || null;   // cuota del día o dentro de los días de gracia: no es atraso
   }
   v.motivos = [];
   if (!v.hay) v.motivos.push('Este cliente no tiene el análisis hecho en Refinanciar');
@@ -615,11 +641,11 @@ function enlazarConfirmaRefi(s){
     box.className = 'rc-box small ' + (ok ? 'ok' : 'warn');
     box.innerHTML = `<div class="rc-hd">${ok ? '✅ Puede confirmar con el análisis de Refinanciar' : v.hay ? '⚠️ Revise el análisis completo abajo' : 'Sin análisis en Refinanciar'}</div>
       ${v.hay ? `<div>Análisis del <b>${rfFd(v.dia)}</b>${v.por ? ` por ${esc(nombre(v.por))}` : ''}: límite <b>${L(v.limite)}</b>, ${v.tardios ?? 0} tardío${v.tardios === 1 ? '' : 's'} en ${v.revisados ?? 0} pagos. ${v.vigente ? `Vale hasta el ${rfFd(v.vence)}.` : `<b style="color:var(--red)">Venció el ${rfFd(v.vence)}.</b>`}</div>` : ''}
-      ${pagos ? `<div>${pagos}${v.atraso ? ` <b style="color:var(--red)">Atraso: ${v.atraso.n} cuota${v.atraso.n > 1 ? 's' : ''} por ${L(v.atraso.monto)}.</b>` : ''}</div>` : ''}
+      ${pagos ? `<div>${pagos}${v.atraso ? ` <b style="color:var(--red)">Atraso: ${v.atraso.n} cuota${v.atraso.n > 1 ? 's' : ''} por ${L(v.atraso.monto)}.</b>` : ''}${v.pendiente ? ` Cuota del ${rfFd(v.pendiente.fecha)} pendiente por ${L(v.pendiente.monto)}, todavía dentro de los ${v.cobro.gracia_dias ?? 3} días: no es atraso.` : ''}</div>` : ''}
       <div>${destino}</div>
       ${!ok && mot.length ? `<ul class="rc-mot">${mot.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
       ${ok ? `<div class="grid2" style="margin-top:8px"><div><label class="f">Capital actual</label><input id="rcCap" inputmode="decimal" value="${capV != null ? capV : ''}" placeholder="L">${cs.saldo_capital == null && v.saldoCap != null ? '<div class="small muted">Del préstamo en Cobro</div>' : ''}</div>
-        <div><label class="f">Intereses atrasados (se pagan con PP)</label><input id="rcInt" inputmode="decimal" value="${cs.saldo_intereses ?? ''}" placeholder="L"></div>
+        <div><label class="f">Intereses atrasados (se pagan con PP)</label><input id="rcInt" inputmode="decimal" value="${cs.saldo_intereses ?? v.intCobro ?? ''}" placeholder="L">${cs.saldo_intereses == null && v.intCobro != null ? '<div class="small muted">De las cuotas vencidas en Cobro</div>' : ''}</div>
         <div><label class="f">Intereses de la cuota en curso (se condonan con CDI)</label><input id="rcCdi" inputmode="decimal" value="${cs.int_cuota_curso ?? ''}" placeholder="L"><div class="small muted">Se cobran en el préstamo nuevo, no se descuentan</div></div></div>
         <div class="btns"><button class="btn ok" id="rcOk">${ico('check', 'sm')}Confirmar y aprobar ${L(v.limite)}</button></div>` : ''}`;
     const b = box.querySelector('#rcOk'); if (!b) return;
