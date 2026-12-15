@@ -1353,6 +1353,7 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:calc(12.5px + var(--fs,0px))
 .wa-it.k-cli{background:#c9ddff} .wa-it.k-cli:hover{background:#b9d2fe} .wa-it.k-cli.on{background:#a9c7fc}
 .wa-it.k-sr{background:#ffe2bf} .wa-it.k-sr:hover{background:#ffd6a6} .wa-it.k-sr.on{background:#ffca8e}
 .wa-it.k-no{background:#fdeeee} .wa-it.k-no:hover{background:#fbe3e3} .wa-it.k-no.on{background:#f7d6d6}
+.wa-it.k-emp{background:#f1f2f4} .wa-it.k-emp:hover{background:#e8eaee} .wa-it.k-emp.on{background:#dfe2e7}
 .wa-it.k-pf{animation:waPfParpadeo 1.6s ease-in-out infinite} .wa-it.k-pf.on{box-shadow:inset 4px 0 0 #16a34a}
 @keyframes waPfParpadeo{0%,100%{background:#ecfbf0}50%{background:#b4ecc4}}
 @media (prefers-reduced-motion: reduce){ .wa-it.k-pf{animation:none;background:#cdf3d7} }
@@ -1597,7 +1598,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.0900';
+const APP_VER = '2026-12-15.1030';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1608,6 +1609,11 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.1030', f:'15 de diciembre de 2026', pop:true, items:[
+    { i:'•', t:'Chats de números de empleados', r:['asistente','asesor','analista','admin'],
+      d:'Los números de los compañeros salen con su nombre y la etiqueta «Empleado». No cuentan en el proceso: no tienen caso, seguimientos ni cierre automático, y no salen en Por filtrar, Míos, Sin leer, el número de la pestaña ni Calidad de la atención. Se ven en el filtro «Empleados».' },
+    { i:'•', t:'Registrar números de empleados', r:['admin'],
+      d:'En un chat, abra el perfil y toque «Es número de empleado». También puede verlos todos, agregar o quitar números con el botón del maletín arriba de la lista de chats.' }]},
   { v:'2026-12-15.0100', f:'15 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Seguimientos a los clientes que dejan de contestar', r:['asistente','asesor','analista','admin'],
       d:'Si el cliente no contesta, el sistema programa solo el seguimiento 1 a las 2 horas hábiles de su último mensaje y el seguimiento 2 al día hábil siguiente a las 9:00 a. m. Cuando toca, el chat sube en la lista con «Seguimiento · ya toca» y sale en el filtro «Seguimientos de hoy». En el perfil, «Escribir seguimiento» pone el mensaje en la caja; al enviarlo queda hecho. Si después del segundo no contesta en 1 día hábil, el caso se cierra solo como «Sin respuesta». Si el cliente dice cuándo manda lo que falta, use «Programar seguimiento» con fecha y nota.' }]},
@@ -15583,11 +15589,13 @@ function pintarProspectos(){
 // ================== WhatsApp: bandeja de conversaciones del bot (CRM, fase 2: solo lectura) ==================
 // Solo la ven los usuarios con perfiles.ver_whatsapp (lo concede el administrador en Usuarios).
 // Las tablas wa_conversaciones / wa_mensajes y las fotos (bucket privado wa-media) también lo exigen en la base de datos.
-const WA = { convs:[], cargado:false, cargando:false, error:null, sel:null, msjs:{}, urls:{}, q:'', filtro:null, bor:{}, pf:{}, ases:{} };
+const WA = { convs:[], cargado:false, cargando:false, error:null, sel:null, msjs:{}, urls:{}, q:'', filtro:null, bor:{}, pf:{}, ases:{}, emp:{} };
+// Números de empleados (pedido de Somar 15-dic-2026): salen con su nombre y no cuentan en el proceso
+const waEmpDe = tel => WA.emp[waTel8(tel)] || null;
 const waVe = () => !!S.me?.ver_whatsapp && !S.verComo;
 const waTel8 = t => String(t || '').replace(/\D/g, '').slice(-8);
 const waTelFmt = t => { const d = String(t || '').replace(/\D/g, ''); const l = d.slice(-8); return (d.length > 8 ? '+' + d.slice(0, d.length - 8) + ' ' : '') + l.slice(0, 4) + '-' + l.slice(4); };
-const waSinLeer = () => WA.convs.filter(c => c.no_leidos > 0).length;
+const waSinLeer = () => WA.convs.filter(c => c.no_leidos > 0 && !waEmpDe(c.telefono)).length;
 // Formato de WhatsApp: *negrita*, _cursiva_, ~tachado~ y saltos de línea (después de escapar el texto)
 const waFmt = t => esc(t || '').replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|\s)_([^_\n]+)_/g, '$1<i>$2</i>').replace(/~([^~\n]+)~/g, '<s>$1</s>').replace(/\n/g, '<br>');
 function waHora(d){
@@ -15605,6 +15613,8 @@ async function waCargar(){
     const { data, error } = await sb.from('wa_conversaciones').select('*').order('ultimo_en', { ascending:false, nullsFirst:false }).limit(300);
     if (error) throw error;
     WA.convs = data || []; WA.error = null; WA.cargado = true; WA.at = Date.now();
+    const re = await sb.from('wa_empleados').select('tel8, telefono, nombre, nota, creado_en');
+    if (!re.error){ WA.emp = {}; (re.data || []).forEach(x => WA.emp[x.tel8] = x); WA.empOk = true; }
     if (typeof tipCargarLista === 'function') await Promise.all([tipCargarLista(), typeof segCargar === 'function' ? segCargar() : null]);
     // Números que ya están registrados en un cliente: «Cliente: nombre»
     const nuevos = WA.convs.map(c => c.telefono).filter(t => t && !(waTel8(t) in (WA.cli ||= {})));
@@ -15645,7 +15655,7 @@ let waT = null;
 function waCambio(p){
   if (!waVe()) return;
   const m = p?.table === 'wa_mensajes' ? p.new : null;
-  if (m && p.eventType === 'INSERT' && m.autor === 'cliente' && S.tab !== 'whatsapp')
+  if (m && p.eventType === 'INSERT' && m.autor === 'cliente' && S.tab !== 'whatsapp' && !waEmpDe(m.telefono))
     toast('WhatsApp: mensaje de ' + waNomV(WA.convs.find(c => c.telefono === m.telefono) || { telefono:m.telefono }));
   clearTimeout(waT);
   waT = setTimeout(async () => {
@@ -15680,9 +15690,10 @@ function waVentana(tel){
 const waLeadBot = c => { if (waEtapa(c) !== 'filtro') return null; const p = waLead(c.telefono);
   return p && !['descartado','convertido'].includes(p.estado) ? p : null; };
 // Cliente esperando respuesta (minutos en horario laboral desde su último mensaje)
-const waEspera = c => c.ultimo_autor === 'cliente' && !['no_aplica','cerrado'].includes(waEtapa(c)) && c.ultimo_en ? segHabiles(c.ultimo_en, new Date()) : 0;
+const waEspera = c => c.ultimo_autor === 'cliente' && !['no_aplica','cerrado','empleado'].includes(waEtapa(c)) && c.ultimo_en ? segHabiles(c.ultimo_en, new Date()) : 0;
 function waEtiqueta(c){
   const p = PB.lista.find(x => waTel8(x.telefono) === waTel8(c.telefono)), et = waEtapa(c);
+  if (et === 'empleado') return ['Empleado','c-gray'];
   if (p?.estado === 'convertido') return ['Con solicitud','c-violet'];
   if (et === 'asesora') return ['Con ' + waNom1(c.atendido_por),'c-violet'];
   if (et === 'no_aplica') return ['No aplica','c-gray'];
@@ -15702,7 +15713,7 @@ const waCliDe = tel => (WA.cli || {})[waTel8(tel)] || '';
 // 0 = el cliente espera respuesta · 1 = ya toca el seguimiento · 2 = requisitos completos, falta pasarlo · 3 = lo demás
 function waPrioridad(c){
   const et = waEtapa(c);
-  if (et === 'no_aplica' || et === 'cerrado') return 3;
+  if (et === 'no_aplica' || et === 'cerrado' || et === 'empleado') return 3;
   if (c.ultimo_autor === 'cliente') return 0;
   if (typeof segVencido === 'function' && segVencido(c)) return 1;
   if (et === 'filtro' && waCompleto(WA.pf[c.telefono] || waPerfil(c), c.telefono)) return 2;
@@ -15713,6 +15724,7 @@ const waOrdenFecha = c => waPrioridad(c) === 1 ? new Date(segDe(c.telefono).en) 
 // Color de la tarjeta: no aplica (rojo) > sin responder (anaranjado) > perfil completo por pasar (verde parpadeando) > cliente registrado (azul)
 function waKind(c){
   const et = waEtapa(c);
+  if (et === 'empleado') return 'k-emp';
   if (et === 'no_aplica' || et === 'cerrado') return 'k-no';
   if (c.ultimo_autor === 'cliente') return 'k-sr';
   const p = PB.lista.find(x => waTel8(x.telefono) === waTel8(c.telefono));
@@ -15720,14 +15732,14 @@ function waKind(c){
   return waCliDe(c.telefono) ? 'k-cli' : '';
 }
 function waItem(c){
-  const [et, cl] = waEtiqueta(c), cli = waCliDe(c.telefono), nom = cli || waNomV(c), k = waKind(c);
+  const [et, cl] = waEtiqueta(c), cli = waEmpDe(c.telefono)?.nombre || waCliDe(c.telefono), nom = cli || waNomV(c), k = waKind(c);
   const pre = c.ultimo_autor === 'bot' ? 'Bot: ' : c.ultimo_autor === 'asesor' ? 'Asesor: ' : '';
   return `<button class="wa-it${k ? ' ' + k : ''}${WA.sel === c.telefono ? ' on' : ''}${c.no_leidos ? ' nl' : ''}" data-wa="${esc(c.telefono)}">
     <div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(nom))}</div>
     <div class="wa-it-t">${cli ? `<div class="wa-it-1"><b class="wa-it-nc">${esc(cli)}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
       <div class="wa-it-telc">${esc(waTelFmt(c.telefono))}</div>` : `<div class="wa-it-1"><b>${esc(nom)}${(c.nombre_cliente || '').trim() ? `<small class="wa-it-tel">${esc(waTelFmt(c.telefono))}</small>` : ''}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>`}
       <div class="wa-it-2"><span>${esc(pre + (c.ultimo_texto || '').replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
-      <div class="wa-it-3"><span class="chip ${cl}">${et}</span>${(() => { const e = waEspera(c); return e >= 300 ? `<span class="chip ${e >= 900 ? 'c-red' : 'c-amber'}" title="Tiempo en horario laboral desde su último mensaje">Espera ${waDur(e)}</span>` : ''; })()}${c.ultimo_autor !== 'cliente' && typeof segChip === 'function' ? segChip(c) : ''}</div></div></button>`;
+      <div class="wa-it-3"><span class="chip ${cl}">${esc(et)}</span>${(() => { const e = waEspera(c); return e >= 300 ? `<span class="chip ${e >= 900 ? 'c-red' : 'c-amber'}" title="Tiempo en horario laboral desde su último mensaje">Espera ${waDur(e)}</span>` : ''; })()}${c.ultimo_autor !== 'cliente' && typeof segChip === 'function' ? segChip(c) : ''}</div></div></button>`;
 }
 // Qué es cada foto o archivo del cliente (identidad, comprobante, estado de cuenta)
 const waDocDe = m => (WA.pf[m.telefono] || waPerfil(WA.convs.find(x => x.telefono === m.telefono)))?.docs?.[m.id] || '';
@@ -15770,7 +15782,7 @@ function waPie(tel, c){
   if (!WA.msjs[tel]) return '';
   const v = waVentana(tel), bor = WA.bor[tel] || '';
   if (!v.abierta) return `<div class="wa-pie"><div class="wa-vent no">${esc(v.txt)}</div></div>`;
-  return `<div class="wa-pie"><div class="wa-vent">${esc(v.txt)}${c.atendido_por ? '' : ' · al enviar, el chat queda a su nombre'}</div>
+  return `<div class="wa-pie"><div class="wa-vent">${esc(v.txt)}${c.atendido_por || waEmpDe(tel) ? '' : ' · al enviar, el chat queda a su nombre'}</div>
     <div class="wa-comp"><button class="wa-ib" id="waRrB" type="button" aria-label="Respuestas rápidas" title="Respuestas rápidas (o escriba /)">${ico('rayo')}</button>
       <label for="waTx" class="sr">Mensaje para el cliente</label>
       <textarea id="waTx" rows="1" maxlength="4000" placeholder="Escriba un mensaje">${esc(bor)}</textarea>
@@ -15780,6 +15792,7 @@ function waPie(tel, c){
 function waTira(tel){
   const c = WA.convs.find(x => x.telefono === tel); if (!c) return '';
   const pf = WA.pf[tel] || waPerfil(c), et = waEtapa(c);
+  if (et === 'empleado') return `<i class="gr">Empleado · no cuenta en el proceso</i><u><span class="wa-tl">Ver registro</span> ›</u>`;
   if (et !== 'filtro' || !waPuedeFiltrar()){
     const t = et === 'asesora' ? 'Con ' + (S.perfiles[c.atendido_por]?.nombre || 'la asesora') : et === 'no_aplica' ? 'No aplica' : waCompleto(pf, tel) ? 'Perfil completo' : `Perfil: ${waNPasos(pf, tel)} de ${waTotPasos(tel)}`;
     return `<i class="${et === 'no_aplica' ? 'gr' : et === 'asesora' || waCompleto(pf, tel) ? 'ok' : ''}">${esc(t)}</i><u><span class="wa-tl">Ver perfil</span> ›</u>`;
@@ -15789,7 +15802,7 @@ function waTira(tel){
 }
 function waChat(tel){
   const c = WA.convs.find(x => x.telefono === tel) || { telefono:tel }, conPf = WA.convs.includes(c);
-  const cliH = waCliDe(tel), nom = cliH || waNomV(c), ms = WA.msjs[tel];
+  const emp = waEmpDe(tel), cliH = emp?.nombre || waCliDe(tel), nom = cliH || waNomV(c), ms = WA.msjs[tel];
   let dia = '', cuerpo = '', prev = '', pase = c.etapa && c.pasado_en ? new Date(c.pasado_en) : null;
   const paseTxt = () => c.etapa === 'asesora' ? `${esc(waNom1(c.pasado_por))} le pasó la conversación a ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')} · ${fDT(c.pasado_en)}`
     : `${esc(waNom1(c.pasado_por))} lo marcó como No aplica · ${fDT(c.pasado_en)}`;
@@ -15801,11 +15814,11 @@ function waChat(tel){
     cuerpo += waBurbuja(m, q !== prev); prev = q;
   });
   if (pase && ms) cuerpo += `<div class="wa-pase">${paseTxt()}</div>`;
-  const quien = c.atendido_por ? 'Lo atiende ' + (S.perfiles[c.atendido_por]?.nombre || 'un asesor') : 'Sin tomar';
+  const quien = emp ? 'Número de empleado' : c.atendido_por ? 'Lo atiende ' + (S.perfiles[c.atendido_por]?.nombre || 'un asesor') : 'Sin tomar';
   return `<div class="wa-chat-h"><button class="wa-ib wa-back" data-waback aria-label="Volver a los chats">${ico('chevL')}</button>
       <div class="av" style="background:${avColor(tel)}">${esc(iniciales(nom))}</div>
-      <div class="wa-chat-t"${conPf ? ' data-wapfa role="button" tabindex="0" title="Ver el perfil del cliente"' : ''}>${cliH ? `<b class="wa-chat-nc">${esc(cliH)}</b><small class="wa-chat-telc">${esc(waTelFmt(tel))}</small>` : `<b>${esc(nom)}</b>`}<small>${cliH ? '' : (c.nombre_cliente || '').trim() ? esc(waTelFmt(tel)) + ' · ' : (c.nombre || '').trim() ? 'En WhatsApp: ~' + esc(c.nombre.trim()) + ' · ' : ''}${esc(quien)}</small></div>
-      ${c.atendido_por ? '' : `<button class="wa-tomar" data-waac="tomar">${ico('user','sm')}Tomar</button>`}
+      <div class="wa-chat-t"${conPf ? ` data-wapfa role="button" tabindex="0" title="${emp ? 'Ver el registro del empleado' : 'Ver el perfil del cliente'}"` : ''}>${cliH ? `<b class="wa-chat-nc">${esc(cliH)}</b><small class="wa-chat-telc">${esc(waTelFmt(tel))}</small>` : `<b>${esc(nom)}</b>`}<small>${cliH ? '' : (c.nombre_cliente || '').trim() ? esc(waTelFmt(tel)) + ' · ' : (c.nombre || '').trim() ? 'En WhatsApp: ~' + esc(c.nombre.trim()) + ' · ' : ''}${esc(quien)}</small></div>
+      ${c.atendido_por || emp ? '' : `<button class="wa-tomar" data-waac="tomar">${ico('user','sm')}Tomar</button>`}
       ${conPf ? `<button class="wa-ib wa-pfb" data-wapfa aria-label="Ver el perfil del cliente" title="Perfil del cliente">${ico('idcard')}</button>` : ''}
       ${c.atendido_por ? `<details class="wa-menu"><summary class="wa-ib" aria-label="Más opciones">${ico('more')}</summary><div><button data-waac="soltar">Devolver al bot</button></div></details>` : ''}</div>
     ${conPf ? `<button class="wa-tira" id="waTira" data-wapfa aria-label="Requisitos del cliente: ver el perfil">${waTira(tel)}</button>` : ''}
@@ -15817,8 +15830,9 @@ function waFiltros(){
   const pf = c => WA.pf[c.telefono] || waPerfil(c), fil = c => waEtapa(c) === 'filtro';
   const f = [['filtro','Por filtrar', c => fil(c) && !waCompleto(pf(c), c.telefono)], ['seg','Seguimientos de hoy', c => typeof segHoy === 'function' && segHoy(c)], ['bot','Filtró el bot', c => !!waLeadBot(c)], ['completo','Perfil completo', c => fil(c) && waCompleto(pf(c), c.telefono)],
     ['asesora','Con asesora', c => waEtapa(c) === 'asesora'], ['noaplica','Cerrados', c => ['no_aplica','cerrado'].includes(waEtapa(c))]];
-  if (rol() !== 'asistente') f.unshift(['mios','Míos', c => c.atendido_por === S.me?.id]);
-  return [...f, ['sinleer','Sin leer', c => c.no_leidos > 0], ['todos','Todos', () => true]];
+  if (rol() !== 'asistente') f.unshift(['mios','Míos', c => c.atendido_por === S.me?.id && waEtapa(c) !== 'empleado']);
+  const emp = Object.keys(WA.emp).length ? [['empleados','Empleados', c => waEtapa(c) === 'empleado']] : [];
+  return [...f, ['sinleer','Sin leer', c => c.no_leidos > 0 && waEtapa(c) !== 'empleado'], ...emp, ['todos','Todos', () => true]];
 }
 // Alto de la bandeja: llena la pantalla (sin la barra de abajo en el celular) para que cada columna tenga su propio desplazamiento
 function waAltura(){
@@ -15843,7 +15857,7 @@ function pintarWhatsapp(alFinal){
   // Orden por prioridad (pedido de Somar 14-dic-2026): primero los que esperan respuesta, del más antiguo al más nuevo;
   // luego los que ya tienen los requisitos y falta pasarlos; al final el resto, del más reciente al más viejo
   lista = lista.slice().sort((a, b) => (waPrioridad(a) - waPrioridad(b)) || (waPrioridad(a) < 3 ? waOrdenFecha(a) - waOrdenFecha(b) : waOrdenFecha(b) - waOrdenFecha(a)));
-  if (q) lista = lista.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.nombre_cliente || '').toLowerCase().includes(q) || waCliDe(c.telefono).toLowerCase().includes(q) || (c.ultimo_texto || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.telefono).includes(qd)));
+  if (q) lista = lista.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.nombre_cliente || '').toLowerCase().includes(q) || waCliDe(c.telefono).toLowerCase().includes(q) || (waEmpDe(c.telefono)?.nombre || '').toLowerCase().includes(q) || (c.ultimo_texto || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.telefono).includes(qd)));
   const prevScroll = $('#waMsjs') ? $('#waMsjs').scrollTop : null, prevLista = $('#main .wa-items')?.scrollTop, prevPf = $('#main .wa-pf-c')?.scrollTop;
   $('#main').classList.add('wa-full'); document.body.classList.toggle('wa-en-chat', !!WA.sel);
   if (WA.rrUI) WA.rrUI.abierto = false;
@@ -15851,6 +15865,7 @@ function pintarWhatsapp(alFinal){
     <section class="wa-lista" aria-label="Conversaciones">
       <div class="wa-lh"><h2>Chats</h2>${navigator.onLine && !S.rtCaido ? '<span class="pb-vivo"><i></i>En vivo</span>' : '<span class="pb-vivo off"><i></i>Sin conexión</span>'}
         ${calVe() ? `<button class="wa-ib" data-wacal aria-label="Calidad de la atención" title="Calidad de la atención">${ico('chart')}</button>` : ''}
+        ${rol() === 'admin' ? `<button class="wa-ib" data-waempl aria-label="Números de empleados" title="Números de empleados">${ico('briefcase')}</button>` : ''}
         <button class="wa-ib" data-warradm aria-label="Respuestas rápidas" title="Respuestas rápidas">${ico('rayo')}</button></div>
       <label class="wa-bus">${ico('search','sm')}<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
       ${botBarra()}
@@ -15879,6 +15894,7 @@ function pintarWhatsapp(alFinal){
   $('#main').querySelectorAll('[data-wapfa]').forEach(b => b.onclick = () => waPfAbrir(!WA.pfAbierto));
   $('#main').querySelectorAll('[data-wapfx]').forEach(b => b.onclick = () => waPfAbrir(false));
   $('#main [data-warradm]').onclick = () => waRrAdmin();
+  const bel = $('#main [data-waempl]'); if (bel) bel.onclick = () => waEmpLista();
   const bb = $('#main [data-wabot]'); if (bb) bb.onclick = () => botDialogo();
   const bc = $('#main [data-wacal]'); if (bc) bc.onclick = () => calAbrir();
   if (WA.sel) waPerfilEnlazar(WA.sel);
@@ -16283,7 +16299,7 @@ function waRrAdmin(){
 // Los documentos son las fotos o archivos que el cliente manda al chat: la asistente marca qué es cada uno.
 const WA_DOC = { id_frente:'Identidad (frente)', id_reverso:'Identidad (reverso)', id_ambos:'Identidad (los dos lados)', comprobante:'Comprobante de pago', estado:'Estado de cuenta' };
 const WA_NOAP = ['Vive fuera de la zona','No tiene trabajo formal','No mandó los documentos','Poca antigüedad','No respondió'];
-const waEtapa = c => ['asesora','no_aplica','cerrado'].includes(c?.etapa) ? c.etapa : 'filtro';
+const waEtapa = c => c && waEmpDe(c.telefono) ? 'empleado' : ['asesora','no_aplica','cerrado'].includes(c?.etapa) ? c.etapa : 'filtro';
 const waLead = tel => PB.lista.find(x => waTel8(x.telefono) === waTel8(tel));
 // Perfil guardado o, si todavía no hay, lo que el bot anotó del cliente
 function waPerfil(c){
@@ -16377,6 +16393,74 @@ function waVcard(c){
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   toast('Contacto listo: ábralo para guardarlo en Contactos');
 }
+// ================== WhatsApp: números de empleados (pedido de Somar 15-dic-2026) ==================
+// Salen con el nombre del empleado y no cuentan en el proceso: sin caso, sin seguimientos, sin cierre automático y fuera de
+// Calidad de la atención. Los registra el administrador (tabla wa_empleados).
+const waEmpBoton = () => rol() === 'admin' ? `<button class="btn sm ghost" data-waemp>${ico('briefcase','sm')}Es número de empleado</button>` : '';
+function waEmpPanel(c){
+  const e = waEmpDe(c.telefono), adm = rol() === 'admin';
+  return `<aside class="wa-perfil" aria-label="Número de empleado"><div class="wa-pf-h"><button class="wa-ib wa-pf-x" data-wapfx aria-label="Cerrar">${ico('x')}</button><b>Número de empleado</b></div><div class="wa-pf-c">
+    <div class="wa-ct"><div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(e.nombre))}</div>
+      <div class="wa-ct-t"><b>${esc(e.nombre)}</b><span>${esc(waTelFmt(c.telefono))}</span>${(c.nombre || '').trim() ? `<span class="wa-ct-wa">En WhatsApp: ~${esc(c.nombre.trim())}</span>` : ''}</div></div>
+    <div class="wa-pf-est">${ico('briefcase','sm')} Empleado de la financiera</div>
+    <div class="small muted">Este chat no cuenta en el proceso: no tiene caso, ni seguimientos, ni cierre automático, y no sale en Por filtrar, Míos, Sin leer ni en Calidad de la atención. Está en el filtro «Empleados».</div>
+    ${e.nota ? `<div class="small wa-pf-nota">${esc(e.nota)}</div>` : ''}
+    ${adm ? `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ghost" data-waemp>${ico('edit','sm')}Cambiar nombre o nota</button><button class="btn sm ghost" data-waempq style="color:var(--red)">${ico('x','sm')}Ya no es empleado</button></div>` : ''}
+  </div></aside>`;
+}
+async function waEmpGuardar(tel, nombre, nota){
+  const t8 = waTel8(tel);
+  if (!/^\d{8}$/.test(t8)) throw new Error('El número debe tener 8 dígitos');
+  const n = (nombre || '').replace(/\s+/g, ' ').trim(); if (!n) throw new Error('Escriba el nombre del empleado');
+  const d = String(tel).replace(/\D/g, ''), telefono = d.length === 8 ? '504' + d : d;
+  const { error } = await sb.from('wa_empleados').upsert({ tel8:t8, telefono, nombre:n, nota:(nota || '').trim() || null }, { onConflict:'tel8' });
+  if (error) throw error;
+  WA.emp[t8] = { ...(WA.emp[t8] || {}), tel8:t8, telefono, nombre:n, nota:(nota || '').trim() || null };
+}
+function waEmpDlg(tel){
+  const c = tel ? WA.convs.find(x => x.telefono === tel) : null, e = tel ? waEmpDe(tel) : null;
+  const w = dialogo(`<h3>${e ? 'Número de empleado' : tel ? 'Marcar como número de empleado' : 'Agregar número de empleado'}</h3>
+    <div class="small muted">El chat sale con este nombre y no cuenta en el proceso: no se le abre caso, no tiene seguimientos y no entra en las estadísticas.</div>
+    ${tel ? `<div style="margin-top:8px"><b>${esc(waTelFmt(tel))}</b></div>` : `<label class="f" for="weTel">Número de celular</label><input id="weTel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="Ej. 9876-5432">`}
+    <label class="f" for="weNom">Nombre del empleado</label><input id="weNom" maxlength="80" autocomplete="off" value="${esc(e?.nombre || (c?.nombre_cliente || c?.nombre || '').trim())}" placeholder="Ej. Annie Mendoza">
+    <label class="f" for="weNota">Nota (opcional)</label><input id="weNota" maxlength="150" autocomplete="off" value="${esc(e?.nota || '')}" placeholder="Ej. Asesora, celular de la empresa">
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="weOk">Guardar</button></div>`);
+  const f = w.querySelector(tel ? '#weNom' : '#weTel'); f.focus(); f.select?.();
+  w.querySelectorAll('input').forEach(i => i.onkeydown = ev => { if (ev.key === 'Enter'){ ev.preventDefault(); w.querySelector('#weOk').click(); } });
+  w.querySelector('#weOk').onclick = ev => run(ev.currentTarget, async () => {
+    const t = tel || w.querySelector('#weTel').value;
+    await waEmpGuardar(t, w.querySelector('#weNom').value, w.querySelector('#weNota').value);
+    await cerrarDialogo(w); toast(e ? 'Registro guardado' : 'Número registrado como empleado: ya no cuenta en el proceso');
+    if (typeof segCargar === 'function') await segCargar();
+    pintarWhatsapp(); if (WA.empListaW?.isConnected) waEmpListaPintar();
+  });
+}
+async function waEmpQuitar(t8, btn){
+  const e = WA.emp[t8]; if (!e) return;
+  if (!confirm(`¿Quitar a ${e.nombre} de los números de empleados? Cuando vuelva a escribir, su chat entra al proceso como cualquier cliente.`)) return;
+  await run(btn, async () => {
+    const { error } = await sb.from('wa_empleados').delete().eq('tel8', t8); if (error) throw error;
+    delete WA.emp[t8]; toast('Número quitado de empleados');
+    pintarWhatsapp(); if (WA.empListaW?.isConnected) waEmpListaPintar();
+  });
+}
+function waEmpListaPintar(){
+  const box = WA.empListaW?.querySelector('#weL'); if (!box) return;
+  const l = Object.values(WA.emp).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  box.innerHTML = l.length ? l.map(x => `<div class="wa-rra-i"><div><b>${esc(x.nombre)}</b><span>${esc(waTelFmt(x.telefono || x.tel8))}${x.nota ? ' · ' + esc(x.nota) : ''}</span></div>
+      <button class="wa-ib" data-weq="${x.tel8}" aria-label="Quitar a ${esc(x.nombre)}" title="Quitar">${ico('x','sm')}</button></div>`).join('')
+    : '<div class="empty">Todavía no hay números de empleados.</div>';
+  box.querySelectorAll('[data-weq]').forEach(b => b.onclick = ev => waEmpQuitar(b.dataset.weq, ev.currentTarget));
+}
+function waEmpLista(){
+  if (!WA.empOk) return toast('La lista de empleados todavía no carga: intente en un momento', true);
+  const w = WA.empListaW = dialogo(`<h3>Números de empleados</h3>
+    <div class="small muted">Sus chats salen con el nombre del empleado, en el filtro «Empleados», y no cuentan en el proceso ni en las estadísticas.</div>
+    <div class="wa-rra" id="weL"></div>
+    <div class="btns"><button class="btn ghost" data-close>Cerrar</button><button class="btn pri" id="weAdd">${ico('plus','sm')}Agregar número</button></div>`);
+  waEmpListaPintar();
+  w.querySelector('#weAdd').onclick = () => waEmpDlg(null);
+}
 function waNombrarDlg(tel){
   const c = WA.convs.find(x => x.telefono === tel); if (!c) return;
   const w = dialogo(`<h3>Nombre del cliente</h3>
@@ -16397,6 +16481,7 @@ function waNombrarDlg(tel){
 }
 function waPerfilPanel(tel){
   const c = WA.convs.find(x => x.telefono === tel); if (!c) return '';
+  if (waEmpDe(tel)) return waEmpPanel(c);
   const et = waEtapa(c), pf = WA.pf[tel] || (WA.pf[tel] = waPerfil(c)), ps = waPasos(pf), n = waNPasos(pf, tel), tt = waTotPasos(tel), listo = n === tt;
   const p = waLead(tel), lead = p && pbVe() ? `<button class="btn sm ghost" data-waprosp>${ico('inbox','sm')}Ver en Prospectos</button>` : '';
   if (et !== 'filtro' || !waPuedeFiltrar()){
@@ -16410,7 +16495,7 @@ function waPerfilPanel(tel){
       ${waPuedeFiltrar() ? tipBloque(tel, true) : ''}
       <dl class="wa-pf-dl">${waPerfilResumen(pf).map(([i, t, v]) => `<dt>${ico(i,'sm')} ${t}</dt><dd>${v ? esc(v) : '<span class="muted">Sin dato</span>'}</dd>`).join('')}</dl>
       ${pf.nota ? `<div class="small wa-pf-nota">🗒 ${esc(pf.nota)}</div>` : ''}
-      ${waPuedeFiltrar() && et !== 'filtro' && rol() !== 'asesor' ? `<button class="btn sm ghost" data-wapf="volver">${ico('refresh','sm')}Volver a revisar</button>` : ''}${lead}</div></aside>`;
+      ${waPuedeFiltrar() && et !== 'filtro' && rol() !== 'asesor' ? `<button class="btn sm ghost" data-wapf="volver">${ico('refresh','sm')}Volver a revisar</button>` : ''}${lead}${waEmpBoton()}</div></aside>`;
   }
   const ases = waAsesoras(), selA = WA.ases[tel] || ases.find(u => u.ver_whatsapp)?.id || ases[0]?.id || '';
   const sinAcc = ases.find(u => u.id === selA && !u.ver_whatsapp);
@@ -16437,7 +16522,7 @@ function waPerfilPanel(tel){
       <label class="f">Pasar a</label><select id="wpAse">${ases.map(u => `<option value="${u.id}"${u.id === selA ? ' selected' : ''}>${esc(u.nombre)}${u.ver_whatsapp ? '' : ' (sin acceso a WhatsApp)'}</option>`).join('') || '<option value="">No hay asesoras activas</option>'}</select>
       ${sinAcc ? '<div class="small wa-warn">Esta asesora no tiene el permiso «Ver los chats de WhatsApp del bot». El administrador lo activa en Usuarios.</div>' : ''}
       <button class="btn pri" id="wpPasar" ${listo && selA && !sinAcc ? '' : 'disabled'}>${ico('send','sm')}Pasar a la asesora</button>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ghost" id="wpGuardar">Guardar perfil</button><button class="btn sm ghost" id="wpNo" style="color:var(--red)">${ico('x','sm')}Cerrar caso</button>${lead}</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ghost" id="wpGuardar">Guardar perfil</button><button class="btn sm ghost" id="wpNo" style="color:var(--red)">${ico('x','sm')}Cerrar caso</button>${lead}${waEmpBoton()}</div>
     </div>
   </aside>`;
 }
@@ -16450,6 +16535,9 @@ function waPerfilLeer(box, tel){
 }
 function waPerfilEnlazar(tel){
   const box = $('#main .wa-perfil'); if (!box) return;
+  box.querySelectorAll('[data-waemp]').forEach(b => b.onclick = () => waEmpDlg(tel));
+  const bq = box.querySelector('[data-waempq]'); if (bq) bq.onclick = e => waEmpQuitar(waTel8(tel), e.currentTarget);
+  if (waEmpDe(tel)) return;
   tipEnlazar(box, tel); if (typeof segEnlazar === 'function') segEnlazar(box, tel);
   const vp = box.querySelector('[data-waprosp]'); if (vp) vp.onclick = () => { S.tab = 'prospectos'; PB.filtro = 'todos'; PB.q = waTel8(tel); pintarTabs(); pintar(); window.scrollTo(0, 0); };
   const vo = box.querySelector('[data-wapf="volver"]');
