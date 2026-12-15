@@ -5754,7 +5754,7 @@ function nvCargaDlg(){
 // Reglas en supabase/migrations/20261128180000_cobro_base.sql y 20261128190000_cobro_gestiones.sql.
 // Gestores: solo sus carteras. Asesor, analista, gerente y admin: todo. Cargan archivos: analista, gerente y admin.
 const CB = { d:null, cargado:false, at:0, err:null, f:{ q:'', cart:'', v:'todos', ord:'prioridad' }, pag:1, det:{} };
-const CB_TRAMOS = [['hoy','Vence hoy',0,0],['t1','1 a 7 días',1,7],['t2','8 a 30 días',8,30],['t3','31 a 60',31,60],['t4','61 a 90',61,90],['t5','91 a 150',91,150],['t6','Más de 150',151,1e9]];
+const CB_TRAMOS = [['t0','Vence hoy',0,0],['t1','1 a 7 días',1,7],['t2','8 a 30 días',8,30],['t3','31 a 60',31,60],['t4','61 a 90',61,90],['t5','91 a 150',91,150],['t6','Más de 150',151,1e9]];
 // Canales para registrar (SMS se quitó el 4-dic-2026; queda solo para mostrar gestiones viejas)
 const CB_CANAL = { llamada:['Llamada','phone'], whatsapp:['WhatsApp','msg'], visita:['Visita','pin'] };
 const CB_CANAL_TODOS = { ...CB_CANAL, sms:['SMS','chat'] };
@@ -6212,7 +6212,7 @@ async function pintarCobro(){
     ${!gestor && mfL(f.cart).length !== 1 ? cbTablaCarteras() : ''}
     ${cbMetaDiaria()}
     <div class="mt-cols"><div class="mt-main">
-      <div class="nv-vs">${vistas.map(([v, t]) => [v, t, cnt(v)]).filter(([v, , n]) => n || ['todos','sinhoy'].includes(v) || f.v === v).map(([v, t, n]) => `<button data-cbv="${v}" class="${f.v === v ? 'on' : ''}${v === 'prhoy' && n ? ' al' : ''}">${t} <b>${n}</b></button>`).join('')}
+      <div class="nv-vs">${vistas.map(([v, t]) => [v, t, cnt(v)]).filter(([v, , n]) => n || f.v === v).map(([v, t, n]) => `<button data-cbv="${v}" class="${f.v === v ? 'on' : ''}${v === 'prhoy' && n ? ' al' : ''}">${t} <b>${n}</b></button>`).join('')}
         <select id="cbOrd" class="cb-ord"><option value="prioridad" ${f.ord === 'prioridad' ? 'selected' : ''}>Prioridad</option><option value="atraso" ${f.ord === 'atraso' ? 'selected' : ''}>Más días de atraso</option><option value="interes" ${f.ord === 'interes' ? 'selected' : ''}>Mayor interés pendiente</option><option value="nombre" ${f.ord === 'nombre' ? 'selected' : ''}>Nombre</option></select></div>
       ${f.ord === 'prioridad' ? '<div class="small muted" style="margin:-4px 2px 8px">Prioridad: promesas que vencen hoy, cuotas de hoy, nunca gestionados, sin gestionar hoy (más atraso primero) y al final los ya gestionados hoy.</div>' : ''}
       <div class="mt-srch cb-srch">${ico('search', 'sm')}<input id="cbQ" placeholder="Buscar cliente o teléfono" value="${esc(f.q)}"></div>
