@@ -1,6 +1,6 @@
 -- Préstamo pasado de YIT (inicio_vc + int_inicial): el plan empieza en la primera cuota real del préstamo, no en inicio_vc.
 -- Pedido de Somar 14-dic-2026 (Keidy Tatiana Navarrete Mejia, PR-01617: primera cuota el 14-nov-2026).
--- Las cuotas que vencieron antes de inicio_vc se arman con su interés por días (meses de 30) y quedan pagadas (se cobraron en YIT);
+-- Las cuotas que vencieron antes de inicio_vc se arman con su interés por días (meses de 30) y quedan pendientes (pedido de Somar: la del 14-nov no se pagó);
 -- la de inicio_vc lleva los intereses que traía de YIT (int_inicial) y las siguientes siguen como antes.
 
 -- Cuotas que vencieron en YIT antes de pasar a VerifiCrédito
@@ -73,8 +73,8 @@ begin
           v_fecha := case when i = 1 then _presta_primera_ins(pr.fecha_desembolso, pr.frecuencia, _presta_dias(pr)) else _presta_sig_pago(v_ant, _presta_dias(pr)) end;
           exit when v_fecha is null or v_fecha >= pr.inicio_vc or i >= pr.plazo;
           v_int := round(v_saldo * v_tm / 30.0 * greatest(_d360(v_ant, v_fecha), 0), 2);
-          insert into prestamos_cuotas (prestamo_id, numero, fecha, capital, interes, cuota, pagado_interes, pagada_en)
-          values (pr.id, i, v_fecha, 0, v_int, v_int, v_int, v_fecha);
+          insert into prestamos_cuotas (prestamo_id, numero, fecha, capital, interes, cuota)
+          values (pr.id, i, v_fecha, 0, v_int, v_int);
           v_ant := v_fecha; i := i + 1;
         end loop;
       end if;

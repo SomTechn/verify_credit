@@ -341,8 +341,7 @@ function clPlan(pr){
     const pend = q.pagada_en ? 0 : abierto ? Math.max(+q.interes - +(q.pagado_interes || 0), 0) + Math.max(mora - +(q.pagado_mora || 0), 0)
       : Math.max(+q.cuota - pagCI, 0) + Math.max(mora - +(q.pagado_mora || 0), 0);
     let est, cls, vencida = false;
-    if (q.pagada_en && pr.inicio_vc && q.fecha < pr.inicio_vc){ est = 'Pagada en YIT'; cls = 've'; }
-    else if (q.pagada_en){ const t = clD360(q.fecha, q.pagada_en); est = t > 0 ? `Pagada · ${t} ${t === 1 ? 'día' : 'días'} tarde` : 'Pagada'; cls = t > 3 ? 'am' : 've'; }
+    if (q.pagada_en){ const t = clD360(q.fecha, q.pagada_en); est = t > 0 ? `Pagada · ${t} ${t === 1 ? 'día' : 'días'} tarde` : 'Pagada'; cls = t > 3 ? 'am' : 've'; }
     else if (d > 0){ est = (pagCI > 0 ? 'Parcial' : 'Vencida') + ` · ${d} ${d === 1 ? 'día' : 'días'}`; cls = d > 3 ? 'ro' : 'am'; vencida = true; }
     else { est = pagCI > 0 ? 'Parcial' : 'Pendiente'; cls = 'gr'; }
     if (abierto) return { n:q.numero, fecha:q.fecha, cap:0, int:+q.interes, mora, moraPend:Math.max(mora - +(q.pagado_mora || 0), 0), cuota:+q.interes,
