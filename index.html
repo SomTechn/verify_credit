@@ -2352,9 +2352,19 @@ function mfCerrar(aplicar = true){
   w.classList.remove('on'); w.querySelector('.msel-b')?.setAttribute('aria-expanded', 'false');
   if (aplicar && w.dataset.v !== MF.ini && w.isConnected){ w.value = w.dataset.v; w.dispatchEvent(new Event('change', { bubbles:true })); }
 }
+// El filtro se aplica al marcar (sin botón Listo). Si la pantalla se vuelve a pintar, la lista abierta
+// se engancha al filtro nuevo (mismo id, o mismas opciones y texto de "todas").
+function mfReenganchar(){
+  const v = MF.w; if (!v) return false;
+  const n = [...document.querySelectorAll('[data-mf]')].find(x => v.id ? x.id === v.id : x.dataset.o === v.dataset.o && x.dataset.todos === v.dataset.todos);
+  if (!n) return false;
+  MF.w = n; MF.ini = n.dataset.v || ''; n.classList.add('on'); n.querySelector('.msel-b')?.setAttribute('aria-expanded', 'true');
+  requestAnimationFrame(mfPos);
+  return true;
+}
 function mfPos(){
   const w = MF.w, pop = MF.pop; if (!w || !pop) return;
-  if (!w.isConnected){ MF.w = null; MF.pop = null; pop.remove(); return; }
+  if (!w.isConnected){ if (!mfReenganchar()){ MF.w = null; MF.pop = null; pop.remove(); } return; }
   const r = w.querySelector('.msel-b').getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth;
   pop.style.minWidth = Math.max(220, r.width) + 'px';
   const pw = pop.offsetWidth, ph = pop.offsetHeight;
@@ -2371,11 +2381,12 @@ function mfAbrir(w){
     const sel = mfL(w.dataset.v);
     pop.innerHTML = `<label class="msel-o msel-all"><input type="checkbox" data-mfo="" ${sel.length ? '' : 'checked'}><span>${esc(todos)}</span></label>
       <div class="msel-l">${opts.map(([v, t]) => `<label class="msel-o"><input type="checkbox" data-mfo="${esc(v)}" ${sel.includes(v) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
-      <div class="msel-f"><span class="small muted">${sel.length ? `${sel.length} de ${opts.length}` : 'Sin filtro'}</span><button type="button" class="btn sm pri" data-mfok>Listo</button></div>`;
+      <div class="msel-f"><span class="small muted">${sel.length ? `${sel.length} de ${opts.length}` : 'Sin filtro'}</span></div>`;
   };
   pintar();
   pop.addEventListener('change', e => {
     const i = e.target.closest('[data-mfo]'); if (!i) return;
+    const w = MF.w; if (!w) return;
     let sel = mfL(w.dataset.v);
     if (i.dataset.mfo === '') sel = [];
     else { sel = sel.filter(x => x !== i.dataset.mfo); if (i.checked) sel.push(i.dataset.mfo); }
@@ -2386,8 +2397,12 @@ function mfAbrir(w){
     w.classList.toggle('act', !!sel.length);
     pop.querySelectorAll('[data-mfo]').forEach(c => { c.checked = c.dataset.mfo === '' ? !sel.length : sel.includes(c.dataset.mfo); });
     const n = pop.querySelector('.msel-f span'); if (n) n.textContent = sel.length ? `${sel.length} de ${opts.length}` : 'Sin filtro';
+    if (w.dataset.v !== MF.ini && w.isConnected){
+      MF.ini = w.dataset.v; w.value = w.dataset.v; w.dispatchEvent(new Event('change', { bubbles:true }));
+      if (!w.isConnected) mfReenganchar(); else requestAnimationFrame(mfPos);
+      setTimeout(() => { if (MF.w && !MF.w.isConnected) mfReenganchar(); }, 400);
+    }
   });
-  pop.addEventListener('click', e => { if (e.target.closest('[data-mfok]')) mfCerrar(); });
   document.body.appendChild(pop); MF.pop = pop;
   w.classList.add('on'); w.querySelector('.msel-b').setAttribute('aria-expanded', 'true');
   mfPos();
