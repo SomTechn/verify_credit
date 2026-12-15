@@ -142,7 +142,7 @@ function rfPintarDetalle(){
   $('#main').innerHTML = `<div id="rfdView">
     <div class="rfd-top">
       <button class="btn sm ghost" id="rfdBack">← Refinanciar</button>
-      <div class="rfd-nm">${conCopiar(r.nombre)}<div class="small muted" style="font:500 13px Inter,sans-serif">${esc(r.tipo)} · ${esc(r.dia || '')}${g.actualizado_en ? ` · actualizado ${hace(g.actualizado_en)}${g.actualizado_por ? ' por ' + esc(nombre(g.actualizado_por)) : ''}` : ''}</div></div>
+      <div class="rfd-nm">${conCopiar(r.nombre)}<div class="small muted" style="font:500 calc(13px + var(--fs,0px)) Inter,sans-serif">${esc(r.tipo)} · ${esc(r.dia || '')}${g.actualizado_en ? ` · actualizado ${hace(g.actualizado_en)}${g.actualizado_por ? ' por ' + esc(nombre(g.actualizado_por)) : ''}` : ''}</div></div>
       <div style="display:flex;flex-wrap:wrap;gap:4px">${chips.join('')}</div>
     </div>
     ${r.pres && !g.bloqueado ? `<div class="alert err small"><b>Bloqueado por cartera de cobro presencial</b>: ${r.pres.en ? `está en la cartera ${esc(r.pres.cart)}. Se desbloquea ${S.params?.refi_dias_presencial ?? 60} días después de regresar a Telefónica.` : `estuvo en cobro presencial hasta el ${rfFd(r.pres.ultima)}. Se desbloquea solo el ${rfFd(r.pres.hasta)} (${r.pres.dias} días después de regresar a Telefónica).`}</div>` : ''}

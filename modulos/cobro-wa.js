@@ -242,7 +242,7 @@ function cbwPruebaDlg(){
     </div>
     <div class="grid2" id="cwpVars"></div>
     <div class="small muted" style="margin-top:10px">Así le llega:</div>
-    <div id="cwpPrev" style="margin:6px 0 0;background:#E7F6EC;border:1px solid #CDEBD6;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45"></div>
+    <div id="cwpPrev" style="margin:6px 0 0;background:#E7F6EC;border:1px solid #CDEBD6;border-radius:8px;padding:10px 12px;font-size:calc(14px + var(--fs,0px));line-height:1.45"></div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="cwpEnv">${ico('send', 'sm')} Enviar prueba</button></div>`);
   const vals = { ...ej };
   const pl = () => w.querySelector('#cwpPl').value;

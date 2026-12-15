@@ -9,7 +9,7 @@
 .tel-campo .tel-otro{flex:0 0 120px}
 .tel-campo .tel-otro[hidden]{display:none}
 .tel-campo input[id$="N"]{flex:1 1 0;min-width:0}
-.tel-pre{display:flex;align-items:center;padding:0 12px;border-radius:10px;background:var(--bg);color:var(--ink2);font-weight:650;font-size:14px;border:1px solid var(--line,#e3e6ec)}
-.tel-ayuda{min-height:18px;margin-top:4px;font-size:12px;font-weight:600;color:var(--ink2)}
+.tel-pre{display:flex;align-items:center;padding:0 12px;border-radius:10px;background:var(--bg);color:var(--ink2);font-weight:650;font-size:calc(14px + var(--fs,0px));border:1px solid var(--line,#e3e6ec)}
+.tel-ayuda{min-height:18px;margin-top:4px;font-size:calc(12px + var(--fs,0px));font-weight:600;color:var(--ink2)}
 .tel-ayuda.ok{color:var(--green)}
 .tel-ayuda.mal{color:var(--red)}

@@ -601,7 +601,7 @@ function clDocsHTML(st){
     return `<div style="display:flex;flex-direction:column;gap:4px">
       <button class="cl-doc" data-a="ver" data-v="${a.id}"><span class="th${pdf ? ' pdf' : ''}">${pdf ? 'PDF' : u ? `<img src="${esc(u)}" alt="${esc(d.t)}" loading="lazy">` : ico('file')}</span>
         <span class="pie"><b>${d.t}</b><span>${pdf ? 'PDF' : 'Imagen'} · ${clF(a.subido_en)}</span></span></button>
-      ${ed ? `<button class="cl-link" style="padding:2px;align-self:flex-start;font-size:12px" data-a="subir" data-v="${d.tipo}">Reemplazar</button>` : ''}
+      ${ed ? `<button class="cl-link" style="padding:2px;align-self:flex-start;font-size:calc(12px + var(--fs,0px))" data-a="subir" data-v="${d.tipo}">Reemplazar</button>` : ''}
     </div>`;
   }).join('');
   const n = CL_DOCS.slice(0, 3).filter(d => clArch(st, x => x.tipo === d.tipo).length).length;
@@ -813,7 +813,7 @@ function clComprobantesHTML(st, d){
   const aviso = !cs.length ? '' : vc && vc.dias < 0
     ? `<div class="cl-aviso ro" style="margin-top:6px">${CL_SVG.alerta}<span><b>Comprobantes vencidos</b> · ${clF(prox)}</span></div>`
     : vc && vc.cls === 'am' ? `<div class="cl-aviso am" style="margin-top:6px">${CL_SVG.reloj}<span><b>Vencen en ${vc.dias} ${vc.dias === 1 ? 'día' : 'días'}</b> · ${clF(prox)}</span></div>` : '';
-  return `<div class="cl-hd" style="margin:16px 0 0"><h3 style="font-size:13.5px">Comprobantes de ingreso</h3>${ed ? '<button class="cl-link" data-a="comprobante">Subir comprobante</button>' : ''}</div>
+  return `<div class="cl-hd" style="margin:16px 0 0"><h3 style="font-size:calc(13.5px + var(--fs,0px))">Comprobantes de ingreso</h3>${ed ? '<button class="cl-link" data-a="comprobante">Subir comprobante</button>' : ''}</div>
     ${aviso}
     ${cs.length ? `<div class="cl-comps">${cs.map(a => { const pdf = clEsPdf(a), v = clVence(a.vence_en);
       return `<div class="cl-comp">
@@ -823,8 +823,8 @@ function clComprobantesHTML(st, d){
       </div>`; }).join('')}</div>` : '<div class="small muted" style="margin-top:6px">Sin comprobantes.</div>'}
     <div class="cl-ingreso">
       <div><div class="cl-lbl">Ingreso promedio</div><b>${ing.prom != null ? L(Math.round(ing.prom)) : +st.f.cliente.ingreso_verificado > 0 ? L(st.f.cliente.ingreso_verificado) : '—'}</b></div>
-      <div><div class="cl-lbl">Antigüedad laboral</div><b style="font-size:15px">${d.fecha_ingreso ? clTiempo(clMeses(d.fecha_ingreso)) : '—'}</b></div>
-      <div style="grid-column:1/-1;font-size:11.5px;color:var(--brand-dk)">${!ing.n ? (+st.f.cliente.ingreso_verificado > 0 ? 'Según el análisis de la solicitud' : 'Sin comprobantes') : ing.vencidos ? 'Con comprobantes vencidos' : 'Comprobantes vigentes'}</div>
+      <div><div class="cl-lbl">Antigüedad laboral</div><b style="font-size:calc(15px + var(--fs,0px))">${d.fecha_ingreso ? clTiempo(clMeses(d.fecha_ingreso)) : '—'}</b></div>
+      <div style="grid-column:1/-1;font-size:calc(11.5px + var(--fs,0px));color:var(--brand-dk)">${!ing.n ? (+st.f.cliente.ingreso_verificado > 0 ? 'Según el análisis de la solicitud' : 'Sin comprobantes') : ing.vencidos ? 'Con comprobantes vencidos' : 'Comprobantes vigentes'}</div>
     </div>`;
 }
 
