@@ -1599,7 +1599,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.1230';
+const APP_VER = '2026-12-15.1300';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1610,6 +1610,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.1300', f:'15 de diciembre de 2026', pop:true, items:[
+    { i:'•', t:'Los chats de quienes ya son clientes van directo a la asesora', r:['asistente','asesor','admin'],
+      d:'Si el número del chat ya está registrado en un cliente, la conversación pasa sola a la asesora de su última solicitud (o a la asesora con menos chats), sin pasar por la asistente. La asesora recibe el aviso y el chat sale en «Míos» con la nota «Ya es cliente: pasó directo». Los números que todavía no son clientes siguen llegando a la asistente como siempre.' }]},
   { v:'2026-12-15.1230', f:'15 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Asistente de crédito: más secciones', r:['asistente'],
       d:'Además de WhatsApp, ahora tiene Tablero, Prospectos, Posteo, Historial y Estadísticas. En Posteo puede marcar los pasos de cada desembolso.' },
@@ -15855,7 +15858,8 @@ function waChat(tel){
   const c = WA.convs.find(x => x.telefono === tel) || { telefono:tel }, conPf = WA.convs.includes(c);
   const emp = waEmpDe(tel), cliH = emp?.nombre || waCliDe(tel), nom = cliH || waNomV(c), ms = WA.msjs[tel];
   let dia = '', cuerpo = '', prev = '', pase = c.etapa && c.pasado_en ? new Date(c.pasado_en) : null;
-  const paseTxt = () => c.etapa === 'asesora' ? `${esc(waNom1(c.pasado_por))} le pasó la conversación a ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')} · ${fDT(c.pasado_en)}`
+  const paseTxt = () => c.etapa === 'asesora' && !c.pasado_por ? `Ya es cliente: el chat pasó directo a ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')} · ${fDT(c.pasado_en)}`
+    : c.etapa === 'asesora' ? `${esc(waNom1(c.pasado_por))} le pasó la conversación a ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')} · ${fDT(c.pasado_en)}`
     : `${esc(waNom1(c.pasado_por))} lo marcó como No aplica · ${fDT(c.pasado_en)}`;
   (ms || []).forEach(m => {
     const k = new Date(m.enviado_en).toDateString();
@@ -15981,7 +15985,7 @@ function waRevisarPases(convs){
   if (!S.me?.id) return;
   const k = 'vc_wa_pase_' + S.me.id; let marca;
   try { marca = localStorage.getItem(k); } catch(e){}
-  const mios = (convs || []).filter(c => c && c.etapa === 'asesora' && c.atendido_por === S.me.id && c.pasado_en && c.pasado_por && c.pasado_por !== S.me.id);
+  const mios = (convs || []).filter(c => c && c.etapa === 'asesora' && c.atendido_por === S.me.id && c.pasado_en && c.pasado_por !== S.me.id);
   const max = mios.reduce((a, c) => c.pasado_en > a ? c.pasado_en : a, '');
   if (!marca){ try { localStorage.setItem(k, max || new Date().toISOString()); } catch(e){} return; }
   const nuevos = mios.filter(c => new Date(c.pasado_en) > new Date(marca)).sort((a, b) => new Date(a.pasado_en) - new Date(b.pasado_en));
@@ -15991,9 +15995,10 @@ function waRevisarPases(convs){
 }
 function waAvisoPase(nuevos){
   const c = nuevos[nuevos.length - 1], nom = c.nombre_cliente || c.nombre || waTelFmt(c.telefono), quien = (S.perfiles[c.pasado_por]?.nombre || '').split(' ')[0];
-  const t = nuevos.length > 1 ? `${nuevos.length} clientes listos de WhatsApp` : 'Cliente listo de WhatsApp: ' + nom;
-  const b = nuevos.length > 1 ? nuevos.map(x => '· ' + (x.nombre_cliente || x.nombre || waTelFmt(x.telefono))).join('\n')
-    : `${quien || 'La asistente'} le pasó la conversación para que la atienda.`;
+  const nomDe = x => x.nombre_cliente || x.nombre || waTelFmt(x.telefono);
+  const t = nuevos.length > 1 ? `${nuevos.length} clientes de WhatsApp para usted` : (c.pasado_por ? 'Cliente listo de WhatsApp: ' : 'Cliente de WhatsApp: ') + nom;
+  const b = nuevos.length > 1 ? nuevos.slice(-8).reverse().map(x => '· ' + nomDe(x) + (x.pasado_por ? '' : ' (ya es cliente)')).join('\n') + (nuevos.length > 8 ? `\ny ${nuevos.length - 8} más` : '')
+    : c.pasado_por ? `${quien || 'La asistente'} le pasó la conversación para que la atienda.` : 'Ya es cliente: el chat le llegó directo, sin pasar por la asistente.';
   sonarAviso(t, b, nuevos.length > 1 ? t : `Cliente listo de WhatsApp, ${nom}`);
   try { if (!PUSH.on && 'Notification' in window && Notification.permission === 'granted' && document.hidden){
     const nt = new Notification(t, { body:b, tag:'vc-wa-pase', icon:'icon-192.png', badge:'badge-96.png' }); nt.onclick = () => { window.focus(); waIrChat(c.telefono); };
@@ -16655,7 +16660,7 @@ function waPerfilPanel(tel){
   const et = waEtapa(c), pf = WA.pf[tel] || (WA.pf[tel] = waPerfil(c)), ps = waPasos(pf), n = waNPasos(pf, tel), tt = waTotPasos(tel), listo = n === tt;
   const p = waLead(tel), lead = p && pbVe() ? `<button class="btn sm ghost" data-waprosp>${ico('inbox','sm')}Ver en Prospectos</button>` : '';
   if (et !== 'filtro' || !waPuedeFiltrar()){
-    const quien = c.pasado_por ? `${et === 'asesora' ? 'Lo pasó' : 'Lo revisó'} ${esc(waNom1(c.pasado_por))}${c.pasado_en ? ' · ' + fDT(c.pasado_en) : ''}` : '';
+    const quien = et === 'asesora' && !c.pasado_por && c.pasado_en ? `Ya es cliente: pasó directo · ${fDT(c.pasado_en)}` : c.pasado_por ? `${et === 'asesora' ? 'Lo pasó' : 'Lo revisó'} ${esc(waNom1(c.pasado_por))}${c.pasado_en ? ' · ' + fDT(c.pasado_en) : ''}` : '';
     const cab = et === 'asesora' ? `<div class="wa-pf-est ok">${ico('check','sm')} Con ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')}</div>`
       : et === 'no_aplica' ? `<div class="wa-pf-est no">No aplica${c.no_aplica_motivo ? ': ' + esc(c.no_aplica_motivo) : ''}</div>`
       : et === 'cerrado' ? `<div class="wa-pf-est no">Cerrado${c.no_aplica_motivo ? ': ' + esc(c.no_aplica_motivo) : ''}</div>`
