@@ -1600,7 +1600,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.1340';
+const APP_VER = '2026-12-15.1345';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1611,6 +1611,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.1345', f:'15 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'La actualización espera a que se cierre la conversación de WhatsApp', r:['admin'],
+      d:'Si hay una conversación de WhatsApp abierta, la app no se recarga aunque esté en segundo plano o sin tocarse; se actualiza en silencio después de cerrar la conversación.' } ] },
   { v:'2026-12-15.1340', f:'15 de diciembre de 2026', items:[
     { i:'•', t:'Cerrar la conversación de WhatsApp', r:['asistente','asesor','admin'],
       d:'En la computadora, la conversación abierta tiene una X arriba a la derecha para cerrarla (también con la tecla Esc). Lo que tenía escrito en el mensaje se conserva para cuando vuelva a abrir el chat.' } ] },
@@ -3193,6 +3196,7 @@ function momentoSeguro(){
   if ((S.dlgs || []).some(w => w.isConnected)) return false;
   if (S.dirty) return false;
   if (typeof WA !== 'undefined' && Object.values(WA.bor || {}).some(v => String(v || '').trim())) return false;
+  if (typeof WA !== 'undefined' && S.tab === 'whatsapp' && WA.sel) return false;   // con una conversación abierta espera a que la cierre (15-dic-2026)
   if (!document.hidden && Date.now() - (UPD.toque || 0) < 180000) return false;   // la está usando: espera a que la deje
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return false;
   return true;
