@@ -1,0 +1,21 @@
+/* VerifyCredit · WhatsApp · Tipificación de casos (14-dic-2026) */
+.tip-box{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:var(--card,#fff)}
+.tip-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tip-h .chip{display:inline-flex;align-items:center;gap:4px}
+.tip-sug{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;line-height:1.35;background:var(--brand2);color:var(--ink);border-radius:8px;padding:6px 8px}
+.tip-sug.w{box-shadow:inset 3px 0 0 #f59e0b}
+.tip-sug svg{flex:none;margin-top:1px}
+.tip-ro{font-size:13px}
+.tip-req{color:var(--red)}
+.tip-ops{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:4px}
+.tip-op{display:flex !important;justify-content:flex-start;text-align:left;margin:0;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13px}
+.tip-op input{width:auto !important;min-width:0;height:auto;flex:none;margin:0;padding:0}
+.tip-op span{flex:1;text-align:left}
+.tip-op.on{border-color:var(--brand);background:var(--brand2);font-weight:600}
+.tip-emb{display:flex;flex-direction:column;gap:6px;margin:8px 0 10px}
+.tip-er{display:grid;grid-template-columns:minmax(150px,240px) 1fr 44px minmax(0,160px);gap:10px;align-items:center;font-size:13px}
+.tip-er b{text-align:right}
+.tip-et{height:16px;background:var(--bg);border-radius:6px;overflow:hidden}
+.tip-et i{display:block;height:100%;background:var(--brand);border-radius:6px}
+.tip-et.p i{background:#f59e0b}
+@media (max-width:640px){.tip-ops{grid-template-columns:1fr}.tip-er{grid-template-columns:1fr 70px 36px}.tip-er>span:last-child{display:none}}
