@@ -1591,12 +1591,12 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/zonas-rojas.js?v=1"></script>
 <script src="modulos/cobro-wa.js?v=8"></script>
 <script src="modulos/familia.js?v=1"></script>
-<script src="modulos/wa-tipificacion.js?v=2"></script>
+<script src="modulos/wa-tipificacion.js?v=3"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.2340';
+const APP_VER = '2026-12-15.0010';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1607,6 +1607,13 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.0010', f:'15 de diciembre de 2026', pop:true, items:[
+    { i:'•', t:'Cada chat nuevo llega con su tipo de gestión propuesto', r:['asistente','asesor','analista','admin'],
+      d:'Apenas el cliente escribe, el sistema revisa si ya es cliente, si tiene préstamo o una solicitud en curso, y propone el tipo de gestión. Se ve en la lista (Refi, Reingreso, Nivelado) sin abrir el chat. Confírmelo antes de pasarlo a la asesora.' },
+    { i:'•', t:'Reingreso y cambio a nivelado piden menos requisitos', r:['asistente','asesor','analista','admin'],
+      d:'Igual que en refinanciamiento: basta el comprobante de pago (o 2 estados de cuenta) y la empresa donde trabaja ahora.' },
+    { i:'•', t:'Respuestas rápidas por tipo de gestión', r:['asistente','asesor','analista','admin'],
+      d:'Nuevas respuestas: /refi, /reingreso, /nivelado, /estado, /borroso y /monto. Al escribir / salen primero las que sirven para el tipo de gestión del cliente, marcadas «Para este cliente». En Administrar se elige el tipo de cada respuesta.' }]},
   { v:'2026-12-14.2340', f:'14 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Chats ordenados por prioridad', r:['asistente','asesor','analista','admin'],
       d:'Arriba salen los clientes que esperan respuesta, del que lleva más tiempo esperando al más nuevo. Después, los que ya tienen los requisitos y falta pasarlos a la asesora. Al final, los demás.' },
@@ -15658,7 +15665,7 @@ function waEtiqueta(c){
   if (et === 'asesora') return ['Con ' + waNom1(c.atendido_por),'c-violet'];
   if (et === 'no_aplica') return ['No aplica','c-gray'];
   if (et === 'cerrado') return ['Cerrado' + (c.no_aplica_motivo ? ': ' + c.no_aplica_motivo.split(':')[0] : ''),'c-gray'];
-  const pf = WA.pf[c.telefono] || waPerfil(c), n = waNPasos(pf, c.telefono), t = waTotPasos(c.telefono), rf = waTipDe(c.telefono) === 'refinanciamiento' ? 'Refi · ' : '';
+  const pf = WA.pf[c.telefono] || waPerfil(c), n = waNPasos(pf, c.telefono), t = waTotPasos(c.telefono), rf = WA_TIP_CORTO[waTipDe(c.telefono)] ? WA_TIP_CORTO[waTipDe(c.telefono)] + ' · ' : '';
   if (waLeadBot(c)) return [`${rf}Filtró el bot · revisar${n < t ? ' · ' + n + ' de ' + t : ''}`, n === t ? 'c-green' : 'c-teal'];
   if (n === t) return [rf + 'Perfil completo','c-green'];
   if (c.atendido_por) return [`${rf}Lo atiende ${waNom1(c.atendido_por)} · ${n} de ${t}`,'c-amber'];
@@ -16156,8 +16163,10 @@ function waRrTexto(t, tel){
 function waRrLista(tel, q){
   const c = WA.convs.find(x => x.telefono === tel), ps = c && waEtapa(c) === 'filtro' ? waPasosReq(WA.pf[tel] || waPerfil(c), tel) : null;
   const falta = new Set(ps ? Object.entries(WA_RR_REQ).filter(([k]) => !ps[k]).map(([, a]) => a) : []), qq = norm(q || '');
-  return (WA.rr || []).filter(r => !qq || norm(r.atajo).includes(qq) || norm(r.texto).includes(qq)).map(r => ({ ...r, falta:falta.has(r.atajo) }))
-    .sort((a, b) => (b.falta - a.falta) || ((a.orden || 0) - (b.orden || 0)) || a.atajo.localeCompare(b.atajo));
+  // Las del tipo de gestión del cliente van primero; las de otros tipos, al final
+  const tip = waTipDe(tel), rk = r => !r.submotivo ? 1 : r.submotivo === tip ? 0 : 2;
+  return (WA.rr || []).filter(r => !qq || norm(r.atajo).includes(qq) || norm(r.texto).includes(qq)).map(r => ({ ...r, falta:falta.has(r.atajo), deTipo:!!r.submotivo && r.submotivo === tip }))
+    .sort((a, b) => (b.falta - a.falta) || (rk(a) - rk(b)) || ((a.orden || 0) - (b.orden || 0)) || a.atajo.localeCompare(b.atajo));
 }
 function waRrPintar(){
   const pie = $('#main .wa-pie'), u = WA.rrUI; if (!pie) return;
@@ -16168,7 +16177,7 @@ function waRrPintar(){
     el.onmousedown = e => e.preventDefault();
     el.onclick = e => { const b = e.target.closest('[data-rri]'); if (b) return waRrUsar(WA.rrUI.l[+b.dataset.rri]); if (e.target.closest('[data-rradm]')){ waRrCerrar(); waRrAdmin(); } }; }
   el.innerHTML = `<div class="wa-rr-h"><span>Respuestas rápidas${u.q ? ' · /' + esc(u.q) : ''}</span>${WA.rrTabla ? '<button type="button" data-rradm>Administrar</button>' : ''}</div>`
-    + (l.length ? l.map((r, i) => `<button type="button" class="wa-rr-i${i === u.i ? ' on' : ''}" data-rri="${i}" role="option" aria-selected="${i === u.i}"><b>/${esc(r.atajo)}</b>${r.falta ? '<em>Le falta</em>' : ''}<span>${esc(waRrTexto(r.texto, WA.sel))}</span></button>`).join('')
+    + (l.length ? l.map((r, i) => `<button type="button" class="wa-rr-i${i === u.i ? ' on' : ''}" data-rri="${i}" role="option" aria-selected="${i === u.i}"><b>/${esc(r.atajo)}</b>${r.falta ? '<em>Le falta</em>' : r.deTipo ? '<em>Para este cliente</em>' : ''}<span>${esc(waRrTexto(r.texto, WA.sel))}</span></button>`).join('')
       : `<div class="wa-rr-v">${(WA.rr || []).length ? 'Ninguna respuesta con ese atajo.' : 'Todavía no hay respuestas rápidas.'}</div>`);
   el.querySelector('.wa-rr-i.on')?.scrollIntoView({ block:'nearest' });
 }
@@ -16204,35 +16213,38 @@ function waPedir(k){
   tx.setSelectionRange(tx.value.length, tx.value.length); WA.rrUI = { abierto:false, modo:'pedir' }; waRrUsar(r);
 }
 function waRrAdmin(){
+  if (typeof tipCargarCat === 'function' && !TIP.cat){ tipCargarCat().then(() => waRrAdmin()); return; }
   if (!WA.rrTabla) return toast('Las respuestas rápidas todavía no se pueden cambiar', true);
   const w = dialogo(`<h3>Respuestas rápidas</h3>
     <div class="small muted">En el chat escriba / y el atajo (por ejemplo /identidad) o toque el rayo. El texto queda en la caja para revisarlo antes de enviarlo. {cliente} pone el primer nombre del cliente y {yo}, el suyo.</div>
     <div class="wa-rra" id="rrL"></div>
     <div class="card" style="margin:0;padding:10px 12px"><b id="rrTi">Agregar respuesta</b>
       <label class="f" for="rrA">Atajo (sin espacios)</label><input id="rrA" maxlength="30" placeholder="Ej. horario" autocomplete="off">
-      <label class="f" for="rrT">Mensaje</label><textarea id="rrT" rows="3" maxlength="1000" placeholder="Ej. Atendemos de lunes a sábado…"></textarea></div>
+      <label class="f" for="rrT">Mensaje</label><textarea id="rrT" rows="3" maxlength="1000" placeholder="Ej. Atendemos de lunes a sábado…"></textarea>
+      <label class="f" for="rrS">Tipo de gestión</label><select id="rrS"><option value="">Para todos</option>${(typeof tipLista === 'function' ? tipLista('submotivo') : []).map(x => `<option value="${x.clave}">${esc(tipNom('motivo', x.padre))} · ${esc(x.nombre)}</option>`).join('')}</select>
+      <div class="small muted">Las del tipo de gestión del cliente salen primero en el chat.</div></div>
     <div class="btns"><button class="btn ghost" data-close>Cerrar</button><button class="btn ghost hidden" id="rrC">Cancelar cambio</button><button class="btn pri" id="rrG">Agregar</button></div>`);
   let edit = null;
-  const limpiar = () => { edit = null; w.querySelector('#rrA').value = ''; w.querySelector('#rrT').value = ''; w.querySelector('#rrTi').textContent = 'Agregar respuesta'; w.querySelector('#rrG').textContent = 'Agregar'; w.querySelector('#rrC').classList.add('hidden'); };
-  const lista = () => { w.querySelector('#rrL').innerHTML = (WA.rr || []).map(r => `<div class="wa-rra-i"><div><b>/${esc(r.atajo)}</b><span>${esc(r.texto)}</span></div>
+  const limpiar = () => { edit = null; w.querySelector('#rrA').value = ''; w.querySelector('#rrT').value = ''; w.querySelector('#rrS').value = ''; w.querySelector('#rrTi').textContent = 'Agregar respuesta'; w.querySelector('#rrG').textContent = 'Agregar'; w.querySelector('#rrC').classList.add('hidden'); };
+  const lista = () => { w.querySelector('#rrL').innerHTML = (WA.rr || []).map(r => `<div class="wa-rra-i"><div><b>/${esc(r.atajo)}</b>${r.submotivo && typeof tipNom === 'function' ? ` <span class="chip c-blue">${esc(tipNom('submotivo', r.submotivo))}</span>` : ''}<span>${esc(r.texto)}</span></div>
       <button class="btn sm ghost" data-e="${r.id}">${ico('edit','sm')}Editar</button><button class="btn sm ghost" data-x="${r.id}" aria-label="Borrar /${esc(r.atajo)}">${ico('x','sm')}</button></div>`).join('') || '<div class="empty">No hay respuestas rápidas.</div>'; };
   const err = e => { const m = e?.message || String(e); return /duplicate|unique/i.test(m) ? new Error('Ya hay una respuesta con ese atajo') : e; };
   lista();
   w.querySelector('#rrC').onclick = limpiar;
   w.querySelector('#rrL').onclick = e => {
     const be = e.target.closest('[data-e]'), bx = e.target.closest('[data-x]');
-    if (be){ const r = WA.rr.find(x => String(x.id) === be.dataset.e); if (!r) return; edit = r.id; w.querySelector('#rrA').value = r.atajo; w.querySelector('#rrT').value = r.texto;
+    if (be){ const r = WA.rr.find(x => String(x.id) === be.dataset.e); if (!r) return; edit = r.id; w.querySelector('#rrA').value = r.atajo; w.querySelector('#rrT').value = r.texto; w.querySelector('#rrS').value = r.submotivo || '';
       w.querySelector('#rrTi').textContent = 'Cambiar /' + r.atajo; w.querySelector('#rrG').textContent = 'Guardar cambio'; w.querySelector('#rrC').classList.remove('hidden'); w.querySelector('#rrT').focus(); }
     if (bx) run(bx, async () => { const r = WA.rr.find(x => String(x.id) === bx.dataset.x); if (!r || !confirm(`¿Borrar la respuesta /${r.atajo}?`)) return;
       const { error } = await sb.from('wa_respuestas').delete().eq('id', r.id); if (error) throw error;
       await waRrCargar(); if (edit === r.id) limpiar(); lista(); toast('Respuesta borrada'); });
   };
   w.querySelector('#rrG').onclick = e => run(e.currentTarget, async () => {
-    const atajo = norm(w.querySelector('#rrA').value).replace(/^\/+/, '').replace(/\s+/g, '-').replace(/[^a-z0-9_-]/g, ''), texto = w.querySelector('#rrT').value.trim();
+    const atajo = norm(w.querySelector('#rrA').value).replace(/^\/+/, '').replace(/\s+/g, '-').replace(/[^a-z0-9_-]/g, ''), texto = w.querySelector('#rrT').value.trim(), submotivo = w.querySelector('#rrS').value || null;
     if (!atajo) throw new Error('Escriba el atajo (letras o números, sin espacios)');
     if (!texto) throw new Error('Escriba el mensaje');
-    const q = edit ? sb.from('wa_respuestas').update({ atajo, texto, actualizado_en:new Date().toISOString() }).eq('id', edit)
-      : sb.from('wa_respuestas').insert({ atajo, texto, orden:Math.max(0, ...(WA.rr || []).map(r => r.orden || 0)) + 1 });
+    const q = edit ? sb.from('wa_respuestas').update({ atajo, texto, submotivo, actualizado_en:new Date().toISOString() }).eq('id', edit)
+      : sb.from('wa_respuestas').insert({ atajo, texto, submotivo, orden:Math.max(0, ...(WA.rr || []).map(r => r.orden || 0)) + 1 });
     const { error } = await q; if (error) throw err(error);
     await waRrCargar(); toast(edit ? 'Respuesta cambiada' : 'Respuesta agregada: /' + atajo); limpiar(); lista();
   });
@@ -16266,11 +16278,13 @@ const waPasos = pf => { const d = waDocs(pf);
   return { identidad: d.ambos > 0 || (d.frente > 0 && d.reverso > 0), ingresos: d.comp >= 1 || d.est >= 2,
     sector: waTiene(pf.ciudad) && (waTiene(pf.sector) || waTiene(pf.colonia)), empresa: waTiene(pf.empresa) }; };
 const WA_PASOS = [['identidad','Identidad'],['ingresos','Comprobantes'],['sector','Sector'],['empresa','Empresa']];
-// Requisitos según el tipo de gestión confirmado (pedido de Somar 14-dic-2026): en refinanciamiento la identidad y el sector
-// ya están en el sistema, solo se piden comprobantes (o estados de cuenta) y la empresa. Los demás tipos piden los 4.
+// Requisitos según el tipo de gestión (pedido de Somar 14-dic-2026): en refinanciamiento, reingreso y cambio de modalidad
+// la identidad y el domicilio ya están en el sistema: solo se piden comprobantes (o estados de cuenta) y la empresa.
+// Los demás tipos piden los 4.
 const WA_REQ_REFI = ['ingresos','empresa'];
+const WA_TIP_CORTO = { refinanciamiento:'Refi', reingreso:'Reingreso', cambio_modalidad:'Nivelado' };
 const waTipDe = tel => (typeof TIP !== 'undefined' && (TIP.info[tel]?.submotivo || TIP.lista?.[tel])) || '';
-const waReqKeys = tel => tel && waTipDe(tel) === 'refinanciamiento' ? WA_REQ_REFI : WA_PASOS.map(x => x[0]);
+const waReqKeys = tel => tel && WA_TIP_CORTO[waTipDe(tel)] ? WA_REQ_REFI : WA_PASOS.map(x => x[0]);
 const waTotPasos = tel => waReqKeys(tel).length;
 const waPasosReq = (pf, tel) => { const ps = waPasos(pf); return Object.fromEntries(waReqKeys(tel).map(k => [k, ps[k]])); };
 const waCompleto = (pf, tel) => Object.values(waPasosReq(pf, tel)).every(Boolean);
@@ -16298,13 +16312,14 @@ function waReqLista(pf, tel){
   const ingF = d.est === 1 ? 'Tiene 1 estado de cuenta: falta el otro mes, o 1 comprobante de pago' : 'Pídale 1 comprobante de pago reciente (hasta 4) o los estados de cuenta de los últimos 2 meses';
   const fila = (k, t, ok, v, falta, ir) => `<div class="wa-req${ok ? ' ok' : ''}"${!ok && ir ? ` data-wair="${ir}"` : ''}><span class="wa-req-i">${ok ? '✓' : '!'}</span>
     <div><b>${t}</b><div class="small">${esc(ok ? v : falta)}</div></div>${!ok && pide ? `<button type="button" class="wa-req-p" data-wapedir="${k}" title="Poner en el chat el mensaje que lo pide">Pedir</button>` : ''}</div>`;
-  const refi = rq.length < 4, emp = refi ? 'Empresa donde trabaja (confirme que sigue ahí)' : 'Empresa donde trabaja';
-  return `<div class="wa-req-h"><b>Requisitos${refi ? ' de refinanciamiento' : ''}</b><span>${n === t ? 'Completos' : `${n} de ${t} · faltan ${t - n}`}</span></div>
+  const refi = rq.length < 4, emp = refi ? 'Empresa donde trabaja (confirme cuál es ahora)' : 'Empresa donde trabaja';
+  const tipN = refi && typeof tipNom === 'function' ? tipNom('submotivo', waTipDe(tel)).toLowerCase() : '';
+  return `<div class="wa-req-h"><b>Requisitos${refi ? ' de ' + esc(tipN) : ''}</b><span>${n === t ? 'Completos' : `${n} de ${t} · faltan ${t - n}`}</span></div>
     ${rq.includes('identidad') ? fila('identidad', 'Fotos de la identidad', ps.identidad, waIdTxt(d), idF) : ''}
     ${fila('ingresos', 'Comprobantes o estados de cuenta', ps.ingresos, waIngTxt(d), ingF)}
     ${rq.includes('sector') ? fila('sector', 'Sector donde vive', ps.sector, [pf.colonia, pf.sector, pf.ciudad].filter(waTiene).join(', '), waTiene(pf.ciudad) ? 'Falta el sector o la colonia' : 'Falta: ciudad y sector o colonia', 'wpCiu') : ''}
     ${fila('empresa', emp, ps.empresa, [pf.empresa, pf.puesto].filter(waTiene).join(' · '), 'Falta: escriba la empresa', 'wpEmp')}
-    ${refi ? '<div class="small muted">La identidad y el domicilio ya están en el sistema. Si cambió de empresa o de domicilio, cambie el tipo de gestión a Nuevo ingreso o Reingreso.</div>' : ''}
+    ${refi ? '<div class="small muted">La identidad y el domicilio ya están en el sistema. Si no es cliente o los datos no coinciden, cambie el tipo de gestión a Nuevo ingreso.</div>' : ''}
     ${(rq.includes('identidad') && !ps.identidad) || !ps.ingresos ? '<div class="small muted">Las fotos y archivos se marcan en el chat: abajo de cada uno, elija qué es.</div>' : ''}`;
 }
 // Tarjeta de contacto arriba del perfil: nombre del cliente, teléfono y nombre que trae de WhatsApp
@@ -16448,7 +16463,7 @@ function waPerfilEnlazar(tel){
   box.querySelector('#wpPasar').onclick = e => run(e.currentTarget, async () => {
     const pf = waPerfilLeer(box, tel), ase = box.querySelector('#wpAse').value, c = WA.convs.find(x => x.telefono === tel);
     await tipAsegurar(tel);
-    if (!waCompleto(pf, tel)) throw new Error(waTotPasos(tel) < 4 ? 'Para refinanciamiento: marque el comprobante (o estados de cuenta) y escriba la empresa' : 'Complete identidad, comprobantes, sector y empresa antes de pasarlo');
+    if (!waCompleto(pf, tel)) throw new Error(waTotPasos(tel) < 4 ? 'Para este tipo de gestión: marque el comprobante (o estados de cuenta) y escriba la empresa' : 'Complete identidad, comprobantes, sector y empresa antes de pasarlo');
     if (!confirm(`¿Pasar a ${waNomV(c || { telefono:tel })} a ${S.perfiles[ase]?.nombre || 'la asesora'}? La conversación queda a su nombre y le llega un aviso.`)) return;
     // Si el bot todavía le contesta, primero se toma la conversación (el bot deja de responderle)
     if (!c?.atendido_por) await waFn({ accion:'tomar', telefono:tel });

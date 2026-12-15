@@ -42,7 +42,7 @@ async function tipInfo(tel, forzar){
 // Lo que está elegido (guardado o propuesto)
 function tipActual(tel){
   const i = TIP.info[tel] || {}, s = i.sugerida || {};
-  return { motivo: i.motivo || s.motivo || '', submotivo: i.submotivo || s.submotivo || '', guardado: !!i.submotivo, razon: s.razon || '', i };
+  return { motivo: i.motivo || s.motivo || '', submotivo: i.submotivo || s.submotivo || '', guardado: !!i.submotivo && !i.auto, razon: s.razon || '', i };
 }
 
 // Bloque «Tipo de gestión» del panel del cliente. solo = de lectura (chat ya pasado o cerrado)
@@ -54,7 +54,7 @@ function tipBloque(tel, solo){
   const aviso = s.razon ? `<div class="tip-sug${s.prestamo === 'atraso' ? ' w' : ''}">${ico('alert','sm')}<span>${esc(s.razon)}${s.cliente ? ' · ' + esc(s.cliente) : ''}</span></div>` : '';
   if (solo){
     return `<div class="tip-box" id="tipBox" data-solo="1"><div class="tip-h"><b>Tipo de gestión</b></div>
-      <div class="tip-ro">${a.guardado ? `${esc(tipNom('motivo', a.motivo))} · <b>${esc(tipNom('submotivo', a.submotivo))}</b>` : '<span class="muted">Sin tipificar</span>'}</div>
+      <div class="tip-ro">${a.guardado ? `${esc(tipNom('motivo', a.motivo))} · <b>${esc(tipNom('submotivo', a.submotivo))}</b>` : a.submotivo ? `${esc(tipNom('submotivo', a.submotivo))} <span class="muted">(propuesto, sin confirmar)</span>` : '<span class="muted">Sin tipificar</span>'}</div>
       ${i.resultado ? `<div class="small">Resultado: <b>${esc(tipNom('resultado', i.resultado))}</b>${i.perdida ? ' · ' + esc(tipNom('perdida', i.perdida)) : ''}</div>` : ''}
       ${!a.guardado && aviso ? aviso : ''}</div>`;
   }
@@ -75,7 +75,7 @@ function tipEnlazar(box, tel){
   const guardar = async () => {
     if (!m.value || !s.value) return;
     await rpc('wa_tipificar', { p_tel: tel, p_motivo: m.value, p_submotivo: s.value });
-    Object.assign(TIP.info[tel] ||= {}, { motivo: m.value, submotivo: s.value, en: new Date().toISOString(), por: S.me?.id });
+    Object.assign(TIP.info[tel] ||= {}, { motivo: m.value, submotivo: s.value, auto: false, en: new Date().toISOString(), por: S.me?.id });
     TIP.lista[tel] = s.value;
   };
   // Los requisitos cambian según el tipo (refinanciamiento pide menos): se repinta todo el panel
@@ -91,10 +91,11 @@ function tipEnlazar(box, tel){
 // Antes de pasar al asesor: el caso debe quedar tipificado (si solo está propuesto, se guarda lo que está en pantalla)
 async function tipAsegurar(tel){
   const box = $('#main .wa-perfil'), m = box?.querySelector('#tipM')?.value, s = box?.querySelector('#tipS')?.value;
-  if (TIP.info[tel]?.submotivo && (!m || (m === TIP.info[tel].motivo && s === TIP.info[tel].submotivo))) return;
+  const i = TIP.info[tel];
+  if (i?.submotivo && !i.auto && (!m || (m === i.motivo && s === i.submotivo))) return;
   if (!m || !s) throw new Error('Elija el tipo de gestión antes de pasarlo');
   await rpc('wa_tipificar', { p_tel: tel, p_motivo: m, p_submotivo: s });
-  Object.assign(TIP.info[tel] ||= {}, { motivo: m, submotivo: s }); TIP.lista[tel] = s;
+  Object.assign(TIP.info[tel] ||= {}, { motivo: m, submotivo: s, auto: false }); TIP.lista[tel] = s;
 }
 
 // Cerrar el caso: motivo, tipo y resultado obligatorios; «No califica» y «No le interesó» piden el porqué
