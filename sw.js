@@ -56,15 +56,17 @@ self.addEventListener('push', e => {
     // si la app está en pantalla, el aviso ya se ve y suena dentro de ella (Safari exige mostrarlo siempre)
     if (!apple && cs.some(c => c.visibilityState === 'visible' && c.focused)) return;
     return self.registration.showNotification(d.title || 'VerifyCredit', {
-      body: d.body || '', tag: d.tag || 'vc', renotify: true, icon: url('icon-192.png'), badge: url('badge-96.png'), data: { id: d.id || null } });
+      body: d.body || '', tag: d.tag || 'vc', renotify: true, icon: url('icon-192.png'), badge: url('badge-96.png'), data: { id: d.id || null, k: d.k || null } });
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const id = e.notification.data && e.notification.data.id;
+  const k = e.notification.data && e.notification.data.k;
+  const prom = typeof k === 'string' && k.startsWith('prom-');   // promesa de pago: abre al cliente de Cobro
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
     const c = cs.find(x => x.focused) || cs[0];
-    if (c){ if (id) c.postMessage({ abrir: id }); return c.focus(); }
-    return self.clients.openWindow('./' + (id ? '?sol=' + id : ''));
+    if (c){ if (prom) c.postMessage({ abrirK: k }); else if (id) c.postMessage({ abrir: id }); return c.focus(); }
+    return self.clients.openWindow('./' + (prom ? '?k=' + encodeURIComponent(k) : id ? '?sol=' + id : ''));
   }));
 });

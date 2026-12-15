@@ -1594,7 +1594,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-14.1925';
+const APP_VER = '2026-12-14.2000';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1605,6 +1605,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-14.2000', f:'14 de diciembre de 2026', pop:true, items:[
+    { i:'•', t:'Aviso cuando llega la hora de una promesa de pago', r:['gestor','verificador','analista','admin'],
+      d:'Si la promesa tiene hora, le llega una notificación a esa hora con el cliente y el monto; al tocarla se abre el cliente en Cobro. Si la promesa no tiene hora, a las 8:30 a. m. le llega un resumen con las promesas del día y lo lleva a Gestiones de hoy. Ponga la hora cuando el cliente diga una para que el aviso llegue a tiempo.' }]},
   { v:'2026-12-14.1900', f:'14 de diciembre de 2026', items:[
     { i:'•', t:'Letra más grande en toda la app', r:['asistente','asesor','analista','verificador','gestor','admin'],
       d:'Toda la letra de VerifyCredit subió 2 puntos para que se lea mejor, en PC y en celular. Los contratos y documentos impresos o en PDF no cambian.' }]},
@@ -2810,6 +2813,8 @@ async function init(){
   // Abierta desde un aviso: va directo a la solicitud
   const solQ = +new URLSearchParams(location.search).get('sol');
   if (solQ){ history.replaceState(null, '', location.pathname); if (S.sols.some(x => x.id === solQ)) abrirDetalle(solQ); }
+  const kQ = new URLSearchParams(location.search).get('k');
+  if (kQ){ history.replaceState(null, '', location.pathname); abrirDesdeAviso(kQ); }
 }
 // ================== Bloqueo con PIN e inicio del día ==================
 // Cada usuario tiene un PIN de 5 números (cifrado en la base). La app pide el PIN:
@@ -3275,9 +3280,19 @@ $('#btnBell').onclick = () => {
 // Toque en un aviso con la app abierta: abre la solicitud
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
   const id = +e.data?.abrir; if (id && S.me) abrirDetalle(id);
+  if (e.data?.abrirK && S.me) abrirDesdeAviso(e.data.abrirK);
   const a = e.data?.aviso;   // llegó un push con la app abierta: toast + caja + voz (los viejos se ignoran: el teléfono pudo tener la app dormida)
   if (a && S.me && Date.now() - (a.ts || 0) < 20000) avisoApp(a.title || 'VerifyCredit', a.body || '', a.id, { k:a.k, voz:a.voz });
 });
+// Aviso de promesa de pago: "prom-dia-…" lleva a Gestiones de hoy; "prom-<clave>" abre la ficha del cliente en Cobro
+async function abrirDesdeAviso(k){
+  k = String(k || '');
+  if (!k.startsWith('prom-')) return;
+  if (k.startsWith('prom-dia-')) return cbIrTab('cobrohoy');
+  const clave = k.slice(5), hay = () => (CB.d?.clientes || []).some(c => c.k === clave);
+  if (!hay()) { try { await cbCargar(true); } catch(_){} }
+  if (hay()) cbDetalle(clave); else cbIrTab('cobrohoy');
+}
 // ================== Sonido de caja y voz en los avisos ==================
 const AVISO = { sonido: () => localStorage.getItem('vc_aviso_sonido') !== '0', voz: () => localStorage.getItem('vc_aviso_voz') !== '0', ult: {} };
 let ACTX = null;
@@ -6255,7 +6270,7 @@ function cbVistaPintar(w, k){
         <div class="seg cb-canal">${Object.entries(CB_CANAL).map(([v, [t, i]]) => `<button type="button" data-cbc="${v}" class="${st.canal === v ? 'on' : ''}">${ico(i, 'sm')}${t}</button>`).join('')}</div>
         <label class="f">Resultado</label><div class="cb-rb">${resBtns}</div>
         ${st.res === 'promesa' ? `<div class="cb-prf"><div><label class="f">Fecha de la promesa</label><input type="date" id="cbPf" min="${hoyHN()}" max="${cbMas(hoyHN(), 45)}" value="${esc(st.fecha)}"></div>
-          <div><label class="f">Hora (opcional)</label><input type="time" id="cbPh" value="${esc(st.hora)}"></div>
+          <div><label class="f">Hora (opcional)</label><input type="time" id="cbPh" value="${esc(st.hora)}"><div class="small muted">Se le avisa a esa hora. Sin hora, el aviso llega a las 8:30 a. m.</div></div>
           <div><label class="f">Monto</label><input id="cbPm" inputmode="decimal" placeholder="Ej. 1500+300" value="${esc(st.monto)}"><div class="small ${montoN == null && st.monto ? 'cb-err' : 'muted'}" id="cbPmv">${st.monto ? montoN == null ? 'Monto no válido' : '= ' + cbL(montoN) : 'Puede escribir operaciones: 1500+300'}</div></div></div>` : ''}
         ${st.res === 'ya_pago' ? (() => { const pm = cbMonto(st.pago), r = cbReparto(c, pm || 0), vc = c.vc || [];
           if (vc.length && !vc.some(p => String(p.pid) === String(st.pagoP))) st.pagoP = vc[0].pid;
