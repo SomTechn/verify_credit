@@ -1599,7 +1599,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.1320';
+const APP_VER = '2026-12-15.1330';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1610,6 +1610,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.1330', f:'15 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'Actualizaciones en silencio', r:['admin'],
+      d:'La app se actualiza sola sin avisos ni barra: solo cuando está en segundo plano o lleva 3 minutos sin tocarse, y nunca con una ventana abierta, cambios sin guardar o un borrador de WhatsApp. Al recargar vuelve a la misma pestaña, solicitud y chat, sin mensaje de "App actualizada".' } ] },
   { v:'2026-12-15.1320', f:'15 de diciembre de 2026', items:[
     { i:'•', t:'Mensajes del celular sin nombre cuando no se sabe quién los escribió', r:['asistente','asesor','admin'],
       d:'En los chats de WhatsApp, un mensaje escrito en el celular o en WhatsApp Web ya no lleva el nombre de la asistente por defecto. Si el chat lo tiene una asesora (se lo pasaron o lo tomó), sale su nombre; si no, dice "Enviado desde el teléfono".' } ] },
@@ -2892,7 +2895,7 @@ async function init(){
   let vuelta = null; try { vuelta = JSON.parse(sessionStorage.getItem('vc_vuelta') || 'null'); sessionStorage.removeItem('vc_vuelta'); } catch(e){}
   if (vuelta && tabsRol().some(t => t[0] === vuelta.tab)) S.tab = vuelta.tab;
   pintarTabs(); pintar(); suscribir(); indicadorRed(); pbCargar();
-  if (vuelta){ window.scrollTo(0, vuelta.y || 0); if (vuelta.det != null && S.sols.some(x => x.id === vuelta.det)) abrirDetalle(vuelta.det); if (vuelta.ver) toast(`✨ App actualizada a la versión más reciente`); }
+  if (vuelta){ window.scrollTo(0, vuelta.y || 0); if (vuelta.det != null && S.sols.some(x => x.id === vuelta.det)) abrirDetalle(vuelta.det); if (vuelta.wa && S.tab === 'whatsapp' && typeof waAbrir === 'function') waAbrir(vuelta.wa); }
   if (outbox().length) programarEnvio(1500);
   const nov = () => (LK.on || $('#vDia')) ? setTimeout(nov, 2500) : mostrarNovedades(); setTimeout(nov, vuelta ? 1200 : 700);
   vigilarVersion(); mostrarInstalar(); pushRevisar(); $('#btnAviso').classList.toggle('hidden', rol() !== 'admin'); $('#btnPanel').classList.toggle('hidden', !(rol() === 'admin' || (S.me?.roles_extra || []).includes('gerente'))); revisarMeta(); iniciarMotivacion();
@@ -3160,7 +3163,8 @@ async function instalarApp(){
 }
 // ================== Actualización automática ==================
 // Revisa si hay una versión nueva publicada (al abrir, al volver a la app y cada 2 minutos).
-// Si la hay, recarga sola en un momento seguro: sin diálogos abiertos, sin cambios sin guardar y sin estar escribiendo.
+// Si la hay, recarga sola y en silencio (15-dic-2026: sin avisos ni barra): solo con la app en segundo plano o tras 3 minutos sin
+// tocarla, sin diálogos abiertos, sin cambios sin guardar, sin borradores de WhatsApp y sin estar escribiendo.
 // Los cambios pendientes de enviar están guardados en el teléfono, así que no se pierden al recargar.
 const UPD = { firma: null, nueva: null, revisando: false, timer: null, silencioso: false };
 async function revisarVersion(){
@@ -3179,27 +3183,25 @@ async function revisarVersion(){
     if (m && m[1] !== APP_VER){ UPD.nueva = m[1]; UPD.silencioso = !!av && av[1] !== 'todos' && rol() !== 'admin' && !av[1].split(',').map(x => x.trim()).includes(rol()); navigator.serviceWorker?.getRegistration?.().then(g => g && g.update()).catch(() => {}); intentarActualizar(); }
   } catch(e){} finally { UPD.revisando = false; }
 }
+UPD.toque = Date.now();
+['pointerdown','keydown','touchstart','wheel','scroll'].forEach(ev => window.addEventListener(ev, () => { UPD.toque = Date.now(); }, { passive:true, capture:true }));
 function momentoSeguro(){
   if ((S.dlgs || []).some(w => w.isConnected)) return false;
   if (S.dirty) return false;
+  if (typeof WA !== 'undefined' && Object.values(WA.bor || {}).some(v => String(v || '').trim())) return false;
+  if (!document.hidden && Date.now() - (UPD.toque || 0) < 180000) return false;   // la está usando: espera a que la deje
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return false;
   return true;
 }
 function intentarActualizar(forzar){
   if (!UPD.nueva) return;
   if (!forzar && !momentoSeguro()){
-    if (!UPD.silencioso && !$('#updBar')){
-      const b = document.createElement('div'); b.id = 'updBar';
-      b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:9999;background:#0A2A66;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:calc(13px + var(--fs,0px));max-width:calc(100% - 24px)';
-      b.innerHTML = '<span>✨ Hay una versión nueva. Se aplicará al terminar lo que está haciendo.</span><button class="btn sm" style="background:#FFD400;color:#0A2A66;white-space:nowrap" id="updYa">Actualizar ahora</button>';
-      document.body.appendChild(b); $('#updYa').onclick = () => intentarActualizar(true);
-    }
-    clearTimeout(UPD.timer); UPD.timer = setTimeout(() => intentarActualizar(), 8000);
+    clearTimeout(UPD.timer); UPD.timer = setTimeout(() => intentarActualizar(), 30000);
     return;
   }
   // Evita un ciclo de recargas si el servidor todavía entrega la copia anterior
   try { const prev = JSON.parse(localStorage.getItem('vc_upd_intento') || 'null'); if (prev && prev.ver === UPD.nueva && Date.now() - prev.t < 600000 && !forzar) return; localStorage.setItem('vc_upd_intento', JSON.stringify({ ver: UPD.nueva, t: Date.now() })); } catch(e){}
-  try { sessionStorage.setItem('vc_vuelta', JSON.stringify({ tab: S.tab, det: $('#sheet').classList.contains('hidden') ? null : S.det, y: window.scrollY, ver: UPD.nueva })); } catch(e){}
+  try { sessionStorage.setItem('vc_vuelta', JSON.stringify({ tab: S.tab, det: $('#sheet').classList.contains('hidden') ? null : S.det, y: window.scrollY, ver: UPD.nueva, wa: typeof WA !== 'undefined' ? WA.sel : null })); } catch(e){}
   // Dirección con ?v= para saltarse cualquier copia guardada del navegador
   location.replace(location.pathname + '?v=' + encodeURIComponent(UPD.nueva) + location.hash);
 }
