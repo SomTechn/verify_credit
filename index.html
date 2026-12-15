@@ -1579,7 +1579,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/comun/tabla-orden.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=1"></script>
 <script src="modulos/comun/pagos.js?v=4"></script>
-<script src="modulos/comun/visor.js?v=2"></script>
+<script src="modulos/comun/visor.js?v=3"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
 <script src="modulos/refi-detalle.js?v=20"></script>
 <script src="modulos/recorte.js?v=1"></script>
@@ -1598,7 +1598,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-15.1130';
+const APP_VER = '2026-12-15.1145';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1609,6 +1609,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-15.1145', f:'15 de diciembre de 2026', pop:true, items:[
+    { i:'•', t:'Fotos: acercar, alejar y mover', r:['asistente','asesor','analista','admin','verificador','gestor'],
+      d:'Al abrir una foto: en la computadora acerque o aleje con la rueda del mouse o con los botones − y +, y arrástrela para ver cualquier parte. En el celular, pellizque con dos dedos y arrastre con uno. Tocar la foto la acerca y otro toque la vuelve a ajustar. «Ajustar» la regresa a pantalla completa. Al soltar después de mover la foto, el visor ya no se cierra.' }]},
   { v:'2026-12-15.1130', f:'15 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'Seguimientos automáticos desactivados por ahora', r:['asistente','asesor','analista','admin'],
       d:'El sistema ya no programa solo los seguimientos ni cierra los chats como «Sin respuesta». Si el cliente dice cuándo manda lo que falta, use «Programar seguimiento» en el perfil: el chat le aparece en «Seguimientos de hoy» cuando toca.' }]},
