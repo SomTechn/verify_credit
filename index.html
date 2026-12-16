@@ -1600,7 +1600,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-16.0940';
+const APP_VER = '2026-12-16.0950';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -15753,7 +15753,13 @@ function waCambio(p){
 }
 setInterval(() => { if (!S.me || document.hidden || !waVe()) return;
   if (WA.pendPintar) waRepintar();
-  if (S.tab === 'whatsapp' ? Date.now() - (WA.at || 0) > 30000 : Date.now() - (WA.at || 0) > 120000) waCargar(); }, 10000);
+  // 16-dic-2026: los chats se actualizan al instante por tiempo real; la recarga completa de respaldo es cada hora (antes 30 s)
+  if (Date.now() - (WA.at || 0) > 3600000) { waCargar(); return; }
+  // alerta de seguimiento: se revisa en el mismo equipo (sin consultar la base) y se repinta cuando a un chat le toca
+  if (typeof SEG === 'object' && Date.now() - (WA.segRev || 0) > 60000){
+    const ahora = Date.now(), antes = WA.segRev || ahora; WA.segRev = ahora;
+    if (Object.values(SEG.lista || {}).some(x => x?.en && +new Date(x.en) > antes && +new Date(x.en) <= ahora)) waRepintar();
+  } }, 10000);
 // Acciones del asesor (función wa-enviar): enviar, tomar o devolver al bot
 async function waFn(body){
   if (!navigator.onLine) throw new Error('Sin conexión: esta acción necesita señal');
