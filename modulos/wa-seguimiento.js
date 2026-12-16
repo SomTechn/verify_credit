@@ -31,7 +31,9 @@ function segChip(c){
   if (!segActivo(c)) return '';
   const s = segDe(c.telefono);
   if (s.en){
+    // 16-dic-2026: la alerta solo aparece cuando ya toca (cumplidas las 2 horas o la hora programada)
     const v = new Date(s.en) <= new Date(), t = segNom(s);
+    if (!v) return '';
     return `<span class="chip ${v ? 'c-red' : 'c-amber'}" title="${esc(t + (s.nota ? ': ' + s.nota : '') + (s.cierre_en ? '. Se cierra solo ' + segFecha(s.cierre_en) : ''))}">Seguimiento · ${v ? 'ya toca' : esc(segFecha(s.en))}</span>`;
   }
   if (s.cierre_en) return `<span class="chip c-gray">Se cierra solo ${esc(segFecha(s.cierre_en))}</span>`;
