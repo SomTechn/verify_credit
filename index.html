@@ -1603,7 +1603,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-16.1100';
+const APP_VER = '2026-12-16.1340';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1614,6 +1614,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-16.1340', f:'16 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'WhatsApp: perfil del cliente más corto', r:['asistente','asesor','analista','admin'],
+      d:'En el perfil del cliente ya no sale el aviso para ponerle el nombre ni se piden el puesto y la antigüedad. «Tipo de gestión» y «Seguimiento» pasaron al final, después de la nota para la asesora.' }]},
   { v:'2026-12-16.1100', f:'16 de diciembre de 2026', items:[
     { i:'•', t:'Cobro: menos carga cuando el servidor está lento', r:['admin','gestor'],
       d:'Si el servidor tarda en responder, Cobro muestra lo último cargado y vuelve a intentar solo después de 1 minuto (luego 2, hasta 5), en vez de reintentar enseguida. El aviso ya no dice «Sin conexión» cuando su internet sí funciona.' }]},
@@ -16580,7 +16583,7 @@ function waReqLista(pf, tel){
     ${rq.includes('identidad') ? fila('identidad', 'Fotos de la identidad', ps.identidad, waIdTxt(d), idF) : ''}
     ${fila('ingresos', 'Comprobantes o estados de cuenta', ps.ingresos, waIngTxt(d), ingF)}
     ${rq.includes('sector') ? fila('sector', 'Sector donde vive', ps.sector, [pf.colonia, pf.sector, pf.ciudad].filter(waTiene).join(', '), waTiene(pf.ciudad) ? 'Falta el sector o la colonia' : 'Falta: ciudad y sector o colonia', 'wpCiu') : ''}
-    ${fila('empresa', emp, ps.empresa, [pf.empresa, pf.puesto].filter(waTiene).join(' · '), 'Falta: escriba la empresa', 'wpEmp')}
+    ${fila('empresa', emp, ps.empresa, pf.empresa, 'Falta: escriba la empresa', 'wpEmp')}
     ${refi ? '<div class="small muted">La identidad y el domicilio ya están en el sistema. Si no es cliente o los datos no coinciden, cambie el tipo de gestión a Nuevo ingreso.</div>' : ''}
     ${(rq.includes('identidad') && !ps.identidad) || !ps.ingresos ? '<div class="small muted">Las fotos y archivos se marcan en el chat: abajo de cada uno, elija qué es.</div>' : ''}`;
 }
@@ -16589,7 +16592,6 @@ function waContacto(c){
   const nc = (c.nombre_cliente || '').trim(), wa = waNomWa(c), nom = waNomV(c);
   return `<div class="wa-ct"><div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(nom))}</div>
     <div class="wa-ct-t"><b>${esc(nc || wa || 'Sin nombre')}</b><span>${esc(waTelFmt(c.telefono))}</span>${nc && wa && norm(wa) !== norm(nc) ? `<span class="wa-ct-wa">En WhatsApp: ~${esc(wa)}</span>` : ''}</div></div>
-    ${nc ? '' : '<div class="small wa-ct-av">Póngale el nombre como sale en la identidad para encontrar el chat fácil.</div>'}
     <div class="wa-ct-b"><button class="btn sm ghost" data-wanom>${ico('edit','sm')}${nc ? 'Cambiar nombre' : 'Poner nombre'}</button><button class="btn sm ghost" data-wavcf>${ico('user','sm')}Guardar en contactos</button></div>`;
 }
 // Contacto en formato vCard: el teléfono lo abre en Contactos para guardarlo
@@ -16774,8 +16776,6 @@ function waPerfilPanel(tel){
     <div class="wa-pf-c">
     ${waContacto(c)}
     ${waCoinHTML(tel)}
-    ${tipBloque(tel, false)}
-    ${typeof segBloque === 'function' ? segBloque(tel) : ''}
     <div class="wa-reqs" id="wpReq">${waReqLista(pf, tel)}</div>
     ${pf.delBot ? '<div class="small muted">Algunos datos los dio el cliente antes en el chat: confírmelos con él.</div>' : ''}
     <div class="wa-pf-g">
@@ -16784,9 +16784,10 @@ function waPerfilPanel(tel){
       ${comboHTML('wpCol', 'Barrio o colonia', pf.colonia, 'Opcional si ya puso el sector')}
       <div class="wa-pf-sec">${ico('briefcase','sm')} Empresa donde trabaja</div>
       ${comboHTML('wpEmp', 'Empresa', pf.empresa, 'Buscar o escribir la empresa')}
-      <div class="grid2"><div><label class="f">Puesto</label><input id="wpPue" value="${esc(pf.puesto || '')}" placeholder="Opcional"></div><div><label class="f">Antigüedad</label><input id="wpAnt" value="${esc(pf.antiguedad || '')}" placeholder="Opcional"></div></div>
       <label class="f">Nota para la asesora</label><textarea id="wpNota" rows="2" maxlength="300" placeholder="Opcional: lo que conviene que sepa">${esc(pf.nota || '')}</textarea>
     </div>
+    ${tipBloque(tel, false)}
+    ${typeof segBloque === 'function' ? segBloque(tel) : ''}
     </div>
     <div class="wa-pf-pasar${listo ? ' listo' : ''}">
       ${listo ? `<div class="wa-pf-ok">${ico('check','sm')} Perfil completo: listo para pasarlo a la asesora</div>` : '<div hidden></div>'}
@@ -16799,7 +16800,8 @@ function waPerfilPanel(tel){
 }
 function waPerfilLeer(box, tel){
   const v = id => (box.querySelector('#' + id)?.value || '').trim(), cb = k => (box.querySelector(`[data-cb="${k}"] [data-cbi]`)?.value || '').trim();
-  const o = { empresa:cb('wpEmp'), puesto:v('wpPue'), antiguedad:v('wpAnt'), ciudad:cb('wpCiu'), sector:cb('wpSec'), colonia:cb('wpCol'), nota:v('wpNota') };
+  const pv = WA.pf[tel] || {};
+  const o = { empresa:cb('wpEmp'), puesto:pv.puesto, antiguedad:pv.antiguedad, ciudad:cb('wpCiu'), sector:cb('wpSec'), colonia:cb('wpCol'), nota:v('wpNota') };
   Object.keys(o).forEach(k => { if (o[k] == null || o[k] === '') delete o[k]; });
   const d = WA.pf[tel]?.docs; if (d && Object.keys(d).length) o.docs = { ...d };
   return o;
