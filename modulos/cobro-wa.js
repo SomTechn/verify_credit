@@ -125,6 +125,7 @@ function cbwChatHTML(c){
   for (const m of d.msjs || []){
     const kd = new Date(m.enviado_en).toDateString();
     if (kd !== dia){ dia = kd; cuerpo += `<div class="cbw-dia">${esc(waDiaTxt(m.enviado_en))}</div>`; prev = ''; }
+    if (m.autor === 'sistema'){ cuerpo += `<div class="cbw-dia cbw-nota">${esc(m.texto || '')}</div>`; prev = ''; continue; }   // aviso de WhatsApp (álbum, tipo no soportado)
     const q = m.autor + '|' + (m.enviado_por || ''); cuerpo += cbwBurbuja(m, q !== prev); prev = q;
   }
   const v = cbwVentana(d), e = cbwEstado(c);

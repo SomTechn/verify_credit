@@ -38,6 +38,7 @@
 .cbw-tel{max-width:150px;font-size:calc(13px + var(--fs,0px))}
 .cbw-ms{flex:1;min-height:0;overflow-y:auto;padding:10px 6% 10px;background:#efeae2;display:flex;flex-direction:column;gap:2px}
 .cbw-vacio{margin:auto;color:#667781;font-size:calc(13.5px + var(--fs,0px));text-align:center;background:#fff9;padding:8px 12px;border-radius:8px}
+.cbw-nota{max-width:88%;text-align:center;background:#eef2f6;font-style:italic}
 .cbw-dia{align-self:center;background:#fff;color:#54656f;font-size:calc(12px + var(--fs,0px));padding:4px 10px;border-radius:7px;margin:8px 0;box-shadow:0 1px .5px rgba(11,20,26,.13)}
 .cbw-b{position:relative;max-width:78%;padding:6px 8px 18px;border-radius:8px;font-size:calc(14px + var(--fs,0px));line-height:1.35;box-shadow:0 1px .5px rgba(11,20,26,.13);word-wrap:break-word;margin-top:1px}
 .cbw-b.g{margin-top:6px}

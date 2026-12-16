@@ -1334,6 +1334,8 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:calc(12.5px + var(--fs,0px))
 .bh-t{display:flex;gap:6px;align-items:center;font-size:calc(13px + var(--fs,0px))} .bh-t input{width:auto;padding:4px 6px} .bh-dia.sin .bh-tr{opacity:.45;pointer-events:none}
 .bh-hist{max-height:180px;overflow:auto;font-size:calc(12.5px + var(--fs,0px))} .bh-hist div{padding:5px 0;border-bottom:1px solid var(--line)}
 .wa-fil{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px} .wa-fil::-webkit-scrollbar{display:none}
+/* Celular (16-dic-2026): los filtros en una sola fila que se desliza, para que se vean las conversaciones */
+@media (max-width:699px){ .wa-fil{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-padding:0 12px} }
 .wa-fil button{flex:none;border:0;border-radius:999px;padding:6px 12px;background:var(--wa-gris);color:#54656f;font:500 calc(13.5px + var(--fs,0px)) Inter,sans-serif;cursor:pointer;white-space:nowrap}
 .wa-fil button:hover{background:#e4e7ea} .wa-fil button.on{background:#d9fdd3;color:var(--wa-v2);font-weight:600}
 .wa-lista .alert{margin:0 12px 8px}
@@ -1387,6 +1389,7 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:calc(12.5px + var(--fs,0px))
   background-color:var(--wa-fondo);background-image:radial-gradient(rgba(84,101,111,.09) 1.1px,transparent 1.3px);background-size:20px 20px}
 .wa-msjs > .empty{margin:auto;padding:8px 16px;border-radius:8px;background:#fff;color:var(--wa-t2)}
 .wa-dia{align-self:center;margin:12px 0 8px;padding:5px 12px;border-radius:7.5px;background:#fff;color:#54656f;font-size:calc(12.5px + var(--fs,0px));box-shadow:0 1px .5px rgba(11,20,26,.13)}
+.wa-nota{align-self:center;max-width:80%;margin:8px 0;padding:5px 12px;border-radius:7.5px;background:#eef2f6;color:#54656f;font-size:calc(12px + var(--fs,0px));font-style:italic;text-align:center}
 .wa-pase{align-self:center;max-width:88%;margin:10px 0;padding:6px 12px;border-radius:7.5px;background:#ffeecd;color:#54656f;font-size:calc(12.5px + var(--fs,0px));text-align:center;box-shadow:0 1px .5px rgba(11,20,26,.13)}
 .wa-b{position:relative;max-width:min(65%,560px);padding:6px 9px 8px;border-radius:7.5px;font-size:calc(14.2px + var(--fs,0px));line-height:19px;color:var(--wa-t);overflow-wrap:anywhere;box-shadow:0 1px .5px rgba(11,20,26,.13)}
 .wa-b.cliente{align-self:flex-start;background:#fff} .wa-b.bot,.wa-b.asesor{align-self:flex-end;background:var(--wa-sal)}
@@ -1515,7 +1518,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=3">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
-<link rel="stylesheet" href="modulos/cobro-wa.css?v=3">
+<link rel="stylesheet" href="modulos/cobro-wa.css?v=4">
 <link rel="stylesheet" href="modulos/familia.css?v=2">
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
 </head>
@@ -1592,7 +1595,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/ruta-zonas.js?v=3"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
 <script src="modulos/zonas-rojas.js?v=1"></script>
-<script src="modulos/cobro-wa.js?v=8"></script>
+<script src="modulos/cobro-wa.js?v=9"></script>
 <script src="modulos/familia.js?v=1"></script>
 <script src="modulos/wa-tipificacion.js?v=3"></script>
 <script src="modulos/wa-seguimiento.js?v=5"></script>
@@ -1600,7 +1603,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-16.1000';
+const APP_VER = '2026-12-16.1030';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1611,6 +1614,13 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-16.1030', f:'16 de diciembre de 2026', pop:true, items:[
+    { i:'•', t:'WhatsApp: adiós al «Mmm, entiendo. Continúa.»', r:['asistente','asesor','analista','admin'],
+      d:'Ese texto no lo escribía el cliente: salía cuando mandaba varias fotos juntas. Ahora en su lugar se ve una nota gris «El cliente envió varias fotos juntas» y no cuenta como mensaje del cliente.' },
+    { i:'•', t:'WhatsApp: nombre del prospecto arriba del chat', r:['asistente','asesor','analista','admin'],
+      d:'Si el prospecto todavía no es cliente y tiene nombre en WhatsApp, ese nombre sale arriba del chat, con el número debajo. Ya no se cambia por «Unknown» cuando se le contesta desde el celular.' },
+    { i:'•', t:'WhatsApp en el celular: filtros en una fila', r:['asistente','asesor','analista','admin'],
+      d:'En el celular los filtros quedan en una sola fila que se desliza de lado, para que se vean más conversaciones.' }]},
   { v:'2026-12-15.1400', f:'15 de diciembre de 2026', items:[
     { i:'•', t:'Estadísticas: prospectos pasados a la asesora', r:['admin','analista'],
       d:'En Estadísticas, pestaña Solicitudes, la sección «Prospectos pasados a la asesora» muestra cuántos chats de WhatsApp pasó la asistente a la asesora cada día, el promedio por día hábil y cuántos llegaron a solicitud y a desembolso. Los chats de clientes que pasan solos no cuentan.' } ] },
@@ -15800,6 +15810,7 @@ const waNomC = c => (c?.nombre_cliente || '').trim() || (c?.nombre || '').trim()
 // En la lista y el encabezado del chat sale el número de celular en lugar del nombre del perfil de WhatsApp (pedido de Somar 14-dic-2026);
 // si la asistente ya le puso nombre al cliente, sale ese nombre con el número a la par
 const waNomV = c => (c?.nombre_cliente || '').trim() || waTelFmt(c?.telefono || '');
+const waNomWa = c => { const n = (c?.nombre || '').trim(); return n && n.toLowerCase() !== 'unknown' ? n : ''; };
 const waCliDe = tel => (WA.cli || {})[waTel8(tel)] || '';
 // 0 = el cliente espera respuesta · 1 = ya toca el seguimiento · 2 = requisitos completos, falta pasarlo · 3 = lo demás
 function waPrioridad(c){
@@ -15908,6 +15919,8 @@ function waTira(tel){
 function waChat(tel){
   const c = WA.convs.find(x => x.telefono === tel) || { telefono:tel }, conPf = WA.convs.includes(c);
   const emp = waEmpDe(tel), cliH = emp?.nombre || waCliDe(tel), nom = cliH || waNomV(c), ms = WA.msjs[tel];
+  // Prospecto sin nombre guardado: arriba sale el nombre que tiene en WhatsApp (pedido de Somar 16-dic-2026); en la lista sigue el número
+  const nomWa = waNomWa(c);
   let dia = '', cuerpo = '', prev = '', pase = c.etapa && c.pasado_en ? new Date(c.pasado_en) : null;
   const paseTxt = () => c.etapa === 'asesora' && !c.pasado_por ? `Ya es cliente: el chat pasó directo a ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')} · ${fDT(c.pasado_en)}`
     : c.etapa === 'asesora' ? `${esc(waNom1(c.pasado_por))} le pasó la conversación a ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')} · ${fDT(c.pasado_en)}`
@@ -15916,6 +15929,8 @@ function waChat(tel){
     const k = new Date(m.enviado_en).toDateString();
     if (pase && new Date(m.enviado_en) > pase){ cuerpo += `<div class="wa-pase">${paseTxt()}</div>`; pase = null; prev = ''; }
     if (k !== dia){ dia = k; cuerpo += `<div class="wa-dia">${esc(waDiaTxt(m.enviado_en))}</div>`; prev = ''; }
+    // Aviso de WhatsApp (16-dic-2026): álbum de fotos u otro tipo que WhatsApp no deja ver; no es mensaje del cliente ni nuestro
+    if (m.autor === 'sistema'){ cuerpo += `<div class="wa-nota">${esc(m.texto || '')}</div>`; prev = ''; return; }
     const q = m.autor + '|' + (m.autor === 'asesor' ? m.enviado_por || '' : '');
     cuerpo += waBurbuja(m, q !== prev); prev = q;
   });
@@ -15923,7 +15938,7 @@ function waChat(tel){
   const quien = emp ? 'Número de empleado' : c.atendido_por ? 'Lo atiende ' + (S.perfiles[c.atendido_por]?.nombre || 'un asesor') : 'Sin tomar';
   return `<div class="wa-chat-h"><button class="wa-ib wa-back" data-waback aria-label="Volver a los chats">${ico('chevL')}</button>
       <div class="av" style="background:${avColor(tel)}">${esc(iniciales(nom))}</div>
-      <div class="wa-chat-t"${conPf ? ` data-wapfa role="button" tabindex="0" title="${emp ? 'Ver el registro del empleado' : 'Ver el perfil del cliente'}"` : ''}>${cliH ? `<b class="wa-chat-nc">${esc(cliH)}</b><small class="wa-chat-telc">${esc(waTelFmt(tel))}</small>` : `<b>${esc(nom)}</b>`}<small>${cliH ? '' : (c.nombre_cliente || '').trim() ? esc(waTelFmt(tel)) + ' · ' : (c.nombre || '').trim() ? 'En WhatsApp: ~' + esc(c.nombre.trim()) + ' · ' : ''}${esc(quien)}</small></div>
+      <div class="wa-chat-t"${conPf ? ` data-wapfa role="button" tabindex="0" title="${emp ? 'Ver el registro del empleado' : 'Ver el perfil del cliente'}"` : ''}>${cliH ? `<b class="wa-chat-nc">${esc(cliH)}</b><small class="wa-chat-telc">${esc(waTelFmt(tel))}</small>` : `<b>${esc(nomWa && !(c.nombre_cliente || '').trim() ? nomWa : nom)}</b>`}<small>${cliH ? '' : (c.nombre_cliente || '').trim() || nomWa ? esc(waTelFmt(tel)) + ' · ' : ''}${esc(quien)}</small></div>
       ${c.atendido_por || emp ? '' : `<button class="wa-tomar" data-waac="tomar">${ico('user','sm')}Tomar</button>`}
       ${conPf ? `<button class="wa-ib wa-pfb" data-wapfa aria-label="Ver el perfil del cliente" title="Perfil del cliente">${ico('idcard')}</button>` : ''}
       ${c.atendido_por ? `<details class="wa-menu"><summary class="wa-ib" aria-label="Más opciones">${ico('more')}</summary><div><button data-waac="soltar">Devolver al bot</button></div></details>` : ''}
@@ -16552,7 +16567,7 @@ function waReqLista(pf, tel){
 }
 // Tarjeta de contacto arriba del perfil: nombre del cliente, teléfono y nombre que trae de WhatsApp
 function waContacto(c){
-  const nc = (c.nombre_cliente || '').trim(), wa = (c.nombre || '').trim(), nom = waNomV(c);
+  const nc = (c.nombre_cliente || '').trim(), wa = waNomWa(c), nom = waNomV(c);
   return `<div class="wa-ct"><div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(nom))}</div>
     <div class="wa-ct-t"><b>${esc(nc || wa || 'Sin nombre')}</b><span>${esc(waTelFmt(c.telefono))}</span>${nc && wa && norm(wa) !== norm(nc) ? `<span class="wa-ct-wa">En WhatsApp: ~${esc(wa)}</span>` : ''}</div></div>
     ${nc ? '' : '<div class="small wa-ct-av">Póngale el nombre como sale en la identidad para encontrar el chat fácil.</div>'}

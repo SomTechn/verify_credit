@@ -5,6 +5,9 @@
 // Solo acepta llamadas con el encabezado x-webhook-token igual a bot_config.webhook_token.
 // Desplegada con verify_jwt = false (la autenticación es el token).
 // Body {"reprocesar": true} (con el mismo token) pasa a mensajes los eventos que aún no lo estén.
+// 16-dic-2026: lo que WhatsApp Cloud no soporta (álbum de fotos, encuestas…: error 131051) llega de BuilderBot con el texto
+// de relleno «Mmm, entiendo. Continúa.»; se guarda como nota del sistema (autor 'sistema') y no como mensaje del cliente.
+// El nombre de WhatsApp solo se toma de mensajes del cliente (los del celular de la empresa llegan como «Unknown»).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const sb = createClient(
@@ -107,11 +110,17 @@ async function procesar(eventoId: number, payload: any, recibido?: string) {
   if (tel.length < 8) return;
 
   const saliente = ev === "message.outgoing";
-  const autor = saliente ? "bot" : (d.fromMe === true ? "asesor" : "cliente");
-  const tipo = saliente ? "text" : String(d.type ?? d.contentType ?? "text");
+  const raw = d.raw ?? {};
+  const errs = Array.isArray(raw.errors) ? raw.errors : [];
+  // deno-lint-ignore no-explicit-any
+  const noSoportado = !saliente && d.fromMe !== true && (!!raw.unsupported || errs.some((e: any) => Number(e?.code) === 131051));
+  const autor = saliente ? "bot" : noSoportado ? "sistema" : (d.fromMe === true ? "asesor" : "cliente");
+  const tipo = saliente ? "text" : noSoportado ? "aviso" : String(d.type ?? d.contentType ?? "text");
   let texto: string = typeof d.body === "string" ? d.body : "";
   if (texto.startsWith("_event_")) texto = "";
-  const raw = d.raw ?? {};
+  if (noSoportado) texto = raw.unsupported?.type === "album"
+    ? "El cliente envió varias fotos juntas. Las fotos llegan aparte, justo abajo."
+    : "El cliente envió un tipo de mensaje que WhatsApp no deja ver aquí (por ejemplo, una encuesta, un contacto o una ubicación en vivo). Revíselo en el celular.";
   if (!texto && raw[tipo]?.caption) texto = String(raw[tipo].caption);
   const esMedia = MEDIA.has(tipo);
   if (!texto && !esMedia) return;
@@ -126,7 +135,7 @@ async function procesar(eventoId: number, payload: any, recibido?: string) {
 
   const { data: id, error } = await sb.rpc("wa_guardar_mensaje", {
     p_tel: tel,
-    p_nombre: saliente ? "" : String(d.pushName ?? d.name ?? ""),
+    p_nombre: autor === "cliente" ? String(d.pushName ?? d.name ?? "") : "",
     p_wamid: saliente ? "" : String(d.messageId ?? d.message_id ?? raw.id ?? ""),
     p_autor: autor,
     p_tipo: tipo,
