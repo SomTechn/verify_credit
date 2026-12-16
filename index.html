@@ -1603,7 +1603,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-16.1030';
+const APP_VER = '2026-12-16.1100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1614,6 +1614,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-16.1100', f:'16 de diciembre de 2026', items:[
+    { i:'•', t:'Cobro: menos carga cuando el servidor está lento', r:['admin','gestor'],
+      d:'Si el servidor tarda en responder, Cobro muestra lo último cargado y vuelve a intentar solo después de 1 minuto (luego 2, hasta 5), en vez de reintentar enseguida. El aviso ya no dice «Sin conexión» cuando su internet sí funciona.' }]},
   { v:'2026-12-16.1030', f:'16 de diciembre de 2026', pop:true, items:[
     { i:'•', t:'WhatsApp: adiós al «Mmm, entiendo. Continúa.»', r:['asistente','asesor','analista','admin'],
       d:'Ese texto no lo escribía el cliente: salía cuando mandaba varias fotos juntas. Ahora en su lugar se ve una nota gris «El cliente envió varias fotos juntas» y no cuenta como mensaje del cliente.' },
@@ -5875,20 +5878,36 @@ const CB_NIV_RES = { no_contesta:'No contesta', volver_llamar:'Volver a llamar',
 // Si la base tarda más de 8 s en responder (carga alta), Postgres corta la consulta con "statement timeout":
 // se reintenta una vez sola y, si sigue fallando, se conserva lo último cargado con un aviso claro.
 const cbEsTimeout = e => /statement timeout|timed out|timeout/i.test(String(e?.message || e || ''));
-const cbErrTxt = e => cbEsTimeout(e) ? 'La base de datos tardó en responder. Se muestra lo último cargado y se reintenta sola en un minuto.' : errMsg(e);
+// Si el teléfono sí tiene internet, un corte por tiempo es el servidor lento y no «sin conexión» (16-dic-2026)
+const cbServidorLento = e => cbEsTimeout(e) || (navigator.onLine && esRed(e));
+const cbErrTxt = e => cbServidorLento(e) ? 'El servidor está tardando en responder. Se muestra lo último cargado y se reintenta solo en un momento.' : errMsg(e);
 // Después de guardar una gestión, promesa, visita o solicitud desde Cobro, la pantalla ya muestra el cambio al momento.
 // La recarga completa de la cartera espera 20 s sin nuevos guardados: con «Guardar y siguiente» se pide una sola vez al final
 // y no una por cada gestión (14-dic-2026, para bajar el consumo de la base).
 let cbRecT = null;
 function cbCargarLuego(){ clearTimeout(cbRecT); cbRecT = setTimeout(() => { cbRecT = null; cbCargar(true); }, 20000); }
-async function cbCargar(silencioso, reintento){
+// Una sola carga a la vez (16-dic-2026): si ya hay una en curso, se espera esa misma en vez de pedir otra.
+// Si el servidor está lento, ya no se reintenta enseguida (eso le sumaba carga): se espera 1 minuto, luego 2, hasta 5.
+let cbCurso = null, cbEspera = 0, cbReT = null;
+const CB_TABS = ['cobro','cobrosup','cobrohoy','cobrorep','cobrohist','ruta','visitas'];
+function cbCargar(silencioso, reintento){
+  if (cbCurso) return cbCurso;
+  cbCurso = cbCargar1(silencioso, reintento).finally(() => { cbCurso = null; });
+  return cbCurso;
+}
+async function cbCargar1(silencioso, reintento){
   if (!reintento){ clearTimeout(cbRecT); cbRecT = null; }   // una recarga normal reemplaza la que estaba en espera
   const [a, b, , md] = await Promise.allSettled([rpc('cobro_datos', {}), soloPresencial() ? Promise.resolve({}) : rpc('cobro_extra', {}), cbwNumero(), soloPresencial() ? Promise.resolve(null) : rpc('cobro_meta_diaria', {})]);
   if (md.status === 'fulfilled') CB.md = md.value;
-  if (a.status === 'fulfilled'){ CB.d = a.value; CB.x = b.status === 'fulfilled' ? b.value : (CB.x || {}); CB.err = b.status === 'fulfilled' ? null : 'Supervisión: ' + cbErrTxt(b.reason); CB.cargado = true; CB.at = Date.now(); cbResSync(); cbPrep(); }
+  if (a.status === 'fulfilled'){ CB.d = a.value; CB.x = b.status === 'fulfilled' ? b.value : (CB.x || {}); CB.err = b.status === 'fulfilled' ? null : 'Supervisión: ' + cbErrTxt(b.reason); CB.cargado = true; CB.at = Date.now(); cbEspera = 0; cbResSync(); cbPrep(); }
   else {
-    if (!reintento && cbEsTimeout(a.reason)){ await new Promise(r => setTimeout(r, 2500)); return cbCargar(silencioso, true); }
     CB.err = cbErrTxt(a.reason); CB.cargado = true; if (!silencioso) console.error(a.reason);
+    if (cbServidorLento(a.reason)){
+      cbEspera = Math.min(cbEspera ? cbEspera * 2 : 60000, 300000);
+      clearTimeout(cbReT);
+      cbReT = setTimeout(() => { cbReT = null; if (!CB_TABS.includes(S.tab)) return;
+        cbCargar(true).then(() => { if (CB_TABS.includes(S.tab) && !(S.dlgs || []).some(w => w.isConnected) && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) pintar(); }); }, cbEspera);
+    }
   }
 }
 // Nombre de la cartera (incluye carteras creadas desde los archivos)
