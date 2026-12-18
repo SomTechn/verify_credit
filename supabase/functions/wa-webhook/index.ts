@@ -133,7 +133,9 @@ async function procesar(eventoId: number, payload: any, recibido?: string) {
     if (ya?.length) return;
   }
 
-  const { data: id, error } = await sb.rpc("wa_guardar_mensaje", {
+  // 18-dic-2026: si la base está lenta y la llamada falla, se reintenta (antes el mensaje se perdía del panel).
+  // Es seguro repetir: wa_guardar_mensaje no duplica un mensaje con el mismo wamid.
+  const args = {
     p_tel: tel,
     p_nombre: autor === "cliente" ? String(d.pushName ?? d.name ?? "") : "",
     p_wamid: saliente ? "" : String(d.messageId ?? d.message_id ?? raw.id ?? ""),
@@ -143,7 +145,13 @@ async function procesar(eventoId: number, payload: any, recibido?: string) {
     p_media_estado: esMedia ? "pendiente" : null,
     p_enviado_en: saliente ? (recibido ?? new Date().toISOString()) : fecha(d.timestamp ?? raw.timestamp),
     p_evento_id: eventoId,
-  });
+  };
+  let id: unknown = null, error: { message: string } | null = null;
+  for (const espera of [0, 2000, 6000]) {
+    if (espera) await new Promise((r) => setTimeout(r, espera));
+    ({ data: id, error } = await sb.rpc("wa_guardar_mensaje", args));
+    if (!error) break;
+  }
   if (error) { console.error("wa_guardar_mensaje", error.message); return; }
   if (esMedia && id) await guardarMedia(id as number, tel, d);
 }
