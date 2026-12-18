@@ -145,6 +145,8 @@ async function procesar(eventoId: number, payload: any, recibido?: string) {
     p_media_estado: esMedia ? "pendiente" : null,
     p_enviado_en: saliente ? (recibido ?? new Date().toISOString()) : fecha(d.timestamp ?? raw.timestamp),
     p_evento_id: eventoId,
+    // De qué proyecto de BuilderBot (número) llegó: el de cobro no entra a la bandeja de créditos (18-dic-2026)
+    p_proyecto: String(payload?.projectId ?? d.projectId ?? "") || null,
   };
   let id: unknown = null, error: { message: string } | null = null;
   for (const espera of [0, 2000, 6000]) {

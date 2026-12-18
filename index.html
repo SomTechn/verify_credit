@@ -15859,7 +15859,7 @@ async function waCargar(){
   if (WA.otraVez){ WA.otraVez = false; waCargar(); }
 }
 async function waCargarChat(tel){
-  const { data, error } = await sb.from('wa_mensajes').select('*').eq('telefono', tel).order('enviado_en').order('id').limit(800);
+  const { data, error } = await sb.from('wa_mensajes').select('*').eq('telefono', tel).eq('canal', 'creditos').order('enviado_en').order('id').limit(800);
   if (error) throw error;
   // Los que se están enviando se quedan al final (sin repetir el que ya guardó el servidor)
   const pend = (WA.pend[tel] || []).filter(p => !(data || []).some(x => x.autor === 'asesor' && x.texto === p.texto && new Date(x.enviado_en) >= new Date(p.enviado_en) - 60000));
@@ -15888,6 +15888,7 @@ function waCambio(p){
   if (!waVe()) return;
   if (p?.table === 'wa_conversaciones' && p.new) waRevisarPases([p.new]);
   const m = p?.table === 'wa_mensajes' ? p.new : null;
+  if (m?.canal === 'cobro') return;   // mensajes del número de cobro: solo en la ficha de Cobro (18-dic-2026)
   if (m && p.eventType === 'INSERT' && m.autor === 'cliente' && S.tab !== 'whatsapp' && !waEmpDe(m.telefono))
     toast('WhatsApp: mensaje de ' + waNomV(WA.convs.find(c => c.telefono === m.telefono) || { telefono:m.telefono }));
   if (p?.table === 'wa_conversaciones' && WA.cargado) waAplicarConv(p);

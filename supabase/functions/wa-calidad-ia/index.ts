@@ -97,7 +97,7 @@ async function calificar(id: number) {
   // La conversación del caso: desde que escribió hasta el cierre (o hasta ahora), máximo 150 mensajes
   const hasta = k.cerrado_en ? new Date(new Date(k.cerrado_en).getTime() + 30 * 60e3).toISOString() : new Date().toISOString();
   const { data: ms } = await sb.from("wa_mensajes").select("autor, tipo, texto, enviado_en, enviado_por")
-    .eq("telefono", k.telefono).gte("enviado_en", k.inicio).lte("enviado_en", hasta).order("enviado_en").limit(150);
+    .eq("telefono", k.telefono).eq("canal", "creditos").gte("enviado_en", k.inicio).lte("enviado_en", hasta).order("enviado_en").limit(150);
   const lista = ms || [];
   if (!lista.some((m) => m.autor !== "cliente")) throw new Error("Todavía nadie le ha respondido al cliente");
   const ids = [...new Set(lista.map((m) => m.enviado_por).filter(Boolean))] as string[];

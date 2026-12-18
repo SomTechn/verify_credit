@@ -117,7 +117,7 @@ function cbwChatHTML(c){
   const d = CBW.chat[c.k];
   const tels = d?.tels || [];
   const cab = `<div class="cbw-h1">${cbwAvatar(c)}<div class="cbw-ht"><b>${esc(cbTitulo(c.nombre))}</b>
-      <small>${d?.tel ? esc(telFmt(d.tel)) : c.tel ? esc(c.tel) : 'Sin teléfono'} · ${d ? d.atendido_por ? (d.atendido_por === S.me?.id ? 'a su cargo' : 'lo atiende ' + esc((d.atendido_nombre || '').split(' ')[0] || 'otro usuario')) : 'lo atiende el bot' : 'cargando…'}</small></div>
+      <small>${d?.tel ? esc(telFmt(d.tel)) : c.tel ? esc(c.tel) : 'Sin teléfono'} · ${d ? d.propio ? 'desde su número de cobro ' + esc(d.numero || '') : d.atendido_por ? (d.atendido_por === S.me?.id ? 'a su cargo' : 'lo atiende ' + esc((d.atendido_nombre || '').split(' ')[0] || 'otro usuario')) : 'lo atiende el bot' : 'cargando…'}</small></div>
       ${tels.length > 1 ? `<label class="sr" for="cbwTel">Teléfono del chat</label><select id="cbwTel" class="cbw-tel">${tels.map(t => `<option value="${t}"${t === d.tel ? ' selected' : ''}>${esc(telFmt(t))}</option>`).join('')}</select>` : ''}</div>`;
   if (!d) return `<div class="card cbw">${cab}<div class="cbw-ms"><div class="cbw-vacio">Cargando el chat…</div></div></div>`;
   if (d.error) return `<div class="card cbw">${cab}<div class="cbw-ms"><div class="cbw-vacio cb-err">${esc(d.error)}</div></div></div>`;
