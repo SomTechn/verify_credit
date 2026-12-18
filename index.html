@@ -1603,7 +1603,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-18.1310';
+const APP_VER = '2026-12-18.1400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1614,6 +1614,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-18.1400', f:'18 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'WhatsApp: la bandeja se actualiza con menos consultas para que el sistema no se ponga lento', r:['admin'],
+      d:'Cada mensaje nuevo ya no recarga toda la bandeja en cada equipo: se pone el cambio que llega en tiempo real y la recarga completa se hace como máximo cada 2 minutos. La lista de empleados se trae cada 30 minutos.' }]},
   { v:'2026-12-18.1310', f:'18 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Cobro: la imagen del ranking de gestores muestra los intereses que faltan para la meta a la fecha', r:['analista','admin'] }]},
   { v:'2026-12-18.1300', f:'18 de diciembre de 2026', pop:false, items:[
@@ -15836,8 +15839,11 @@ async function waCargar(){
     if (error) throw error;
     WA.convs = data || []; WA.error = null; WA.cargado = true; WA.at = Date.now();
     if (WA.telUsr === undefined){ const r = await sb.from('config_app').select('valor').eq('clave', 'wa_tel_usuario').maybeSingle(); WA.telUsr = r.data?.valor || null; }
-    const re = await sb.from('wa_empleados').select('tel8, telefono, nombre, nota, creado_en');
-    if (!re.error){ WA.emp = {}; (re.data || []).forEach(x => WA.emp[x.tel8] = x); WA.empOk = true; }
+    // La lista de empleados casi no cambia: se trae al abrir y luego cada 30 minutos (antes en cada recarga)
+    if (!WA.empOk || Date.now() - (WA.empAt || 0) > 1800000){
+      const re = await sb.from('wa_empleados').select('tel8, telefono, nombre, nota, creado_en');
+      if (!re.error){ WA.emp = {}; (re.data || []).forEach(x => WA.emp[x.tel8] = x); WA.empOk = true; WA.empAt = Date.now(); }
+    }
     waRevisarPases(WA.convs);
     if (typeof tipCargarLista === 'function') await Promise.all([tipCargarLista(), typeof segCargar === 'function' ? segCargar() : null]);
     // Números que ya están registrados en un cliente: «Cliente: nombre»
@@ -15884,14 +15890,44 @@ function waCambio(p){
   const m = p?.table === 'wa_mensajes' ? p.new : null;
   if (m && p.eventType === 'INSERT' && m.autor === 'cliente' && S.tab !== 'whatsapp' && !waEmpDe(m.telefono))
     toast('WhatsApp: mensaje de ' + waNomV(WA.convs.find(c => c.telefono === m.telefono) || { telefono:m.telefono }));
+  if (p?.table === 'wa_conversaciones' && WA.cargado) waAplicarConv(p);
   clearTimeout(waT);
   waT = setTimeout(async () => {
     if (m && WA.sel === m.telefono && S.tab === 'whatsapp'){
       try { await waCargarChat(m.telefono); } catch(e){}
       if (m.autor === 'cliente') sb.rpc('wa_marcar_leida', { p_tel: m.telefono }).then(() => {}, () => {});
     }
-    await waCargar();
+    // 18-dic-2026: el servidor se saturó porque cada mensaje hacía que cada equipo con WhatsApp abierto recargara
+    // toda la bandeja (5 a 6 consultas). Ahora se aplica el cambio que trae el tiempo real y la recarga completa
+    // de respaldo se hace como máximo cada 2 minutos.
+    const nuevos = WA.convs.map(c => c.telefono).filter(t => t && !(waTel8(t) in (WA.cli ||= {})));
+    if (nuevos.length){
+      try { const r = await sb.rpc('wa_clientes_de', { p_tels:nuevos });
+        if (!r.error){ nuevos.forEach(t => WA.cli[waTel8(t)] = null); (r.data || []).forEach(x => WA.cli[x.tel8] = x.nombre); } } catch(e){}
+    }
+    pintarTabs();
+    if (S.tab === 'whatsapp') waRepintar();
   }, 500);
+  waCargarLuego();
+}
+// Pone en la bandeja la conversación que llegó por tiempo real (sin consultar la base)
+function waAplicarConv(p){
+  const row = p?.new, viejo = p?.old;
+  if (p?.eventType === 'DELETE'){ if (viejo?.telefono) WA.convs = WA.convs.filter(c => c.telefono !== viejo.telefono); return true; }
+  if (!row?.telefono || (p.errors && p.errors.length)) return false;
+  const i = WA.convs.findIndex(c => c.telefono === row.telefono);
+  if (i >= 0) WA.convs[i] = { ...WA.convs[i], ...row }; else WA.convs.push(row);
+  const t = c => c.ultimo_en ? +new Date(c.ultimo_en) : 0;
+  WA.convs.sort((a, b) => t(b) - t(a));
+  if (WA.convs.length > 300) WA.convs.length = 300;
+  return true;
+}
+// Recarga completa de respaldo (listas de seguimiento y tipificación incluidas): como máximo una cada 2 minutos
+const WA_RECARGA_MIN = 120000;
+function waCargarLuego(){
+  if (WA.luegoT) return;
+  const falta = Math.max(1500, WA_RECARGA_MIN - (Date.now() - (WA.at || 0)));
+  WA.luegoT = setTimeout(() => { WA.luegoT = null; if (!document.hidden) waCargar(); else WA.at = 0; }, falta);
 }
 setInterval(() => { if (!S.me || document.hidden || !waVe()) return;
   if (WA.pendPintar) waRepintar();
