@@ -1603,7 +1603,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-18.1200';
+const APP_VER = '2026-12-18.1300';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1614,6 +1614,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-18.1300', f:'18 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'Cobro: la lista sale ordenada por el mayor monto atrasado', r:['analista','admin'],
+      d:'La lista de clientes de Cobro ahora abre con los atrasos de mayor monto primero (interés pendiente + capital de las cuotas que cuentan como mora). El orden «Prioridad» y los demás siguen en el selector.' }]},
   { v:'2026-12-18.1200', f:'18 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Cobro: el ranking de gestores se puede descargar como imagen', r:['analista','admin'],
       d:'En el Ranking de gestores hay un botón «Descargar imagen». Baja una imagen con cada gestor, la meta a la fecha, los intereses, la mora y el capital cobrados a la fecha, el logro a la fecha y la fecha y hora de la última actualización de lo cobrado del sistema general.' }]},
@@ -5856,7 +5859,7 @@ function nvCargaDlg(){
 // y motivación del gestor (meta diaria de gestiones, racha, semana, posición del equipo y pagos del día).
 // Reglas en supabase/migrations/20261128180000_cobro_base.sql y 20261128190000_cobro_gestiones.sql.
 // Gestores: solo sus carteras. Asesor, analista, gerente y admin: todo. Cargan archivos: analista, gerente y admin.
-const CB = { d:null, cargado:false, at:0, err:null, f:{ q:'', cart:'', v:'todos', ord:'prioridad' }, pag:1, det:{} };
+const CB = { d:null, cargado:false, at:0, err:null, f:{ q:'', cart:'', v:'todos', ord:'monto' }, pag:1, det:{} };
 const CB_TRAMOS = [['t0','Vence hoy',0,0],['t1','1 a 7 días',1,7],['t2','8 a 30 días',8,30],['t3','31 a 60',31,60],['t4','61 a 90',61,90],['t5','91 a 150',91,150],['t6','Más de 150',151,1e9]];
 // Canales para registrar (SMS se quitó el 4-dic-2026; queda solo para mostrar gestiones viejas)
 const CB_CANAL = { llamada:['Llamada','phone'], whatsapp:['WhatsApp','msg'], visita:['Visita','pin'] };
@@ -6095,6 +6098,9 @@ function cbActividad(uid){
   let record = 0; for (const x of a) record = Math.max(record, x.n);
   return { hoy:h, meta, hechas, mh, racha, sem, metaSem, prev, record };
 }
+// Monto atrasado (regla de Somar, 18-dic-2026): interés pendiente + capital de las cuotas que cuentan como mora,
+// lo mismo que muestra la tarjeta. Los de saldo residual o al día no tienen atraso.
+const cbAtr = c => c.residual ? 0 : (c.ip || 0) + (c.cp || 0);
 function cbFiltrar(){
   const f = CB.f, ids = cbAlcance(), q = rfHn(f.q);
   let ls = (CB.d.clientes || []).filter(c => !ids || ids.includes(c.cartera_id));
@@ -6105,7 +6111,8 @@ function cbFiltrar(){
     olv:c => !c.residual && c.dias >= 60 && (!c.g || cbDias(String(c.g.en).slice(0, 10), cbHoy()) >= 5) };
   ls = ls.filter(F[f.v] || (c => c.tramo === f.v));
   if (q) ls = ls.filter(c => rfHn(c.nombre).includes(q) || (c.tel && telLimpio(c.tel).includes(q)) || (c.tl || []).some(x => x[0].includes(q.replace(/\D/g, '') || '~')));
-  const o = { prioridad:(a, b) => a.prio - b.prio || (b.dias ?? -1) - (a.dias ?? -1) || b.ip - a.ip,
+  const o = { monto:(a, b) => cbAtr(b) - cbAtr(a) || (b.dias ?? -1) - (a.dias ?? -1),
+    prioridad:(a, b) => a.prio - b.prio || (b.dias ?? -1) - (a.dias ?? -1) || b.ip - a.ip,
     atraso:(a, b) => (b.dias ?? -1) - (a.dias ?? -1) || b.ip - a.ip, interes:(a, b) => b.ip - a.ip, nombre:(a, b) => a.nombre.localeCompare(b.nombre) }[f.ord] || (() => 0);
   return ls.slice().sort(o);
 }
@@ -6386,7 +6393,7 @@ async function pintarCobro(){
     ${(() => { const n1 = cnt('pres'), n2 = cnt('pres2'); if (!n1 && !n2) return '';
       return `<div class="alert ${n1 ? 'err' : 'warn'} small cb-pres">${ico('pin', 'sm')} ${n1 ? `<b>${n1} cliente${n1 > 1 ? 's' : ''} pasa${n1 > 1 ? 'n' : ''} a presencial el ${cbJuevesTxt(cbJueves(0))}</b> por tener más de ${CB_PRES_DIAS()} días de atraso ese día. <button class="cb-lk" data-cbv="pres">Ver</button>` : ''}
         ${n2 ? `${n1 ? ' ' : ''}${n2} más pasaría${n2 > 1 ? 'n' : ''} el ${cbJuevesTxt(cbJueves(1))} si no pagan antes. <button class="cb-lk" data-cbv="pres2">Ver</button>` : ''}</div>`; })()}
-    ${proms.filter(c => !c.gHoy).length ? `<div class="alert warn small">${proms.filter(c => !c.gHoy).length} promesa(s) de pago vencen hoy o ya vencieron sin gestión de hoy. Están primero en la lista.</div>` : ''}
+    ${proms.filter(c => !c.gHoy).length ? `<div class="alert warn small">${proms.filter(c => !c.gHoy).length} promesa(s) de pago vencen hoy o ya vencieron sin gestión de hoy.${f.ord === 'prioridad' ? ' Están primero en la lista.' : ''}</div>` : ''}
     ${mias.length > 1 ? `<div class="gs-f">${mfHtml('id="cbCart"', d.todos ? 'Todas las carteras' : 'Todas mis carteras', mias.map(c => [c.id, c.nombre]), f.cart)}</div>` : ''}
     ${cbHero()}
     ${gestor ? kpisGestor : kpisMora}
@@ -6394,7 +6401,8 @@ async function pintarCobro(){
     ${cbMetaDiaria()}
     <div class="mt-cols"><div class="mt-main">
       <div class="nv-vs">${vistas.map(([v, t]) => [v, t, cnt(v)]).filter(([v, , n]) => n || f.v === v).map(([v, t, n]) => `<button data-cbv="${v}" class="${f.v === v ? 'on' : ''}${v === 'prhoy' && n ? ' al' : ''}">${t} <b>${n}</b></button>`).join('')}
-        <select id="cbOrd" class="cb-ord"><option value="prioridad" ${f.ord === 'prioridad' ? 'selected' : ''}>Prioridad</option><option value="atraso" ${f.ord === 'atraso' ? 'selected' : ''}>Más días de atraso</option><option value="interes" ${f.ord === 'interes' ? 'selected' : ''}>Mayor interés pendiente</option><option value="nombre" ${f.ord === 'nombre' ? 'selected' : ''}>Nombre</option></select></div>
+        <select id="cbOrd" class="cb-ord"><option value="monto" ${f.ord === 'monto' ? 'selected' : ''}>Mayor monto atrasado</option><option value="prioridad" ${f.ord === 'prioridad' ? 'selected' : ''}>Prioridad</option><option value="atraso" ${f.ord === 'atraso' ? 'selected' : ''}>Más días de atraso</option><option value="interes" ${f.ord === 'interes' ? 'selected' : ''}>Mayor interés pendiente</option><option value="nombre" ${f.ord === 'nombre' ? 'selected' : ''}>Nombre</option></select></div>
+      ${f.ord === 'monto' ? '<div class="small muted" style="margin:-4px 2px 8px">Mayor monto atrasado primero: interés pendiente + capital de las cuotas que cuentan como mora.</div>' : ''}
       ${f.ord === 'prioridad' ? '<div class="small muted" style="margin:-4px 2px 8px">Prioridad: promesas que vencen hoy, cuotas de hoy, nunca gestionados, sin gestionar hoy (más atraso primero) y al final los ya gestionados hoy.</div>' : ''}
       <div class="mt-srch cb-srch">${ico('search', 'sm')}<input id="cbQ" placeholder="Buscar cliente o teléfono" value="${esc(f.q)}"></div>
       <div id="cbL">${cbLista(cbFiltrar())}</div></div>
