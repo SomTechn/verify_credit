@@ -1603,7 +1603,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-18.1000';
+const APP_VER = '2026-12-18.1100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1614,6 +1614,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-18.1100', f:'18 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'Las solicitudes nuevas y sus cambios aparecen solos aunque estés escribiendo en el buscador o tengas una ventanita abierta: se actualizan al cerrarla o al salir del campo', r:['admin','asesor','analista','verificador','asistente'] },
+  ]},
   { v:'2026-12-18.1000', f:'18 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Cobro: lo cobrado se pega con los intereses sin la mora', r:['analista','admin'],
       d:'El sistema general ahora da los intereses cobrados y la mora en columnas separadas. Al pegar «Cobrado del ciclo según el sistema», los intereses se toman tal cual, sin restarles la mora, y la mora sigue aparte. Si se pega una tabla con el formato anterior (intereses + mora juntos), se reconoce sola.' }]},
@@ -9005,16 +9008,34 @@ function pintarConservando(y = window.scrollY){
   const M = $('#main'), sc = [...M.querySelectorAll('*')].map((e, i) => [i, e.scrollLeft, e.scrollTop]).filter(x => x[1] || x[2]);
   const h0 = M.offsetHeight; M.style.minHeight = h0 + 'px';
   const fin = () => { const els = M.querySelectorAll('*'); sc.forEach(([i, l, t]) => { const e = els[i]; if (e){ e.scrollLeft = l; e.scrollTop = t; } }); window.scrollTo(0, y); M.style.minHeight = ''; };
-  const r = pintar(); if (r && typeof r.then === 'function') r.then(fin, fin); else { fin(); requestAnimationFrame(fin); setTimeout(fin, 80); }
+  const r = pintar(); if (r && typeof r.then === 'function') return r.then(fin, fin); else { fin(); requestAnimationFrame(fin); setTimeout(fin, 80); }
 }
+// Si no se puede repintar ahora (ventanita abierta, arrastrando o escribiendo), queda pendiente y se repinta apenas se pueda
 function pintarSuave(){
   vtPintar();
-  if ((S.dlgs || []).some(w => w.isConnected)) return;
-  if (document.body.classList.contains('arrastrando-kc')) return;   // no repintar mientras se arrastra una tarjeta
-  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'q') return;
+  if ((S.dlgs || []).some(w => w.isConnected)) return void (S.pendPintar = true);
+  if (document.body.classList.contains('arrastrando-kc')) return void (S.pendPintar = true);   // no repintar mientras se arrastra una tarjeta
+  const a = document.activeElement;
+  const escribe = a && a.id !== 'q' && a.id !== 'mtQ' && (a.tagName === 'TEXTAREA' || a.isContentEditable || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color)$/i.test(a.type)));
+  if (escribe) return void (S.pendPintar = true);   // está escribiendo: se repinta al salir del campo
+  S.pendPintar = false;
   if (['stats','pagos','params','usuarios','refi','referidos','vercomo','gestor','nivelado','tutoriales','notifs','clientes','caja','incobrables'].includes(S.tab)) return;   // pantallas pesadas: se actualizan al entrar
-  pintarConservando();
+  // El buscador de Mi trabajo y los filtros (listas, casillas) se conservan: texto, cursor y resultados
+  const id = a && a !== document.body && a.id && $('#main').contains(a) ? a.id : null;
+  const mt = id === 'mtQ' ? { v: a.value, i: a.selectionStart, f: a.selectionEnd } : null;
+  const volver = () => {
+    const n = id && document.getElementById(id); if (!n || n === document.activeElement) return;
+    if (mt){ n.value = mt.v; try { n.focus({ preventScroll:true }); n.setSelectionRange(mt.i, mt.f); } catch(e){} if (mt.v.trim().length >= 2 && n.oninput) n.oninput(); }
+    else if (document.activeElement === document.body) try { n.focus({ preventScroll:true }); } catch(e){}
+  };
+  const r = pintarConservando();
+  if (r && typeof r.then === 'function') r.then(volver, volver); else volver();
 }
+function reintentarPintar(){
+  if (!S.pendPintar) return;
+  setTimeout(() => { if (S.pendPintar && S.me && !document.hidden && $('#sheet').classList.contains('hidden')) pintarSuave(); }, 60);
+}
+document.addEventListener('focusout', reintentarPintar);
 function pintar(){
   // Si cambió de vista con una solicitud abierta, el detalle se cierra (antes se quedaba encima y había que retroceder)
   if (!$('#sheet').classList.contains('hidden') && S.tabDet && S.tab !== S.tabDet){
@@ -9496,7 +9517,7 @@ function dialogo(html, opt = {}){
 }
 let popIgnore = 0;
 function histBack(){ return new Promise(r => { popIgnore++; const h = () => { window.removeEventListener('popstate', h); r(); }; window.addEventListener('popstate', h); history.back(); setTimeout(r, 400); }); }
-function cerrarDialogo(w, fromPop){ if (!w.isConnected) return Promise.resolve(); w.remove(); S.dlgs = (S.dlgs||[]).filter(x => x !== w); return fromPop ? Promise.resolve() : histBack(); }
+function cerrarDialogo(w, fromPop){ if (!w.isConnected) return Promise.resolve(); w.remove(); S.dlgs = (S.dlgs||[]).filter(x => x !== w); if (!S.dlgs.some(x => x.isConnected)) reintentarPintar(); return fromPop ? Promise.resolve() : histBack(); }
 function pedirTexto(titulo, placeholder, okTxt, cls='pri'){
   return new Promise(res => {
     const w = dialogo(`<h3>${esc(titulo)}</h3><textarea id="ptT" rows="3" placeholder="${esc(placeholder)}"></textarea>
@@ -13556,7 +13577,7 @@ function activarArrastre(board){
     if (d.activo) S._dragFin = Date.now();
     d.ghost?.remove(); d.bar?.remove(); d.card?.classList.remove('arrastrando');
     document.querySelectorAll('.col.drop').forEach(e => e.classList.remove('drop'));
-    document.body.classList.remove('arrastrando-kc'); board.style.scrollSnapType = '';
+    document.body.classList.remove('arrastrando-kc'); board.style.scrollSnapType = ''; reintentarPintar();
     window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu);
     d = null;
   };
@@ -16908,7 +16929,7 @@ function suscribir(){
   if (esGestor()) return;
   if (canal) sb.removeChannel(canal);
   const este = canal = sb.channel('vc')
-    .on('postgres_changes', { event:'*', schema:'public', table:'solicitudes' }, p => { avisar(p); programarRecarga(p); })
+    .on('postgres_changes', { event:'*', schema:'public', table:'solicitudes' }, p => { try { avisar(p); } catch(e){ console.error(e); } programarRecarga(p); })
     .on('postgres_changes', { event:'*', schema:'public', table:'comentarios' }, p => {
       const sid = p.new?.solicitud_id || p.old?.solicitud_id;
       if (S.det && (!sid || sid === S.det)) cargarComentarios();
@@ -16933,7 +16954,7 @@ function suscribir(){
     })
     .subscribe(st => {
       if (este !== canal) return;   // el canal anterior se cerró a propósito al volver a suscribirse: no es una caída
-      if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED'){ S.rtCaido = true; if (st !== 'CLOSED') setTimeout(suscribir, 5000); }
+      if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED'){ S.rtCaido = true; setTimeout(() => { if (este === canal) suscribir(); }, 5000); }   // también si el servidor cerró el canal
       else if (st === 'SUBSCRIBED' && S.rtCaido){ S.rtCaido = false; recargarTodo(); }
     });
 }
@@ -17054,7 +17075,7 @@ function iniciarMotivacion(){
   prog();
 }
 document.addEventListener('visibilitychange', async () => {
-  if (!document.hidden && S.me){ revisarMeta(); pbCambio(); await cargarSolicitudes(); pintarTabs(); if ($('#sheet').classList.contains('hidden')) pintarSuave(); }
+  if (!document.hidden && S.me){ if (canal && canal.state !== 'joined' && canal.state !== 'joining') suscribir(); revisarMeta(); pbCambio(); await cargarSolicitudes(); pintarTabs(); if ($('#sheet').classList.contains('hidden')) pintarSuave(); }
 });
 setInterval(async () => { if (S.me && !document.hidden && $('#sheet').classList.contains('hidden')){ await cargarSolicitudes(); pintarTabs(); pintarSuave(); } }, 60000);
 
