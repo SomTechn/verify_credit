@@ -6223,8 +6223,7 @@ async function cbRankingImagen(){
   };
   filas.forEach((r, i) => fila(r, i, top + 38 + i * hRow, false));
   if (filas.length > 1) fila(tot, 0, top + 38 + filas.length * hRow, true);
-  T('Intereses sin la mora, según el sistema general (más lo pagado en préstamos de VerifiCrédito). La mora y el capital se muestran aparte.', X0, H - 34, F(500, 13), '#5B6B82');
-  T('VerifiCrédito', W - X0, H - 34, F(800, 14), '#1877F2', 'right');
+  T('VerifyCredit', W - X0, H - 34, F(800, 14), '#1877F2', 'right');
   const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
   if (!blob) return toast('No se pudo crear la imagen.', true);
   descargarBlob(blob, `ranking_gestores_${cbHoy()}.png`);
