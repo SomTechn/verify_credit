@@ -1603,7 +1603,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-18.1100';
+const APP_VER = '2026-12-18.1200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1614,6 +1614,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-18.1200', f:'18 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'Cobro: el ranking de gestores se puede descargar como imagen', r:['analista','admin'],
+      d:'En el Ranking de gestores hay un botón «Descargar imagen». Baja una imagen con cada gestor, la meta a la fecha, los intereses, la mora y el capital cobrados a la fecha, el logro a la fecha y la fecha y hora de la última actualización de lo cobrado del sistema general.' }]},
   { v:'2026-12-18.1100', f:'18 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Las solicitudes nuevas y sus cambios aparecen solos aunque estés escribiendo en el buscador o tengas una ventanita abierta: se actualizan al cerrarla o al salir del campo', r:['admin','asesor','analista','verificador','asistente'] },
   ]},
@@ -6143,8 +6146,10 @@ function cbMoraTd(ids){
 }
 // Meta y cobrado por gestor (lo cobrado viene del sistema general, por usuario)
 // Meta y cobrado por gestor, ordenado por % de logro (meta a la fecha)
+// Gestores del ranking, ordenados por % de logro de la meta a la fecha (lo usan la tabla y la imagen para descargar)
+const cbRankRs = () => cbGestoresAlc().filter(r => +r.meta > 0 || r.im != null).slice().sort((a, b) => cbPct(cbI(b) || 0, b.meta) - cbPct(cbI(a) || 0, a.meta));
 function cbTablaCarteras(){
-  const rs = cbGestoresAlc().filter(r => +r.meta > 0 || r.im != null).slice().sort((a, b) => cbPct(cbI(b) || 0, b.meta) - cbPct(cbI(a) || 0, a.meta));
+  const rs = cbRankRs();
   if (!rs.length) return '';
   const bar = p => `<div class="row" style="gap:8px"><div class="nv-bar" style="height:8px;min-width:70px"><i style="width:${Math.min(100, p)}%;background:${p >= 100 ? 'var(--green)' : 'var(--brand)'}"></i></div><b>${p.toFixed(0)}%</b></div>`;
   const fila = (r, i, b) => { const ri = cbI(r), pf = cbPct(ri || 0, r.meta), pc = r.meta_cierre ? cbPct(ri || 0, r.meta_cierre) : null;
@@ -6161,8 +6166,69 @@ function cbTablaCarteras(){
   const tot = { meta:cbSum(rs, r => r.meta), meta_cierre:rs.every(r => r.meta_cierre != null) ? cbSum(rs, r => r.meta_cierre) : null, im:cbSum(rs, r => r.im), mora:cbSum(rs, r => r.mora), cap:cbSum(rs, r => r.cap),
     ant:fa ? { fecha:fa, meta:cbSum(rs, r => r.ant.meta), im:cbSum(rs, r => r.ant.im), mora:cbSum(rs, r => r.ant.mora) } : null };
   const f = rs.map(r => r.fecha).filter(Boolean).sort();
-  return `<div class="mt-sec">Ranking de gestores <small>por % de logro de la meta a la fecha${f.length ? ' · cobrado según el sistema al ' + rfFd(f[f.length - 1]) : ''}${fa ? ' · en gris, el dato del día anterior (' + cbFdS(fa) + ')' : ''}</small></div><div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t nv-t"><thead><tr><th></th><th>Gestor</th><th class="num">Meta a la fecha</th><th class="num">Intereses cobrados</th><th class="num">Mora cobrada (aparte)</th><th>Logro a la fecha</th><th class="num">Falta a la fecha</th><th class="num" title="Saldo de capital de los clientes en mora entre el saldo de capital de toda la cartera">% de mora</th><th>Logro al cierre</th><th class="num">Falta al cierre</th><th class="num">Meta al cierre</th></tr></thead>
+  return `<div class="mt-sec"><span>Ranking de gestores <small>por % de logro de la meta a la fecha${f.length ? ' · cobrado según el sistema al ' + rfFd(f[f.length - 1]) : ''}${fa ? ' · en gris, el dato del día anterior (' + cbFdS(fa) + ')' : ''}</small></span><button class="btn sm ghost" id="cbRankImg" style="text-transform:none;letter-spacing:0;flex-shrink:0;gap:6px">${ico('download', 'sm')}Descargar imagen</button></div><div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t nv-t"><thead><tr><th></th><th>Gestor</th><th class="num">Meta a la fecha</th><th class="num">Intereses cobrados</th><th class="num">Mora cobrada (aparte)</th><th>Logro a la fecha</th><th class="num">Falta a la fecha</th><th class="num" title="Saldo de capital de los clientes en mora entre el saldo de capital de toda la cartera">% de mora</th><th>Logro al cierre</th><th class="num">Falta al cierre</th><th class="num">Meta al cierre</th></tr></thead>
     <tbody>${rs.map((r, i) => fila(r, i)).join('')}${rs.length > 1 ? fila(tot, 0, true) : ''}</tbody></table></div>`;
+}
+// Imagen del ranking para descargar (pedido de Somar 18-dic-2026): gestor, meta a la fecha, intereses, mora y capital cobrados
+// a la fecha, logro a la fecha y la fecha y hora de la última actualización (cuando se pegó la tabla del sistema general).
+function cbRankHora(rs){
+  const en = rs.map(r => r.en).filter(Boolean).sort().pop();
+  if (en){ const d = new Date(en); return `${cbFdS(d.toLocaleDateString('en-CA', { timeZone:TZ }))}, ${d.toLocaleTimeString('es-HN', { timeZone:TZ, hour:'numeric', minute:'2-digit' })}`; }
+  const f = rs.map(r => r.fecha).filter(Boolean).sort().pop();
+  return f ? cbFdS(f) : 'sin registrar';
+}
+async function cbRankingImagen(){
+  const rs = cbRankRs();
+  if (!rs.length) return toast('No hay datos del ranking para la imagen.', true);
+  try { await document.fonts?.ready; } catch {}
+  const ci = CB.d?.ciclo || {}, hora = cbRankHora(rs);
+  const tot = { nombre:'Total', meta:cbSum(rs, r => r.meta), int:cbSum(rs, r => cbI(r) || 0), mora:cbSum(rs, r => r.im == null ? 0 : +r.mora || 0), cap:cbSum(rs, r => r.im == null ? 0 : +r.cap || 0), sin:false };
+  const filas = rs.map(r => ({ nombre:r.nombre, sub:(r.carteras || []).map(cbCN).filter(Boolean).join(', '), meta:+r.meta || 0, int:cbI(r), mora:r.im == null ? null : +r.mora || 0, cap:r.im == null ? null : +r.cap || 0 }));
+  const W = 1200, X0 = 40, hRow = 64, top = 150, n = filas.length + (filas.length > 1 ? 1 : 0), H = top + 44 + n * hRow + 70, k = 2;
+  const cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k;
+  const g = cv.getContext('2d'); g.scale(k, k);
+  const F = (w, px) => `${w} ${px}px Inter, "Segoe UI", Roboto, Arial, sans-serif`;
+  const T = (t, x, y, font, col, al = 'left') => { g.font = font; g.fillStyle = col; g.textAlign = al; g.fillText(t, x, y); };
+  const corta = (t, max, font) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  // Fondo y encabezado
+  g.fillStyle = '#F7FAFF'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#0A2A66'; g.fillRect(0, 0, W, 104);
+  g.fillStyle = '#FFD400'; g.fillRect(0, 104, W, 5);
+  T('Ranking de gestores', X0, 50, F(800, 30), '#ffffff');
+  T(`Meta del ciclo · ${rfFd(ci.ini)} al ${rfFd(ci.fin)} · por % de logro de la meta a la fecha`, X0, 82, F(500, 16), '#C9DAF5');
+  T('Última actualización', W - X0, 44, F(600, 14), '#C9DAF5', 'right');
+  T(hora, W - X0, 74, F(800, 22), '#FFD400', 'right');
+  // Columnas: gestor | meta | intereses | mora | capital | logro
+  const cols = [['Gestor', X0 + 52, 'left'], ['Meta a la fecha', 545, 'right'], ['Intereses cobrados', 700, 'right'], ['Mora cobrada', 830, 'right'], ['Capital cobrado', 965, 'right'], ['Logro a la fecha', W - X0, 'right']];
+  rr(X0 - 16, top - 18, W - 2 * X0 + 32, 44 + n * hRow + 18, 14); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = '#DCE6F5'; g.lineWidth = 1; g.stroke();
+  for (const [t, x, al] of cols) T(t.toUpperCase(), x, top + 10, F(800, 12), '#5B6B82', al);
+  const L = v => v == null ? '—' : rfL0(v);
+  const medal = ['#E8B923', '#B8C2CC', '#C47F45'], medalT = ['#3d2c00', '#1f2a36', '#ffffff'];
+  const fila = (r, i, y, esTot) => {
+    if (esTot){ g.fillStyle = '#EAF3FF'; g.fillRect(X0 - 16, y - 6, W - 2 * X0 + 32, hRow); }
+    else if (i){ g.strokeStyle = '#E8EEF8'; g.beginPath(); g.moveTo(X0, y - 6); g.lineTo(W - X0, y - 6); g.stroke(); }
+    const cy = y + hRow / 2 - 6;
+    if (!esTot){ g.beginPath(); g.arc(X0 + 16, cy, 15, 0, Math.PI * 2); g.fillStyle = medal[i] || '#eef0f2'; g.fill(); T(String(i + 1), X0 + 16, cy + 5, F(800, 14), medalT[i] || '#5B6B82', 'center'); }
+    if (esTot) T('Total', X0 + 52, cy + 6, F(800, 18), '#0A2A66');
+    else { T(corta(r.nombre, 330, F(800, 18)), X0 + 52, cy - 2, F(800, 18), '#0A2A66'); if (r.sub) T(corta(r.sub, 330, F(500, 13)), X0 + 52, cy + 18, F(500, 13), '#8796AD'); }
+    T(L(r.meta), cols[1][1], cy + 6, F(600, 17), '#0A2A66', 'right');
+    T(r.int == null ? 'Sin registrar' : L(r.int), cols[2][1], cy + 6, F(800, 17), r.int == null ? '#8796AD' : '#0A2A66', 'right');
+    T(L(r.mora), cols[3][1], cy + 6, F(600, 17), '#0A2A66', 'right');
+    T(L(r.cap), cols[4][1], cy + 6, F(600, 17), '#0A2A66', 'right');
+    const p = cbPct(r.int || 0, r.meta), bx = W - X0 - 170, bw = 110;
+    rr(bx, cy - 5, bw, 10, 5); g.fillStyle = '#E3EAF5'; g.fill();
+    if (p > 0){ rr(bx, cy - 5, Math.max(10, bw * Math.min(100, p) / 100), 10, 5); g.fillStyle = p >= 100 ? '#17803d' : '#1877F2'; g.fill(); }
+    T(`${p.toFixed(0)}%`, W - X0, cy + 7, F(800, 19), p >= 100 ? '#17803d' : '#0A2A66', 'right');
+  };
+  filas.forEach((r, i) => fila(r, i, top + 38 + i * hRow, false));
+  if (filas.length > 1) fila(tot, 0, top + 38 + filas.length * hRow, true);
+  T('Intereses sin la mora, según el sistema general (más lo pagado en préstamos de VerifiCrédito). La mora y el capital se muestran aparte.', X0, H - 34, F(500, 13), '#5B6B82');
+  T('VerifiCrédito', W - X0, H - 34, F(800, 14), '#1877F2', 'right');
+  const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+  if (!blob) return toast('No se pudo crear la imagen.', true);
+  descargarBlob(blob, `ranking_gestores_${cbHoy()}.png`);
+  toast('Imagen del ranking descargada.');
 }
 // Meta de cobro del día (pedido de Somar 14-dic-2026): clientes con cuota ese día y el interés de esas cuotas, contra
 // cuántos pagaron y cuánto interés se cobró. Días cerrados: estado del primer reporte subido después de ese día; hoy: del último reporte.
@@ -6339,6 +6405,7 @@ async function pintarCobro(){
   if ($('#cbPlant')) $('#cbPlant').onclick = () => cbPlantillasDlg();
   if ($('#cbCobB')) $('#cbCobB').onclick = () => cbCobradoDlg();
   if ($('#cbMetaB')) $('#cbMetaB').onclick = () => cbMetaSisDlg();
+  if ($('#cbRankImg')) $('#cbRankImg').onclick = () => cbRankingImagen();
   if ($('#cbSig')) $('#cbSig').onclick = () => { const s = cbSiguiente(); if (s) cbDetalle(s.k); };
   if ($('#cbCart')) $('#cbCart').onchange = e => { f.cart = e.target.value; CB.pag = 1; pintarCobro(); };
   if ($('#cbOrd')) $('#cbOrd').onchange = e => { f.ord = e.target.value; CB.pag = 1; pintarCobro(); };
