@@ -1603,7 +1603,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-16.1340';
+const APP_VER = '2026-12-18.1000';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1614,6 +1614,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-18.1000', f:'18 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'Cobro: lo cobrado se pega con los intereses sin la mora', r:['analista','admin'],
+      d:'El sistema general ahora da los intereses cobrados y la mora en columnas separadas. Al pegar «Cobrado del ciclo según el sistema», los intereses se toman tal cual, sin restarles la mora, y la mora sigue aparte. Si se pega una tabla con el formato anterior (intereses + mora juntos), se reconoce sola.' }]},
   { v:'2026-12-16.1340', f:'16 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'WhatsApp: perfil del cliente más corto', r:['asistente','asesor','analista','admin'],
       d:'En el perfil del cliente ya no sale el aviso para ponerle el nombre ni se piden el puesto y la antigüedad. «Tipo de gestión» y «Seguimiento» pasaron al final, después de la nota para la asesora.' }]},
@@ -6872,17 +6875,20 @@ function cbMetaSisDlg(){
   });
 }
 // ----- Lo cobrado del ciclo según el sistema general (por usuario) -----
-// Se pega la tabla del sistema (Usuario | Intereses + mora cobrados | De los cuales mora | Total capital cobrado) o se escribe a mano.
+// Se pega la tabla del sistema (Usuario | Intereses | Mora | Total capital cobrado | Total cobrado) o se escribe a mano.
+// Desde el 18-dic-2026 el sistema da los intereses sin la mora. En la base se sigue guardando interes_mora = intereses + mora
+// (así quedan bien los días anteriores y todas las pantallas); el formato viejo (intereses + mora | de los cuales mora) se
+// reconoce cuando el total cobrado es intereses + capital.
 function cbCobradoDlg(){
   const rows = (CB.x?.cobrado || []).slice();
   const tok = t => rfHn(t).length ? String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z]+/).filter(x => x.length > 1) : [];
   const w = dialogo(`<h3 style="margin-top:0">Cobrado del ciclo según el sistema</h3>
-    <div class="small muted">Copie la tabla del sistema general (Usuario, Intereses + mora cobrados, De los cuales mora, Total capital cobrado) y péguela aquí; o escriba los montos de cada gestor. Es lo cobrado desde el ${rfFd(CB.d.ciclo?.ini)} hasta hoy. Lo pagado en préstamos de VerifiCrédito se suma solo.</div>
+    <div class="small muted">Copie la tabla del sistema general (Usuario, Intereses, Mora, Total capital cobrado, Total cobrado) y péguela aquí; o escriba los montos de cada gestor. Los intereses van sin la mora, tal como los da el sistema. Es lo cobrado desde el ${rfFd(CB.d.ciclo?.ini)} hasta hoy. Lo pagado en préstamos de VerifiCrédito se suma solo.</div>
     <textarea id="cbCobP" rows="4" placeholder="Pegue aquí la tabla copiada del sistema" style="margin-top:8px"></textarea>
     <div id="cbCobAv" class="small" style="margin-top:4px"></div>
-    <div class="card" style="overflow-x:auto;padding:4px 10px;margin-top:10px"><table class="t"><thead><tr><th>Gestor</th><th class="num">Intereses + mora</th><th class="num">De mora</th><th class="num">Capital</th></tr></thead>
+    <div class="card" style="overflow-x:auto;padding:4px 10px;margin-top:10px"><table class="t"><thead><tr><th>Gestor</th><th class="num">Intereses</th><th class="num">Mora</th><th class="num">Capital</th></tr></thead>
       <tbody>${rows.map(r => `<tr data-g="${r.id}"><td><b>${esc(r.nombre)}</b><div class="small muted" data-u>${esc(r.usuario || '')}</div></td>
-        <td><input data-f="im" inputmode="decimal" value="${r.im ?? ''}" style="min-width:110px"></td><td><input data-f="mora" inputmode="decimal" value="${r.mora ?? ''}" style="min-width:90px"></td><td><input data-f="cap" inputmode="decimal" value="${r.cap ?? ''}" style="min-width:110px"></td></tr>`).join('')}</tbody></table></div>
+        <td><input data-f="int" inputmode="decimal" value="${r.im == null ? '' : Math.round((+r.im - (+r.mora || 0)) * 100) / 100}" style="min-width:110px"></td><td><input data-f="mora" inputmode="decimal" value="${r.mora ?? ''}" style="min-width:90px"></td><td><input data-f="cap" inputmode="decimal" value="${r.cap ?? ''}" style="min-width:110px"></td></tr>`).join('')}</tbody></table></div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="cbCobOk">Guardar</button></div>`);
   const q = s => w.querySelector(s);
   q('#cbCobP').oninput = e => {
@@ -6897,14 +6903,17 @@ function cbCobradoDlg(){
       if (!mejor || pts < 2 || usados.includes(mejor.id)) continue;
       usados.push(mejor.id); n++;
       const tr = w.querySelector(`tr[data-g="${mejor.id}"]`);
-      tr.querySelector('[data-f="im"]').value = montos[0]; tr.querySelector('[data-f="mora"]').value = montos[1]; tr.querySelector('[data-f="cap"]').value = montos[2];
+      // Formato viejo: la 1.ª columna traía intereses + mora y el total cobrado era esa columna + capital
+      const viejo = montos.length >= 4 && Math.abs(montos[0] + montos[2] - montos[3]) < 1 && Math.abs(montos[0] + montos[1] + montos[2] - montos[3]) >= 1;
+      tr.querySelector('[data-f="int"]').value = viejo ? Math.round((montos[0] - montos[1]) * 100) / 100 : montos[0]; tr.querySelector('[data-f="mora"]').value = montos[1]; tr.querySelector('[data-f="cap"]').value = montos[2];
       tr.querySelector('[data-u]').textContent = nom; tr.dataset.u = nom;
     }
     q('#cbCobAv').innerHTML = !lineas.length ? '' : n ? `<span style="color:var(--green)">Se reconocieron ${n} gestor(es). Revise los montos y guarde.</span>` : '<span class="cb-err">No se reconoció ningún gestor en el texto pegado.</span>';
   };
   q('#cbCobOk').onclick = ev => run(ev.target, async () => {
     const filas = [...w.querySelectorAll('tr[data-g]')].map(tr => ({ g:tr.dataset.g, u:tr.dataset.u || tr.querySelector('[data-u]').textContent || null,
-      im:cbMonto(tr.querySelector('[data-f="im"]').value), mora:cbMonto(tr.querySelector('[data-f="mora"]').value) ?? 0, cap:cbMonto(tr.querySelector('[data-f="cap"]').value) ?? 0 })).filter(f => f.im != null);
+      int:cbMonto(tr.querySelector('[data-f="int"]').value), mora:cbMonto(tr.querySelector('[data-f="mora"]').value) ?? 0, cap:cbMonto(tr.querySelector('[data-f="cap"]').value) ?? 0 }))
+      .filter(f => f.int != null).map(f => ({ g:f.g, u:f.u, im:Math.round((f.int + f.mora) * 100) / 100, mora:f.mora, cap:f.cap }));
     if (!filas.length) throw new Error('Escriba lo cobrado de al menos un gestor');
     await rpc('cobro_cobrado_guardar', { p_filas:filas });
     await cerrarDialogo(w); await cbCargar(true); if (S.tab === 'cobro') pintarCobro(); else if (S.tab === 'cobrosup') pintarCobroSup();
