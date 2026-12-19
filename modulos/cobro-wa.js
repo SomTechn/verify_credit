@@ -269,7 +269,7 @@ function cbwPruebaDlg(){
 }
 
 // ----- Pagos por postear (19-dic-2026, pedido de Somar) -----
-// En los números de cobro, la base lee con IA cada foto o PDF que manda el cliente (wa-webhook). Si es un comprobante de pago,
+// En los números de cobro, BuilderBot lee con su IA cada foto o PDF que manda el cliente y manda los datos a wa-webhook. Si es un comprobante de pago,
 // queda aquí con cliente, fecha, banco, monto, depositante y referencia. "Postear" abre "Ya pagó" con todo lleno y la foto adjunta;
 // al guardar el pago queda como posteado. "No es pago" lo descarta. Reglas: supabase/migrations/20261219100000_cobro_comprobantes.sql.
 CBW.comp = []; CBW.compVer = false;
@@ -302,7 +302,7 @@ function cbwPorPostearHTML(){
       ${u ? `<a class="cbw-pp-img" href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="${pdf ? 'pdf' : 'img'}" data-visor-nombre="Comprobante">${pdf ? `${ico('file')}<span>PDF</span>` : `<img src="${esc(u)}" alt="Comprobante" loading="lazy">`}</a>` : `<span class="cbw-pp-img">${ico('file')}</span>`}
       <div class="cbw-pp-t"><b>${esc(x.nombre ? cbTitulo(x.nombre) : 'Teléfono ' + telFmt(x.tel))}</b>${x.monto ? ` <b class="cbw-pp-m">${cbL(x.monto)}</b>` : ' <span class="chip c-amber">Monto sin leer</span>'}
         <div class="small">${esc(datos.join(' · '))}</div>
-        <div class="small muted">Recibido ${esc(waDiaTxt(x.recibido))} ${new Date(x.recibido).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' })}${x.clave ? '' : ' · no es un cliente en mora de Cobro'}</div>
+        <div class="small muted">Recibido ${esc(waDiaTxt(x.recibido).toLowerCase())}, ${new Date(x.recibido).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' })}${x.clave ? '' : ' · no es un cliente en mora de Cobro'}</div>
         ${dup ? `<div class="small cb-err">Parece repetido: misma referencia y monto que otro comprobante${dup.estado === 'posteado' ? ' ya posteado' : ''}.</div>` : ''}
         ${x.notas ? `<div class="small muted">${esc(x.notas)}</div>` : ''}
         ${x.estado !== 'pendiente' ? `<div class="small muted">${x.estado === 'posteado' ? 'Posteado' : 'Descartado'}${x.cerrado_nombre ? ' por ' + esc(x.cerrado_nombre.split(' ')[0]) : ''}${x.motivo ? ' · ' + esc(x.motivo) : ''}</div>` : ''}</div>
@@ -328,20 +328,22 @@ async function cbwCompPosteado(id){
 const cbwCompDeMensaje = mid => CBW.comp.find(x => String(x.mensaje_id) === String(mid) && x.estado === 'pendiente');
 async function cbwPostear(id){
   const x = CBW.comp.find(y => y.id === id); if (!x) return;
-  const u = x.media_path && CBW.urls[x.media_path];
-  if (!u) throw new Error('La foto del comprobante ya no está disponible');
-  const r = await fetch(u); if (!r.ok) throw new Error('No se pudo descargar el comprobante');
-  const bl = await r.blob(), ext = (x.media_path.split('.').pop() || 'jpg').toLowerCase();
   const st = CB.det[x.clave] = CB.det[x.clave] || {};
-  Object.assign(st, { res:'ya_pago', canal:'whatsapp', compId:x.id,
-    pagoC:new File([bl], `comprobante-whatsapp-${x.mensaje_id}.${ext}`, { type:bl.type || x.media_mime || 'image/jpeg' }) });
+  Object.assign(st, { res:'ya_pago', canal:'whatsapp', compId:x.id });
+  // La foto del chat se adjunta sola; si no se encontró, el gestor la sube
+  const u = x.media_path && CBW.urls[x.media_path];
+  if (u){
+    const r = await fetch(u); if (!r.ok) throw new Error('No se pudo descargar el comprobante');
+    const bl = await r.blob(), ext = (x.media_path.split('.').pop() || 'jpg').toLowerCase();
+    st.pagoC = new File([bl], `comprobante-whatsapp-${x.mensaje_id}.${ext}`, { type:bl.type || x.media_mime || 'image/jpeg' });
+  }
   if (x.monto) st.pago = String(x.monto);
   const b = cbwBancoLista(x.banco); if (b) st.pagoB = b;
   if (x.fecha && x.fecha <= hoyHN() && x.fecha >= cbMas(hoyHN(), -15)) st.pagoF = x.fecha;
   const com = ['Comprobante por WhatsApp', x.depositante ? 'depositó ' + x.depositante : '', x.referencia ? 'ref. ' + x.referencia : ''].filter(Boolean).join(' · ');
   if (!st.com) st.com = com;
   cbDetalle(x.clave);
-  toast(b && x.monto ? 'Revise los datos del comprobante y guarde' : 'Complete lo que falta del comprobante y guarde');
+  toast(!u ? 'Suba la foto del comprobante y guarde' : b && x.monto ? 'Revise los datos del comprobante y guarde' : 'Complete lo que falta del comprobante y guarde');
 }
 function cbwPorPostearEnlazar(m){
   m.querySelectorAll('[data-cbwpost]').forEach(b => b.onclick = () => run(b, () => cbwPostear(+b.dataset.cbwpost)));
