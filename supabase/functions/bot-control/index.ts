@@ -3,8 +3,9 @@
 //                                    fuera = true: el horario es el laboral y el bot contesta solo FUERA de esas horas
 //                                    { accion: "aplicar" }  → vuelve a mandar el estado a BuilderBot ahora
 //   Reloj de la base (cron, cada minuto, cabecera x-control-secreto = bot_config.control_secreto): { accion: "aplicar" }
-// El bot se apaga con el "silencio" de BuilderBot (POST /api/v2/{proyecto}/mute): no contesta, pero los mensajes
-// siguen llegando a la bandeja de WhatsApp de VerifyCredit. La regla de qué toca ahora está en la función SQL bot_debe_responder.
+// Desde el 19-dic-2026 el bot NO se apaga con el silencio global de BuilderBot: en cada mensaje el bot consulta la función
+// bot-cliente (regla SQL bot_decision, que usa bot_debe_responder) y calla si está apagado, salvo en los chats mandados «Al bot».
+// Aquí solo se asegura que el silencio global quede quitado. Los mensajes siguen llegando a la bandeja de WhatsApp de VerifyCredit.
 // Desplegada con verify_jwt = false (la autenticación se hace aquí). Secreto necesario: BUILDERBOT_API_KEY.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -63,7 +64,9 @@ async function aplicar(por: string | null) {
     if (!clave) throw new Error("Falta la clave de BuilderBot (BUILDERBOT_API_KEY)");
     const r = await fetch(`${BB}/api/v2/${PROYECTO}/mute`, {
       method: "POST", headers: { "x-api-builderbot": clave, "Content-Type": "application/json" },
-      body: JSON.stringify({ flag: !debe }),
+      // 19-dic-2026: el silencio global de BuilderBot ya no se usa (se perdía con cada cambio al bot y no deja atender
+      // un chat suelto). Siempre se quita; si el bot contesta o no lo decide en cada mensaje la función bot-cliente.
+      body: JSON.stringify({ flag: false }),
     });
     if (!r.ok) throw new Error(`BuilderBot respondió ${r.status}: ${(await r.text()).slice(0, 160)}`);
   } catch (e) {

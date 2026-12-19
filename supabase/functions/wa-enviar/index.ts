@@ -3,7 +3,7 @@
 //   { accion: "tomar",  telefono }          → el bot deja de contestarle a ese número (lista negra de BuilderBot)
 //   { accion: "soltar", telefono }          → el bot vuelve a atender ese número
 //   { accion: "al_bot", telefono }          → el bot le manda al cliente su saludo con las preguntas del filtro y sigue la
-//        conversación cuando el cliente conteste (para chats que llegaron con el bot apagado; pedido de Somar 19-dic-2026)
+//        conversación cuando el cliente conteste, solo en ese chat y por 24 h aunque el bot esté apagado (pedido de Somar 19-dic-2026)
 //   { accion: "empleado_alta" | "empleado_baja", telefono } → solo admin: el bot deja de contestarle (o vuelve a contestarle)
 //        a un número de empleado de la tabla wa_empleados (15-dic-2026)
 //   { accion: "recordatorio", telefono, clave, plantilla, vars } → manda la plantilla de cobro aprobada por Meta y
@@ -180,6 +180,9 @@ Deno.serve(async (req) => {
       await bb("DELETE", `/api/v1/manager/project/${proyecto}/blacklist`, { phones: [tel] }).catch((e) => console.error("al_bot lista", (e as Error).message));
       // El mensaje sale como del bot: la copia que devuelve BuilderBot por el webhook lo guarda en el chat con autor "bot"
       await bb("POST", `/api/v2/${proyecto}/messages`, { messages: { content: SALUDO_BOT }, number: tel, checkIfExists: false });
+      // El bot atiende este chat 24 h aunque esté apagado para los demás (lo decide bot_decision en bot-cliente)
+      const { error: ef } = await admin.rpc("bot_forzar_chat", { p_tel: tel });
+      if (ef) console.error("bot_forzar_chat", ef.message);
       return resp({ ok: true, texto: SALUDO_BOT });
     }
     if (accion === "enviar") {

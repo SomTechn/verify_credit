@@ -1618,7 +1618,7 @@ const APP_AVISO = 'admin';
 const NOVEDADES = [
   { v:'2026-12-19.1500', f:'19 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'WhatsApp: botón «Al bot» para que el bot atienda un chat que llegó con el bot apagado', r:['admin','asistente'],
-      d:'En un chat que nadie ha tomado y donde el bot aún no ha escrito, el botón «Al bot» le manda al cliente el saludo del asistente con las 5 preguntas del filtro. Cuando el cliente conteste, el bot sigue la conversación (si está encendido en ese momento). No aparece en chats de clientes, cerrados o marcados como No aplica, ni cuando pasaron más de 24 h desde el último mensaje del cliente.' }]},
+      d:'En un chat que nadie ha tomado y donde el bot aún no ha escrito, el botón «Al bot» le manda al cliente el saludo del asistente con las 5 preguntas del filtro. Cuando el cliente conteste, el bot sigue la conversación. Aunque el bot esté apagado, atiende ese chat durante 24 horas; para los demás sigue apagado. No aparece en chats de clientes, cerrados o marcados como No aplica, ni cuando pasaron más de 24 h desde el último mensaje del cliente.' }]},
   { v:'2026-12-18.1400', f:'18 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'WhatsApp: la bandeja se actualiza con menos consultas para que el sistema no se ponga lento', r:['admin'],
       d:'Cada mensaje nuevo ya no recarga toda la bandeja en cada equipo: se pone el cambio que llega en tiempo real y la recarga completa se hace como máximo cada 2 minutos. La lista de empleados se trae cada 30 minutos.' }]},
@@ -16230,7 +16230,7 @@ function pintarWhatsapp(alFinal){
     b.closest('details')?.removeAttribute('open');
     if (ac === 'soltar' && !confirm('¿Devolver esta conversación al bot? El bot volverá a contestarle al cliente.')) return;
     if (ac === 'al_bot' && !confirm('El bot le mandará al cliente su saludo con las 5 preguntas del filtro y seguirá la conversación cuando conteste.'
-      + (botResponde(BOTC.d) ? '' : '\n\nOjo: el bot está apagado ahora. El cliente recibirá el saludo, pero el bot no le contestará hasta que se encienda.') + '\n\n¿Enviar?')) return;
+      + (botResponde(BOTC.d) ? '' : '\n\nAunque el bot esté apagado, atenderá solo este chat durante 24 horas; para los demás sigue apagado.') + '\n\n¿Enviar?')) return;
     await waFn({ accion:ac, telefono:tel });
     if (ac === 'al_bot'){ toast('Listo: el bot le escribió al cliente'); pintarWhatsapp(); waCargar(); return; }
     if (c){ c.atendido_por = ac === 'tomar' ? S.me.id : null; }
@@ -16352,7 +16352,7 @@ function botBarra(){
   const d = BOTC.d; if (!d) return '';
   const on = botResponde(d), adm = rol() === 'admin';
   const txt = d.modo === 'encendido' ? 'Bot encendido' : d.modo === 'apagado' ? 'Bot apagado' : on ? 'Bot encendido (por horario)' : 'Bot apagado (fuera de horario)';
-  const sub = d.modo === 'horario' ? botProximo(d) : d.modo === 'apagado' ? 'No contesta a nadie; los mensajes siguen llegando aquí' : 'Contesta a todos los clientes';
+  const sub = d.modo === 'horario' ? botProximo(d) : d.modo === 'apagado' ? 'Solo contesta los chats que se mandan «Al bot»; los mensajes siguen llegando aquí' : 'Contesta a todos los clientes';
   const err = adm && d.error ? ' · <span style="color:var(--red)">No se pudo aplicar en el bot, se reintenta solo</span>' : '';
   const inner = `<i></i><span><b>${txt}</b><br><small>${esc(sub)}${err}</small></span>${adm ? ico('gear','sm') : ''}`;
   return adm ? `<button class="wa-bot${on ? '' : ' off'}" data-wabot title="Encender, apagar o programar el horario del bot">${inner}</button>` : `<div class="wa-bot${on ? '' : ' off'}">${inner}</div>`;
