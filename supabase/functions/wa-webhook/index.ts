@@ -8,10 +8,9 @@
 // 16-dic-2026: lo que WhatsApp Cloud no soporta (álbum de fotos, encuestas…: error 131051) llega de BuilderBot con el texto
 // de relleno «Mmm, entiendo. Continúa.»; se guarda como nota del sistema (autor 'sistema') y no como mensaje del cliente.
 // El nombre de WhatsApp solo se toma de mensajes del cliente (los del celular de la empresa llegan como «Unknown»).
-// 19-dic-2026: en los números de cobro (canal 'cobro'), cada foto o PDF que manda el cliente se lee con IA. Si es un comprobante
-// de pago, queda en Cobro → Pagos por postear con banco, fecha, monto, depositante y referencia (wa_comprobante_registrar).
-// En el número de créditos no se lee nada (ahí el "comprobante de pago" es el de planilla del cliente nuevo).
-// Secreto: ANTHROPIC_API_KEY (el mismo de wa-calidad-ia). Modelo: WA_COMPROBANTE_MODELO o claude-opus-5-5.
+// 19-dic-2026: Pagos por postear. En los bots de cobro, BuilderBot lee con su IA cada foto o PDF del cliente y manda aquí
+// {"accion":"comprobante", telefono, banco, fecha, monto, depositante, referencia...}; queda en Cobro → Pagos por postear
+// (wa_comprobante_registrar). En el número de créditos no se configura (ahí el "comprobante" es el de planilla).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const sb = createClient(
@@ -97,86 +96,45 @@ async function guardarMedia(id: number, tel: string, d: any) {
       const { error } = await sb.storage.from("wa-media").upload(ruta, bytes, { contentType: tipo, upsert: true });
       if (error) { console.error("upload", error.message); continue; }
       await sb.from("wa_mensajes").update({ media_path: ruta, media_mime: tipo, media_estado: "guardada" }).eq("id", id);
-      return { bytes, tipo: tipo.split(";")[0].trim().toLowerCase() };
+      return;
     } catch (e) {
       console.error("media", (e as Error).message);
     }
   }
   await sb.from("wa_mensajes").update({ media_estado: "error" }).eq("id", id);
-  return null;
 }
 
 // ----- Comprobantes de pago en los números de cobro (19-dic-2026) -----
-const MODELO_COMP = Deno.env.get("WA_COMPROBANTE_MODELO") || "claude-opus-5-5";
-const IMAGENES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
-const BANCOS = ["BAC", "Ficohsa", "Atlántida", "Banpaís", "Banrural", "Occidente", "Davivienda", "Lafise", "Banhprovi", "Cuscatlán", "Promerica", "Azteca", "Tigo Money"];
-const SISTEMA_COMP = `Usted revisa fotos y archivos que los clientes de una financiera de Honduras (Más Pisto) mandan por WhatsApp a su gestor de cobro.
-Diga si es un comprobante de un pago o depósito hecho por el cliente: voucher o recibo de depósito en ventanilla o agente, captura de una transferencia
-de banca en línea o app, o comprobante de Tigo Money. No lo es: una identidad, un recibo de planilla o de salario, un estado de cuenta, una foto de otra cosa.
-Si lo es, copie los datos tal como se ven: banco (el que recibió el dinero; si no se ve, el que hizo la transferencia), fecha del pago, monto en lempiras,
-nombre de quien depositó o transfirió, y número de referencia, autorización o transacción. Lo que no se vea, déjelo vacío (monto 0). No invente datos.
-Bancos comunes: ${BANCOS.join(", ")}. Escriba el banco con uno de esos nombres si coincide.`;
-const ESQUEMA_COMP = {
-  type: "object",
-  properties: {
-    es_comprobante: { type: "boolean", description: "true si es un comprobante de pago o depósito" },
-    banco: { type: "string", description: "Banco o billetera; vacío si no se ve" },
-    fecha: { type: "string", description: "Fecha del pago en formato AAAA-MM-DD; vacío si no se ve" },
-    monto: { type: "number", description: "Monto en lempiras; 0 si no se ve" },
-    moneda: { type: "string", description: "HNL, USD u otra; vacío si no se ve" },
-    depositante: { type: "string", description: "Nombre de quien depositó o transfirió; vacío si no se ve" },
-    referencia: { type: "string", description: "Número de referencia, autorización o transacción; vacío si no se ve" },
-    notas: { type: "string", description: "Algo que el gestor deba revisar (borroso, monto en dólares, fecha futura); vacío si nada" },
-  },
-  required: ["es_comprobante", "banco", "fecha", "monto", "moneda", "depositante", "referencia", "notas"],
-  additionalProperties: false,
-};
-const b64 = (bytes: Uint8Array) => {
-  let s = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(s);
-};
-async function leerComprobante(id: number, bytes: Uint8Array, tipo: string) {
-  try {
-    const key = Deno.env.get("ANTHROPIC_API_KEY");
-    if (!key) { console.error("comprobante: falta ANTHROPIC_API_KEY"); return; }
-    const pdf = tipo === "application/pdf";
-    if (!pdf && !IMAGENES.has(tipo)) return;
-    if (bytes.length > (pdf ? 20 : 5) * 1024 * 1024) { console.error("comprobante: archivo muy grande para leer", id); return; }
-    const { data: ya } = await sb.from("cobro_comprobantes").select("id").eq("mensaje_id", id).limit(1);
-    if (ya?.length) return;
-    const archivo = pdf
-      ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: b64(bytes) } }
-      : { type: "image", source: { type: "base64", media_type: tipo, data: b64(bytes) } };
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({
-        model: MODELO_COMP, max_tokens: 4000, system: SISTEMA_COMP,
-        output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA_COMP } },
-        messages: [{ role: "user", content: [archivo, { type: "text", text: "¿Es un comprobante de pago? Si lo es, copie sus datos." }] }],
-      }),
-    });
-    if (!r.ok) { console.error("comprobante: IA", r.status, (await r.text()).slice(0, 300)); return; }
-    const j = await r.json();
-    if (j.stop_reason === "refusal" || j.stop_reason === "max_tokens") { console.error("comprobante: IA sin respuesta", j.stop_reason, id); return; }
-    // deno-lint-ignore no-explicit-any
-    const txt = (j.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
-    const d = JSON.parse(txt);
-    if (!d?.es_comprobante) return;
-    const f = /^\d{4}-\d{2}-\d{2}$/.test(String(d.fecha ?? "")) ? d.fecha : null;
-    const usd = /usd|dólar|dolar|\$/i.test(String(d.moneda ?? ""));
-    const notas = [usd ? "El monto parece estar en dólares." : "", String(d.notas ?? "")].filter(Boolean).join(" ");
-    const { error } = await sb.rpc("wa_comprobante_registrar", {
-      p_mensaje: id, p_banco: String(d.banco ?? "").slice(0, 60), p_fecha: f,
-      p_monto: Number(d.monto) > 0 && Number(d.monto) < 10_000_000 ? Number(d.monto) : null,
-      p_depositante: String(d.depositante ?? "").slice(0, 120), p_referencia: String(d.referencia ?? "").slice(0, 60),
-      p_notas: notas.slice(0, 300),
-    });
-    if (error) console.error("wa_comprobante_registrar", error.message);
-  } catch (e) {
-    console.error("comprobante", (e as Error).message);
-  }
+// BuilderBot lee la foto o el PDF (flujos EVENTS.MEDIA con "interpretar imagen" y EVENTS.DOCUMENT con "analizar documento",
+// paso de datos estructurados) y manda aquí, con el mismo token, un POST con accion "comprobante" y lo que leyó.
+// No se responde nada al cliente. Si no es comprobante, no se guarda.
+const txt = (v: unknown, n: number) => { const t = String(v ?? "").trim(); return !t || /^\{.*\}$/.test(t) ? "" : t.slice(0, n); };   // {var} sin llenar = vacío
+const siEs = (v: unknown) => v === true || /^(true|s[ií]|1|yes)$/i.test(String(v ?? "").trim());
+function fechaComp(v: unknown): string | null {
+  const t = String(v ?? "").trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
+  const m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);   // dd/mm/aaaa (así vienen en Honduras)
+  if (!m) return null;
+  const y = m[3].length === 2 ? "20" + m[3] : m[3];
+  return `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+}
+const montoComp = (v: unknown) => { const n = Number(String(v ?? "").replace(/[^\d.]/g, "")); return n > 0 && n < 10_000_000 ? n : null; };
+// deno-lint-ignore no-explicit-any
+async function comprobanteBuilderbot(p: any) {
+  if (!siEs(p.es_comprobante ?? true)) return { ok: true, guardado: false, motivo: "no es comprobante" };
+  const tel = digitos(p.telefono ?? p.from);
+  if (tel.length < 8) return { ok: false, error: "falta el teléfono" };
+  // El mensaje con la foto suele llegar primero por el webhook normal; se espera un poco para enlazarlo
+  await new Promise((r) => setTimeout(r, 5000));
+  const usd = /usd|d[óo]lar|\$/i.test(String(p.moneda ?? ""));
+  const notas = [usd ? "El monto parece estar en dólares." : "", txt(p.notas, 250)].filter(Boolean).join(" ");
+  const { data, error } = await sb.rpc("wa_comprobante_registrar", {
+    p_telefono: tel, p_proyecto: txt(p.projectId ?? p.proyecto, 80) || null,
+    p_banco: txt(p.banco, 60), p_fecha: fechaComp(p.fecha), p_monto: montoComp(p.monto),
+    p_depositante: txt(p.depositante, 120), p_referencia: txt(p.referencia, 60), p_notas: notas.slice(0, 300),
+  });
+  if (error) { console.error("wa_comprobante_registrar", error.message); return { ok: false, error: "no se pudo guardar" }; }
+  return { ok: true, guardado: !!data, id: data };
 }
 
 // deno-lint-ignore no-explicit-any
@@ -233,19 +191,7 @@ async function procesar(eventoId: number, payload: any, recibido?: string) {
     if (!error) break;
   }
   if (error) { console.error("wa_guardar_mensaje", error.message); return; }
-  if (esMedia && id) {
-    const g = await guardarMedia(id as number, tel, d);
-    // Número de cobro: si el cliente mandó una foto o un PDF reciente, se lee como posible comprobante (sin hacer esperar a BuilderBot)
-    if (g && autor === "cliente" && (tipo === "image" || tipo === "document") && Date.now() - new Date(args.p_enviado_en).getTime() < 2 * 86400e3) {
-      const { data: m } = await sb.from("wa_mensajes").select("canal").eq("id", id).maybeSingle();
-      if (m?.canal === "cobro") {
-        const tarea = leerComprobante(id as number, g.bytes, g.tipo);
-        // deno-lint-ignore no-explicit-any
-        const rt = (globalThis as any).EdgeRuntime;
-        if (rt?.waitUntil) rt.waitUntil(tarea); else await tarea;
-      }
-    }
-  }
+  if (esMedia && id) await guardarMedia(id as number, tel, d);
 }
 
 Deno.serve(async (req) => {
@@ -263,6 +209,8 @@ Deno.serve(async (req) => {
   } catch {
     payload = { raw: texto };
   }
+
+  if (payload?.accion === "comprobante") return Response.json(await comprobanteBuilderbot(payload));
 
   if (payload?.reprocesar === true) {
     const { data: hechos } = await sb.from("wa_mensajes").select("evento_id").not("evento_id", "is", null);
