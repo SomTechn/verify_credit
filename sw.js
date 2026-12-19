@@ -63,7 +63,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const id = e.notification.data && e.notification.data.id;
   const k = e.notification.data && e.notification.data.k;
-  const prom = typeof k === 'string' && k.startsWith('prom-');   // promesa de pago: abre al cliente de Cobro
+  const prom = typeof k === 'string' && /^(prom|wag|waal|wasr)-/.test(k);   // promesa de pago o aviso del WhatsApp de crédito: lo abre la app
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
     const c = cs.find(x => x.focused) || cs[0];
     if (c){ if (prom) c.postMessage({ abrirK: k }); else if (id) c.postMessage({ abrir: id }); return c.focus(); }

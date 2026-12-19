@@ -1,0 +1,38 @@
+/* VerifyCredit · WhatsApp de crédito · Avisos (amenazas y quejas, sin respuesta, aviso al gestor) · 19-dic-2026 */
+.wav-urg{animation:wavPulso 1.6s ease-in-out infinite}
+.wav-sr{font-weight:700}
+@keyframes wavPulso{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.35)}50%{box-shadow:0 0 0 4px rgba(220,38,38,0)}}
+@media (prefers-reduced-motion:reduce){.wav-urg{animation:none}}
+
+/* Franja de alerta dentro del chat (solo admin) */
+.wav-al{flex:none;margin:8px 12px 0;padding:10px 12px;border-radius:10px;border:1px solid #fecaca;background:#fef2f2;color:#7f1d1d;font-size:calc(13.5px + var(--fs,0px))}
+.wav-al.queja{border-color:#fde68a;background:#fffbeb;color:#78350f}
+.wav-al-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.wav-al-t span{font-size:calc(12px + var(--fs,0px));opacity:.85}
+.wav-cita{margin-top:6px;padding-left:10px;border-left:3px solid currentColor;font-style:italic;opacity:.95;white-space:pre-line}
+.wav-al-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.wav-ok{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:18px;padding:6px 12px;background:#fff;color:inherit;font:600 calc(13px + var(--fs,0px)) Inter,sans-serif;cursor:pointer;box-shadow:0 0 0 1px currentColor inset}
+.wav-ok:hover{background:rgba(255,255,255,.6)}
+.wav-lk{border:0;background:none;padding:4px 2px;font:600 calc(13px + var(--fs,0px)) Inter,sans-serif;color:inherit;text-decoration:underline;cursor:pointer}
+
+/* Aviso ya enviado al gestor o a atención al cliente */
+.wav-env{flex:none;display:flex;align-items:flex-start;gap:8px;margin:8px 12px 0;padding:8px 12px;border-radius:10px;background:#eef2ff;color:#3730a3;font-size:calc(13px + var(--fs,0px))}
+.wav-env.ok{background:#ecfdf5;color:#065f46}
+.wav-env .ic{flex:none;margin-top:2px}
+
+/* Botón del encabezado del chat */
+@media (max-width:699px){ .wav-gb span{display:none} .wav-gb{padding:7px 9px} }
+
+/* Mensaje señalado al tocar «Ver el mensaje» */
+.wav-brillo{outline:3px solid #f59e0b;outline-offset:2px;transition:outline-color .4s}
+
+/* Diálogo */
+.wav-para{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--bg2,#f3f4f6);font-size:calc(13px + var(--fs,0px))}
+.wav-ps{max-height:50vh;overflow:auto;margin-top:10px}
+.wav-ml{margin-top:10px;max-height:60vh;overflow:auto}
+.wav-it{padding:10px 0;border-top:1px solid var(--line)}
+.wav-it:first-child{border-top:0}
+.wav-it-t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.wav-it .btns{margin-top:8px;flex-wrap:wrap}
+.wav-nota{margin-top:4px;padding:6px 8px;border-radius:8px;background:var(--bg2,#f3f4f6)}
+.wav-ban .ic{vertical-align:-2px}

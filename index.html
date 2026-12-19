@@ -1537,6 +1537,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <link rel="stylesheet" href="modulos/cobro-wa.css?v=4">
 <link rel="stylesheet" href="modulos/familia.css?v=2">
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
+<link rel="stylesheet" href="modulos/wa-avisos.css?v=1">
 </head>
 <body>
 
@@ -1616,11 +1617,12 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/wa-tipificacion.js?v=3"></script>
 <script src="modulos/wa-seguimiento.js?v=5"></script>
 <script src="modulos/wa-chat-datos.js?v=1"></script>
+<script src="modulos/wa-avisos.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-19.1800';
+const APP_VER = '2026-12-20.0100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1631,6 +1633,13 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-20.0100', f:'19 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'WhatsApp: alerta de amenazas y quejas, solo para el administrador', r:['admin'],
+      d:'Si un cliente escribe palabras de amenaza («me amenazó», «de muerte») o de queja («mal trato», «falta de respeto», «quiero cambiar de gestor»), le llega un aviso solo a usted y el chat sale con la marca «Posible amenaza» o «Queja» y en la vista «Alertas». Dentro del chat sale el mensaje que la disparó, con «Ver el mensaje» y «Marcar revisada». Los demás usuarios no ven la alerta y al cliente no se le responde nada automático. Los audios no se revisan.' },
+    { i:'•', t:'WhatsApp: aviso cuando un chat lleva 30 minutos sin respuesta', r:['asistente','asesor','analista','admin'],
+      d:'Si un cliente lleva 30 minutos en horario laboral esperando respuesta, le llega un aviso a quien atiende el chat (si nadie lo ha tomado, a la asistente de crédito) y al administrador. El tiempo cuenta desde su primer mensaje sin respuesta. El chat sale con la marca roja «Sin respuesta» y en la vista «Sin respuesta 30 min». Lo que escriben de noche empieza a contar a la hora de entrada.' },
+    { i:'•', t:'WhatsApp: botón «Avisar al gestor» en los chats de clientes', r:['asistente','asesor','analista','admin','gestor'],
+      d:'En el chat de un número registrado como cliente, el botón «Avisar al gestor» le manda un aviso dentro de VerifyCredit al gestor que lleva la cartera de su préstamo, con el motivo (quiere pagar, pide su saldo, mandó comprobante, no le contesta su gestor) y una nota. Si el cliente no tiene gestor o es tema de servicio, el aviso va a atención al cliente. El gestor lo ve arriba en Cobro, puede escribirle, llamarlo o abrir su ficha, y lo marca como atendido; en el chat se ve si el aviso ya se atendió.' }]},
   { v:'2026-12-19.1800', f:'19 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'WhatsApp: la empresa y el sector donde vive se llenan solos con lo que el cliente escribió en el chat', r:['asistente','asesor','analista','admin'],
       d:'En el perfil del cliente, si la empresa, la ciudad, el sector o la colonia están vacíos y el cliente ya los escribió en el chat (por ejemplo «Trabajo en Coficab» o «Colonia Usula, La Lima»), se llenan solos con la marca «del chat». Abajo de los requisitos sale el mensaje de donde salió cada dato; al tocarlo, el chat va a ese mensaje. Confírmelo con el cliente antes de pasarlo a la asesora. Si lo cambia o lo borra, no se vuelve a llenar. No se guarda nada hasta que toque Guardar perfil o Pasar a la asesora.' }]},
@@ -3451,6 +3460,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
 // Aviso de promesa de pago: "prom-dia-…" lleva a Gestiones de hoy; "prom-<clave>" abre la ficha del cliente en Cobro
 async function abrirDesdeAviso(k){
   k = String(k || '');
+  if (typeof wavAbrirDesdeAviso === 'function' && await wavAbrirDesdeAviso(k)) return;   // avisos del WhatsApp de crédito
   if (!k.startsWith('prom-')) return;
   if (k.startsWith('prom-dia-')) return cbIrTab('cobrohoy');
   const clave = k.slice(5), hay = () => (CB.d?.clientes || []).some(c => c.k === clave);
@@ -6430,6 +6440,7 @@ async function pintarCobro(){
         ${d.carga ? `<button class="mt-b gh" id="cbCargarB">${ico('file')}Cargar archivos del día</button>` : ''}${d.carga ? `<button class="mt-b gh" id="cbCobB">${ico('cash')}Cobrado del sistema</button><button class="mt-b gh" id="cbMetaB">${ico('chart')}Meta del sistema</button>` : ''}${d.todos && d.carga ? `<button class="mt-b gh" id="cbPlant">${ico('msg')}Plantillas</button>` : ''}${d.admin ? `<button class="mt-b gh" id="cbResB">${ico('sliders')}Resultados de gestión</button><button class="mt-b gh" id="cbWaPrueba">${ico('send')}Probar recordatorio</button>` : ''}</div>
 </div>
     ${CB.err && !navigator.onLine ? '<div class="alert warn small">Sin señal: mostrando lo último guardado.</div>' : ''}
+    ${typeof wavBanner === 'function' ? wavBanner() : ''}
     ${!fq ? `<div class="alert info">${d.carga ? 'Aún no se han cargado los archivos de cobro. Toque "Cargar archivos del día" y elija el reporte de cuotas pendientes, la lista de préstamos y el reporte de cuotas del ciclo.' : 'Aún no se han cargado los archivos de cobro.'}</div>` : `
     ${viejo ? `<div class="alert warn small">El reporte de cuotas es del ${rfFd(fq)}. ${d.carga ? 'Suba el de hoy para ver los pagos del día.' : 'Los datos se actualizan cuando se suba el reporte de hoy.'}</div>` : ''}
     ${(() => { const n1 = cnt('pres'), n2 = cnt('pres2'); if (!n1 && !n2) return '';
@@ -6461,6 +6472,9 @@ async function pintarCobro(){
   if ($('#cbResB')) $('#cbResB').onclick = () => cbResultadosDlg();
   if ($('#cbWaPrueba')) $('#cbWaPrueba').onclick = () => cbwPruebaDlg();
   m.querySelectorAll('[data-irhoy]').forEach(b => b.onclick = () => cbIrTab('cobrohoy'));
+  // Avisos del WhatsApp de crédito para este usuario (modulos/wa-avisos.js): se revisan como máximo cada minuto
+  if (typeof wavBannerEnlazar === 'function'){ wavBannerEnlazar(); const n0 = WAV.mios.length, at0 = WAV.miosAt;
+    wavMiosCargar().then(() => { if (WAV.miosAt !== at0 && WAV.mios.length !== n0 && S.tab === 'cobro' && !(S.dlgs || []).some(w => w.isConnected) && document.activeElement?.id !== 'cbQ') pintarCobro(); }); }
   m.querySelectorAll('[data-cbv]').forEach(b => b.onclick = () => { f.v = b.dataset.cbv; CB.pag = 1; pintarCobro(); });
   const qi = $('#cbQ'); if (qi) qi.oninput = e => { f.q = e.target.value; CB.pag = 1; if ($('#cbL')){ $('#cbL').innerHTML = cbLista(cbFiltrar()); cbEnlazar(); } };
   cbEnlazar();
@@ -15878,7 +15892,7 @@ async function waCargar(){
       if (!re.error){ WA.emp = {}; (re.data || []).forEach(x => WA.emp[x.tel8] = x); WA.empOk = true; WA.empAt = Date.now(); }
     }
     waRevisarPases(WA.convs);
-    if (typeof tipCargarLista === 'function') await Promise.all([tipCargarLista(), typeof segCargar === 'function' ? segCargar() : null]);
+    if (typeof tipCargarLista === 'function') await Promise.all([tipCargarLista(), typeof segCargar === 'function' ? segCargar() : null, typeof wavCargar === 'function' ? wavCargar() : null]);
     // Números que ya están registrados en un cliente: «Cliente: nombre»
     const nuevos = WA.convs.map(c => c.telefono).filter(t => t && !(waTel8(t) in (WA.cli ||= {})));
     if (nuevos.length){
@@ -16000,7 +16014,8 @@ function waVentana(tel){
 const waLeadBot = c => { if (waEtapa(c) !== 'filtro') return null; const p = waLead(c.telefono);
   return p && !['descartado','convertido'].includes(p.estado) ? p : null; };
 // Cliente esperando respuesta (minutos en horario laboral desde su último mensaje)
-const waEspera = c => c.ultimo_autor === 'cliente' && !['no_aplica','cerrado','empleado'].includes(waEtapa(c)) && c.ultimo_en ? segHabiles(c.ultimo_en, new Date()) : 0;
+// 19-dic-2026: desde el primer mensaje sin respuesta (wa_conversaciones.sin_resp_desde, lo lleva la base); si no está, desde el último
+const waEspera = c => c.ultimo_autor === 'cliente' && !['no_aplica','cerrado','empleado'].includes(waEtapa(c)) && (c.sin_resp_desde || c.ultimo_en) ? segHabiles(c.sin_resp_desde || c.ultimo_en, new Date()) : 0;
 function waEtiqueta(c){
   const p = PB.lista.find(x => waTel8(x.telefono) === waTel8(c.telefono)), et = waEtapa(c);
   if (et === 'empleado') return ['Empleado','c-gray'];
@@ -16050,7 +16065,7 @@ function waItem(c){
     <div class="wa-it-t">${cli ? `<div class="wa-it-1"><b class="wa-it-nc">${esc(cli)}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
       <div class="wa-it-telc">${esc(waTelFmt(c.telefono))}</div>` : `<div class="wa-it-1"><b>${esc(nom)}${(c.nombre_cliente || '').trim() ? `<small class="wa-it-tel">${esc(waTelFmt(c.telefono))}</small>` : ''}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>`}
       <div class="wa-it-2"><span>${esc(pre + (c.ultimo_texto || '').replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
-      <div class="wa-it-3"><span class="chip ${cl}">${esc(et)}</span>${waCoinChip(c)}${(() => { const e = waEspera(c); return e >= 300 ? `<span class="chip ${e >= 900 ? 'c-red' : 'c-amber'}" title="Tiempo en horario laboral desde su último mensaje">Espera ${waDur(e)}</span>` : ''; })()}${c.ultimo_autor !== 'cliente' && typeof segChip === 'function' ? segChip(c) : ''}</div></div></button>`;
+      <div class="wa-it-3"><span class="chip ${cl}">${esc(et)}</span>${typeof wavChips === 'function' ? wavChips(c) : ''}${waCoinChip(c)}${typeof wavEsperaChip === 'function' ? wavEsperaChip(c) : (() => { const e = waEspera(c); return e >= 300 ? `<span class="chip ${e >= 900 ? 'c-red' : 'c-amber'}" title="Tiempo en horario laboral desde su último mensaje">Espera ${waDur(e)}</span>` : ''; })()}${c.ultimo_autor !== 'cliente' && typeof segChip === 'function' ? segChip(c) : ''}</div></div></button>`;
 }
 // Qué es cada foto o archivo del cliente (identidad, comprobante, estado de cuenta)
 const waDocDe = m => (WA.pf[m.telefono] || waPerfil(WA.convs.find(x => x.telefono === m.telefono)))?.docs?.[m.id] || '';
@@ -16150,10 +16165,12 @@ function waChat(tel){
       <div class="av" style="background:${avColor(tel)}">${esc(iniciales(nom))}</div>
       <div class="wa-chat-t"${conPf ? ` data-wapfa role="button" tabindex="0" title="${emp ? 'Ver el registro del empleado' : 'Ver el perfil del cliente'}"` : ''}>${cliH ? `<b class="wa-chat-nc">${esc(cliH)}</b><small class="wa-chat-telc">${esc(waTelFmt(tel))}</small>` : `<b>${esc(nomWa && !(c.nombre_cliente || '').trim() ? nomWa : nom)}</b>`}<small>${cliH ? '' : (c.nombre_cliente || '').trim() || nomWa ? esc(waTelFmt(tel)) + ' · ' : ''}${esc(quien)}</small></div>
       ${c.atendido_por || emp ? '' : `<button class="wa-tomar" data-waac="tomar">${ico('user','sm')}Tomar</button>`}
+      ${typeof wavBoton === 'function' ? wavBoton(tel) : ''}
       ${waAlBotOk(tel, c) ? `<button class="wa-albot" data-waac="al_bot" title="El bot le manda su saludo con las preguntas del filtro y sigue la conversación">${ico('bot','sm')}Al bot</button>` : ''}
       ${conPf ? `<button class="wa-ib wa-pfb" data-wapfa aria-label="Ver el perfil del cliente" title="Perfil del cliente">${ico('idcard')}</button>` : ''}
       ${c.atendido_por ? `<details class="wa-menu"><summary class="wa-ib" aria-label="Más opciones">${ico('more')}</summary><div><button data-waac="soltar">Devolver al bot</button></div></details>` : ''}
       <button class="wa-ib wa-cerrar" data-waback aria-label="Cerrar la conversación" title="Cerrar la conversación">${ico('x')}</button></div>
+    ${typeof wavFranjas === 'function' ? wavFranjas(tel) : ''}
     ${conPf ? `<button class="wa-tira" id="waTira" data-wapfa aria-label="Requisitos del cliente: ver el perfil">${waTira(tel)}</button>` : ''}
     <div class="wa-msjs" id="waMsjs">${ms ? (cuerpo || '<div class="empty">Sin mensajes.</div>') : '<div class="empty">Cargando conversación…</div>'}</div>
     ${waPie(tel, c)}`;
@@ -16166,7 +16183,9 @@ function waFiltros(){
     ['asesora','Con asesora', c => waEtapa(c) === 'asesora' && !waCliDe(c.telefono)], ['clientes','Clientes', c => !!waCliDe(c.telefono) && !['no_aplica','cerrado','empleado'].includes(waEtapa(c))], ['noaplica','Cerrados', c => ['no_aplica','cerrado'].includes(waEtapa(c))]];
   if (rol() !== 'asistente') f.unshift(['mios','Míos', c => c.atendido_por === S.me?.id && waEtapa(c) !== 'empleado']);
   const emp = Object.keys(WA.emp).length ? [['empleados','Empleados', c => waEtapa(c) === 'empleado']] : [];
-  return [...f, ['sinleer','Sin leer', c => c.no_leidos > 0 && waEtapa(c) !== 'empleado'], ...emp, ['todos','Todos', () => true]];
+  // Avisos (modulos/wa-avisos.js, 19-dic-2026): «Alertas» (solo admin) primero y «Sin respuesta 30 min»
+  const av = typeof wavFiltros === 'function' ? wavFiltros() : [], al = av.filter(x => x[0] === 'alertas'), sr = av.filter(x => x[0] !== 'alertas');
+  return [...al, ...f, ...sr, ['sinleer','Sin leer', c => c.no_leidos > 0 && waEtapa(c) !== 'empleado'], ...emp, ['todos','Todos', () => true]];
 }
 // Alto de la bandeja: llena la pantalla (sin la barra de abajo en el celular) para que cada columna tenga su propio desplazamiento
 function waAltura(){
@@ -16239,6 +16258,7 @@ function pintarWhatsapp(alFinal){
   const bb = $('#main [data-wabot]'); if (bb) bb.onclick = () => botDialogo();
   const bc = $('#main [data-wacal]'); if (bc) bc.onclick = () => calAbrir();
   if (WA.sel) waPerfilEnlazar(WA.sel);
+  if (WA.sel && typeof wavEnlazar === 'function') wavEnlazar(WA.sel);
   const tel = WA.sel, tx = $('#waTx'), env = $('#waEnv');
   if (tx){
     const crecer = () => { tx.style.height = 'auto'; tx.style.height = Math.min(tx.scrollHeight, 150) + 'px'; };
