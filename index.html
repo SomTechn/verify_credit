@@ -1464,6 +1464,10 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 .wa-req-h{display:flex;justify-content:space-between;align-items:baseline;font-size:calc(13px + var(--fs,0px))} .wa-req-h span{font-size:calc(12px + var(--fs,0px));font-weight:600;color:var(--amber)}
 .wa-reqs:not(:has(.wa-req:not(.ok))) .wa-req-h span{color:var(--wa-v2)}
 .wa-req{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--amber-bg);border:1px solid transparent}
+.wa-dc{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:600;line-height:18px;background:var(--blue-bg,#e8f0fe);color:var(--blue,#1a56db);vertical-align:1px}
+.wa-dc-box{margin:2px 0 4px;padding:8px 10px;border-radius:10px;background:var(--blue-bg,#e8f0fe);font-size:calc(13px + var(--fs,0px))} .wa-dc-box ul{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:3px} .wa-dc-t:empty{display:none}
+.wa-dc-q{all:unset;cursor:pointer;color:var(--blue,#1a56db);text-decoration:underline;text-underline-offset:2px} .wa-dc-q:focus-visible{outline:2px solid var(--blue,#1a56db);outline-offset:2px;border-radius:4px}
+.wa-b.wa-dc-hl{box-shadow:0 0 0 3px var(--blue,#1a56db);transition:box-shadow .2s}
 .wa-req > div{flex:1;min-width:0} .wa-req[data-wair]{cursor:pointer} .wa-req[data-wair]:hover{border-color:var(--amber)}
 .wa-req-i{flex:0 0 20px;height:20px;margin-top:1px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--amber);color:#fff;font:700 calc(12px + var(--fs,0px)) Inter,sans-serif}
 .wa-req b{font-size:calc(13.5px + var(--fs,0px))} .wa-req .small{color:var(--amber)}
@@ -1611,11 +1615,12 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/familia.js?v=1"></script>
 <script src="modulos/wa-tipificacion.js?v=3"></script>
 <script src="modulos/wa-seguimiento.js?v=5"></script>
+<script src="modulos/wa-chat-datos.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-19.1700';
+const APP_VER = '2026-12-19.1800';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1626,6 +1631,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-19.1800', f:'19 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'WhatsApp: la empresa y el sector donde vive se llenan solos con lo que el cliente escribió en el chat', r:['asistente','asesor','analista','admin'],
+      d:'En el perfil del cliente, si la empresa, la ciudad, el sector o la colonia están vacíos y el cliente ya los escribió en el chat (por ejemplo «Trabajo en Coficab» o «Colonia Usula, La Lima»), se llenan solos con la marca «del chat». Abajo de los requisitos sale el mensaje de donde salió cada dato; al tocarlo, el chat va a ese mensaje. Confírmelo con el cliente antes de pasarlo a la asesora. Si lo cambia o lo borra, no se vuelve a llenar. No se guarda nada hasta que toque Guardar perfil o Pasar a la asesora.' }]},
   { v:'2026-12-19.1700', f:'19 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'WhatsApp: botones con las respuestas rápidas arriba de la caja para escribir', r:['asistente','asesor','analista','admin'],
       d:'Arriba de donde se escribe salen las respuestas rápidas como botones, las más usadas primero (si no caben todas, en la computadora salen flechas para avanzar o retroceder y en el celular se deslizan con el dedo). Al tocar una, el texto queda en la caja para revisarlo y enviarlo. Cada vez que se envía una, suma un uso y el orden se ajusta solo; el punto de partida se tomó de los mensajes que ya se habían enviado. Escribir / y el rayo siguen funcionando igual.' }]},
@@ -16093,7 +16101,7 @@ function waBurbuja(m, g){
   }
   const hora = new Date(m.enviado_en).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
   const cls = ['wa-b', m.autor, g && 'g', media && 'med', media && !m.texto && 'sin-tx', media && waDocDe(m) && 'wa-doc-on'].filter(Boolean).join(' ');
-  return `<div class="${cls}">${quien ? `<div class="wa-q">${esc(quien)}</div>` : ''}${media}${media ? waDocSel(m) : ''}${m.texto ? `<div class="wa-tx">${waFmt(m.texto)}<span class="wa-esp"></span></div>` : ''}<span class="wa-h">${m._pend ? `${ico('clock','sm')} Enviando` : hora}</span></div>`;
+  return `<div class="${cls}"${m.id != null && !m._pend ? ` data-mid="${esc(String(m.id))}"` : ''}>${quien ? `<div class="wa-q">${esc(quien)}</div>` : ''}${media}${media ? waDocSel(m) : ''}${m.texto ? `<div class="wa-tx">${waFmt(m.texto)}<span class="wa-esp"></span></div>` : ''}<span class="wa-h">${m._pend ? `${ico('clock','sm')} Enviando` : hora}</span></div>`;
 }
 function waPie(tel, c){
   if (!WA.msjs[tel]) return '';
@@ -16753,6 +16761,8 @@ function waPerfil(c){
   // Lo que falta y el bot ya preguntó se llena con lo del bot (la asistente lo confirma)
   if (p && waEtapa(c) === 'filtro') [['empresa','empresa'],['antiguedad','antiguedad'],['ciudad','ciudad'],['sector','sector']].forEach(([k, b]) => {
     if (!waTiene(o[k]) && waTiene(p[b])){ o[k] = p[b]; o.delBot = true; } });
+  // Lo que sigue vacío y el cliente ya escribió en el chat (modulos/wa-chat-datos.js, pedido de Somar 19-dic-2026)
+  if (waEtapa(c) === 'filtro' && typeof waChatLlenar === 'function') waChatLlenar(o, c?.telefono);
   return o;
 }
 const waTiene = v => v != null && String(v).trim() !== '';
@@ -16975,7 +16985,10 @@ function waCoinEnlazar(){
 function waPerfilPanel(tel){
   const c = WA.convs.find(x => x.telefono === tel); if (!c) return '';
   if (waEmpDe(tel)) return waEmpPanel(c);
-  const et = waEtapa(c), pf = WA.pf[tel] || (WA.pf[tel] = waPerfil(c)), ps = waPasos(pf), n = waNPasos(pf, tel), tt = waTotPasos(tel), listo = n === tt;
+  const et = waEtapa(c), pf = WA.pf[tel] || (WA.pf[tel] = waPerfil(c));
+  // Los mensajes pueden llegar después de la primera vez que se pintó el perfil: se vuelve a leer lo vacío
+  if (et === 'filtro' && waPuedeFiltrar() && typeof waChatLlenar === 'function') waChatLlenar(pf, tel);
+  const ps = waPasos(pf), n = waNPasos(pf, tel), tt = waTotPasos(tel), listo = n === tt;
   const p = waLead(tel), lead = p && pbVe() ? `<button class="btn sm ghost" data-waprosp>${ico('inbox','sm')}Ver en Prospectos</button>` : '';
   if (et !== 'filtro' || !waPuedeFiltrar()){
     const quien = et === 'asesora' && !c.pasado_por && c.pasado_en ? `Ya es cliente: pasó directo · ${fDT(c.pasado_en)}` : c.pasado_por ? `${et === 'asesora' ? 'Lo pasó' : 'Lo revisó'} ${esc(waNom1(c.pasado_por))}${c.pasado_en ? ' · ' + fDT(c.pasado_en) : ''}` : '';
@@ -16999,12 +17012,13 @@ function waPerfilPanel(tel){
     ${waCoinHTML(tel)}
     <div class="wa-reqs" id="wpReq">${waReqLista(pf, tel)}</div>
     ${pf.delBot ? '<div class="small muted">Algunos datos los dio el cliente antes en el chat: confírmelos con él.</div>' : ''}
+    <div id="wpDc">${typeof waChatAviso === 'function' ? waChatAviso(pf) : ''}</div>
     <div class="wa-pf-g">
       <div class="wa-pf-sec">${ico('pin','sm')} Sector donde vive</div>
-      <div class="grid2">${comboHTML('wpCiu', 'Ciudad', pf.ciudad)}${comboHTML('wpSec', 'Sector', pf.sector)}</div>
-      ${comboHTML('wpCol', 'Barrio o colonia', pf.colonia, 'Opcional si ya puso el sector')}
+      <div class="grid2">${comboHTML('wpCiu', 'Ciudad' + waDC(pf, 'ciudad'), pf.ciudad)}${comboHTML('wpSec', 'Sector' + waDC(pf, 'sector'), pf.sector)}</div>
+      ${comboHTML('wpCol', 'Barrio o colonia' + waDC(pf, 'colonia'), pf.colonia, 'Opcional si ya puso el sector')}
       <div class="wa-pf-sec">${ico('briefcase','sm')} Empresa donde trabaja</div>
-      ${comboHTML('wpEmp', 'Empresa', pf.empresa, 'Buscar o escribir la empresa')}
+      ${comboHTML('wpEmp', 'Empresa' + waDC(pf, 'empresa'), pf.empresa, 'Buscar o escribir la empresa')}
       <label class="f">Nota para la asesora</label><textarea id="wpNota" rows="2" maxlength="300" placeholder="Opcional: lo que conviene que sepa">${esc(pf.nota || '')}</textarea>
     </div>
     ${tipBloque(tel, false)}
@@ -17019,6 +17033,8 @@ function waPerfilPanel(tel){
     </div>
   </aside>`;
 }
+const waDC = (pf, k) => typeof waChatEtq === 'function' ? waChatEtq(pf, k) : '';
+const WA_DC_CB = { empresa:'wpEmp', ciudad:'wpCiu', sector:'wpSec', colonia:'wpCol' };
 function waPerfilLeer(box, tel){
   const v = id => (box.querySelector('#' + id)?.value || '').trim(), cb = k => (box.querySelector(`[data-cb="${k}"] [data-cbi]`)?.value || '').trim();
   const pv = WA.pf[tel] || {};
@@ -17051,7 +17067,12 @@ function waPerfilEnlazar(tel){
     o => { if (!o?.x) return; const s = box.querySelector('[data-cb="wpSec"] [data-cbi]'), ci = box.querySelector('[data-cb="wpCiu"] [data-cbi]'); if (o.x.sector && s) s.value = o.x.sector; if (ci && !ci.value) ci.value = o.x.ciudad; actualizar(); });
   // Al escribir se actualiza el avance (sin repintar el formulario)
   const actualizar = () => {
-    const pf = waPerfilLeer(box, tel); if (WA.pf[tel]?.delBot) pf.delBot = true; WA.pf[tel] = pf;
+    const pf = waPerfilLeer(box, tel); if (WA.pf[tel]?.delBot) pf.delBot = true;
+    if (typeof waChatRevisar === 'function') waChatRevisar(WA.pf[tel], pf, tel);
+    WA.pf[tel] = pf;
+    // Si cambió un dato que vino del chat, se quita su marca «del chat»
+    Object.entries(WA_DC_CB).forEach(([k, cb]) => { if (!pf.delChat?.[k]) box.querySelector(`[data-cb="${cb}"] .wa-dc`)?.remove(); });
+    const dc = box.querySelector('#wpDc'); if (dc && typeof waChatAviso === 'function') dc.innerHTML = waChatAviso(pf);
     const n = waNPasos(pf, tel), tt = waTotPasos(tel), listo = n === tt;
     const ch = box.querySelector('.wa-pf-h .chip'); ch.className = 'chip ' + (listo ? 'c-green' : 'c-amber'); ch.textContent = listo ? 'Completo' : n + ' de ' + tt;
     const rq = box.querySelector('#wpReq'); if (rq) rq.innerHTML = waReqLista(pf, tel);
@@ -17067,13 +17088,18 @@ function waPerfilEnlazar(tel){
   const irA = ev => { const pb = ev.target.closest('[data-wapedir]'); if (pb) return waPedir(pb.dataset.wapedir);
     const r = ev.target.closest('[data-wair]'); if (!r) return; const i = box.querySelector(`[data-cb="${r.dataset.wair}"] [data-cbi]`); if (i){ i.scrollIntoView({ block:'center', behavior:'smooth' }); i.focus(); } };
   box.querySelector('#wpReq').onclick = irA;
+  // Tocar el mensaje citado lleva a él en el chat (en el celular primero se cierra el perfil)
+  const dcb = box.querySelector('#wpDc');
+  if (dcb) dcb.onclick = ev => { const q = ev.target.closest('[data-wadcm]'); if (!q || typeof waChatIrMsj !== 'function') return;
+    if (WA.pfAbierto) waPfAbrir(false); setTimeout(() => waChatIrMsj(q.dataset.wadcm), WA.pfAbierto ? 250 : 0); };
   // Marcar en el chat qué es cada foto o archivo: se guarda de una vez y el panel se actualiza
   const ms = $('#waMsjs');
   if (ms) ms.onchange = ev => { const se = ev.target.closest('select[data-wadoc]'); if (!se) return;
     const pf = waPerfilLeer(box, tel), d = { ...(pf.docs || {}) }; if (se.value) d[se.dataset.wadoc] = se.value; else delete d[se.dataset.wadoc];
-    pf.docs = d; if (WA.pf[tel]?.delBot) pf.delBot = true; WA.pf[tel] = pf; actualizar();
+    pf.docs = d; if (WA.pf[tel]?.delBot) pf.delBot = true; if (typeof waChatRevisar === 'function') waChatRevisar(WA.pf[tel], pf, tel); WA.pf[tel] = pf; actualizar();
     const b = se.closest('.wa-b'); if (b) b.classList.toggle('wa-doc-on', !!se.value);
-    rpc('wa_guardar_perfil', { p_tel: tel, p_perfil: pf }).then(() => { const c = WA.convs.find(x => x.telefono === tel); if (c) c.perfil = { ...pf, docs:{ ...d } }; })
+    const pg = { ...pf }; delete pg.delChat; delete pg.chatFuera;   // las marcas del chat no se guardan
+    rpc('wa_guardar_perfil', { p_tel: tel, p_perfil: pg }).then(() => { const c = WA.convs.find(x => x.telefono === tel); if (c) c.perfil = { ...pg, docs:{ ...d } }; })
       .catch(e => toast('No se guardó lo que marcó: ' + (e.message || e), true)); };
   box.querySelector('#wpAse').onchange = () => { WA.ases[tel] = box.querySelector('#wpAse').value; pintarWhatsapp(); };
   const guardarLocal = pf => { const c = WA.convs.find(x => x.telefono === tel); if (c) c.perfil = { ...pf }; delete WA.pf[tel]; };
