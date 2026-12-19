@@ -1418,7 +1418,14 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 .wa-comp textarea:focus-visible{box-shadow:0 0 0 2px var(--wa-v)}
 .wa-env{all:unset;box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:var(--wa-v);color:#fff;cursor:pointer}
 .wa-env:hover{background:var(--wa-v2)} .wa-env:disabled{opacity:.6} .wa-env:focus-visible{outline:2px solid var(--wa-v2);outline-offset:2px} .wa-env .ic{width:20px;height:20px}
-.wa-rrb{display:flex;gap:6px;overflow-x:auto;padding:2px 24px 7px 2px;scrollbar-width:thin;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.wa-rrw{position:relative}
+.wa-rrb{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 7px;scrollbar-width:none;overscroll-behavior-x:contain;--mi:#000;--md:#000;-webkit-mask-image:linear-gradient(90deg,var(--mi),#000 28px,#000 calc(100% - 28px),var(--md));mask-image:linear-gradient(90deg,var(--mi),#000 28px,#000 calc(100% - 28px),var(--md))}
+.wa-rrb::-webkit-scrollbar{display:none}
+.wa-rrw:not(.ini) .wa-rrb{--mi:transparent} .wa-rrw:not(.fin) .wa-rrb{--md:transparent}
+.wa-rrf{all:unset;box-sizing:border-box;position:absolute;top:0;z-index:2;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--wa-v2);border:1px solid var(--wa-l);box-shadow:0 1px 4px rgba(11,20,26,.2);cursor:pointer}
+.wa-rrf.izq{left:-4px} .wa-rrf.der{right:-4px} .wa-rrf:hover{background:#e7fce3} .wa-rrf:focus-visible{outline:2px solid var(--wa-v2)} .wa-rrf .ic{width:18px;height:18px}
+.wa-rrf[hidden]{display:none}
+.wa-rrw:not(.pc) .wa-rrf{display:none!important}
 .wa-rrb button{all:unset;box-sizing:border-box;flex:none;max-width:220px;padding:6px 12px;border-radius:16px;background:#fff;border:1px solid var(--wa-l);color:var(--wa-v2);font:600 calc(13px + var(--fs,0px))/18px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-shadow:0 1px .5px rgba(11,20,26,.08)}
 .wa-rrb button:hover{background:#e7fce3;border-color:var(--wa-v)} .wa-rrb button:focus-visible{outline:2px solid var(--wa-v2);outline-offset:1px}
 .wa-rr{position:absolute;left:12px;right:12px;bottom:calc(100% - 4px);z-index:6;max-height:min(330px,52vh);overflow-y:auto;padding:4px 0 6px;border-radius:10px;background:#fff;box-shadow:0 6px 26px rgba(11,20,26,.24)}
@@ -1621,7 +1628,7 @@ const APP_AVISO = 'admin';
 const NOVEDADES = [
   { v:'2026-12-19.1700', f:'19 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'WhatsApp: botones con las respuestas rápidas arriba de la caja para escribir', r:['asistente','asesor','analista','admin'],
-      d:'Arriba de donde se escribe salen las respuestas rápidas como botones, las más usadas primero (si son muchas, se deslizan de lado). Al tocar una, el texto queda en la caja para revisarlo y enviarlo. Cada vez que se envía una, suma un uso y el orden se ajusta solo; el punto de partida se tomó de los mensajes que ya se habían enviado. Escribir / y el rayo siguen funcionando igual.' }]},
+      d:'Arriba de donde se escribe salen las respuestas rápidas como botones, las más usadas primero (si no caben todas, en la computadora salen flechas para avanzar o retroceder y en el celular se deslizan con el dedo). Al tocar una, el texto queda en la caja para revisarlo y enviarlo. Cada vez que se envía una, suma un uso y el orden se ajusta solo; el punto de partida se tomó de los mensajes que ya se habían enviado. Escribir / y el rayo siguen funcionando igual.' }]},
   { v:'2026-12-19.1600', f:'19 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Cobro: los clientes con promesa de pago a futuro ya no salen en «Sin gestionar hoy»', r:['analista','admin'],
       d:'Si el cliente tiene una promesa pendiente y su fecha todavía no llega, ya está gestionado: no aparece en la vista «Sin gestionar hoy», no suma en ese contador y el botón «Siguiente sin gestionar» lo salta. El día de la promesa vuelve a salir para darle seguimiento, y sigue apareciendo en «Con promesa» y en «Cuota o promesa hoy».' }]},
@@ -16238,6 +16245,13 @@ function pintarWhatsapp(alFinal){
     $('#waRrB').onclick = () => { if (WA.rrUI?.abierto) return waRrCerrar(); WA.rrUI = { abierto:true, q:'', i:0, modo:'boton' }; waRrPintar(); tx.focus(); };
     const rrb = $('#main .wa-rrb');
     if (rrb){ rrb.onmousedown = e => { if (e.target.closest('[data-rrb]')) e.preventDefault(); };   // no le quita el cursor a la caja
+      const flechas = () => { const w = rrb.closest('.wa-rrw'), max = rrb.scrollWidth - rrb.clientWidth;
+        w.querySelector('.izq').hidden = rrb.scrollLeft <= 2; w.querySelector('.der').hidden = rrb.scrollLeft >= max - 2;
+        w.classList.toggle('ini', rrb.scrollLeft <= 2); w.classList.toggle('fin', rrb.scrollLeft >= max - 2); };
+      rrb.onscroll = flechas; requestAnimationFrame(flechas);
+      rrb.closest('.wa-rrw').classList.toggle('pc', matchMedia('(any-pointer:fine)').matches || !matchMedia('(hover:none)').matches);   // mismo criterio de PC que la caja (Enter envía)
+      rrb.closest('.wa-rrw').querySelectorAll('[data-rrf]').forEach(f => { f.onmousedown = e => e.preventDefault();
+        f.onclick = () => rrb.scrollBy({ left:+f.dataset.rrf * Math.max(160, rrb.clientWidth * .7), behavior:'smooth' }); });
       rrb.onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && rrb.scrollWidth > rrb.clientWidth){ rrb.scrollLeft += e.deltaY; e.preventDefault(); } };   // con la rueda del mouse se desliza de lado
       rrb.onclick = e => { const b = e.target.closest('[data-rrb]'); if (!b) return; const r = (WA.rr || []).find(x => String(x.id) === b.dataset.rrb); if (!r) return;
         WA.rrUI = { abierto:false, modo:'chip' }; waRrUsar(r); }; }
@@ -16609,7 +16623,10 @@ async function waRrCargar(){
 const waRrPorUso = l => (l || []).slice().sort((a, b) => ((b.usos || 0) - (a.usos || 0)) || (new Date(b.usado_en || 0) - new Date(a.usado_en || 0)) || ((a.orden || 0) - (b.orden || 0)) || a.atajo.localeCompare(b.atajo));
 function waRrBotones(tel){
   const l = waRrPorUso(WA.rr); if (!l.length) return '';
-  return `<div class="wa-rrb" role="toolbar" aria-label="Respuestas rápidas, las más usadas primero">${l.map(r => `<button type="button" data-rrb="${esc(String(r.id))}" title="${esc(waRrTexto(r.texto, tel))}">${esc(r.atajo)}</button>`).join('')}</div>`;
+  // En PC, flechas para avanzar o retroceder cuando no caben todas; en el celular se desliza con el dedo (pedido de Somar 19-dic-2026)
+  return `<div class="wa-rrw"><button type="button" class="wa-rrf izq" data-rrf="-1" aria-label="Ver las respuestas anteriores" hidden>${ico('chevL')}</button>
+    <div class="wa-rrb" role="toolbar" aria-label="Respuestas rápidas, las más usadas primero">${l.map(r => `<button type="button" data-rrb="${esc(String(r.id))}" title="${esc(waRrTexto(r.texto, tel))}">${esc(r.atajo)}</button>`).join('')}</div>
+    <button type="button" class="wa-rrf der" data-rrf="1" aria-label="Ver más respuestas" hidden>${ico('chevR')}</button></div>`;
 }
 function waRrMarcar(r){ if (r && WA.rrTabla && typeof r.id === 'number') (WA.rrPend ||= {})[WA.sel] = [...new Set([...(WA.rrPend?.[WA.sel] || []), r.id])]; }
 // Al enviar: cuenta las respuestas que se pusieron en la caja y siguen en el mensaje
