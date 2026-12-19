@@ -61,3 +61,14 @@
 .cbw-chk{display:flex;align-items:center;gap:8px;font-weight:600;font-size:calc(14px + var(--fs,0px));cursor:pointer}
 .cbw-chk input{width:18px;height:18px}
 .cbw-resto .cb-prf{grid-template-columns:1fr 1fr;margin-top:8px}.cbw-resto .cb-prf>div:last-child{grid-column:auto}.cbw-resto .cb-prf input{width:100%}
+/* Pagos por postear (19-dic-2026) */
+.cbw-pp{margin:12px 0}
+.cbw-pp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cbw-pp-f{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line,#e5e7eb)}
+.cbw-pp-f.cerr{opacity:.7}
+.cbw-pp-img{flex:0 0 64px;width:64px;height:64px;border-radius:8px;overflow:hidden;background:#f3f4f6;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:calc(11px + var(--fs,0px));color:#6b7280}
+.cbw-pp-img img{width:100%;height:100%;object-fit:cover}
+.cbw-pp-t{flex:1;min-width:0}
+.cbw-pp-m{color:#178048}
+.cbw-pp-b{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+@media (max-width:640px){.cbw-pp-f{flex-wrap:wrap}.cbw-pp-b{flex-direction:row;width:100%}}
