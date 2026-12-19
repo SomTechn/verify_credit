@@ -43,6 +43,7 @@
     S.sols = []; S.evs = {}; S.solFull = Date.now();
     CB.d = raw; CB.x = {}; CB.cargado = true; CB.at = Date.now() + 864e5; try { cbResSync(); } catch(e){} cbPrep();
     CB.f.v = V; S.tab = 'cobro'; pintarTabs(); await pintar();
+    await new Promise(r => setTimeout(r, 400)); document.querySelector('.nv-vs')?.scrollIntoView({ block:'start' }); window.scrollBy(0, -12);
     window.__listo = true;
   };
   setTimeout(() => init(), 50);
