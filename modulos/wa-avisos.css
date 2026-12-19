@@ -36,3 +36,4 @@
 .wav-it .btns{margin-top:8px;flex-wrap:wrap}
 .wav-nota{margin-top:4px;padding:6px 8px;border-radius:8px;background:var(--bg2,#f3f4f6)}
 .wav-ban .ic{vertical-align:-2px}
+.wav-it a.btn{text-decoration:none}
