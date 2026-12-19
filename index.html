@@ -1418,6 +1418,9 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 .wa-comp textarea:focus-visible{box-shadow:0 0 0 2px var(--wa-v)}
 .wa-env{all:unset;box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:var(--wa-v);color:#fff;cursor:pointer}
 .wa-env:hover{background:var(--wa-v2)} .wa-env:disabled{opacity:.6} .wa-env:focus-visible{outline:2px solid var(--wa-v2);outline-offset:2px} .wa-env .ic{width:20px;height:20px}
+.wa-rrb{display:flex;gap:6px;overflow-x:auto;padding:2px 24px 7px 2px;scrollbar-width:thin;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.wa-rrb button{all:unset;box-sizing:border-box;flex:none;max-width:220px;padding:6px 12px;border-radius:16px;background:#fff;border:1px solid var(--wa-l);color:var(--wa-v2);font:600 calc(13px + var(--fs,0px))/18px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-shadow:0 1px .5px rgba(11,20,26,.08)}
+.wa-rrb button:hover{background:#e7fce3;border-color:var(--wa-v)} .wa-rrb button:focus-visible{outline:2px solid var(--wa-v2);outline-offset:1px}
 .wa-rr{position:absolute;left:12px;right:12px;bottom:calc(100% - 4px);z-index:6;max-height:min(330px,52vh);overflow-y:auto;padding:4px 0 6px;border-radius:10px;background:#fff;box-shadow:0 6px 26px rgba(11,20,26,.24)}
 .wa-rr-h{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 16px;background:#fff;font-size:calc(13px + var(--fs,0px));color:var(--wa-t2)}
 .wa-rr-h button{all:unset;color:var(--wa-v2);font-weight:600;cursor:pointer}
@@ -1605,7 +1608,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-19.1600';
+const APP_VER = '2026-12-19.1700';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1616,6 +1619,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-19.1700', f:'19 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'WhatsApp: botones con las respuestas rápidas arriba de la caja para escribir', r:['asistente','asesor','analista','admin'],
+      d:'Arriba de donde se escribe salen las respuestas rápidas como botones, las más usadas primero (si son muchas, se deslizan de lado). Al tocar una, el texto queda en la caja para revisarlo y enviarlo. Cada vez que se envía una, suma un uso y el orden se ajusta solo; el punto de partida se tomó de los mensajes que ya se habían enviado. Escribir / y el rayo siguen funcionando igual.' }]},
   { v:'2026-12-19.1600', f:'19 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'Cobro: los clientes con promesa de pago a futuro ya no salen en «Sin gestionar hoy»', r:['analista','admin'],
       d:'Si el cliente tiene una promesa pendiente y su fecha todavía no llega, ya está gestionado: no aparece en la vista «Sin gestionar hoy», no suma en ese contador y el botón «Siguiente sin gestionar» lo salta. El día de la promesa vuelve a salir para darle seguimiento, y sigue apareciendo en «Con promesa» y en «Cuota o promesa hoy».' }]},
@@ -16087,6 +16093,7 @@ function waPie(tel, c){
   const v = waVentana(tel), bor = WA.bor[tel] || '';
   if (!v.abierta) return `<div class="wa-pie"><div class="wa-vent no">${esc(v.txt)}</div></div>`;
   return `<div class="wa-pie"><div class="wa-vent">${esc(v.txt)}${c.atendido_por || waEmpDe(tel) ? '' : ' · al enviar, el chat queda a su nombre'}</div>
+    ${waRrBotones(tel)}
     <div class="wa-comp"><button class="wa-ib" id="waRrB" type="button" aria-label="Respuestas rápidas" title="Respuestas rápidas (o escriba /)">${ico('rayo')}</button>
       <label for="waTx" class="sr">Mensaje para el cliente</label>
       <textarea id="waTx" rows="1" maxlength="4000" placeholder="Escriba un mensaje">${esc(bor)}</textarea>
@@ -16168,7 +16175,7 @@ function pintarWhatsapp(alFinal){
   if (!waVe()){ $('#main').classList.remove('wa-full'); if (S.tab === 'whatsapp') $('#main').innerHTML = '<div class="empty">Su usuario no tiene acceso a los chats de WhatsApp. El administrador lo activa en Usuarios.</div>'; return; }
   if (!WA.cargado && !WA.cargando && !WA.error) waCargar();
   if (!PB.cargado && !PB.cargando && (pbVe() || waVe())) pbCargar();
-  if (!WA.rr && !WA.rrCargando) waRrCargar();
+  if ((!WA.rr || Date.now() - (WA.rrAt || 0) > 300e3) && !WA.rrCargando) waRrCargar();
   if (!BOTC.d && !BOTC.cargando) botCargar();
   if (!WA.filtro) WA.filtro = rol() === 'asistente' ? 'filtro' : rol() === 'asesor' ? 'mios' : 'todos';
   const q = WA.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
@@ -16229,6 +16236,11 @@ function pintarWhatsapp(alFinal){
     tx.onkeydown = e => { if (waRrTeclas(e)) return;
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && (pc2 || e.ctrlKey || e.metaKey)){ e.preventDefault(); env.click(); } };
     $('#waRrB').onclick = () => { if (WA.rrUI?.abierto) return waRrCerrar(); WA.rrUI = { abierto:true, q:'', i:0, modo:'boton' }; waRrPintar(); tx.focus(); };
+    const rrb = $('#main .wa-rrb');
+    if (rrb){ rrb.onmousedown = e => { if (e.target.closest('[data-rrb]')) e.preventDefault(); };   // no le quita el cursor a la caja
+      rrb.onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && rrb.scrollWidth > rrb.clientWidth){ rrb.scrollLeft += e.deltaY; e.preventDefault(); } };   // con la rueda del mouse se desliza de lado
+      rrb.onclick = e => { const b = e.target.closest('[data-rrb]'); if (!b) return; const r = (WA.rr || []).find(x => String(x.id) === b.dataset.rrb); if (!r) return;
+        WA.rrUI = { abierto:false, modo:'chip' }; waRrUsar(r); }; }
   }
   if (env) env.onclick = () => waEnviar(tel);
   $('#main').querySelectorAll('[data-waac]').forEach(b => b.onclick = e => run(e.currentTarget, async () => {
@@ -16291,14 +16303,16 @@ function waEnviar(tel){
   const texto = (tx.value || '').trim(); if (!texto) return toast('Escriba un mensaje', true);
   if (!navigator.onLine) return toast('Sin conexión: el mensaje no se envió', true);
   const m = { id:'p' + (++waPendN), telefono:tel, autor:'asesor', tipo:'text', texto, enviado_en:new Date().toISOString(), enviado_por:S.me.id, _pend:true };
+  const rrIds = WA.rrPend?.[tel]; if (WA.rrPend) delete WA.rrPend[tel];
   (WA.pend[tel] ||= []).push(m); (WA.msjs[tel] ||= []).push(m);
   WA.bor[tel] = ''; tx.value = ''; tx.style.height = 'auto';
   const c = WA.convs.find(x => x.telefono === tel);
   if (c){ c.ultimo_texto = texto; c.ultimo_autor = 'asesor'; c.ultimo_en = m.enviado_en; if (!c.atendido_por && !waEmpDe(tel)) c.atendido_por = S.me.id; }
   waRepintarChat(tel, true);
   WA.cola = (WA.cola || Promise.resolve()).then(async () => {
-    try { await waFn({ accion:'enviar', telefono:tel, texto }); }
+    try { await waFn({ accion:'enviar', telefono:tel, texto }); if (rrIds) { (WA.rrPend ||= {})[tel] = rrIds; waRrContar(tel, texto); } }
     catch(e){
+      if (rrIds) (WA.rrPend ||= {})[tel] = rrIds;   // si se vuelve a enviar, cuenta entonces
       toast('No se envió el mensaje: ' + errMsg(e), true);
       WA.msjs[tel] = (WA.msjs[tel] || []).filter(x => x !== m); waRepintarChat(tel);
       const t = $('#waTx'); if (WA.sel === tel && t && !t.value.trim()){ t.value = texto; WA.bor[tel] = texto; }
@@ -16587,7 +16601,26 @@ async function waRrCargar(){
   WA.rrCargando = true;
   try { const { data, error } = await sb.from('wa_respuestas').select('*').order('orden').order('atajo'); if (error) throw error; WA.rr = data || []; WA.rrTabla = true; }
   catch(e){ WA.rr = WA_RR_BASE; WA.rrTabla = false; }
-  finally { WA.rrCargando = false; }
+  finally { WA.rrCargando = false; WA.rrAt = Date.now(); }
+  if (S.tab === 'whatsapp' && WA.sel && $('#main .wa-pie')) waRepintarChat(WA.sel);
+}
+// Botones arriba de la caja para escribir (pedido de Somar 19-dic-2026): las respuestas ordenadas por las más usadas.
+// Al tocar uno, el texto queda en la caja para revisarlo; cuenta como usada cuando se envía el mensaje (wa_respuesta_usada).
+const waRrPorUso = l => (l || []).slice().sort((a, b) => ((b.usos || 0) - (a.usos || 0)) || (new Date(b.usado_en || 0) - new Date(a.usado_en || 0)) || ((a.orden || 0) - (b.orden || 0)) || a.atajo.localeCompare(b.atajo));
+function waRrBotones(tel){
+  const l = waRrPorUso(WA.rr); if (!l.length) return '';
+  return `<div class="wa-rrb" role="toolbar" aria-label="Respuestas rápidas, las más usadas primero">${l.map(r => `<button type="button" data-rrb="${esc(String(r.id))}" title="${esc(waRrTexto(r.texto, tel))}">${esc(r.atajo)}</button>`).join('')}</div>`;
+}
+function waRrMarcar(r){ if (r && WA.rrTabla && typeof r.id === 'number') (WA.rrPend ||= {})[WA.sel] = [...new Set([...(WA.rrPend?.[WA.sel] || []), r.id])]; }
+// Al enviar: cuenta las respuestas que se pusieron en la caja y siguen en el mensaje
+function waRrContar(tel, texto){
+  const ids = (WA.rrPend?.[tel] || []).filter(id => { const r = (WA.rr || []).find(x => x.id === id); if (!r) return false;
+    const t = waRrTexto(r.texto, tel).replace(/\s+/g, ' ').slice(0, 30); return texto.replace(/\s+/g, ' ').includes(t); });
+  if (WA.rrPend) delete WA.rrPend[tel];
+  if (!ids.length) return;
+  const ahora = new Date().toISOString();
+  for (const r of WA.rr || []) if (ids.includes(r.id)){ r.usos = (r.usos || 0) + 1; r.usado_en = ahora; }
+  sb.rpc('wa_respuesta_usada', { p_ids:ids }).then(({ error }) => { if (error) console.warn('wa_respuesta_usada', error.message); }, () => {});
 }
 function waRrTexto(t, tel){
   const c = WA.convs.find(x => x.telefono === tel), cli = waNomC(c).split(/\s+/)[0] || '', yo = (S.me?.nombre || '').trim().split(/\s+/)[0] || '';
@@ -16601,7 +16634,7 @@ function waRrLista(tel, q){
   // Las del tipo de gestión del cliente van primero; las de otros tipos, al final
   const tip = waTipDe(tel), rk = r => !r.submotivo ? 1 : r.submotivo === tip ? 0 : 2;
   return (WA.rr || []).filter(r => !qq || norm(r.atajo).includes(qq) || norm(r.texto).includes(qq)).map(r => ({ ...r, falta:falta.has(r.atajo), deTipo:!!r.submotivo && r.submotivo === tip }))
-    .sort((a, b) => (b.falta - a.falta) || (rk(a) - rk(b)) || ((a.orden || 0) - (b.orden || 0)) || a.atajo.localeCompare(b.atajo));
+    .sort((a, b) => (b.falta - a.falta) || (rk(a) - rk(b)) || ((b.usos || 0) - (a.usos || 0)) || ((a.orden || 0) - (b.orden || 0)) || a.atajo.localeCompare(b.atajo));
 }
 function waRrPintar(){
   const pie = $('#main .wa-pie'), u = WA.rrUI; if (!pie) return;
@@ -16626,9 +16659,10 @@ function waRrDesdeTexto(tx){
 // Pone el texto en la caja (reemplaza el "/atajo" que se escribió); no lo envía
 function waRrUsar(r){
   const tx = $('#waTx'); if (!tx || !r) return;
+  waRrMarcar(r);
   const t = waRrTexto(r.texto, WA.sel), pos = tx.selectionStart ?? tx.value.length, antes = tx.value.slice(0, pos), despues = tx.value.slice(pos);
   const m = WA.rrUI?.modo === 'slash' ? antes.match(WA_RR_RE) : null, base = m ? antes.slice(0, antes.length - m[1].length - 1) : antes;
-  const sep = base && !/\s$/.test(base) ? (WA.rrUI?.modo === 'pedir' ? '\n' : ' ') : '';
+  const sep = base && !/\s$/.test(base) ? (['pedir', 'chip'].includes(WA.rrUI?.modo) ? '\n' : ' ') : '';
   tx.value = base + sep + t + despues; const p = (base + sep + t).length;
   waRrCerrar(); tx.focus(); tx.setSelectionRange(p, p); tx.dispatchEvent(new Event('input'));
 }
