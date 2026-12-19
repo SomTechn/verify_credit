@@ -1518,7 +1518,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=3">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
-<link rel="stylesheet" href="modulos/cobro-wa.css?v=4">
+<link rel="stylesheet" href="modulos/cobro-wa.css?v=5">
 <link rel="stylesheet" href="modulos/familia.css?v=2">
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
 </head>
@@ -1595,7 +1595,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 <script src="modulos/ruta-zonas.js?v=3"></script>
 <script src="modulos/ruta-calles.js?v=1"></script>
 <script src="modulos/zonas-rojas.js?v=1"></script>
-<script src="modulos/cobro-wa.js?v=9"></script>
+<script src="modulos/cobro-wa.js?v=10"></script>
 <script src="modulos/familia.js?v=1"></script>
 <script src="modulos/wa-tipificacion.js?v=3"></script>
 <script src="modulos/wa-seguimiento.js?v=5"></script>
@@ -5917,7 +5917,7 @@ function cbCargar(silencioso, reintento){
 }
 async function cbCargar1(silencioso, reintento){
   if (!reintento){ clearTimeout(cbRecT); cbRecT = null; }   // una recarga normal reemplaza la que estaba en espera
-  const [a, b, , md] = await Promise.allSettled([rpc('cobro_datos', {}), soloPresencial() ? Promise.resolve({}) : rpc('cobro_extra', {}), cbwNumero(), soloPresencial() ? Promise.resolve(null) : rpc('cobro_meta_diaria', {})]);
+  const [a, b, , md] = await Promise.allSettled([rpc('cobro_datos', {}), soloPresencial() ? Promise.resolve({}) : rpc('cobro_extra', {}), cbwNumero().then(() => typeof cbwComprobantes === 'function' ? cbwComprobantes() : null), soloPresencial() ? Promise.resolve(null) : rpc('cobro_meta_diaria', {})]);
   if (md.status === 'fulfilled') CB.md = md.value;
   if (a.status === 'fulfilled'){ CB.d = a.value; CB.x = b.status === 'fulfilled' ? b.value : (CB.x || {}); CB.err = b.status === 'fulfilled' ? null : 'Supervisión: ' + cbErrTxt(b.reason); CB.cargado = true; CB.at = Date.now(); cbEspera = 0; cbResSync(); cbPrep(); }
   else {
@@ -6405,6 +6405,7 @@ async function pintarCobro(){
     ${proms.filter(c => !c.gHoy).length ? `<div class="alert warn small">${proms.filter(c => !c.gHoy).length} promesa(s) de pago vencen hoy o ya vencieron sin gestión de hoy.${f.ord === 'prioridad' ? ' Están primero en la lista.' : ''}</div>` : ''}
     ${mias.length > 1 ? `<div class="gs-f">${mfHtml('id="cbCart"', d.todos ? 'Todas las carteras' : 'Todas mis carteras', mias.map(c => [c.id, c.nombre]), f.cart)}</div>` : ''}
     ${cbHero()}
+    ${typeof cbwPorPostearHTML === 'function' ? cbwPorPostearHTML() : ''}
     ${gestor ? kpisGestor : kpisMora}
     ${!gestor && mfL(f.cart).length !== 1 ? cbTablaCarteras() : ''}
     ${cbMetaDiaria()}
@@ -6431,6 +6432,7 @@ async function pintarCobro(){
   m.querySelectorAll('[data-cbv]').forEach(b => b.onclick = () => { f.v = b.dataset.cbv; CB.pag = 1; pintarCobro(); });
   const qi = $('#cbQ'); if (qi) qi.oninput = e => { f.q = e.target.value; CB.pag = 1; if ($('#cbL')){ $('#cbL').innerHTML = cbLista(cbFiltrar()); cbEnlazar(); } };
   cbEnlazar();
+  if (typeof cbwPorPostearEnlazar === 'function') cbwPorPostearEnlazar(m);
 }
 // ----- Vista completa del cliente: registrar gestión, promesa, WhatsApp, historial, cuotas, préstamos y pagos -----
 function cbDetalle(k){
@@ -6578,6 +6580,8 @@ function cbVistaPintar(w, k){
     if (pago){ const r = (CB.x.pagos_rep = CB.x.pagos_rep || []).find(x => x.a === CB.d.yo) || (CB.x.pagos_rep.push({ a:CB.d.yo, n:0, monto:0, mora:0, interes:0, capital:0 }), CB.x.pagos_rep[CB.x.pagos_rep.length - 1]);
       r.n++; r.monto += pago.monto; r.mora += +rr?.mora || 0; r.interes += +rr?.interes || 0; r.capital += +rr?.capital || 0; }
     delete CB.det[k];
+    // Venía de Pagos por postear (o del botón «Es comprobante de pago» del chat): el comprobante queda posteado
+    if (pago && st.compId && typeof cbwCompPosteado === 'function') cbwCompPosteado(st.compId);
     // Al momento en pantalla; luego se recargan los datos
     c.g = { n:(c.g?.n || 0) + 1, hoy:true, en:new Date().toISOString(), r:st.res, canal:st.canal, com:st.com, autor:S.me?.nombre };
     if (prom) c.pr = { fecha:prom.fecha, hora:prom.hora, monto:prom.monto, pagado:0 };
