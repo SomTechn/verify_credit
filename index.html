@@ -1377,6 +1377,8 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:calc(12.5px + var(--fs,0px))
 .wa-ib.wa-cerrar{margin-right:-6px}
 .wa-tomar{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:20px;padding:8px 14px;background:var(--wa-v);color:#fff;font:600 calc(13.5px + var(--fs,0px)) Inter,sans-serif;cursor:pointer}
 .wa-tomar:hover{background:var(--wa-v2)} .wa-tomar:disabled{opacity:.6}
+.wa-albot{flex:none;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--wa-v);border-radius:20px;padding:7px 13px;background:transparent;color:var(--wa-v);font:600 calc(13.5px + var(--fs,0px)) Inter,sans-serif;cursor:pointer}
+.wa-albot:hover{background:rgba(0,0,0,.04)} .wa-albot:disabled{opacity:.6}
 .wa-menu{position:relative;flex:none} .wa-menu summary{list-style:none} .wa-menu summary::-webkit-details-marker{display:none}
 .wa-menu > div{position:absolute;right:0;top:42px;z-index:8;min-width:200px;padding:6px 0;border-radius:8px;background:#fff;box-shadow:0 4px 18px rgba(11,20,26,.2)}
 .wa-menu > div button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 18px;font-size:calc(14.5px + var(--fs,0px));color:var(--wa-t);cursor:pointer} .wa-menu > div button:hover{background:var(--wa-gris)}
@@ -1470,7 +1472,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
   .wa-ib.wa-back{display:inline-flex} .wa-ib.wa-cerrar{display:none}
   .wa-perfil{width:100%;border-left:0}
   .wa-b{max-width:86%} .wa-msjs{padding:10px 12px}
-  .wa-chat-h{padding-left:10px;gap:8px} .wa-tomar{padding:8px 12px}
+  .wa-chat-h{padding-left:10px;gap:8px} .wa-tomar{padding:8px 12px} .wa-albot{padding:7px 11px}
   .wa-tira{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:7px 10px} .wa-tira::-webkit-scrollbar{display:none} .wa-tira i{flex:none;padding:3px 8px} .wa-tl{display:none}
 }
 @media (prefers-reduced-motion: reduce){ .wa-perfil{transition:none} }
@@ -1603,7 +1605,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-18.1400';
+const APP_VER = '2026-12-19.1500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1614,6 +1616,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-19.1500', f:'19 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'WhatsApp: botón «Al bot» para que el bot atienda un chat que llegó con el bot apagado', r:['admin','asistente'],
+      d:'En un chat que nadie ha tomado y donde el bot aún no ha escrito, el botón «Al bot» le manda al cliente el saludo del asistente con las 5 preguntas del filtro. Cuando el cliente conteste, el bot sigue la conversación (si está encendido en ese momento). No aparece en chats de clientes, cerrados o marcados como No aplica, ni cuando pasaron más de 24 h desde el último mensaje del cliente.' }]},
   { v:'2026-12-18.1400', f:'18 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'WhatsApp: la bandeja se actualiza con menos consultas para que el sistema no se ponga lento', r:['admin'],
       d:'Cada mensaje nuevo ya no recarga toda la bandeja en cada equipo: se pone el cambio que llega en tiempo real y la recarga completa se hace como máximo cada 2 minutos. La lista de empleados se trae cada 30 minutos.' }]},
@@ -3764,6 +3769,7 @@ Object.assign(ICO, {
   map:'<path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4z"/><path d="M8 2v16M16 6v16"/>',
   undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   download:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  bot:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13v1M15 13v1M9.5 17h5"/>',
   tipob:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 7h4a2.5 2.5 0 0 1 0 5H9zM9 12h4.5a2.5 2.5 0 0 1 0 5H9z"/>'
 });
 const EMO_ICO = { '💵':'cash','💰':'cash','💲':'cash','💸':'send','🏢':'building','🏠':'home','📅':'cal','🗓':'cal','🏦':'bank','⏸':'pause','✅':'check','✔':'check','✓':'check',
@@ -15938,6 +15944,14 @@ setInterval(() => { if (!S.me || document.hidden || !waVe()) return;
     const ahora = Date.now(), antes = WA.segRev || ahora; WA.segRev = ahora;
     if (Object.values(SEG.lista || {}).some(x => x?.en && +new Date(x.en) > antes && +new Date(x.en) <= ahora)) waRepintar();
   } }, 10000);
+// «Al bot» (pedido de Somar 19-dic-2026): el bot le escribe su saludo con el filtro a un chat que llegó con el bot apagado.
+// Solo en chats por filtrar que nadie ha tomado, que no son de clientes ni de empleados, donde el bot aún no escribió
+// y con la ventana de 24 h abierta (WhatsApp no deja escribir texto libre fuera de ella).
+function waAlBotOk(tel, c){
+  if (!c || c.atendido_por || waEtapa(c) !== 'filtro' || waCliDe(tel)) return false;
+  const ms = WA.msjs[tel]; if (!ms || ms.some(m => m.autor === 'bot')) return false;
+  return waVentana(tel).abierta;
+}
 // Acciones del asesor (función wa-enviar): enviar, tomar o devolver al bot
 async function waFn(body){
   if (!navigator.onLine) throw new Error('Sin conexión: esta acción necesita señal');
@@ -16108,6 +16122,7 @@ function waChat(tel){
       <div class="av" style="background:${avColor(tel)}">${esc(iniciales(nom))}</div>
       <div class="wa-chat-t"${conPf ? ` data-wapfa role="button" tabindex="0" title="${emp ? 'Ver el registro del empleado' : 'Ver el perfil del cliente'}"` : ''}>${cliH ? `<b class="wa-chat-nc">${esc(cliH)}</b><small class="wa-chat-telc">${esc(waTelFmt(tel))}</small>` : `<b>${esc(nomWa && !(c.nombre_cliente || '').trim() ? nomWa : nom)}</b>`}<small>${cliH ? '' : (c.nombre_cliente || '').trim() || nomWa ? esc(waTelFmt(tel)) + ' · ' : ''}${esc(quien)}</small></div>
       ${c.atendido_por || emp ? '' : `<button class="wa-tomar" data-waac="tomar">${ico('user','sm')}Tomar</button>`}
+      ${waAlBotOk(tel, c) ? `<button class="wa-albot" data-waac="al_bot" title="El bot le manda su saludo con las preguntas del filtro y sigue la conversación">${ico('bot','sm')}Al bot</button>` : ''}
       ${conPf ? `<button class="wa-ib wa-pfb" data-wapfa aria-label="Ver el perfil del cliente" title="Perfil del cliente">${ico('idcard')}</button>` : ''}
       ${c.atendido_por ? `<details class="wa-menu"><summary class="wa-ib" aria-label="Más opciones">${ico('more')}</summary><div><button data-waac="soltar">Devolver al bot</button></div></details>` : ''}
       <button class="wa-ib wa-cerrar" data-waback aria-label="Cerrar la conversación" title="Cerrar la conversación">${ico('x')}</button></div>
@@ -16214,7 +16229,10 @@ function pintarWhatsapp(alFinal){
     const ac = b.dataset.waac, c = WA.convs.find(x => x.telefono === tel);
     b.closest('details')?.removeAttribute('open');
     if (ac === 'soltar' && !confirm('¿Devolver esta conversación al bot? El bot volverá a contestarle al cliente.')) return;
+    if (ac === 'al_bot' && !confirm('El bot le mandará al cliente su saludo con las 5 preguntas del filtro y seguirá la conversación cuando conteste.'
+      + (botResponde(BOTC.d) ? '' : '\n\nOjo: el bot está apagado ahora. El cliente recibirá el saludo, pero el bot no le contestará hasta que se encienda.') + '\n\n¿Enviar?')) return;
     await waFn({ accion:ac, telefono:tel });
+    if (ac === 'al_bot'){ toast('Listo: el bot le escribió al cliente'); pintarWhatsapp(); waCargar(); return; }
     if (c){ c.atendido_por = ac === 'tomar' ? S.me.id : null; }
     toast(ac === 'tomar' ? 'Conversación tomada: queda a su nombre' : 'Conversación devuelta al bot');
     pintarWhatsapp(); waCargar();

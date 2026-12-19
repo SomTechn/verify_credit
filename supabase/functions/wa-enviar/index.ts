@@ -2,6 +2,8 @@
 //   { accion: "enviar", telefono, texto }  → manda el texto al cliente por el bot y toma la conversación
 //   { accion: "tomar",  telefono }          → el bot deja de contestarle a ese número (lista negra de BuilderBot)
 //   { accion: "soltar", telefono }          → el bot vuelve a atender ese número
+//   { accion: "al_bot", telefono }          → el bot le manda al cliente su saludo con las preguntas del filtro y sigue la
+//        conversación cuando el cliente conteste (para chats que llegaron con el bot apagado; pedido de Somar 19-dic-2026)
 //   { accion: "empleado_alta" | "empleado_baja", telefono } → solo admin: el bot deja de contestarle (o vuelve a contestarle)
 //        a un número de empleado de la tabla wa_empleados (15-dic-2026)
 //   { accion: "recordatorio", telefono, clave, plantilla, vars } → manda la plantilla de cobro aprobada por Meta y
@@ -23,6 +25,11 @@ const PLANTILLAS: Record<string, { vars: string[]; texto: string }> = {
     texto: "Buen día {{1}}, le saluda {{2}} de Más Pisto. Su préstamo tiene {{3}} días de atraso y un saldo pendiente de L {{4}}. Queremos ayudarle a ponerse al día: ¿podemos acordar una fecha de pago?" },
 };
 const BB = "https://app.builderbot.cloud";
+// Primer mensaje del bot para un chat que llegó con el bot apagado (igual al filtro de las instrucciones del bot)
+const SALUDO_BOT = "¡Hola! 👋 Gracias por escribirnos. Soy el asistente virtual de Más Pisto.\n\n" +
+  "Para ayudarle con su préstamo, por favor respóndanos estas preguntas:\n" +
+  "1. ¿Cuál es su nombre completo?\n2. ¿En qué empresa trabaja y en qué puesto?\n3. ¿En qué colonia y ciudad vive?\n" +
+  "4. ¿Cuánto recibe y cada cuánto le pagan (semanal, quincenal o mensual)?\n5. ¿Recibe su pago por transferencia o en efectivo?";
 // CORS: solo las páginas de VerifyCredit en Vercel (producción, beta, el segundo proyecto y las vistas previas del equipo)
 const ORIGENES = new Set(["https://verifycredit.vercel.app", "https://verifycredit-beta.vercel.app", "https://verifycredit-82pt.vercel.app"]);
 const ORIGEN_PREVIA = /^https:\/\/verif[iy]credit-[a-z0-9-]+-somtecs-projects\.vercel\.app$/;
@@ -83,7 +90,7 @@ Deno.serve(async (req) => {
     const [{ data: perfil }, { data: numsAct }, { data: conv }] = await Promise.all([
       admin.from("perfiles").select("id, rol, ver_whatsapp, activo").eq("id", u.user.id).maybeSingle(),
       admin.from("wa_numeros").select("proyecto, gestor_id, uso").eq("activo", true),
-      admin.from("wa_conversaciones").select("atendido_por").eq("telefono", tel).maybeSingle(),
+      admin.from("wa_conversaciones").select("atendido_por, etapa").eq("telefono", tel).maybeSingle(),
     ]);
     if (!perfil || perfil.activo === false) return resp({ ok: false, error: "No tiene permiso para los chats de WhatsApp" }, 403);
     const clave = String(body.clave ?? "");
@@ -164,6 +171,16 @@ Deno.serve(async (req) => {
       await bb("DELETE", `/api/v1/manager/project/${proyecto}/blacklist`, { phones: [tel] });
       await admin.from("wa_conversaciones").update({ atendido_por: null, atendido_en: null }).eq("telefono", tel);
       return resp({ ok: true });
+    }
+    if (accion === "al_bot") {
+      if (clave) return resp({ ok: false, error: "Acción no válida" }, 400);
+      if (conv?.atendido_por) return resp({ ok: false, error: "Este chat ya lo atiende un asesor. Devuélvalo al bot primero." }, 400);
+      if (conv?.etapa === "no_aplica" || conv?.etapa === "cerrado") return resp({ ok: false, error: "Este chat está cerrado o marcado como No aplica" }, 400);
+      // Por si el número quedó en la lista negra del bot (no falla si no estaba)
+      await bb("DELETE", `/api/v1/manager/project/${proyecto}/blacklist`, { phones: [tel] }).catch((e) => console.error("al_bot lista", (e as Error).message));
+      // El mensaje sale como del bot: la copia que devuelve BuilderBot por el webhook lo guarda en el chat con autor "bot"
+      await bb("POST", `/api/v2/${proyecto}/messages`, { messages: { content: SALUDO_BOT }, number: tel, checkIfExists: false });
+      return resp({ ok: true, texto: SALUDO_BOT });
     }
     if (accion === "enviar") {
       const texto = String(body.texto ?? "").trim();
