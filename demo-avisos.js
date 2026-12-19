@@ -65,6 +65,8 @@
   const raw = { yo:GES.id, todos:false, mias:[1], carteras:[{ id:1, nombre:'Telefónica 1' }], gestores:[{ id:GES.id, nombre:GES.nombre, carteras:[1] }],
     fecha_cuotas:hoy, fecha_prestamos:hoy, params:{}, resultados:[], prom_hoy:[], actividad:[],
     clientes:[cl('CARLOS ALBERTO SOSA MEJIA', '9555-2222', 10, 1060, 560), cl('ANA LUCIA PEREZ ORELLANA', '9444-1010', 25, 1400, 700), cl('KEVIN ADONIS RIVERA LOPEZ', '9455-3021', 40, 2600, 1300), cl('SANDRA MARIBEL CASTRO DIAZ', '9677-0442', 15, 980, 480)] };
+  // El navegador de las capturas está en otra zona horaria: las horas se muestran en la de Honduras
+  ['toLocaleString','toLocaleTimeString','toLocaleDateString'].forEach(f => { const o = _D.prototype[f]; _D.prototype[f] = function(l, op){ return o.call(this, l || 'es-HN', Object.assign({ timeZone:'America/Tegucigalpa' }, op || {})); }; });
   const espera = ms => new Promise(r => setTimeout(r, ms));
   init = async function(){
     S.user = { id:YO.id }; S.me = YO;
