@@ -94,7 +94,7 @@ async function wavAvisarDlg(tel){
   };
   w.querySelector('#wavIn').innerHTML = `
     <div class="small"><b>${esc(info?.cliente || waTelFmt(tel))}</b> · ${esc(waTelFmt(tel))}${info?.cartera ? ` · cartera ${esc(info.cartera)}` : ''}</div>
-    ${hayG ? '' : `<div class="alert info small" style="margin-top:8px">No encontré la cartera de su préstamo en VerifyCredit (puede ser un préstamo que sigue solo en YIT), así que el aviso va a atención al cliente.</div>`}
+    ${hayG ? '' : `<div class="small muted" style="margin-top:8px">El aviso va a atención al cliente.${ii('No encontré la cartera de su préstamo en VerifyCredit (puede ser un préstamo que sigue solo en YIT).')}</div>`}
     <label class="f">Motivo</label>
     <div class="esp-ops">${WAV_MOTIVOS.map(x => `<button type="button" class="esp-op" data-wavm="${esc(x)}">${esc(x)}</button>`).join('')}</div>
     <label class="f" for="wavNota">Nota para el gestor (opcional)</label>
@@ -124,7 +124,7 @@ async function wavAvisarDlg(tel){
 // Quién recibe los avisos de atención al cliente (solo el administrador)
 function wavAtencionDlg(despues){
   const ps = Object.values(S.perfiles || {}).filter(p => p.activo !== false).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
-  const w = dialogo(`<h3>Atención al cliente</h3><div class="small muted">Estas personas reciben los avisos de clientes sin gestor o con temas de servicio. Si no elige a nadie, le llegan al administrador.</div>
+  const w = dialogo(`<h3>Atención al cliente${ii(`Estas personas reciben los avisos de clientes sin gestor o con temas de servicio. Si no elige a nadie, le llegan al administrador.`, 'Atención al cliente')}</h3>
     <div class="wav-ps">${ps.map(p => `<label class="chk"><input type="checkbox" value="${esc(p.id)}"> ${esc(p.nombre || '')} <span class="muted small">${esc(p.rol || '')}</span></label>`).join('')}</div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="wavAtOk">Guardar</button></div>`);
   sb.from('config_app').select('valor').eq('clave', 'wa_atencion_ids').maybeSingle().then(r => {
@@ -173,7 +173,7 @@ function wavMiosDlg(){
       if (S.tab === 'cobro') pintarCobro();
     }));
   };
-  const w = dialogo(`<h3>Avisos del WhatsApp de crédito</h3><div class="small muted">Clientes que escribieron al número de anuncios y la oficina le pasó a usted. Escríbales o llámelos y márquelos como atendidos.</div><div id="wavMl" class="wav-ml"></div>
+  const w = dialogo(`<h3>Avisos del WhatsApp de crédito${ii(`Clientes que escribieron al número de anuncios y la oficina le pasó a usted. Escríbales o llámelos y márquelos como atendidos.`, 'Avisos del WhatsApp de crédito')}</h3><div id="wavMl" class="wav-ml"></div>
     <div class="btns"><button class="btn ghost" data-close>Cerrar</button></div>`);
   pinta(w);
 }

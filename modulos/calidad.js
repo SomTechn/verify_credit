@@ -116,7 +116,7 @@ function calControles(op){
       ${sel('asesor', 'Asesor', personas(op.asesores))}
       ${sel('analista', 'Analista', personas(op.analistas))}
       ${sel('verificador', 'Verificador', personas(op.verificadores))}</div>
-      <div class="st-nota">${ico('alert')}Asesor, analista, verificador y tipo de solicitud solo existen para préstamos desde octubre de 2026, cuando empezaron a pasar por VerifyCredit.</div>` : ''}`;
+      <div class="st-nota">${ico('alert')}Asesor, analista y verificador desde octubre de 2026${ii(`Asesor, analista, verificador y tipo de solicitud solo existen para préstamos desde octubre de 2026, cuando empezaron a pasar por VerifyCredit.`, 'Cómo leer estos datos')}</div>` : ''}`;
 }
 function calRender(){
   const el = $('#stCal'), r = CAL.datos; if (!el || !r) return;
@@ -162,7 +162,7 @@ function calRender(){
     return { l: calEtiqueta(f.k, ag, true), v: p, t: calTxt(p), tip: `${esc(calEtiqueta(f.k, ag))}<br>${f.paro} de ${f.n} préstamos pararon en Presencial<br>${L(Math.round(f.paro_cap))} de ${L(Math.round(f.cap))}${f.parcial ? '<br>Datos parciales' : ''}` }; }));
 }
 function calNota(meta){
-  return `<div class="st-nota">${ico('cal')}Registro diario desde el ${calFecha(meta.primera_foto)} (${calNum(meta.dias_foto)} día${meta.dias_foto === 1 ? '' : 's'} guardados, último ${calFecha(meta.ultima_foto)}). Antes de esa fecha solo entran los préstamos que siguen activos, porque el sistema anterior no entrega los ya cancelados: por eso las cosechas viejas se ven peor de lo real.</div>
+  return `<div class="st-nota">${ico('cal')}Registro diario desde el ${calFecha(meta.primera_foto)}${ii(`Registro diario desde el ${calFecha(meta.primera_foto)} (${calNum(meta.dias_foto)} día${meta.dias_foto === 1 ? '' : 's'} guardados, último ${calFecha(meta.ultima_foto)}). Antes de esa fecha solo entran los préstamos que siguen activos, porque el sistema anterior no entrega los ya cancelados: por eso las cosechas viejas se ven peor de lo real.`, 'Cómo leer estos datos')}</div>
   <details class="st-det cal-def"><summary>Cómo se calcula cada indicador</summary><dl>
     <dt>Pararon en Presencial</dt><dd>El cliente del préstamo estuvo en la cartera Gestión Presencial o llegó a 30 días o más de atraso en alguna de las fotos diarias guardadas.</dd>
     <dt>% del capital</dt><dd>Lo mismo, pero medido en dinero colocado en vez de en número de préstamos.</dd>
@@ -214,7 +214,7 @@ function calSegRender(){
   const fila = f => { const p = f.n ? f.paro / f.n * 100 : 0, pc = f.cap ? f.paro_cap / f.cap * 100 : 0;
     return `<tr><td class="cal-et">${esc(CAL_SEGN[f.k] || f.k)}${f.n < 30 ? '<small>muestra pequeña</small>' : ''}</td><td class="num">${calNum(f.n)}</td><td class="num">${L(Math.round(f.cap || 0))}</td>
       ${calCel(f.paro, f.n, false, true)}<td class="num" style="${calHeat(pc)}" title="${L(Math.round(f.paro_cap))} de ${L(Math.round(f.cap || 0))}"><b>${calTxt(pc)}</b></td></tr>`; };
-  el.innerHTML = `<div class="st-nota">${ico('alert')}Mide los préstamos desembolsados desde que empezó el registro diario (${calFecha(meta.primera_foto)}), porque son los únicos con la historia completa de atraso. Hoy son ${calNum(tot)} préstamos: con tan pocos, los porcentajes todavía no son concluyentes. Se irán afinando solos cada día.</div>
+  el.innerHTML = `<div class="st-nota">${ico('alert')}Préstamos desde el ${calFecha(meta.primera_foto)}: ${calNum(tot)}${ii(`Mide los préstamos desembolsados desde que empezó el registro diario (${calFecha(meta.primera_foto)}), porque son los únicos con la historia completa de atraso. Hoy son ${calNum(tot)} préstamos: con tan pocos, los porcentajes todavía no son concluyentes. Se irán afinando solos cada día.`, 'Cómo leer estos datos')}</div>
     <div class="cal-dims">${bt}</div>
     ${stCard(def[1], def[2] + '. Porcentaje que paró en Presencial dentro de cada grupo.',
       `<div class="cal-tab"><table class="t"><thead><tr><th>${def[1]}</th><th class="num">Colocados</th><th class="num">Capital</th><th class="num cal-sep">Pararon en Presencial</th><th class="num">% del capital</th></tr></thead><tbody>${
@@ -253,7 +253,7 @@ function calResRender(){
       <td class="num">${calNum(f.presencial)}</td><td class="num">${calNum(f.recup)}</td><td class="num">${calNum(f.incob)}</td>
       <td class="num cal-sep">${L(Math.round(f.saldo))}</td><td class="num">${L(Math.round(f.saldo_mala))}</td><td class="num">${calNum(f.cancelados)}</td></tr>`; };
   const tot = { k: '', n, cap, mala_n: mala, mala_cap: malac, presencial: S_('presencial'), recup: S_('recup'), incob: S_('incob'), saldo, saldo_mala: saldom, cancelados: S_('cancelados') };
-  el.innerHTML = `<div class="st-nota">${ico('cal')}Parte del listado de préstamos de YIT cargado en Históricos (${calFecha(meta.base)}) y se actualiza solo con cada carga de Cobro (última: ${calFecha(meta.cobro)}): cada préstamo toma su cartera de hoy y, si ya no viene en la lista, cuenta como cancelado. ${meta.completa ? 'La última carga trae todas las carteras, incluidas Recuperación, Investigación e Incobrables.' : 'La última carga solo trae las carteras de Cobro: para que Recuperación, Investigación e Incobrables también se actualicen, suba la lista de préstamos con todas las carteras.'} Incluye los préstamos ya cancelados, así que no tiene el sesgo de las cosechas viejas.</div>
+  el.innerHTML = `<div class="st-nota">${ico('cal')}YIT al ${calFecha(meta.base)}, actualizado con Cobro (última: ${calFecha(meta.cobro)})${meta.completa ? '' : ' · falta la lista con todas las carteras'}${ii(`Parte del listado de préstamos de YIT cargado en Históricos (${calFecha(meta.base)}) y se actualiza solo con cada carga de Cobro (última: ${calFecha(meta.cobro)}): cada préstamo toma su cartera de hoy y, si ya no viene en la lista, cuenta como cancelado. ${meta.completa ? 'La última carga trae todas las carteras, incluidas Recuperación, Investigación e Incobrables.' : 'La última carga solo trae las carteras de Cobro: para que Recuperación, Investigación e Incobrables también se actualicen, suba la lista de préstamos con todas las carteras.'} Incluye los préstamos ya cancelados, así que no tiene el sesgo de las cosechas viejas.`, 'Cómo leer estos datos')}</div>
     ${calControlesRes()}
     <div class="cal-kps">
       ${stKp('alert', 'Colocado que cayó en mora', pc(mala, n), `${calNum(mala)} de ${calNum(n)} préstamos en Presencial, Recuperación, Investigación o Incobrables`)}
@@ -319,7 +319,7 @@ function calIngRender(){
     return `<tr><td class="cal-et">${esc(calIngRango(f))}${b < 30 ? '<small>muestra pequeña</small>' : ''}</td><td class="num">${calNum(f.n)}</td><td class="num">${calNum(f.n30)}</td>
       ${calCel(a, b, false, true)}<td class="num">${calNum(f.hoy)}</td>
       <td class="num cal-sep">${L(Math.round(f.ing))}</td><td class="num">${L(Math.round(f.monto))}</td></tr>`; };
-  el.innerHTML = `<div class="st-nota">${ico('alert')}Cada cliente cuenta una vez, con el ingreso promedio de su última solicitud desembolsada en VerifyCredit (nuevos, reingresos y refinanciamientos). Un cliente "pasó a Presencial" si estuvo en Gestión Presencial, llegó a 30 días o más de atraso en el registro diario (desde el ${calFecha(meta.primera_foto)}) o hoy está en Presencial según Cobro. La situación de hoy (Presencial, al día o con atraso) sale de la <b>carga de Cobro del ${calFecha(meta.ultima_foto)}</b>. El listado de YIT cargado en Históricos solo se usa como antecedente: si un cliente llegó a Recuperación, Investigación o Incobrables, cuenta como que pasó a Presencial.</div>
+  el.innerHTML = `<div class="st-nota">${ico('alert')}Cómo se cuenta cada cliente${ii(`Cada cliente cuenta una vez, con el ingreso promedio de su última solicitud desembolsada en VerifyCredit (nuevos, reingresos y refinanciamientos). Un cliente "pasó a Presencial" si estuvo en Gestión Presencial, llegó a 30 días o más de atraso en el registro diario (desde el ${calFecha(meta.primera_foto)}) o hoy está en Presencial según Cobro. La situación de hoy (Presencial, al día o con atraso) sale de la <b>carga de Cobro del ${calFecha(meta.ultima_foto)}</b>. El listado de YIT cargado en Históricos solo se usa como antecedente: si un cliente llegó a Recuperación, Investigación o Incobrables, cuenta como que pasó a Presencial.`, 'Cómo leer estos datos')}</div>
     <div class="cal-ctl"><div class="cal-g"><span class="cal-l">Medir sobre</span><div class="st-chips">${chip('maduros', 'Préstamos con 30 días o más')}${chip('todos', 'Todos los préstamos')}</div></div></div>
     <div class="cal-kps">
       ${stKp('alert', 'Pasaron a Presencial', pc(mad ? p30 : pres, mad ? n30 : n), `${calNum(mad ? p30 : pres)} de ${calNum(mad ? n30 : n)} clientes`)}

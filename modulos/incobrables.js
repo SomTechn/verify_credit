@@ -28,8 +28,8 @@ function pintarIncobrables(yaCargado){
   if (!yaCargado){ if (!INC.d) m.innerHTML = '<div class="card"><div class="empty">Cargando…</div></div>'; incCargar(); if (!INC.d) return; }
   if (INC.err && !INC.d){ m.innerHTML = `<div class="card"><div class="alert err">${esc(INC.err)}</div></div>`; return; }
   const d = INC.d || {}, meta = d.meta || {};
-  const enc = `<div class="card inc-top"><h2>Incobrables</h2>
-    <div class="small muted">Carteras de Recuperación, Investigación e Incobrables. No cuentan en las estadísticas ni en la gestión de Cobro.</div></div>`;
+  const enc = `<div class="card inc-top"><h2>Incobrables${ii(`Carteras de Recuperación, Investigación e Incobrables. No cuentan en las estadísticas ni en la gestión de Cobro.`, 'Incobrables')}</h2>
+    </div>`;
   if (d.vacio){
     m.innerHTML = enc + `<div class="card"><div class="empty" style="text-align:left">
       <b>Todavía no hay datos de estas carteras.</b><br><br>

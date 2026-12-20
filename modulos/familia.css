@@ -55,3 +55,4 @@
 .fam-pie{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
 .fam-pie .cl-link{padding:4px 0}
 @media (max-width:640px){.fam-p{grid-template-columns:1fr}.fam-pa{flex-wrap:wrap}}
+.fam-hor{display:flex;align-items:center;gap:6px;font-size:calc(12.5px + var(--fs,0px));color:var(--amber);font-weight:600;margin:0 0 8px}

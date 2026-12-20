@@ -72,10 +72,10 @@ function zrNivelDlg(z){
   let n = zrNivel(z);
   const w = dialogo(`<h3>Nivel de ${esc(z.nombre)}</h3>
     <div class="seg zr-seg">${['normal', 'precaucion', 'roja'].map(k => `<button data-zrn="${k}" class="${n === k ? 'on' : ''}">${ZR_NIV[k][0]}</button>`).join('')}</div>
-    <div id="zrMas"><label class="f">Motivo</label><select id="zrMot"><option value="">Elija el motivo</option>${Object.entries(ZR_MOT).map(([k, t]) => `<option value="${k}" ${z.motivo === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <div id="zrMas"><label class="f">Motivo${ii(`Marque una zona por la seguridad del personal, por lo difícil que es cobrar ahí o por el acceso, nunca por quiénes viven ahí. La regla aplica igual a todas las solicitudes nuevas de la zona y cada excepción queda anotada con su motivo.`, 'Cuándo marcar una zona')}</label><select id="zrMot"><option value="">Elija el motivo</option>${Object.entries(ZR_MOT).map(([k, t]) => `<option value="${k}" ${z.motivo === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <label class="f">Nota</label><textarea id="zrNota" rows="2" placeholder="Qué pasó, desde cuándo y quién lo informó">${esc(z.nota || '')}</textarea>
       <label class="f">Revisar el</label><input type="date" id="zrRev" value="${z.revisar || mas90}"></div>
-    <div class="alert info small" style="margin-top:10px">Marque una zona por la seguridad del personal, por lo difícil que es cobrar ahí o por el acceso, nunca por quiénes viven ahí. La regla aplica igual a todas las solicitudes nuevas de la zona y cada excepción queda anotada con su motivo.</div>
+    <div class="alert info small" style="margin-top:10px">Nunca marque una zona por quiénes viven ahí.</div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="zrOk">${ico('check', 'sm')} Guardar</button></div>`);
   const mas = () => { w.querySelector('#zrMas').style.display = n === 'normal' ? 'none' : ''; };
   w.querySelectorAll('[data-zrn]').forEach(b => b.onclick = () => { n = b.dataset.zrn; w.querySelectorAll('[data-zrn]').forEach(x => x.classList.toggle('on', x === b)); mas(); });
@@ -92,8 +92,7 @@ function zrNivelDlg(z){
 }
 function zrGestoresDlg(z){
   const gs = RT.zn?.gestores || [], sel = new Set(z.gestores || []);
-  const w = dialogo(`<h3>Gestores de calle en ${esc(z.nombre)}</h3>
-    <p class="small muted">Su "Plan sugerido para hoy" en Mi ruta toma los clientes de los sectores que tenga asignados. Un sector puede tener más de un gestor.</p>
+  const w = dialogo(`<h3>Gestores de calle en ${esc(z.nombre)}${ii(`Su "Plan sugerido para hoy" en Mi ruta toma los clientes de los sectores que tenga asignados. Un sector puede tener más de un gestor.`, 'Gestores de calle')}</h3>
     <div class="zr-gl">${gs.length ? gs.map(g => `<label class="zr-gi"><input type="checkbox" value="${g.id}" ${sel.has(g.id) ? 'checked' : ''}> ${esc(g.nombre)}</label>`).join('') : '<div class="empty">No hay gestores de calle activos.</div>'}</div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="zrGok">${ico('check', 'sm')} Guardar</button></div>`);
   w.querySelector('#zrGok').onclick = e => run(e.target.closest('button'), async () => {

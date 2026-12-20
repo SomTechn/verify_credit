@@ -66,8 +66,7 @@ function famFichaHTML(st){
     <div class="fam-sec">Referencias <small>${rs.length}</small>${ed ? '<button class="cl-link" data-a="ref">Agregar</button>' : ''}</div>
     ${rs.length ? `<div class="cl-datos">${rs.map(refFila).join('')}</div>` : '<div class="small muted">Sin referencias.</div>'}
     ${hoja.length ? `<div class="fam-sec">De la solicitud <small>referencias de la hoja</small></div><div class="cl-datos">${hoja.map(h => `<div class="cl-ref"><div class="t"><b>${esc(h.nombre)}</b><span>${esc([h.parentesco, h.telefono].filter(Boolean).join(' · '))}</span></div>${clContacto(h.telefono, h.nombre)}</div>`).join('')}</div>` : ''}
-    ${sug.length ? `<div class="fam-sbox"><div class="fam-sec" style="margin-top:0">Posibles familiares que encontró el sistema <small>${sug.length}</small></div>
-      <div class="small muted" style="margin:-4px 0 8px">Confirme solo si sabe que son familia. Si dice que no, no vuelven a salir.</div>${sug.map(sugFila).join('')}</div>` : ''}
+    ${sug.length ? `<div class="fam-sbox"><div class="fam-sec" style="margin-top:0">Posibles familiares que encontró el sistema${ii('Confirme solo si sabe que son familia. Si dice que no, no vuelven a salir.', 'Posibles familiares')} <small>${sug.length}</small></div>${sug.map(sugFila).join('')}</div>` : ''}
   </section>`;
 }
 function famAccion(st, b){
@@ -96,8 +95,7 @@ function famDlg(ctx, l, sug){
     <div class="seg fam-seg"${sug || (ed && l.cliente_id) ? ' style="display:none"' : ''}><button type="button" data-fs="1" class="${esCli ? 'on' : ''}">Es cliente</button><button type="button" data-fs="0" class="${esCli ? '' : 'on'}">No es cliente</button></div>
     <div id="famCli"></div>
     <label class="f">¿Qué es de ${esc(prim)}?</label><select id="famPar"><option value="">Elija…</option>${opcs}</select>
-    <label class="fam-chk"><input type="checkbox" id="famAval" ${l?.es_aval ? 'checked' : ''}> Firmó como aval de ${esc(prim)}</label>
-    <div class="small muted" style="margin:-2px 0 6px 26px">Al aval sí se le puede cobrar. Al resto de la familia solo se le pide que ${esc(prim)} se comunique.</div>
+    <label class="fam-chk"><input type="checkbox" id="famAval" ${l?.es_aval ? 'checked' : ''}> Firmó como aval de ${esc(prim)}${ii(`Al aval sí se le puede cobrar. Al resto de la familia solo se le pide que ${esc(prim)} se comunique.`, 'Aval')}</label>
     <label class="f">Nota (opcional)</label><input id="famNota" value="${esc(l?.nota || '')}" placeholder="Ej.: viven en la misma casa">
     <div class="btns">${ed && (l.propio || famEdita()) ? '<button class="btn bad ghost" id="famDel" style="margin-right:auto">Quitar</button>' : ''}<button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="famOk">Guardar</button></div>`);
   const q = s => w.querySelector(s);
@@ -200,12 +198,11 @@ async function famCobroPintar(w, c){
       <div class="fam-pa">${p.tel ? `<button class="mt-b cb-wa sm" data-famwa="${i}" ${p.puede ? '' : 'disabled'} title="${esc(p.razon || '')}">${ico('msg', 'sm')}${p.puede ? (p.tipo === 'aval' ? 'Gestionar al aval' : 'Pedirle que nos escriba') : esc(p.razon)}</button>
         <button class="mt-b gh ic" data-famtel="${i}" ${p.puede ? '' : 'disabled'} title="Llamar">${ico('phone')}</button>` : '<span class="small muted">Sin número</span>'}</div>
       ${pend(p)}</div>`;
-  box.innerHTML = `<div class="card fam-cb"><div class="mt-sec" style="margin:0 0 4px">Ayuda para localizar <small>${fam.length} persona${fam.length === 1 ? '' : 's'}</small></div>
-    <div class="small muted" style="margin-bottom:8px">Solo para pedir que ${esc(cbPrimerNombre(c.nombre) || 'el cliente')} se comunique. No se habla de la deuda ni de montos. Una vez por semana por persona.</div>
-    ${d.horario && !d.horario.ok ? `<div class="alert info" style="margin-bottom:8px">Ahora no se puede contactar a familiares. ${esc(d.horario.txt)}.</div>` : ''}
+  box.innerHTML = `<div class="card fam-cb"><div class="mt-sec" style="margin:0 0 4px">Ayuda para localizar${ii(`Solo para pedir que ${esc(cbPrimerNombre(c.nombre) || 'el cliente')} se comunique. No se habla de la deuda ni de montos. Una vez por semana por persona.${d.horario?.txt ? `<br>Horario para contactar: ${esc(d.horario.txt).replace(/^De /, 'de ')}.` : ''}`, 'Ayuda para localizar')} <small>${fam.length} persona${fam.length === 1 ? '' : 's'}</small></div>
+    ${d.horario && !d.horario.ok ? `<div class="fam-hor">${ico('clock', 'sm')}Fuera de horario${d.horario.txt ? ' · ' + esc(d.horario.txt).replace(/^De /, 'de ') : ''}</div>` : ''}
     ${!d.cliente_id ? '<div class="small muted">Este cliente todavía no está en VerifiCrédito: no tiene familia ni referencias registradas.</div>'
       : fam.length ? fam.map(p => fila(p, ps.indexOf(p))).join('') : '<div class="small muted">No tiene familiares ni referencias con número.</div>'}
-    ${av.length ? `<div class="mt-sec" style="margin:12px 0 4px">Aval</div><div class="small muted" style="margin-bottom:6px">Al aval sí se le puede cobrar, después de gestionar al cliente.</div>${av.map(p => fila(p, ps.indexOf(p))).join('')}` : ''}
+    ${av.length ? `<div class="mt-sec" style="margin:12px 0 4px">Aval${ii('Al aval sí se le puede cobrar, después de gestionar al cliente.', 'Aval')}</div>${av.map(p => fila(p, ps.indexOf(p))).join('')}` : ''}
     ${d.cliente_id ? `<div class="fam-pie"><button class="cl-link" data-famadd>＋ Agregar familiar</button>${d.sugerencias && es('admin') ? `<span class="small muted">${d.sugerencias} posible${d.sugerencias === 1 ? '' : 's'} familiar${d.sugerencias === 1 ? '' : 'es'} por revisar en la ficha</span>` : ''}</div>` : ''}
   </div>`;
   const listo = () => { famCobroPintar(w, c); if (typeof cbHistorial === 'function') cbHistorial(w, c); FAM.conteo = null; };

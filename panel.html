@@ -8,6 +8,7 @@
 <title>Panel de gestión · Más Pisto</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="modulos/comun/info.js?v=1"></script>
 <style>
 :root{
   --bg:#f3f5f9; --card:#fff; --line:#e4e8f0; --line2:#eef1f6; --ink:#101828; --ink2:#344054; --muted:#667085; --muted2:#98a2b3;
@@ -461,7 +462,7 @@ function pintar(D){
       <div class="muted" style="color:var(--muted);font-size:12.5px">Metas diarias: lunes a viernes ${L(P.params.meta_diaria_lv ?? 40000)} · sábado ${L(P.params.meta_diaria_sab ?? 20000)}</div></div>
 
     <div class="grid g-hero">
-      <div class="card"><h3>Logro de la meta de colocación</h3><div class="sub">Capital colocado contra lo que se debía llevar a esta hora · la marca negra de la barra es lo esperado a hoy</div>
+      <div class="card"><h3>Logro de la meta de colocación${ii(`Capital colocado contra lo que se debía llevar a esta hora · la marca negra de la barra es lo esperado a hoy`)}</h3><div class="sub"></div>
         <div class="hero"><div class="anillo">${anillo(logroF, { size: 196, sw: 17, color: sem(logroF), sub: 'a la fecha', fs: 44, aria: 'Logro de la meta a la fecha' })}</div>
           <div class="datos"><span class="estado ${semCls(ritmo)}">${estTxt}${ritmo != null && R.actual ? ' · ' + Math.round(ritmo) + '% del ritmo' : ''}</span>
             <div class="cifras">
@@ -475,7 +476,7 @@ function pintar(D){
             <div class="barra"><div class="f" style="width:${Math.min(100, pctMeta)}%;background:${sem(ritmo)}"></div>${R.actual ? `<div class="m" style="left:${Math.min(100, pctEsp)}%" title="Esperado a esta hora"></div>` : ''}</div>
             <div class="barra-leyenda"><span>${L(0)}</span><span>${R.actual ? 'Esperado a hoy: ' + L(esperado) : ''}</span><span>${L(metaTotal)}</span></div>
           </div></div></div>
-      <div class="card"><h3>Logro por período</h3><div class="sub">Colocado contra lo que se debía llevar a la fecha en cada plazo</div>
+      <div class="card"><h3>Logro por período${ii(`Cada porcentaje es lo colocado entre la meta que se debía llevar a la fecha (hoy cuenta solo la parte del horario ya transcurrida; ayer es el día completo). Verde 100% o más, ámbar 85% a 99%, rojo menos de 85%.`)}</h3><div class="sub">Colocado contra lo que se debía llevar a la fecha en cada plazo</div>
         <div class="minis m4">
           <div class="mini">${anillo(ritmoHoy, { size: 104, sw: 10, fs: 24, aria: 'Logro de hoy' })}<div class="t">Hoy</div><div class="s">${L(cHoy)} de ${mHoy ? L(espHoy) : 'sin meta'}</div></div>
           <div class="mini">${anillo(lgAy, { size: 104, sw: 10, fs: 24, aria: 'Logro de ' + nomAy })}<div class="t">${nomAy}</div><div class="s">${cAy == null ? '—' : L(cAy)} de ${mAy ? L(mAy) : 'sin meta'}</div></div>
@@ -486,7 +487,7 @@ function pintar(D){
           <tr><td><b>Hoy</b></td><td class="num">${L(cHoy)}</td><td class="num">${mHoy ? L(espHoy) : '—'}</td><td>${logroBar(ritmoHoy, sem(ritmoHoy))}</td></tr>
           <tr><td><b>${nomAy}</b></td><td class="num">${cAy == null ? '—' : L(cAy)}</td><td class="num">${mAy ? L(mAy) : '—'}</td><td>${logroBar(lgAy, sem(lgAy))}</td></tr>
           <tr><td><b>Semana</b></td><td class="num">${cSem == null ? '—' : L(cSem)}</td><td class="num">${L(espSem)}</td><td>${logroBar(ritmoSem, sem(ritmoSem))}</td></tr>
-          <tr><td><b>Ciclo</b></td><td class="num">${L(colocado)}</td><td class="num">${L(esperado)}</td><td>${logroBar(lgCic, sem(lgCic))}</td></tr></tbody></table></div><div class="sub" style="margin:8px 0 0">Cada porcentaje es lo colocado entre la meta que se debía llevar a la fecha (hoy cuenta solo la parte del horario ya transcurrida; ayer es el día completo). Verde 100% o más, ámbar 85% a 99%, rojo menos de 85%.</div></div>
+          <tr><td><b>Ciclo</b></td><td class="num">${L(colocado)}</td><td class="num">${L(esperado)}</td><td>${logroBar(lgCic, sem(lgCic))}</td></tr></tbody></table></div></div>
     </div>
 
     <div class="sec">Indicadores del ciclo</div>
@@ -506,7 +507,7 @@ function pintar(D){
       <div class="card"><h3>Colocación acumulada</h3><div class="sub"><span style="color:#1d5fe0;font-weight:700">Real</span> · <span style="color:#667085">ciclo anterior</span> · <span style="color:#101828">meta (línea punteada)</span></div><div class="ch">${graficoAcumulado(dias, real, meta, prev, hoy)}</div></div>
       <div class="card"><h3>Capital por ciclo</h3><div class="sub">Últimos seis ciclos contables (del 9 al 8)</div><div class="ch s">${graficoMeses(r.meses || [])}</div></div>
     </div>
-    <div class="card" style="margin-top:16px"><h3>Colocado por día contra la meta diaria</h3><div class="sub">Color por logro: <b style="color:var(--green)">100% o más</b> · <b style="color:var(--amber)">85% a 99%</b> · <b style="color:var(--red)">menos de 85%</b>. La marca negra es la meta de ese día.</div><div class="ch">${graficoDiario(filas, innerWidth < 700 ? 760 : 1320)}</div></div>
+    <div class="card" style="margin-top:16px"><h3>Colocado por día contra la meta diaria</h3><div class="sub">Color por logro: <b style="color:var(--green)">100% o más</b> · <b style="color:var(--amber)">85% a 99%</b> · <b style="color:var(--red)">menos de 85%</b>${ii('La marca negra es la meta de ese día.')}</div><div class="ch">${graficoDiario(filas, innerWidth < 700 ? 760 : 1320)}</div></div>
     <div class="card" style="margin-top:16px"><h3>Cumplimiento diario</h3><div class="sub">Últimos días del ciclo</div><div class="scroll nobar"><table><thead><tr><th>Día</th><th class="num">Meta</th><th class="num">Colocado</th><th class="num">Diferencia</th><th>Logro</th></tr></thead><tbody>
       ${filas.slice().reverse().slice(0, 10).map(f => { const df = f.c - f.m, lg = f.m ? f.c / f.m * 100 : null;
         return `<tr><td>${new Date(f.d + 'T12:00').toLocaleDateString('es-HN', { weekday: 'short', day: '2-digit', month: 'short' })}${f.d === hoy ? ' · hoy' : ''}</td><td class="num">${f.m ? L(f.m) : '—'}</td><td class="num">${L(f.c)}</td><td class="num ${df >= 0 ? 'pos' : 'neg'}">${df >= 0 ? '+' : '−'}${L(Math.abs(df))}</td><td>${logroBar(lg)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">Sin datos</td></tr>'}</tbody></table></div></div>
@@ -540,7 +541,7 @@ function pintar(D){
         ${(() => { const ct = r.colocado_por_tipo || {}, it = Object.keys(ct).map(k => ({ t: TIPO[k] || k, v: +ct[k].capital || 0, c: TIPO_C[k] || '#98a2b3', n: ct[k].n })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
           return it.length ? `<div class="donut">${dona(it)}<div class="leyenda" style="flex-direction:column;margin:0">${it.map(x => `<span><i style="background:${x.c}"></i>${x.t} · <b>${L(x.v)}</b> (${x.n})</span>`).join('')}</div></div>` : '<div class="empty">Sin datos en el ciclo</div>'; })()}</div>
     </div>
-    <div class="sub" style="margin-top:22px;text-align:center">Actualizado ${new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })} · las cifras de colocación cuentan el capital nuevo (en refinanciamiento se resta el saldo anterior) · ciclo contable del 9 al 8</div>`;
+    <div class="sub" style="margin-top:22px;text-align:center">Actualizado ${new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })}${ii('Las cifras de colocación cuentan el capital nuevo (en refinanciamiento se resta el saldo anterior). Ciclo contable del 9 al 8.')}</div>`;
   // Puntaje de Crédito: ritmo de colocación 80 % + ciclo promedio de los últimos 7 días contra la meta de tiempo 20 % (si falta uno, cuenta el otro solo)
   const prom7 = c7.n ? +c7.prom_habil_seg : (ci.n ? +ci.prom_habil_seg : null);
   const sRit = R.actual ? (ritmo != null ? topar(ritmo) : null) : topar(pctMeta), metaProm7 = c7.n ? +(c7.meta_prom_seg || metaTotN) : (ci.n ? +(ci.meta_prom_seg || metaTotN) : null), sTie = prom7 ? topar(metaProm7 / prom7 * 100) : null;
@@ -576,7 +577,7 @@ function pintarCobros(C){
   let h = `<div class="titulo"><div><h1>Cobros</h1><p>Ciclo del ${fDL(addDias(C.ciclo, 0))} al ${fDL(C.ciclo_fin)} · lista de préstamos del ${C.fecha_prestamos ? fDL(C.fecha_prestamos) : 'sin cargar'}</p></div>
       <div style="color:var(--muted);font-size:12.5px">Los datos de cobros siempre son del ciclo actual</div></div>
     <div class="grid g-hero">
-      <div class="card"><h3>Logro de la meta de intereses</h3><div class="sub">Intereses cobrados según el sistema general contra la meta del ciclo (la mora va aparte)</div>
+      <div class="card"><h3>Logro de la meta de intereses${ii(`Intereses cobrados según el sistema general contra la meta del ciclo (la mora va aparte)`)}</h3><div class="sub"></div>
         <div class="hero"><div class="anillo">${anillo(pctF, { size: 196, sw: 17, sub: 'a la fecha', fs: 44, aria: 'Logro de la meta de cobros' })}</div>
           <div class="datos"><span class="estado ${semCls(pctF)}">${estTxt}</span>
             <div class="cifras">
@@ -615,7 +616,7 @@ function pintarCobros(C){
       ${kp('Con pagos tardíos', n0(cl.tardios), `<span>más de ${cl.dias_tardio ?? 3} días de atraso, ahora o en pagos anteriores</span>`)}
     </div>
     <div class="grid g-eq" style="margin-top:16px">
-      <div class="card"><h3>Mora por días de atraso</h3><div class="sub">Saldo adeudado de las cuotas que cuentan como mora · a la derecha, clientes en cada rango</div>
+      <div class="card"><h3>Mora por días de atraso${ii(`Saldo adeudado de las cuotas que cuentan como mora · a la derecha, clientes en cada rango`)}</h3><div class="sub"></div>
         ${tr.length ? (() => { const mx = Math.max(...tr.map(x => x.saldo), 1), col = { '1-7': '#9db7ec', '8-15': '#f0b429', '16-30': '#e39a06', '31-60': '#e6711a', '61-90': '#d92d3a', '91-120': '#b91c2b', '121-150': '#9b1c28', '151+': '#6b0f1a' };
           return tr.map(x => hb((x.t === '151+' ? '151 en adelante' : x.t + ' días'), x.saldo / mx * 100, col[x.t] || '#98a2b3', `${Lc(x.saldo)} <span style="color:var(--muted);font-weight:500">· ${x.n}</span>`)).join(''); })() : '<div class="empty">Sin reporte de cuotas cargado</div>'}</div>
       <div class="card"><h3>Avance por gestor</h3><div class="sub">Cobrado contra la meta a la fecha y al cierre</div>
@@ -706,8 +707,8 @@ function pintarPresupuestos(F, A){
         ${soc.length ? soc.map((x, i) => hb(`${x.c} · ${x.n}`, x.m / mx(soc[0].m) * 100, ['#1d5fe0', '#6d4bd8', '#0e8f9b'][i % 3], `${L(x.m)} <span style="color:var(--muted);font-weight:500">· ${pc(x.m, realS)}</span>`)).join('') : ''}
       </div>
     </div>
-    <div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><h3>Proyección de gastos al cierre del ciclo</h3>
-      <div class="sub">Fijo: pago del ciclo que no crece con los días. Quincenal: planilla del 15 y fin de mes (${Y.pagados} de ${Y.pagos} pagadas). Ritmo: lo gastado dividido entre los días transcurridos (${A.trans} de ${A.tot}).</div></div>
+    <div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><h3>Proyección de gastos al cierre del ciclo${ii(`Fijo: pago del ciclo que no crece con los días.<br>Quincenal: planilla del 15 y fin de mes (${Y.pagados} de ${Y.pagos} pagadas).<br>Ritmo: lo gastado dividido entre los días transcurridos (${A.trans} de ${A.tot}).`)}</h3>
+      </div>
       <button class="bs" type="button" onclick="abrirAjustes()">Ajustar presupuestos y proyección</button></div>
       <div class="scroll nobar"><table class="pry"><thead><tr><th>Categoría</th><th>Se proyecta</th><th class="num">A la fecha</th><th class="num">Proyectado</th></tr></thead><tbody>
         ${Y.filas.map(f => `<tr><td><b>${esc(f.c)}</b> · ${esc(f.n)}</td><td><span class="tp ${f.modo === 'fijo' ? 'socios' : f.modo === 'quincenal' ? 'ingreso' : 'neutro'}" title="${esc(MODO_TX[f.modo])}">${MODOS[f.modo]}${f.monto ? ' · ' + L(f.monto) : ''}</span></td><td class="num">${f.real ? L(f.real) : '—'}</td><td class="num"><b>${L(f.proy)}</b></td></tr>`).join('')}
@@ -717,7 +718,7 @@ function pintarPresupuestos(F, A){
 function abrirAjustes(){
   const F = P.F, A = calcAdmin(F); if (!A) return; const Y = proyectarGastos(F, A), pr = F.presupuesto || {};
   P.ajus = Y.filas.map(f => ({ c: f.c, n: f.n, mo: f.modo, m: f.monto }));
-  $('#modal').innerHTML = `<div class="box ajus"><h2>Presupuestos y proyección</h2><p>Defina el presupuesto del ciclo y cómo se proyecta cada gasto. Los cambios se guardan para los ciclos siguientes.</p>
+  $('#modal').innerHTML = `<div class="box ajus"><h2>Presupuestos y proyección${ii('Defina el presupuesto del ciclo y cómo se proyecta cada gasto. Los cambios se guardan para los ciclos siguientes.')}</h2>
     <div class="aj2"><div><label for="ajG">Presupuesto de gastos del ciclo (L)</label><input id="ajG" class="fld" type="number" min="0" step="0.01" value="${+pr.gastos || ''}"></div>
       <div><label for="ajS">Presupuesto de retiro de socios del ciclo (L)</label><input id="ajS" class="fld" type="number" min="0" step="0.01" value="${+pr.socios || ''}"></div></div>
     <div class="scroll"><table><thead><tr><th>Categoría</th><th>Cómo se proyecta</th><th>Monto del ciclo (opcional)</th></tr></thead><tbody>
@@ -754,7 +755,7 @@ function pintarAdmin(F){
   if (!F) return { html: `<div class="titulo"><div><h1>Administración</h1><p>Gastos y rentabilidad</p></div>${btn}</div>` + sinDatos('Gastos y rentabilidad', 'No se pudieron cargar los datos. Verifique que se haya aplicado la actualización de la base de datos.'), score: null };
   const A = calcAdmin(F), meses = F.ciclos || [];
   if (!A) return { html: `<div class="titulo"><div><h1>Administración</h1><p>Gastos y rentabilidad del ciclo que empezó el ${fDL(F.ciclo)}</p></div>${btn}</div>
-    <div class="card"><h3>Todavía no hay balance en este ciclo</h3><div class="sub">Copie el texto del Resumen y del Balance general del sistema y use “Pegar balance”. El balance es acumulado del ciclo (del 9 al 8) y se guarda con la fecha de hoy. Con eso se calculan los gastos por categoría, la utilidad y la rentabilidad.</div>
+    <div class="card"><h3>Todavía no hay balance en este ciclo</h3><div class="sub">Use “Pegar balance” con el Resumen y el Balance general del sistema.${ii(` El balance es acumulado del ciclo (del 9 al 8) y se guarda con la fecha de hoy. Con eso se calculan los gastos por categoría, la utilidad y la rentabilidad.`)}</div>
     <button class="bp" type="button" onclick="abrirPegar()">Pegar balance</button></div>`, score: null, sinBalance: true };
   const gastos = (F.lineas || []).filter(l => l.t === 'gasto').map(l => ({ ...l, m: (+l.e || 0) - (+l.i || 0) })).filter(l => l.m !== 0).sort((a, b) => b.m - a.m);
   const sinClas = (F.lineas || []).filter(l => !l.cat);
@@ -762,7 +763,7 @@ function pintarAdmin(F){
   const faltaF = Math.max(0, A.necesaria * A.frac - A.util), mx = Math.max(...gastos.map(x => x.m), 1), cols = ['#d92d3a', '#e6711a', '#e39a06', '#6d4bd8', '#0e8f9b', '#1d5fe0'];
   let h = `<div class="titulo"><div><h1>Administración</h1><p>Gastos y rentabilidad · ciclo desde el ${fDL(F.ciclo)} · balance al ${fDL(A.fecha)}</p></div>${btn}</div>
     <div class="grid g-hero">
-      <div class="card"><h3>Rentabilidad del ciclo</h3><div class="sub">Utilidad neta sobre el capital en cartera; la marca negra es lo esperado a esta fecha de la meta de ${A.meta}%</div>
+      <div class="card"><h3>Rentabilidad del ciclo${ii(`Utilidad neta sobre el capital en cartera; la marca negra es lo esperado a esta fecha de la meta de ${A.meta}%`)}</h3><div class="sub"></div>
         <div class="hero"><div class="anillo">${anillo(A.rent == null ? null : Math.max(0, A.rent) / A.meta * 100, { size: 196, sw: 17, color: sem(A.score), marca: A.frac * 100, sub: 'de la meta', fs: 44, aria: 'Rentabilidad del ciclo' })}</div>
           <div class="datos"><span class="estado ${semCls(A.score)}">${estTxt}</span>
             <div class="cifras">
@@ -783,7 +784,7 @@ function pintarAdmin(F){
           <tr><td>Salidas a socios y financiamiento (no cuentan)</td><td class="num"><b>${L(A.socios)}</b></td></tr></tbody></table></div></div>
     </div>`;
   const PR = pintarPresupuestos(F, A); h += PR.html;
-  if (sinClas.length) h += `<div class="card" style="margin-top:16px;border-color:#f2d58a;background:var(--amber-soft)"><h3>Categorías por clasificar</h3><div class="sub">Se contaron como gasto mientras no las clasifique. Indique qué es cada una para que la utilidad sea correcta.</div>
+  if (sinClas.length) h += `<div class="card" style="margin-top:16px;border-color:#f2d58a;background:var(--amber-soft)"><h3>Categorías por clasificar${ii(`Se contaron como gasto mientras no las clasifique. Indique qué es cada una para que la utilidad sea correcta.`)}</h3><div class="sub"></div>
       <div class="scroll"><table><tbody>${sinClas.map(l => `<tr><td><b>${esc(l.c)}</b> · ${esc(l.n.replace(/^[A-Z0-9]{1,6}\s*[-–]\s*/, ''))}</td><td class="num">${L((+l.e || 0) - (+l.i || 0))}</td><td><select class="mini-sel" id="cl_${esc(l.c)}">${Object.keys(TIPO_F).map(k => `<option value="${k}" ${k === l.t ? 'selected' : ''}>${TIPO_F[k]}</option>`).join('')}</select> <button class="bs" type="button" onclick="clasificar('${esc(l.c).replace(/'/g, '')}','${esc(l.n).replace(/'/g, '')}')">Guardar</button></td></tr>`).join('')}</tbody></table></div></div>`;
   h += `<div class="sec">Gastos por categoría</div>
     <div class="grid g-2">
@@ -793,7 +794,7 @@ function pintarAdmin(F){
         ${meses.length ? `<div class="scroll nobar"><table><thead><tr><th>Ciclo</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Utilidad</th><th class="num">Margen</th></tr></thead><tbody>
           ${meses.slice().reverse().map(m => { const u = m.ingreso - m.gasto, d = new Date(m.ciclo + 'T12:00'); return `<tr><td>${fD(m.ciclo)} – ${MESES[(d.getMonth() + 1) % 12]}${m.ciclo === F.ciclo ? ' (actual)' : ''}</td><td class="num">${L(m.ingreso)}</td><td class="num">${L(m.gasto)}</td><td class="num ${u >= 0 ? 'pos' : 'neg'}">${L(u)}</td><td class="num">${m.ingreso ? (u / m.ingreso * 100).toFixed(0) + '%' : '—'}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">Sin datos</div>'}</div>
     </div>
-    <div class="nota">La rentabilidad es la utilidad neta del ciclo dividida entre el capital en cartera de la última lista de préstamos cargada en Cobro. La utilidad es ingresos menos gastos operativos. El balance pegado es acumulado del ciclo. Las salidas a socios (AD, ADE y NI) se comparan con su propio presupuesto y no restan de la utilidad.</div>`;
+    <div class="nota">Cómo se calcula${ii(`La rentabilidad es la utilidad neta del ciclo dividida entre el capital en cartera de la última lista de préstamos cargada en Cobro. La utilidad es ingresos menos gastos operativos. El balance pegado es acumulado del ciclo. Las salidas a socios (AD, ADE y NI) se comparan con su propio presupuesto y no restan de la utilidad.`)}</div>`;
   return { html: h, score: A.score, A, sinClas: sinClas.length, PR };
 }
 
@@ -832,7 +833,7 @@ function parsearBalance(txt){
 const tipoDe = (f) => { const k = (P.F && P.F.catalogo || []).find(x => x.c === f.c); return k ? k.t : /^interes/i.test(f.n.replace(/^[A-Z0-9]{1,6}\s*[-–]\s*/, '')) || /^interes/i.test(f.n) ? 'ingreso' : 'gasto'; };
 function abrirPegar(){
   P.pegar = { secs: [], sel: 0 };
-  $('#modal').innerHTML = `<div class="box"><h2>Pegar balance del ciclo</h2><p>Copie del sistema el texto del Resumen y del Balance general (acumulado del ciclo) y péguelo aquí. Se guarda con la fecha de hoy.</p>
+  $('#modal').innerHTML = `<div class="box"><h2>Pegar balance del ciclo${ii('Copie del sistema el texto del Resumen y del Balance general (acumulado del ciclo) y péguelo aquí. Se guarda con la fecha de hoy.')}</h2><p>Pegue aquí el Resumen y el Balance general del sistema.</p>
     <textarea id="txtBal" placeholder="Pegue aquí el texto del sistema" spellcheck="false"></textarea><div id="prevBal"></div>
     <div class="pie"><button class="bs" type="button" onclick="cerrarPegar()">Cancelar</button><button class="bp" id="btnGuardarBal" type="button" disabled onclick="guardarBalance()">Guardar balance</button></div></div>`;
   $('#modal').classList.remove('hidden'); $('#txtBal').focus();
@@ -895,7 +896,7 @@ function pintarResumen(cr, co, ad){
           <div class="datos"><span class="estado ${semCls(glob)}">${estTxt}</span>
             <div class="cifras" style="margin-top:16px">${[['Colocado', cr.colocado == null ? '—' : Lc(cr.colocado)], ['Cobrado', co.hayReg ? Lc(co.im) : '—'], ['Utilidad del ciclo', A ? (A.util < 0 ? '−' : '') + Lc(Math.abs(A.util)) : '—'], ['Rentabilidad', A && A.rent != null ? A.rent.toFixed(2) + '%' : '—']]
               .map(([l, v]) => `<div class="cifra"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>
-            <div class="nota">Cada área vale lo mismo (${nParte} con datos). Crédito: 80% el ritmo de colocación contra lo esperado y 20% el ciclo promedio de los últimos 7 días contra la meta de tiempo. Cobros: lo cobrado contra la meta a la fecha. Administración: rentabilidad contra la esperada a esta fecha de la meta de ${A ? A.meta : 10}%. Cada puntaje se limita a 100%.</div>
+            <div class="nota">Cómo se calcula${ii(`Cada área vale lo mismo (${nParte} con datos). Crédito: 80% el ritmo de colocación contra lo esperado y 20% el ciclo promedio de los últimos 7 días contra la meta de tiempo. Cobros: lo cobrado contra la meta a la fecha. Administración: rentabilidad contra la esperada a esta fecha de la meta de ${A ? A.meta : 10}%. Cada puntaje se limita a 100%.`)}</div>
           </div></div></div>
       <div class="card"><h3>Por área</h3><div class="sub">Toque un área para ver el detalle</div>
         <div class="areas">${partes.map(([k, nm, sc, dsc]) => `<button class="area" type="button" onclick="irTab('${k}')">${anillo(sc, { size: 64, sw: 8, fs: 15, aria: nm })}<div class="tx"><b>${nm}</b><span>${dsc}</span><em>${k === 'credito' ? (cr.colocado == null ? '' : `${Lc(cr.colocado)} de ${Lc(cr.metaTotal)}`) : k === 'cobros' ? (co.hayReg ? `${Lc(co.im)} de ${Lc(co.metaF)}` : 'Sin lo cobrado registrado') : (A && A.rent != null ? `${A.rent.toFixed(2)}% de ${A.meta}%` : 'Sin balance')}</em></div></button>`).join('')}</div></div>
@@ -954,13 +955,13 @@ function pintarHist(){
   return tit + `<div class="card"><h3>Logro por día</h3><div class="sub">Cada punto es cómo cerró el día. La línea punteada es el 100%.</div>
       <div class="ch">${graficoHist(rows)}</div>
       <div class="leyenda"><span><i style="background:${H_COL.glob}"></i>Indicador global</span><span><i style="background:${H_COL.cr}"></i>Crédito (colocado contra la meta a la fecha)</span><span><i style="background:${H_COL.co}"></i>Cobros (intereses contra la meta a la fecha)</span><span><i style="background:${H_COL.ad}"></i>Administración (rentabilidad contra la esperada)</span></div></div>
-    <div class="card" style="margin-top:16px"><h3>Día por día</h3><div class="sub">El más reciente arriba</div>
+    <div class="card" style="margin-top:16px"><h3>Día por día${ii(`El logro de crédito y de cobros es contra la meta a la fecha de ese día. La meta al cierre es la del sistema general guardada hasta ese día; abajo, cuánto cambió contra el día anterior y los traslados de préstamos entre carteras de ese día (meta aproximada que se movió).${hayRec ? ' <span class="hx-rec">•</span> Días armados después con lo que estaba guardado en esa fecha.' : ''}`)}</h3><div class="sub">El más reciente arriba</div>
       <div class="scroll"><table class="hx-t"><thead>
         <tr class="hx-g"><th></th><th></th><th colspan="3">Crédito</th><th colspan="4">Cobros</th><th>Administración</th></tr>
         <tr><th>Día</th><th class="num">Global</th><th class="num">Colocado del día</th><th class="num">Colocado del ciclo</th><th class="num">Logro</th>
           <th class="num">Intereses cobrados</th><th class="num">Meta a la fecha</th><th class="num">Logro</th><th class="num">Meta al cierre</th><th class="num">Rentabilidad</th></tr></thead>
         <tbody>${filas}</tbody></table></div>
-      <div class="sub" style="margin:10px 0 0">El logro de crédito y de cobros es contra la meta a la fecha de ese día. La meta al cierre es la del sistema general guardada hasta ese día; abajo, cuánto cambió contra el día anterior y los traslados de préstamos entre carteras de ese día (meta aproximada que se movió).${hayRec ? ' <span class="hx-rec">•</span> Días armados después con lo que estaba guardado en esa fecha.' : ''}</div></div>`;
+      </div></div>`;
 }
 async function cargarHist(forzar){
   const k = P.ciclo, R = rango(k); P.hist = P.hist || {};

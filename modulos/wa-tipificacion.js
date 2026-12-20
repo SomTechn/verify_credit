@@ -106,8 +106,8 @@ async function tipCerrarDlg(tel, perfil){
   const a = tipActual(tel), m0 = box?.querySelector('#tipM')?.value || a.motivo, s0 = box?.querySelector('#tipS')?.value || a.submotivo;
   const res = tipLista('resultado').filter(x => x.clave !== 'asesor');
   const op = (n, v, t, on) => `<label class="tip-op${on ? ' on' : ''}"><input type="radio" name="${n}" value="${v}"${on ? ' checked' : ''}><span>${esc(t)}</span></label>`;
-  const w = dialogo(`<h3>Cerrar caso · ${esc(waNomV(c || { telefono: tel }))}</h3>
-    <div class="small muted">Elija el resultado. Es obligatorio y alimenta las estadísticas. El cliente no recibe ningún mensaje.</div>
+  const w = dialogo(`<h3>Cerrar caso · ${esc(waNomV(c || { telefono: tel }))}${ii(`Elija el resultado. Es obligatorio y alimenta las estadísticas. El cliente no recibe ningún mensaje.`, 'Cerrar caso')}</h3>
+    <div class="small muted">Elija el resultado (obligatorio).</div>
     <div class="grid2" style="margin-top:10px"><div><label class="f" for="tcM">Motivo <span class="tip-req">*</span></label><select id="tcM">${tipLista('motivo').map(x => `<option value="${x.clave}"${x.clave === m0 ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></div>
       <div><label class="f" for="tcS">Tipo de gestión <span class="tip-req">*</span></label><select id="tcS"></select></div></div>
     <label class="f">Resultado <span class="tip-req">*</span></label><div class="tip-ops" id="tcR">${res.map(x => op('tcR', x.clave, x.nombre)).join('')}</div>
@@ -185,8 +185,7 @@ async function tipAdmin(){
   const fila = x => `<tr><td>${esc(x.nombre)}</td><td class="muted">${esc(padreNom(x))}</td><td class="num">${x.orden}</td>
     <td><label class="chk"><input type="checkbox" data-tipact="${x.id}"${x.activo ? ' checked' : ''}${x.clave === 'asesor' ? ' disabled' : ''}> Activo</label></td>
     <td><button class="btn sm ghost" data-tipren="${x.id}">${ico('edit','sm')}Renombrar</button></td></tr>`;
-  const w = dialogo(`<h3>Tipos de gestión y resultados</h3>
-    <div class="small muted">Lo que la asistente elige al tipificar y al cerrar un caso. Lo que se desactiva deja de salir en las listas, pero los casos viejos lo conservan.</div>
+  const w = dialogo(`<h3>Tipos de gestión y resultados${ii(`Lo que la asistente elige al tipificar y al cerrar un caso. Lo que se desactiva deja de salir en las listas, pero los casos viejos lo conservan.`, 'Tipos de gestión y resultados')}</h3>
     ${grupos.map(([t, nom]) => `<h4 style="margin:14px 0 6px">${nom}</h4><div class="tbl-wrap"><table class="t small"><thead><tr><th>Nombre</th><th>${t === 'submotivo' ? 'Motivo' : t === 'perdida' ? 'Resultado' : ''}</th><th class="num">Orden</th><th></th><th></th></tr></thead>
       <tbody>${tipLista(t, undefined, true).map(fila).join('')}</tbody></table></div>
       ${t === 'resultado' ? '' : `<button class="btn sm ghost" data-tipnuevo="${t}">${ico('plus','sm')}Agregar</button>`}`).join('')}

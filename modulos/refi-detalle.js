@@ -526,8 +526,8 @@ function propuestaHTML(s){
   if (!esRefiProp(s) || s.estado !== 'borrador' || !es('asesor') || S.verComo || !(s.id > 0)) return '';
   const p = s.propuesta || {}, ult = rfCuentaAnterior(s), ct = partirCuenta(p.cuenta || ult || ''), b = bancoDe(ct.banco);
   return `<div class="card" id="ppCard" style="border:1.5px solid var(--r-asesor)">
-    <h4 class="sec" style="margin-top:0">Lo que acordó con el cliente</h4>
-    <div class="small muted">Anótelo antes de enviar. Si el análisis de Refinanciar está vigente, el analista lo confirma sin cambios y el cliente no cambió de domicilio ni de trabajo, pasa directo a desembolso por transferencia. Si no, regresa a usted para completar los datos.</div>
+    <h4 class="sec" style="margin-top:0">Lo que acordó con el cliente${ii(`Anótelo antes de enviar. Si el análisis de Refinanciar está vigente, el analista lo confirma sin cambios y el cliente no cambió de domicilio ni de trabajo, pasa directo a desembolso por transferencia. Si no, regresa a usted para completar los datos.`, 'Lo que acordó con el cliente')}</h4>
+    <div class="small muted">Anótelo antes de enviar.</div>
     <div id="ppAna" class="pp-ana small">Revisando el análisis de Refinanciar…</div>
     <div id="ppMP" ${+p.monto > 0 ? '' : 'hidden'}><div class="grid2"><div><label class="f">Monto del préstamo</label><input id="ppMonto" inputmode="decimal" value="${p.monto || ''}" placeholder="L"></div>
       <div><label class="f">Plazo</label><select id="ppPlazo"><option value="">—</option>${PLAZOS_CUOTA.map(n => `<option value="${n}" ${+p.plazo === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select></div></div>

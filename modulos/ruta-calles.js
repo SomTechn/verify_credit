@@ -170,7 +170,7 @@ function rcMapaExtra(LF, map, ps){
 // ----------------------------------------------------------------- Fijar la oficina (solo administrador)
 async function rcOficinaDlg(){
   let pt = rcOficina() ? { ...rcOficina() } : null;
-  const w = dialogo(`<h3>Oficina</h3><p class="small muted">Es el punto de salida que pueden elegir los gestores para ordenar su ruta. Toque el mapa donde está la oficina o use su ubicación si está ahí.</p>
+  const w = dialogo(`<h3>Oficina${ii(`Es el punto de salida que pueden elegir los gestores para ordenar su ruta. Toque el mapa donde está la oficina o use su ubicación si está ahí.`, 'Oficina')}</h3><p class="small muted">Toque el mapa donde está la oficina o use su ubicación.</p>
     <div id="rcOm" class="rc-om"></div><div class="small" id="rcOt" style="margin-top:6px"></div>
     <div class="btns"><button class="btn ghost" id="rcOg">${ico('pin', 'sm')} Usar mi ubicación</button><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="rcOk">${ico('check', 'sm')} Guardar</button></div>`);
   const txt = () => { w.querySelector('#rcOt').textContent = pt ? `Coordenadas: ${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}` : 'Aún no hay punto elegido.'; w.querySelector('#rcOk').disabled = !pt; };

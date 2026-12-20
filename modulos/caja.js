@@ -376,7 +376,7 @@ function dlgCajaMov(m){
   const optCtas = sel => ctas.map(c => `<option value="${c.id}"${+sel === c.id ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('');
   const fechaIni = edit ? m.fecha : (CJ.modo === 'dia' ? CJ.dia : cjHoy());
   const w = dialogo(`<h3>${auto ? 'Editar desembolso' : edit ? 'Editar movimiento' : 'Nuevo movimiento'}</h3>
-    ${auto ? `<div class="alert info">El valor y la fecha vienen del préstamo. Aquí puede cambiar la cuenta de donde salió el dinero, la descripción y el empleado.</div>` : ''}
+    ${auto ? `<div class="small muted">El valor y la fecha vienen del préstamo.${ii('Aquí puede cambiar la cuenta de donde salió el dinero, la descripción y el empleado.')}</div>` : ''}
     ${auto ? '' : `<label class="f">Tipo de documento</label><div id="mvDoc" class="cj-dbox"></div>`}
     <div id="mvTipoBox"></div>
     <div class="grid2">
@@ -535,8 +535,7 @@ function dlgCajaCierre(ctaId, fecha){
     <label class="f">${esCaja ? 'Efectivo contado' : 'Saldo según el banco'} <span class="muted">(opcional)</span></label>
     <input id="ciC" type="number" step="0.01" inputmode="decimal" placeholder="${esCaja ? 'Lo que hay físicamente en caja' : 'Saldo del estado de cuenta'}">
     <div id="ciDif" class="small" style="margin-top:6px"></div>
-    <label class="f">Nota</label><input id="ciN" placeholder="Obligatoria si hay diferencia">
-    <div class="small muted" style="margin-top:8px">Después del cierre, registrar o cambiar movimientos de ese día en esta cuenta pide motivo.</div>
+    <label class="f">Nota${ii(`Después del cierre, registrar o cambiar movimientos de ese día en esta cuenta pide motivo.`, 'Después del cierre')}</label><input id="ciN" placeholder="Obligatoria si hay diferencia">
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="ciOk">Cerrar el día</button></div>`);
   const q = s => w.querySelector(s);
   q('#ciC').oninput = () => { const v = q('#ciC').value; if (v === ''){ q('#ciDif').innerHTML = ''; return; }
@@ -566,8 +565,7 @@ function dlgCajaReabrir(ctaId, fecha){
 // ---------------------------------------------------------------- cuentas
 function dlgCajaCuentas(){
   if (!CJ.d) return;
-  const w = dialogo(`<h3>Cuentas</h3>
-    <div class="small muted">El saldo inicial es el saldo de la cuenta antes del primer movimiento registrado en VerifyCredit.</div>
+  const w = dialogo(`<h3>Cuentas${ii(`El saldo inicial es el saldo de la cuenta antes del primer movimiento registrado en VerifyCredit.`, 'Saldo inicial')}</h3>
     <div class="cj-ctas">${CJ.d.cuentas.map(c => `<div class="cj-cta" data-id="${c.id}">
       <input class="nom" value="${esc(c.nombre)}" aria-label="Nombre">
       <label class="si"><span>Saldo inicial</span><input type="number" step="0.01" class="sal" value="${esc(c.saldo_inicial)}"></label>
@@ -594,8 +592,7 @@ function dlgCajaCuentas(){
 function dlgCajaDocs(){
   if (!CJ.d) return;
   let q = '';
-  const w = dialogo(`<h3>Documentos contables</h3>
-    <div class="small muted">Los documentos de Préstamos los genera el sistema. Los desactivados no salen al registrar, pero se conservan en los movimientos viejos.</div>
+  const w = dialogo(`<h3>Documentos contables${ii(`Los documentos de Préstamos los genera el sistema. Los desactivados no salen al registrar, pero se conservan en los movimientos viejos.`, 'Documentos contables')}</h3>
     <div class="cj-dtop"><label class="cl-q cj-q">${ico('search')}<input id="dcQ" placeholder="Buscar documento" autocomplete="off"></label><button class="btn sm pri" id="dcNuevo">${ico('plus', 'sm')}Nuevo</button></div>
     <div id="dcLs" class="cj-dcls"></div>
     <div class="btns"><button class="btn pri" data-close>Cerrar</button></div>`, { pantalla:'Documentos contables' });

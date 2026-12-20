@@ -559,7 +559,7 @@ function clCarteraHTML(st){
   const k = st.ex && st.ex.cartera, ed = st.ex && st.ex.cartera_editable && typeof carterasLista === 'function', cambios = (st.ex && st.ex.cartera_cambios) || [];
   if (st.cartEd && ed) return `<div class="cl-cartera cl-carted"><span>Cartera</span><select id="clCartSel" aria-label="Nueva cartera">${carterasLista().map(c => `<option value="${c.id}" ${k && c.id === k.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>
     <button class="cl-mini" data-a="cartera-guardar">Guardar</button><button class="cl-link" data-a="cartera-cancelar">Cancelar</button>
-    <div class="small muted" style="flex-basis:100%">Cambia la cartera de sus préstamos activos de VerifiCrédito. El gestor de la nueva cartera lo verá en Cobro.</div></div>`;
+    ${ii('Cambia la cartera de sus préstamos activos de VerifiCrédito. El gestor de la nueva cartera lo verá en Cobro.', 'Cambiar cartera')}</div>`;
   return `<div class="cl-cartera"><span>Cartera</span>${k && k.nombre ? `<b>${esc(k.nombre)}</b>${k.de ? `<span class="small muted">· según ${esc(k.de === 'YIT' ? 'YIT' : k.de.toLowerCase())}</span>` : ''}` : '<b>Sin cartera</b>'}${ed ? '<button class="cl-link" data-a="cartera-cambiar" style="margin-left:auto">Cambiar</button>' : ''}
     ${cambios.length ? `<div class="cl-cartcamb">${cambios.slice(0, 3).map(h => `<div>${clF(h.en)} · ${esc(h.antes || 'Sin cartera')} → <b>${esc(h.despues || 'Sin cartera')}</b>${h.por ? ` · ${esc(h.por)}` : ''}</div>`).join('')}</div>` : ''}</div>`;
 }
@@ -685,7 +685,7 @@ function clPlanHTML(st){
       <div><span class="cl-lbl">Cuotas</span><b>${esc(r.cuotas)}</b></div>
       <div><span class="cl-lbl">Mora</span><b style="${r.mora > 0 ? 'color:var(--red)' : ''}">${clL2(r.mora)}</b></div>
     </div>
-    ${plan.abierto && p.estado === 'activo' ? `<div class="small muted" style="margin:6px 0 8px">Solo interés sin plazo: las cuotas son solo de intereses y se cargan una a la vez, en sus días de pago (${esc((p.dias_pago || []).join(' y '))}). Los intereses se generan cada día y la cuota en curso los va sumando. <b>Intereses al día de hoy: ${clL2(plan.intHoy)}</b>${plan.curso ? ` (al ${clF(plan.curso.fecha)} serán ${clL2(plan.curso.total)})` : ''}. El capital (${clL2(plan.saldo)}) se paga cuando el cliente quiera, como abono a capital o al cancelar.</div>` : ''}
+    ${plan.abierto && p.estado === 'activo' ? `<div class="small muted" style="margin:6px 0 8px"><b>Intereses al día de hoy: ${clL2(plan.intHoy)}</b>${plan.curso ? ` (al ${clF(plan.curso.fecha)} serán ${clL2(plan.curso.total)})` : ''}${ii(`<p>Solo interés sin plazo: las cuotas son solo de intereses y se cargan una a la vez, en sus días de pago (${esc((p.dias_pago || []).join(' y '))}). Los intereses se generan cada día y la cuota en curso los va sumando.</p><p>El capital (${clL2(plan.saldo)}) se paga cuando el cliente quiera, como abono a capital o al cancelar.</p>`, 'Solo interés sin plazo')}</div>` : ''}
     ${ley}${tabla}
   </section>`;
 }
@@ -1391,9 +1391,9 @@ async function dlgNuevoPrestamo(clienteId, onOk, fechasPago){
       <div><label class="f">Tasa por cuota (%)</label><input id="npTasa" type="number" step="0.01" min="0"></div>
       <div><label class="f">Plazo (número de cuotas)</label><input id="npPlazo" type="number" step="1" min="1"></div>
       <div><label class="f">Fecha de desembolso</label><input id="npFecha" type="date" value="${hoyHN()}"></div>
-      <div id="npDiasBox"><label class="f">Días en que le pagan el salario</label><input id="npDias" placeholder="Ej.: 15 y 30" value="${esc(fechasPago || '15 y 30')}"></div>
+      <div id="npDiasBox"><label class="f">Días en que le pagan el salario${ii('Las cuotas caen en esos días. Si le pagan semanal, van los 15 y 30. Los meses se cuentan de 30 días.', 'Días de pago')}</label><input id="npDias" placeholder="Ej.: 15 y 30" value="${esc(fechasPago || '15 y 30')}"></div>
     </div>
-    <div class="small muted" id="npDiasNota">Las cuotas caen en esos días. Si le pagan semanal, van los 15 y 30. Los meses se cuentan de 30 días.</div>
+    <div id="npDiasNota"></div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="npOk">Crear préstamo</button></div>`);
   const aplicarProd = () => { const o = w.querySelector('#npProd').selectedOptions[0]; if (!o || !o.value) return;
     w.querySelector('#npMod').value = o.dataset.mod; w.querySelector('#npFrec').value = o.dataset.frec; w.querySelector('#npTasa').value = o.dataset.tasa; };

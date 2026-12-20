@@ -74,8 +74,7 @@ function segProgramarDlg(tel){
   if (man.getDay() === 0) man.setDate(man.getDate() + 1);   // domingo → lunes
   const loc = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const op = (v, t, on) => `<label class="tip-op${on ? ' on' : ''}"><input type="radio" name="spO" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`;
-  const w = dialogo(`<h3>Programar seguimiento · ${esc(waNomV(c))}</h3>
-    <div class="small muted">El chat sube a la lista «Seguimientos de hoy» cuando toque. Úselo cuando el cliente diga cuándo manda lo que falta.</div>
+  const w = dialogo(`<h3>Programar seguimiento · ${esc(waNomV(c))}${ii(`El chat sube a la lista «Seguimientos de hoy» cuando toque. Úselo cuando el cliente diga cuándo manda lo que falta.`, 'Programar seguimiento')}</h3>
     <label class="f">Cuándo</label><div class="tip-ops" id="spOs">${op('2h', 'En 2 horas (' + esc(en2.toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' })) + ')', true)}${op('man', esc(segFecha(man).replace(/^./, x => x.toUpperCase())))}${op('otra', 'Otra fecha y hora')}</div>
     <div id="spOtra" hidden><input type="datetime-local" id="spF" value="${loc(man)}" min="${loc(ahora)}"></div>
     <label class="f" for="spN">Nota (opcional)</label><input id="spN" maxlength="300" placeholder="Ej. dijo que manda los comprobantes el viernes">

@@ -154,7 +154,7 @@ function rzPintar(){
 
   const top = w.querySelector('#rzTop');
   top.innerHTML = `${zs.length ? '' : '<div class="card empty">Aún no hay zonas dibujadas. El administrador o un analista las dibuja desde el botón Zonas.</div>'}
-    <div class="small muted" style="margin-bottom:8px">Elija uno o varios sectores. Todos sus clientes quedan marcados; desmarque los que no va a visitar hoy.</div>
+    <div class="small muted" style="margin-bottom:8px">Elija uno o varios sectores${ii('Todos sus clientes quedan marcados; desmarque los que no va a visitar hoy.', 'Agregar por zona')}</div>
     <div class="rz-fil"><div class="seg rz-seg">${RZ_FILTROS.map(([k, t]) => `<button data-rzf="${k}" class="${RZ.f === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <label class="rz-chk small"><input type="checkbox" id="rzSv" ${RZ.sinVis ? 'checked' : ''}> Sin visita en los últimos ${rzSinVisDias()} días</label></div>
     <div class="rz-busca">${ico('search', 'sm')}<input id="rzQ" type="search" placeholder="Buscar sector" value="${esc(RZ.q)}" autocomplete="off"></div>
