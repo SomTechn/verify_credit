@@ -1546,6 +1546,56 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 .cb-hf .msel-b{padding:8px 10px;font-size:calc(13.5px + var(--fs,0px))}
 .nh-top .msel{flex:1 1 220px;max-width:340px}
 .vtool .msel{width:auto;min-width:190px}.vtool .msel-b{padding:7px 10px}
+/* ===== Tablero: tarjetas limpias (pedido de Somar 20-dic-2026, inspirado en tableros kanban modernos) ===== */
+.board{gap:14px;grid-template-columns:repeat(7,minmax(256px,1fr))}
+.board .col{background:#F2F6FC;border-radius:14px;padding:10px 10px 12px}
+.board .col-esp{background:#F4F5F7;border:1.5px dashed #C9CED6}
+.col-h.col-h2{display:block;border-bottom:0;padding:4px 4px 10px;margin-bottom:2px}
+.col-h2 .col-t{display:flex;align-items:center;gap:8px}
+.col-h2 .col-t > i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--cc)}
+.col-h2 .col-t b{flex:0 1 auto;font-size:calc(14px + var(--fs,0px));font-weight:700;letter-spacing:-.1px}
+.col-h2 .col-t .cnt{background:transparent;padding:0;color:var(--muted);font-weight:700;font-size:calc(13px + var(--fs,0px))}
+.col-h2 .col-t .ii{margin-left:auto}
+.col-h2 .col-x{margin:3px 0 0 17px;color:var(--muted);font-weight:600}
+.col-h2 .col-x .tarde{color:var(--red)}
+.board .col-body{gap:10px}
+.board .kc.kc2{border:1px solid #E6ECF5!important;border-radius:12px!important;padding:12px 13px 10px;box-shadow:0 1px 2px rgba(10,42,102,.04);transition:box-shadow .15s,border-color .15s}
+.board .kc.kc2:hover{border-color:#D3DEEE!important;box-shadow:0 6px 18px rgba(10,42,102,.08)}
+.kc2 .kc-top{display:flex;align-items:flex-start;gap:8px}
+.kc2 .kc-top .nm{flex:1;min-width:0;font-weight:650;font-size:calc(14px + var(--fs,0px));line-height:1.3;color:var(--ink)}
+.kc2 .kc-top .com-n,.kc2 .kc-top .com-nuevo{flex:none;margin-top:1px}
+.kc2 .kc-top .nm .cpy{opacity:0;transition:opacity .15s}
+.kc2:hover .kc-top .nm .cpy,.kc2 .kc-top .nm .cpy:focus-visible{opacity:1}
+@media (hover:none){.kc2 .kc-top .nm .cpy{opacity:.55}}
+.kc2 .kc-sub{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:3px;font-size:calc(12px + var(--fs,0px));color:var(--muted);line-height:1.35}
+.kc2 .kc-amt{font-weight:700;font-size:calc(13.5px + var(--fs,0px));color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kc2 .kc-lug{display:flex;align-items:flex-start;gap:4px;margin-top:3px;font-size:calc(12px + var(--fs,0px));color:var(--muted);line-height:1.35}
+.kc2 .kc-lug .ic{width:13px;height:13px;flex:none;margin-top:2px}
+.kc2 .kc-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.kc2 .kc-tags .chip{font-size:calc(11px + var(--fs,0px));font-weight:600;padding:2px 9px;border:0!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.kc2 .kc-tags .chip .ic{width:12px;height:12px;vertical-align:-2px;margin-right:3px}
+.kc2 .kc-esp{margin-top:8px;font-size:calc(12px + var(--fs,0px));color:var(--gray);line-height:1.35}
+.kc2 .kc-ent{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;padding:6px 10px;border-radius:9px;font-size:calc(12.5px + var(--fs,0px));font-weight:600}
+.kc2 .kc-ent span{display:inline-flex;align-items:center;gap:5px}
+.kc2 .kc-ent b{font-size:calc(14px + var(--fs,0px));font-variant-numeric:tabular-nums}
+.kc2 .kc-ent.tr{background:var(--blue-bg);color:var(--blue)} .kc2 .kc-ent.ef{background:var(--green-bg);color:var(--green)}
+.kc2 .al-ln,.kc2 .seg-ln{margin-top:8px}
+.kc2 .kc-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid #EEF2F8}
+.kc2 .kc-who{display:flex;align-items:center;gap:5px;min-width:0;font-size:calc(12px + var(--fs,0px));color:var(--ink2);font-weight:550}
+.kc2 .kc-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kc-av{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;letter-spacing:.2px;color:var(--av);background:color-mix(in srgb,var(--av) 14%,#fff)}
+.kc2 .kc-tm{display:flex;align-items:center;gap:7px;flex:none;justify-content:flex-end}
+.kc2 .kt{display:inline-flex;align-items:center;gap:3px;font-size:calc(11.5px + var(--fs,0px));font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;background:none;padding:0}
+.kc2 .kt .ic{width:13px;height:13px}
+.kc2 .kt > i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.kc2 .kt.good{color:var(--green)} .kc2 .kt.warn{color:var(--amber)} .kc2 .kt.late{color:var(--red)}
+.kc2 .kt.tot:not(.warn):not(.late):not(.good){color:var(--muted)}
+.kc2 .com-n,.kc2 .com-nuevo{font-size:calc(11.5px + var(--fs,0px))} .kc2 .com-n .ic,.kc2 .com-nuevo .ic{width:13px;height:13px}
+.kc2.alerta .kc-ft{border-top-color:rgba(90,71,0,.18)} .kc2.alerta .kc-sub,.kc2.alerta .kt.tot{color:#5a4700!important}
+.kc2.espera{opacity:.85} .kc2.espera .kc-tags .chip{filter:grayscale(1)}
+.bd-navw{position:relative}
+.bd-f{all:unset;box-sizing:border-box;position:absolute;top:3px;z-index:2;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 4px rgba(16,24,40,.18);cursor:pointer;color:var(--ink2)}
+.bd-f.izq{left:-4px}.bd-f.der{right:-4px}.bd-f[hidden]{display:none}.bd-navw:not(.pc) .bd-f{display:none!important}.bd-f .ic{width:18px;height:18px}
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=2">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=4">
@@ -1646,7 +1696,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-20.0700';
+const APP_VER = '2026-12-20.0800';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1657,6 +1707,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-20.0800', f:'20 de diciembre de 2026', items:[
+    { i:'•', t:'Tablero con tarjetas más limpias', r:['asesor','analista','verificador','asistente','admin'],
+      d:'Las tarjetas del tablero ahora se leen más rápido: arriba el cliente, el código y el monto; en medio las etiquetas; abajo el asesor y los tiempos (el punto de color es el tiempo en el paso y el reloj el tiempo total). La explicación de cada columna está en su ícono (i). Si la fila de pasos no cabe, en computadora salen flechas.' } ] },
   { v:'2026-12-20.0700', f:'20 de diciembre de 2026', items:[
     { i:'•', t:'Solicitud más clara: sistema anterior, formulario y tasa', r:['asesor','analista','admin'],
       d:'En «Sistema anterior», si la misma persona está en varios sistemas sale su nombre una sola vez, con lo de cada sistema adentro. En el análisis del reingreso ya no se piden capital actual, intereses atrasados ni intereses de la cuota en curso. En la tarjeta de tasa, si la preferencial no aplica solo se ve la tasa que corresponde.' } ] },
@@ -11023,7 +11076,7 @@ function entregaHTML(s, kc){
   if (!['por_verificar','desembolso_pendiente'].includes(s.estado) || !s.forma_desembolso) return '';
   const v = montoLibre(s); if (v == null) return '';
   const ef = s.forma_desembolso === 'efectivo';
-  return kc ? `<div class="ln"><span class="chip ${ef ? 'c-green' : 'c-blue'}" style="font-size:calc(13.5px + var(--fs,0px))">${ef ? '💵 Entregar' : '🏦 Transferir'} <b style="font-size:calc(15px + var(--fs,0px))">${L(v)}</b></span></div>`
+  return kc ? `<div class="kc-ent ${ef ? 'ef' : 'tr'}"><span>${ico(ef ? 'cash' : 'bank', 'sm')}${ef ? 'Entregar' : 'Transferir'}</span><b>${L(v)}</b></div>`
             : `<div class="entrega ${ef ? 'ef' : 'tr'}"><span>${ef ? '💵 Entregar en efectivo' : '🏦 Transferir'}</span><b>${L(v)}</b></div>`;
 }
 function montoLibre(s){
@@ -13410,12 +13463,12 @@ function pintarTablero(){
     ${(() => { const ahoraB = new Date(), listas = COLS.map(c => [c, enCol(c)]);
       const tarde = l => l.filter(s => abiertas(s) && !s.en_espera && semPaso(segHabiles(s.estado_desde || s.actualizado_en, ahoraB, respUid(s)), pasoActual(s), s) === 'late').length;
       const nAl = esHoy ? base.filter(s => alertaDe(s)).length : 0;
-      return `${almBarra()}${nAl ? `<button type="button" class="al-band" id="irAlertas">⚠️ <b>${nAl}</b> solicitud${nAl > 1 ? 'es requieren' : ' requiere'} confirmación o seguimiento <span>Ver alertas ›</span></button>` : ''}<div class="bd-nav">${listas.map(([c, l]) => { const t = c.espera || c.k === 'fin' ? 0 : tarde(l); return `<button type="button" data-ir="${c.k}" style="--cc:${c.c}"><i></i>${c.t.replace('⏸ ', '')} <b>${l.length}</b>${t ? `<span class="tarde" title="Pasaron el tiempo meta del paso">${t} ⏰</span>` : ''}</button>`; }).join('')}</div>
+      return `${almBarra()}${nAl ? `<button type="button" class="al-band" id="irAlertas">⚠️ <b>${nAl}</b> solicitud${nAl > 1 ? 'es requieren' : ' requiere'} confirmación o seguimiento <span>Ver alertas ›</span></button>` : ''}<div class="bd-navw"><button type="button" class="bd-f izq" data-f="-1" aria-label="Ver pasos anteriores" hidden>${ico('chevL')}</button><div class="bd-nav">${listas.map(([c, l]) => { const t = c.espera || c.k === 'fin' ? 0 : tarde(l); return `<button type="button" data-ir="${c.k}" style="--cc:${c.c}"><i></i>${c.t.replace('⏸ ', '')} <b>${l.length}</b>${t ? `<span class="tarde" title="Pasaron el tiempo meta del paso">${t} ⏰</span>` : ''}</button>`; }).join('')}</div><button type="button" class="bd-f der" data-f="1" aria-label="Ver más pasos" hidden>${ico('chevR')}</button></div>
     <div class="board-wrap"><div class="board">${listas.map(([c, l]) => { const t = c.espera || c.k === 'fin' ? 0 : tarde(l);
       const cap = c.k === 'fin' ? l.filter(s => s.estado === 'desembolsada').reduce((a, s) => a + capitalColocado(s), 0) : c.monto ? l.reduce((a, s) => a + capitalColocado(s), 0) : 0;
       const extra = [c.k === 'fin' && l.length ? `${l.filter(s => s.estado === 'desembolsada' && !esNeg(s)).length} desembolsada(s)` : '', cap ? L(cap) : '', t ? `<span class="tarde">${t} fuera de tiempo</span>` : ''].filter(Boolean).join(' · ');
       return `
-      <section class="col${c.espera ? ' col-esp' : ''}" data-col="${c.k}"><div class="col-h" style="--cc:${c.c}"><div><b>${c.t}</b><div class="small muted" style="font-weight:500">${c.sub}</div>${extra ? `<div class="col-x">${extra}</div>` : ''}</div><span class="cnt">${l.length}</span></div>
+      <section class="col${c.espera ? ' col-esp' : ''}" data-col="${c.k}"><div class="col-h col-h2" style="--cc:${c.c}"><div class="col-t"><i></i><b>${c.t.replace('⏸ ', '')}</b><span class="cnt">${l.length}</span>${ii(c.sub, c.t.replace('⏸ ', ''))}</div>${extra ? `<div class="col-x">${extra}</div>` : ''}</div>
       <div class="col-body">${l.length ? l.map(s => cardK(s, dia)).join('') : `<div class="empty">${c.espera ? 'Arrastre aquí una solicitud para ponerla en espera' : 'Sin solicitudes'}</div>`}</div></section>`; }).join('')}
     </div></div>`; })()}
     <div class="small muted" style="margin-top:6px">✋ Arrastre una tarjeta a <b>En espera</b> para pausarla${ii('En el celular: mantenga presionada la tarjeta. Arrástrela de vuelta a cualquier columna para reanudarla.', 'En espera')}</div>`;
@@ -13425,6 +13478,7 @@ function pintarTablero(){
   $('#main').querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { S.boardTodos = b.dataset.bt === '1'; pintarTablero(); });
   if ($('#irAlertas')) $('#irAlertas').onclick = () => { S.tab = 'alertas'; S.q = ''; pintarTabs(); pintar(); window.scrollTo(0, 0); };
   $('#main').querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const c = $('#main').querySelector(`[data-col="${b.dataset.ir}"]`); if (c) c.scrollIntoView({ behavior:'smooth', inline:'start', block:'nearest' }); });
+  bdFlechas($('#main').querySelector('.bd-navw'));
   if ($('#kProc')) $('#kProc').onclick = () => {
     const w = dialogo(`<h3>En proceso de colocación${ii('<p>Solicitudes aprobadas que aún no se desembolsan (completar datos, verificación o transferencia pendiente).</p><p><b>Capital nuevo</b> = monto que toma el cliente − saldo de capital anterior.</p>', 'En proceso de colocación')}</h3>
       ${enColoc.length ? `<table class="t" style="margin-top:8px"><thead><tr><th>Cliente</th><th>Paso</th><th class="num">Monto</th><th class="num">Capital nuevo</th></tr></thead><tbody>
@@ -13438,6 +13492,16 @@ function pintarTablero(){
   const qi = $('#q'); qi.oninput = () => { S.q = qi.value; const p = qi.selectionStart; pintarTablero(); const n = $('#q'); n.focus(); n.setSelectionRange(p,p); };
   $('#main').querySelectorAll('.kc').forEach(c => c.onclick = () => { if (Date.now() - (S._dragFin || 0) < 400) return; abrirDetalle(+c.dataset.id); });
   activarArrastre($('#main').querySelector('.board'));
+}
+// Fila de pasos arriba del tablero: en PC flechas para avanzar o retroceder cuando no caben; en el celular se desliza
+function bdFlechas(wr){
+  if (!wr) return; const ch = wr.querySelector('.bd-nav');
+  const fl = () => { const max = ch.scrollWidth - ch.clientWidth; wr.querySelector('.izq').hidden = ch.scrollLeft <= 2; wr.querySelector('.der').hidden = ch.scrollLeft >= max - 2; };
+  wr.classList.toggle('pc', matchMedia('(any-pointer:fine)').matches || !matchMedia('(hover:none)').matches);
+  ch.onscroll = fl; requestAnimationFrame(fl);
+  if (!bdFlechas.r){ bdFlechas.r = 1; window.addEventListener('resize', () => { const w = $('#main .bd-navw'); if (w) w.querySelector('.bd-nav').onscroll?.(); }); }
+  ch.onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && ch.scrollWidth > ch.clientWidth){ ch.scrollLeft += e.deltaY; e.preventDefault(); } };
+  wr.querySelectorAll('[data-f]').forEach(f => f.onclick = () => ch.scrollBy({ left:+f.dataset.f * Math.max(160, ch.clientWidth * .7), behavior:'smooth' }));
 }
 function almBarra(){
   const en = Object.entries(S.alm?.en || {}).filter(([u]) => S.alm?.activo && S.perfiles[u]).sort((a, b) => a[1] < b[1] ? -1 : 1);
@@ -13459,29 +13523,38 @@ function tomaChip(s){
   return s.analisis_tomado_en ? `<span class="chip c-violet" title="Tomó el análisis ${fDT(s.analisis_tomado_en)}">🙋 ${esc(nombre(s.analisis_tomado_por).split(' ')[0])}</span>`
     : '<span class="chip c-amber" title="Ningún analista la ha tomado: el tiempo de análisis aún no corre">⏳ Sin tomar</span>';
 }
+// Tarjeta del tablero: diseño limpio (pedido de Somar 20-dic-2026). El paso ya lo dice la columna; arriba el cliente y el monto,
+// en medio las etiquetas, y abajo quién la lleva y los tiempos.
+const durK = sec => fmtDur(sec).replace(' h ', 'h ').replace(/ min$/, 'm').replace(' d ', 'd ').replace(/ h$/, 'h');   // 1h 20m · 35m · 2d 3h
+const kcIni = n => String(n || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || '?';
+const KC_AV = ['#1877F2','#7C3AED','#0E8A7B','#E4630B','#B98300','#D63B3B','#0B5AD6','#1F9D57'];
+const kcAv = (uid, rolTxt) => { if (!uid) return ''; const n = nombre(uid), h = [...String(uid)].reduce((a, c) => a + c.charCodeAt(0), 0);
+  return `<span class="kc-av" style="--av:${KC_AV[h % KC_AV.length]}" title="${esc(rolTxt + ': ' + n)}">${esc(kcIni(n))}</span>`; };
 function cardK(s, dia){
   const ab = !CERRADAS.includes(s.estado), ahora = new Date();
   const desde = s.estado_desde || s.actualizado_en;
   const monto = s.monto_aprobado ? L(s.monto_solicitado || s.monto_aprobado) : '';
-  const colorEst = { gray:'var(--gray)', blue:'var(--blue)', green:'var(--green)', red:'var(--red)', amber:'var(--amber)', violet:'var(--violet)', teal:'var(--teal)' }[EST[s.estado].c];
   let tm = '';
   if (ab){
-    const pHab = segHabiles(desde, ahora, respUid(s)), tHab = totHabil(s, ahora);
-    tm = (s.en_espera ? '' : `<span class="${semPaso(pHab, pasoActual(s), s)}" data-live-kp="${desde}" data-resp="${respUid(s) || ''}" data-meta="${metaPasoMin(pasoActual(s), s)}" title="Tiempo hábil en este paso · meta ${fmtDur(metaPasoMin(pasoActual(s), s) * 60)}">● En este paso ${fmtDur(pHab)}</span>`) + `<span class="${clsMeta(tHab, metaTotalMin(s))}" ${totAttrs(s)} data-meta="${metaTotalMin(s)}" title="Tiempo hábil total desde que se creó · meta ${fmtDur(metaTotalMin(s) * 60)}">⏱ ${fmtDur(tHab)}</span>`;
+    const pHab = segHabiles(desde, ahora, respUid(s)), tHab = totHabil(s, ahora), mp = metaPasoMin(pasoActual(s), s);
+    tm = (s.en_espera ? '' : `<span class="kt ${semPaso(pHab, pasoActual(s), s)}" data-live-kp="${desde}" data-resp="${respUid(s) || ''}" data-meta="${mp}" title="Tiempo hábil en este paso · meta ${fmtDur(mp * 60)}"><i></i>${durK(pHab)}</span>`)
+       + `<span class="kt tot ${clsMeta(tHab, metaTotalMin(s))}" ${totAttrs(s)} data-meta="${metaTotalMin(s)}" title="Tiempo hábil total desde que se creó · meta ${fmtDur(metaTotalMin(s) * 60)}">${ico('clock', 'sm')}${durK(tHab)}</span>`;
   } else {
     const t = s.duracion_total_habil_seg;
-    tm = `<span class="${s.estado === 'desembolsada' ? (t != null && t <= metaTotalMin(s) * 60 ? 'good' : 'warn') : ''}" title="Tiempo hábil total">⏱ ${fmtDur(t)}</span><span>${fDT(s.cerrado_en || s.actualizado_en).split(',').pop().trim()}</span>`;
+    tm = `<span class="kt tot ${s.estado === 'desembolsada' ? (t != null && t <= metaTotalMin(s) * 60 ? 'good' : 'warn') : ''}" title="Tiempo hábil total">${ico('clock', 'sm')}${durK(t)}</span><span class="kt hora" title="Hora en que se cerró: ${fDT(s.cerrado_en || s.actualizado_en)}">${fDT(s.cerrado_en || s.actualizado_en).split(',').pop().trim().replace(/\s*[ap]\.\s?m\.$/i, '')}</span>`;
   }
+  const lugar = ['aprobada','por_verificar'].includes(s.estado) ? (dirTexto(s, 'dom').lugar || [sectorDe(s), ciudadDe(s)].filter(Boolean).join(' · ')) : '';
   const previo = ab && diaHN(s.creado_en) < dia ? `<span class="chip c-gray">desde ${fDate(s.creado_en).replace(/ de \d{4}$/,'')}</span>` : '';
-  return `<div class="kc${s.en_espera ? ' espera' : ''}${alertaDe(s) ? ' alerta' : ''}" data-id="${s.id}" style="${rcVars(colorDe(s.estado))}">
-    <div class="rolbar">${rolPill(s)}${previo}</div>
-    <div class="nm">${conCopiar(s.nombre_cliente)}</div>
-    <div class="ln">${ab && !s.en_espera ? '' : chipS(s)}${tipoChip(s.tipo)}${esperaChip(s)}${pendChip(s)}${tomaChip(s)}${verifChip(s)}${ab && !s.en_espera ? almChip(respUid(s)) : ''}${s.estado === 'por_verificar' && !s.verificador_id && !s.en_espera ? '<span class="chip c-red">⚠ Sin verificador</span>' : ''}</div>
-    ${s.en_espera ? `<div class="ln" style="color:var(--gray)">${ESP_CAT[s.espera_categoria]?.i || '⏸'} ${esc(s.espera_motivo||'')} · ${hace(s.espera_desde)}</div>` : ''}
-    <div class="ln"><span>${esc(s.codigo)}</span><span>👤 ${esc(nombre(s.asesor_id).split(' ')[0])}</span>${monto ? `<b style="color:var(--ink)">${monto}</b>` : ''}${comChip(s)}</div>
-    ${['aprobada','por_verificar'].includes(s.estado) && (dirTexto(s, 'dom').lugar || sectorDe(s) || ciudadDe(s)) ? `<div class="ln">📍 ${esc(dirTexto(s, 'dom').lugar || [sectorDe(s), ciudadDe(s)].filter(Boolean).join(' · '))}</div>` : ''}
+  const tags = [ab && !s.en_espera ? '' : chipS(s), tipoChip(s.tipo), previo, esperaChip(s), pendChip(s), tomaChip(s), verifChip(s), ab && !s.en_espera ? almChip(respUid(s)) : '',
+    s.estado === 'por_verificar' && !s.verificador_id && !s.en_espera ? '<span class="chip c-red">⚠ Sin verificador</span>' : ''].join('');
+  return `<div class="kc kc2${s.en_espera ? ' espera' : ''}${alertaDe(s) ? ' alerta' : ''}" data-id="${s.id}" style="${rcVars(colorDe(s.estado))}">
+    <div class="kc-top"><div class="nm">${conCopiar(s.nombre_cliente)}</div>${comChip(s)}</div>
+    <div class="kc-sub"><span>${esc(s.codigo)}</span>${monto ? `<b class="kc-amt">${monto}</b>` : ''}</div>
+    ${lugar ? `<div class="kc-lug">${ico('pin', 'sm')}<span>${esc(lugar)}</span></div>` : ''}
+    ${tags ? `<div class="kc-tags">${tags}</div>` : ''}
+    ${s.en_espera ? `<div class="kc-esp">${ESP_CAT[s.espera_categoria]?.i || '⏸'} ${esc(s.espera_motivo||'')} · ${hace(s.espera_desde)}</div>` : ''}
     ${entregaHTML(s, true)}${segLinea(s)}
-    <div class="tm">${tm}</div></div>`;
+    <div class="kc-ft"><div class="kc-who">${kcAv(s.asesor_id, 'Asesor')}<span>${esc(nombre(s.asesor_id).split(' ')[0])}</span></div><div class="kc-tm">${tm}</div></div></div>`;
 }
 // ================== Día de colocación (selector al desembolsar) ==================
 // Inicio del mes contable en curso (del 9 al 8)
@@ -13887,7 +13960,7 @@ setInterval(() => {
     if (small) el.firstChild.textContent = fmtDur(v);
     else { el.textContent = '⏱ ' + fmtDur(v); if (el.closest('.kc')) el.className = clsMeta(v, +el.dataset.meta || 60); }
   });
-  document.querySelectorAll('[data-live-kp]').forEach(el => { const v = segHabiles(el.dataset.liveKp, ahora, el.dataset.resp); el.textContent = '● En este paso ' + fmtDur(v); el.className = clsMeta(v, +el.dataset.meta || 60) || 'good'; });
+  document.querySelectorAll('[data-live-kp]').forEach(el => { const v = segHabiles(el.dataset.liveKp, ahora, el.dataset.resp); el.innerHTML = '<i></i>' + durK(v); el.className = 'kt ' + (clsMeta(v, +el.dataset.meta || 60) || 'good'); });
   document.querySelectorAll('[data-live-acc]').forEach(el => {
     const v = +el.dataset.liveAcc + segHabiles(el.dataset.desde, ahora, el.dataset.resp);
     el.textContent = el.dataset.lbl + ' ⏱ ' + fmtDur(v);
@@ -13895,7 +13968,7 @@ setInterval(() => {
   });
   document.querySelectorAll('[data-live-tot]').forEach(el => {
     const v = Math.max(0, segHabiles(el.dataset.liveTot, ahora) - (+el.dataset.almev || 0) - almSeg(el.dataset.resp, el.dataset.desde, ahora));
-    if (el.closest('.kc')){ el.textContent = '⏱ ' + fmtDur(v); el.className = clsMeta(v, +el.dataset.meta || metaTotalMin({})); }
+    if (el.closest('.kc')){ el.innerHTML = ico('clock', 'sm') + durK(v); el.className = 'kt tot ' + clsMeta(v, +el.dataset.meta || metaTotalMin({})); }
     else el.textContent = fmtDur(v);
   });
 }, 30000);
