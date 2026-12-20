@@ -1640,6 +1640,12 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 .bd-navw{position:relative}
 .bd-f{all:unset;box-sizing:border-box;position:absolute;top:3px;z-index:2;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 4px rgba(16,24,40,.18);cursor:pointer;color:var(--ink2)}
 .bd-f.izq{left:-4px}.bd-f.der{right:-4px}.bd-f[hidden]{display:none}.bd-navw:not(.pc) .bd-f{display:none!important}.bd-f .ic{width:18px;height:18px}
+.ns-pre{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--teal-bg)}
+.ns-pre-h{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--teal);font-size:13.5px}
+.ns-pre-l{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}
+.ns-pre-l span{display:flex;flex-direction:column;min-width:0}.ns-pre-l small{font-size:11px;color:var(--ink2)}.ns-pre-l b{font-size:13px;color:var(--ink)}
+.rc-cerrar{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--green-bg);margin-top:8px}
+.rc-cerrar .rc-tx{flex:1;min-width:0}
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=2">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=4">
@@ -4379,6 +4385,8 @@ function celebracionHTML(){
 
 function pintarTrabajo(){
   const d = trabajoDatos(), coms = trabajoComentarios(), r = rol();
+  // Verificador: las visitas por verificar ya están en «Mi recorrido» con el botón de cada paso; abajo solo quedan las próximas (pedido de Somar 20-dic-2026)
+  const recUna = r === 'verificador' && recorridoParadas().length > 0, listaT = recUna ? d.toca.filter(x => x.s.estado !== 'por_verificar') : d.toca;
   const titulo = r === 'analista' && !gerenteAct() ? 'Mi trabajo · análisis y transferencias' : r === 'verificador' ? 'Mis visitas' : 'Mi trabajo de hoy';
   const fecha = new Date().toLocaleDateString('es-HN', { timeZone:TZ, weekday:'long', day:'numeric', month:'long' });
   $('#main').innerHTML = `<div class="mt-hdr"><div><h2>${titulo}</h2><div class="muted small">${fecha.charAt(0).toUpperCase() + fecha.slice(1)} · lo más urgente aparece primero</div></div>
@@ -4395,8 +4403,8 @@ function pintarTrabajo(){
             <div class="mt-meta">${esc(s.codigo)} · ${esc(estT(s))}</div>
             <div class="mt-why"><b>${esc(nombre(u.autor_id))}</b> ${hace(u.creado_en)}: ${esc((u.texto || '').slice(0, 140))}</div></div>
             <div class="mt-acc"><button class="mt-b" data-ma="com" data-id="${s.id}">${ico('chat')}Leer y responder</button></div></div>`; }).join('')}` : ''}
-      <div class="mt-sec">${r === 'verificador' ? 'Visitas asignadas' : 'Te toca a ti'} <small>${d.toca.length} solicitud(es)</small></div>
-      ${d.toca.length ? d.toca.map(trabajoCard).join('') : coms.length ? `<div class="mt-vacio">${ico('check')}<div><b>Nada más pendiente.</b><div class="muted small">Solo le quedan los comentarios de arriba.</div></div></div>` : celebracionHTML()}
+      ${r === 'verificador' && recUna && !listaT.length ? '' : `<div class="mt-sec">${r === 'verificador' ? (recUna ? 'Próximas visitas' : 'Visitas asignadas') : 'Te toca a ti'} <small>${listaT.length} solicitud(es)</small></div>
+      ${listaT.length ? listaT.map(trabajoCard).join('') : coms.length ? `<div class="mt-vacio">${ico('check')}<div><b>Nada más pendiente.</b><div class="muted small">Solo le quedan los comentarios de arriba.</div></div></div>` : celebracionHTML()}`}
       ${es('asesor') && typeof rfTrabajoMontar === 'function' ? '<div id="mtRefi"></div>' : ''}
     </div><div class="mt-side">
       <div class="mt-ritmo mt-ritmo-pc">${ritmoHTML()}</div>
@@ -4419,7 +4427,7 @@ function pintarTrabajo(){
   function enlazarProg(){ document.querySelectorAll('[data-semana]').forEach(b => b.onclick = () => dialogoSemana(false)); }
   enlazarProg();
   main.querySelectorAll('[data-nueva]').forEach(b => b.onclick = () => nuevaSolicitudDlg());
-  if (r === 'verificador'){ pintarRecorrido(); if (!S.visHoyAt || Date.now() - S.visHoyAt > 60000) cargarVisitasHoy().then(() => { if (S.tab === 'trabajo') pintarRecorrido(); }); }
+  if (r === 'verificador'){ pintarRecorrido(); Promise.all([cargarRecItems(), !S.visHoyAt || Date.now() - S.visHoyAt > 60000 ? cargarVisitasHoy() : null]).then(() => { if (S.tab === 'trabajo') pintarRecorrido(); }); }
   clearInterval(S.mtTimer);
   S.mtTimer = setInterval(() => {
     if (S.tab !== 'trabajo') return clearInterval(S.mtTimer);
@@ -5092,6 +5100,9 @@ function hojaDialogo(s){
   w.querySelector('#hjOk').onclick = e => run(e.target, async () => {
     const r = hojaLeer(w); r.lleno = true;
     await hojaGuardar(s.id, r);
+    const tpH = COBRO_TP[r.hoja.cobro?.mod];
+    if (tpH && tpH !== s.tipo_pago && ['borrador', 'en_analisis'].includes(s.estado) && s.id > 0)
+      try { await rpc('actualizar_datos_analisis', { p_id:s.id, p_tipo_pago:tpH, p_rubro_especial:!!s.rubro_especial }); } catch(x){ console.error(x); }
     await cerrarDialogo(w); toast('Hoja guardada'); await cargarSolicitudes(); S.dirty = false; abrirDetalle(s.id, true);
   });
 }
@@ -5121,7 +5132,29 @@ function nsActualHTML(a){
 }
 // "antigüedad (primer préstamo en Jarsoft, 18/8/2020)"
 const nsIngTxt = enc => { const d = enc.fecha_ingreso_de; return d?.fecha && d.fecha === enc.fecha_ingreso ? `antigüedad (primer préstamo en ${d.fuente}, ${fDate(d.fecha)})` : 'antigüedad'; };
+// Lo que el cliente ya le dijo al bot (Prospectos) o escribió en el chat de WhatsApp pasa solo a la hoja al crear una solicitud nueva
+// (pedido de Somar 20-dic-2026: que la asesora no vuelva a escribir lo que ya existe)
+function hojaPreDe(pre = {}){
+  const l = pre.lead || {}, w = pre.wa || {}, t = v => v != null && String(v).trim() !== '' ? String(v).trim() : null, h = {}, lst = [];
+  const emp = t(w.empresa) || t(l.empresa); if (emp){ h.empresa = emp; lst.push(['Empresa', emp]); }
+  if (t(w.puesto)){ h.puesto = t(w.puesto); lst.push(['Puesto', h.puesto]); }
+  const ant = parseDesde(t(w.antiguedad) || t(l.antiguedad) || ''); if (ant){ h.emp_desde = ant; lst.push(['Antigüedad', ant.t]); }
+  const tp = String(l.tipo_pago || '').toLowerCase(), ip = +l.ingreso_pago || 0;
+  const mes = +l.ingreso_mensual || (ip && tp === 'mensual' ? ip : ip && tp === 'quincenal' ? ip * 2 : 0);
+  if (mes){ h.salario = Math.round(mes); lst.push(['Cuánto gana', L(h.salario) + ' al mes']); }
+  if (+l.monto_deseado){ h.monto = +l.monto_deseado; lst.push(['Monto que pide', L(h.monto)]); }
+  if (['semanal', 'quincenal', 'mensual'].includes(tp)){ h.dia = tp.charAt(0).toUpperCase() + tp.slice(1); lst.push(['Le pagan', h.dia]); }
+  const ciu = t(w.ciudad) || t(l.ciudad), sec = t(w.sector) || t(l.sector), col = t(w.colonia);
+  if (ciu){ h.dom = { depto:deptoDe(ciu), ciudad:ciu, sector:sec || '', colonia:col || '', ref:'' }; lst.push(['Vive en', [col, sec, ciu].filter(Boolean).join(', ')]); }
+  return { h, lst };
+}
+function hojaPreHTML(lst){
+  if (!lst.length) return '';
+  return `<div class="ns-pre"><div class="ns-pre-h">${ico('check', 'sm')}Pasan solos a la hoja <span class="chip c-teal">${lst.length} dato${lst.length > 1 ? 's' : ''}</span>${ii('Lo que el cliente ya le dijo al bot o escribió en el chat se guarda en la hoja al crear la solicitud. Confírmelo con él cuando llene la hoja; puede cambiarlo ahí. Solo en solicitudes nuevas.', 'Datos que pasan solos')}</div>
+    <div class="ns-pre-l">${lst.map(([k, v]) => `<span><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join('')}</div></div>`;
+}
 function nuevaSolicitudDlg(pre = {}){
+  const hPre = hojaPreDe(pre);
   const gestor = esGestor();
   const tipos = gestor ? [['refinanciamiento', TIPO.refinanciamiento], ['reingreso', TIPO.reingreso]] : Object.entries(TIPO);
   const misCart = gestor ? carterasLista().filter(c => (G.mias || []).includes(c.id)) : carterasLista();
@@ -5148,6 +5181,7 @@ function nuevaSolicitudDlg(pre = {}){
       </div>
       ${gestor ? '' : `<div id="nOrigen">${origenCampos()}</div>`}
       ${gestor ? `<label class="f">Nota para el asesor (opcional)</label><textarea id="nNota" rows="2" placeholder="Ej. el cliente pide L 15,000, prefiere que lo llamen en la tarde"></textarea>` : ''}
+      <div id="nPre">${hojaPreHTML(hPre.lst)}</div>
       <div id="nHelp" class="alert info small"></div>
       <div id="nCoin"></div>
       <div id="nHist"></div>
@@ -5271,6 +5305,8 @@ function nuevaSolicitudDlg(pre = {}){
       else coin();
     }).catch(() => {});
   }
+  const preVer = () => { const b = q('#nPre'); if (b) b.classList.toggle('hidden', !!tipo && tipo !== 'nuevo'); };
+  w.addEventListener('click', () => setTimeout(preVer, 0)); preVer();
   q('#nOk').onclick = e => run(e.target, async () => {
     if (q('#nDni').value.replace(/\D/g,'').length !== 13) throw new Error('Ingrese el número de identidad (13 dígitos)');
     if (q('#nNombre').value.trim().length < 3) throw new Error('Escriba el nombre completo del cliente');
@@ -5294,7 +5330,8 @@ function nuevaSolicitudDlg(pre = {}){
     if (tipo === 'nuevo' && q('#nNac').value.trim()){ nacISO = fechaISOde(q('#nNac').value); if (!nacISO) throw new Error('Revise la fecha de nacimiento (día/mes/año)'); }
     const id = await rpc('crear_solicitud', { p_dni: q('#nDni').value, p_nombre: q('#nNombre').value, p_tipo: tipo, p_telefono: q('#nTel').value || null, p_enviar: false, p_fecha_ingreso: tipo !== 'nuevo' ? (q('#nIng').value || null) : null, p_asesor: q('#nAsesor')?.value || null });
     if (origen) await rpc('guardar_origen_cliente', { p_id:id, ...origen });
-    if (nacISO || sexo){ try { await rpc('guardar_hoja', { p_id:id, p_hoja:{ ...(nacISO ? { nac:nacISO } : {}), ...(sexo ? { sexo } : {}) } }); } catch(x){ console.error(x); toast('La solicitud se creó, pero no se pudo guardar la fecha de nacimiento o el sexo. Llénelos en la hoja.', true); } }
+    const hBot = tipo === 'nuevo' ? hPre.h : {};
+    if (nacISO || sexo || Object.keys(hBot).length){ try { await rpc('guardar_hoja', { p_id:id, p_hoja:{ ...hBot, ...(nacISO ? { nac:nacISO } : {}), ...(sexo ? { sexo } : {}) } }); } catch(x){ console.error(x); toast('La solicitud se creó, pero no se pudieron guardar algunos datos de la hoja. Llénelos en la hoja.', true); } }
     if (id > 0){
       try { if (tipo !== 'nuevo') await rpc('asignar_cartera', { p_id:id, p_cartera:cart }); } catch(x){ console.error(x); toast('La solicitud se creó, pero no se pudo guardar la cartera. Cámbiela en el detalle.', true); }
       try { if (enc?.encontrado) await rpc('copiar_datos_cliente', { p_id:id }); } catch(x){ console.error(x); }
@@ -7822,8 +7859,15 @@ async function marcarPaso(btn, sid, item, paso, despues, sinConfirmar){
     } else
     await rpc('marcar_paso_verificacion', { p_id:sid, p_item:item, p_paso:paso, p_lat:pos ? pos.latitude : null, p_lng:pos ? pos.longitude : null, p_ts:new Date().toISOString() });
     // Al tener señal, trae los ítems actualizados
-    if (navigator.onLine && sid > 0){ const { data } = await sb.from('verificacion_items').select(VI_COLS).eq('solicitud_id', sid).order('id'); if (data && S.detCache[sid]){ S.detCache[sid].items = await conGps(data); guardarCache(); } }
-    toast(paso === 'tomar' ? 'Verificación tomada' : paso === 'en_camino' ? 'En camino' : paso === 'llegada' ? 'Llegada registrada' : paso === 'completar' ? (item === 'entrega_efectivo' ? 'Efectivo entregado' : 'Completado') : 'Paso quitado');
+    if (navigator.onLine && sid > 0){ const { data } = await sb.from('verificacion_items').select(VI_COLS).eq('solicitud_id', sid).order('id'); if (data){ (S.recItems = S.recItems || {})[sid] = data; if (S.detCache[sid]){ S.detCache[sid].items = await conGps(data); guardarCache(); } } }
+    // Al llegar, si el domicilio o el trabajo no tienen ubicación, se guarda la del teléfono (antes se escribía a mano)
+    let ubiAuto = false;
+    if (paso === 'llegada' && pos && ['domicilio', 'trabajo'].includes(item)){
+      const so = S.sols.find(x => x.id === sid), pr = item === 'trabajo' ? 'trab' : 'dom';
+      if (so && so[pr + '_lat'] == null) try { await rpc('guardar_ubicacion', { p_id:sid, p_lugar:item, p_lat:pos.latitude, p_lng:pos.longitude, p_sector:so[pr + '_sector'] || null, p_ciudad:so[pr + '_ciudad'] || null, p_ref:so[pr + '_ref'] || null });
+        so[pr + '_lat'] = pos.latitude; so[pr + '_lng'] = pos.longitude; ubiAuto = true; } catch(x){ console.error(x); }
+    }
+    toast(paso === 'tomar' ? 'Verificación tomada' : paso === 'en_camino' ? 'En camino' : paso === 'llegada' ? (ubiAuto ? `Llegada registrada · ubicación del ${item} guardada` : 'Llegada registrada') : paso === 'completar' ? (item === 'entrega_efectivo' ? 'Efectivo entregado' : 'Completado') : 'Paso quitado');
     despues && await despues();
   });
 }
@@ -7832,13 +7876,21 @@ async function marcarPaso(btn, sid, item, paso, despues, sinConfirmar){
 function recorridoParadas(){
   const yo = S.me?.id, ps = [];
   S.sols.filter(s => s.estado === 'por_verificar' && !s.importado && (s.verificador_id === yo || s.verificador_trabajo_id === yo)).forEach(s => {
-    let items = (S.detCache?.[s.id]?.items || []).filter(i => itemAplica(s, i.item));
+    let items = (S.detCache?.[s.id]?.items || S.recItems?.[s.id] || []).filter(i => itemAplica(s, i.item));
     if (!items.length) items = ['domicilio', 'trabajo', 'entrega_efectivo'].filter(k => itemAplica(s, k)).map(k => ({ item:k, completado:false, _sin:true }));
     items.filter(i => i.item === 'trabajo' ? (s.verificador_trabajo_id ? s.verificador_trabajo_id === yo : s.verificador_id === yo) : s.verificador_id === yo)
       .forEach(i => ps.push({ s, i }));
   });
   const rank = p => ({ llegada:0, en_camino:1, tomada:2, pendiente:3, verificado:4 }[vpEstado(p.i)]);
   return ps.sort((a, b) => rank(a) - rank(b) || visitaOrden(a.s) - visitaOrden(b.s) || (a.i.item === 'entrega_efectivo') - (b.i.item === 'entrega_efectivo'));
+}
+// Trae de una vez los pasos de las visitas asignadas, para que cada parada tenga su botón (pedido de Somar 20-dic-2026)
+async function cargarRecItems(){
+  const yo = S.me?.id, ids = S.sols.filter(s => s.estado === 'por_verificar' && !s.importado && s.id > 0 && (s.verificador_id === yo || s.verificador_trabajo_id === yo)).map(s => s.id);
+  if (!ids.length || !navigator.onLine) return;
+  try { const { data, error } = await sb.from('verificacion_items').select(VI_COLS).in('solicitud_id', ids).order('id'); if (error) throw error;
+    S.recItems = {}; (data || []).forEach(i => (S.recItems[i.solicitud_id] = S.recItems[i.solicitud_id] || []).push(i));
+  } catch(e){}
 }
 async function cargarVisitasHoy(){
   try { if (!navigator.onLine) throw 0;
@@ -7859,7 +7911,8 @@ function recorridoHTML(){
     const e = vpEstado(i);
     const hv = verGps();
     const est = i.item === 'entrega_efectivo' ? `Entregar <b>${L(montoLibre(s))}</b>` : e === 'llegada' ? `En el lugar${hv ? ' desde ' + horaC(i.llegada_en) : ''}` : e === 'en_camino' ? `En camino${hv ? ' desde ' + horaC(i.en_camino_en) : ''}` : e === 'tomada' ? `Tomada${hv ? ' a las ' + horaC(i.tomada_en) : ''}` : 'Sin tomar';
-    const acc = i._sin || i.item === 'entrega_efectivo' ? `<button class="mt-b gh" data-rab="${s.id}">${ico('arrow')}Abrir</button>`
+    const acc = i._sin ? `<button class="mt-b gh" data-rab="${s.id}">${ico('arrow')}Abrir</button>`
+      : i.item === 'entrega_efectivo' ? `<button class="mt-b ok" data-vp="completar" data-vi="${i.item}" data-vs="${s.id}">${ico('cash')}Efectivo entregado</button>`
       : e === 'pendiente' ? `<button class="mt-b" data-vp="tomar" data-vi="${i.item}" data-vs="${s.id}">${ico('hand')}Tomar verificación</button>`
       : e === 'tomada' ? `<button class="mt-b" data-vp="en_camino" data-vi="${i.item}" data-vs="${s.id}">${ico('nav')}Voy en camino</button>`
       : e === 'en_camino' ? `<button class="mt-b" data-vp="llegada" data-vi="${i.item}" data-vs="${s.id}">${ico('pin')}Llegué</button>`
@@ -7869,11 +7922,15 @@ function recorridoHTML(){
       <div class="small muted">${esc(donde(s, i.item) || (i.item === 'entrega_efectivo' ? 'En la visita al cliente' : 'Sin sector registrado'))}</div><div class="small rc-est">${est}</div>${i.item === 'domicilio' && visitaDe(s) && visitaDe(s).k !== 'sin' ? `<div class="small" style="color:var(--blue,#1d6fe0)">${ico('cal', 'sm')}Visita: ${esc(visitaDe(s).txt)}</div>` : ''}</div>
       <div class="mt-acc">${i.item !== 'entrega_efectivo' ? nav(s, i.item) : ''}${acc}</div></div>`;
   };
-  const hechas = vh.slice().reverse();
+  const hechas = vh.slice().reverse(), yo = S.me?.id;
+  const cerrar = [...new Set(ps.map(p => p.s))].filter(s => s.verificador_id === yo && ps.filter(p => p.s === s).every(p => p.i.completado && !p.i._sin)).map(s => {
+    const it = (S.detCache?.[s.id]?.items || S.recItems?.[s.id] || []).filter(i => itemAplica(s, i.item) && !i.completado);
+    return `<div class="rc-cerrar"><div class="rc-tx"><b>${esc(s.nombre_cliente)}</b><div class="small muted">${it.length ? 'Falta marcar: ' + esc(it.map(i => ITEM[i.item] || i.item).join(', ')) : 'Visitas hechas'}</div></div>
+      <button class="mt-b ok" data-rab="${s.id}">${ico('check')}Cerrar verificación</button></div>`; }).join('');
   return `<div class="rc"><div class="rc-hd"><div><b>Mi recorrido de hoy</b><div class="small muted">${pend.length ? `Le quedan <b>${pend.length}</b> parada${pend.length > 1 ? 's' : ''}` : 'Recorrido completo'} · ${hechasHoy} hecha${hechasHoy === 1 ? '' : 's'}</div></div>
       <div class="rc-pct">${total ? Math.round(hechasHoy / total * 100) : 0}%</div></div>
     <div class="pg-bar big"><i style="width:${total ? Math.round(hechasHoy / total * 100) : 0}%"></i></div>
-    ${pend.length ? `<div class="rc-l">${pend.map((p, j) => parada(p, j + 1)).join('')}</div>` : ''}
+    ${pend.length ? `<div class="rc-l">${pend.map((p, j) => parada(p, j + 1)).join('')}</div>` : ''}${cerrar}
     ${hechas.length ? `<details class="rc-h"><summary>Hechas hoy (${hechas.length})</summary>${hechas.map(v => `<div class="rc-hh">${ico(v.resultado === 'rechazada' ? 'x' : 'check', 'sm')}<span>${horaC(v.creado_en)}</span><span>${esc(v.tipo === 'desembolso' ? 'Efectivo entregado' : v.tipo === 'trabajo' ? 'Trabajo' : 'Domicilio')} · ${esc(v.nombre_cliente || '')}</span></div>`).join('')}</details>` : ''}
   </div>`;
 }
@@ -7882,7 +7939,7 @@ function pintarRecorrido(){
   el.innerHTML = recorridoHTML();
   el.querySelectorAll('[data-stop]').forEach(a => a.onclick = e => e.stopPropagation());
   el.querySelectorAll('[data-rab]').forEach(b => b.onclick = () => abrirDetalle(+b.dataset.rab));
-  el.querySelectorAll('[data-vp]').forEach(b => b.onclick = () => marcarPaso(b, +b.dataset.vs, b.dataset.vi, b.dataset.vp, async () => { await cargarVisitasHoy(); if (S.tab === 'trabajo') pintarRecorrido(); }));
+  el.querySelectorAll('[data-vp]').forEach(b => b.onclick = () => marcarPaso(b, +b.dataset.vs, b.dataset.vi, b.dataset.vp, async () => { if (b.dataset.vp === 'tomar') await cargarSolicitudes(); await cargarVisitasHoy(); if (S.tab === 'trabajo') pintarRecorrido(); }));
 }
 
 // ================== Rutas de cobro: ubicación del cliente, lista de visitas, mapa y recorrido GPS ==================
@@ -11681,8 +11738,9 @@ function enlazarDetalle(s, c){
       if (cur) cur.nota = nt.value || null; if (st) st.textContent = 'Nota guardada';
     });
   });
-  B.querySelectorAll('[data-vp]').forEach(b => b.onclick = () => marcarPaso(b, s.id, b.dataset.vi, b.dataset.vp, refrescar));
-  B.querySelectorAll('[data-req]').forEach(c => c.onchange = () => { c.disabled = true; marcarPaso(null, s.id, c.dataset.req, c.checked ? 'completar' : 'descompletar', refrescar, true).finally(() => { c.disabled = false; }); });
+  const pasoLigero = async () => { const dc = S.detCache[s.id]; if (!navigator.onLine || !dc || S.det !== s.id || !S.detData) return refrescar(); S.detData.items = dc.items; renderDetalleParcial(); cargarVisitasHoy(); };
+  B.querySelectorAll('[data-vp]').forEach(b => b.onclick = () => marcarPaso(b, s.id, b.dataset.vi, b.dataset.vp, b.dataset.vp === 'tomar' ? refrescar : pasoLigero));
+  B.querySelectorAll('[data-req]').forEach(c => c.onchange = () => { c.disabled = true; marcarPaso(null, s.id, c.dataset.req, c.checked ? 'completar' : 'descompletar', pasoLigero, true).finally(() => { c.disabled = false; }); });
   B.querySelectorAll('img[data-path]').forEach(async img => {
     const { data } = await sb.storage.from('evidencias').createSignedUrl(img.dataset.path, 3600);
     if (data?.signedUrl){ img.src = data.signedUrl; img.onclick = () => visorAbrir({ url:data.signedUrl, tipo:'img', nombre:'Contrato firmado' }); }
@@ -17260,7 +17318,7 @@ function waPerfilPanel(tel){
       ${waPuedeFiltrar() ? tipBloque(tel, true) : ''}
       <dl class="wa-pf-dl">${waPerfilResumen(pf).map(([i, t, v]) => `<dt>${ico(i,'sm')} ${t}</dt><dd>${v ? esc(v) : '<span class="muted">Sin dato</span>'}</dd>`).join('')}</dl>
       ${pf.nota ? `<div class="small wa-pf-nota">🗒 ${esc(pf.nota)}</div>` : ''}
-      ${waPuedeFiltrar() && et !== 'filtro' && rol() !== 'asesor' ? `<button class="btn sm ghost" data-wapf="volver">${ico('refresh','sm')}Volver a revisar</button>` : ''}${lead}${waEmpBoton()}</div></aside>`;
+      ${waSolBtn(c, et)}${waPuedeFiltrar() && et !== 'filtro' && rol() !== 'asesor' ? `<button class="btn sm ghost" data-wapf="volver">${ico('refresh','sm')}Volver a revisar</button>` : ''}${lead}${waEmpBoton()}</div></aside>`;
   }
   const ases = waAsesoras(), selA = WA.ases[tel] || ases.find(u => u.ver_whatsapp)?.id || ases[0]?.id || '';
   const sinAcc = ases.find(u => u.id === selA && !u.ver_whatsapp);
@@ -17292,6 +17350,12 @@ function waPerfilPanel(tel){
     </div>
   </aside>`;
 }
+// Crear la solicitud desde el chat: los datos del perfil y del bot pasan solos a la hoja (pedido de Somar 20-dic-2026)
+function waSolBtn(c, et){
+  if (et !== 'asesora' || !['asesor', 'admin'].includes(rol()) || S.verComo) return '';
+  const t8 = waTel8(c.telefono), ya = S.sols.find(s => !CERRADAS.includes(s.estado) && String(s.telefono || '').replace(/\D/g, '').slice(-8) === t8);
+  return ya ? `<button class="btn sm ghost" data-wasolab="${ya.id}">${ico('arrow','sm')}Abrir solicitud ${esc(ya.codigo || '')}</button>` : `<button class="btn sm pri" data-wasol>${ico('plus','sm')}Crear solicitud</button>`;
+}
 const waDC = (pf, k) => typeof waChatEtq === 'function' ? waChatEtq(pf, k) : '';
 const WA_DC_CB = { empresa:'wpEmp', ciudad:'wpCiu', sector:'wpSec', colonia:'wpCol' };
 function waPerfilLeer(box, tel){
@@ -17309,6 +17373,9 @@ function waPerfilEnlazar(tel){
   const bq = box.querySelector('[data-waempq]'); if (bq) bq.onclick = e => waEmpQuitar(waTel8(tel), e.currentTarget);
   if (waEmpDe(tel)) return;
   tipEnlazar(box, tel); if (typeof segEnlazar === 'function') segEnlazar(box, tel);
+  const ws = box.querySelector('[data-wasol]'); if (ws) ws.onclick = () => { const c = WA.convs.find(x => x.telefono === tel) || {};
+    nuevaSolicitudDlg({ nombre:(c.nombre_cliente || waNomWa(c) || '').trim(), tel:waTel8(tel), tipo:'nuevo', lead:waLead(tel) || undefined, wa:WA.pf[tel] || waPerfil(c) }); };
+  const wsa = box.querySelector('[data-wasolab]'); if (wsa) wsa.onclick = () => abrirDetalle(+wsa.dataset.wasolab);
   const vp = box.querySelector('[data-waprosp]'); if (vp) vp.onclick = () => { S.tab = 'prospectos'; PB.filtro = 'todos'; PB.q = waTel8(tel); pintarTabs(); pintar(); window.scrollTo(0, 0); };
   const vo = box.querySelector('[data-wapf="volver"]');
   if (vo) vo.onclick = e => run(e.currentTarget, async () => { await rpc('wa_volver_a_filtro', { p_tel: tel }); const c = WA.convs.find(x => x.telefono === tel); if (c){ c.etapa = 'filtro'; c.no_aplica_motivo = null; } delete TIP.info[tel]; toast('El cliente volvió a revisión'); pintarWhatsapp(); waCargar(); });
