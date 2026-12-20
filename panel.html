@@ -94,6 +94,14 @@ th.num{text-align:right}
 .logro b{min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
 .pos{color:var(--green);font-weight:700} .neg{color:var(--red);font-weight:700}
 .scroll{overflow-x:auto}
+/* ---------- Historial diario ---------- */
+.hx-t td{vertical-align:top} .hx-t small{font-size:11.5px;font-weight:500}
+.hx-t .hx-g th{border-bottom:0;padding-bottom:0;color:var(--ink2);text-align:center}
+.hx-t .hx-g th:nth-child(3),.hx-t .hx-g th:nth-child(4),.hx-t .hx-g th:nth-child(5){background:linear-gradient(var(--line),var(--line)) bottom/calc(100% - 16px) 2px no-repeat}
+.hx-hoy td{background:#f4f8ff}
+.hx-vivo{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--green-soft);color:#0b7a44;font-size:11px;font-weight:700}
+.hx-rec{color:var(--muted2);font-weight:700;margin-left:3px}
+@media (max-width:640px){.hx-t td,.hx-t th{white-space:nowrap}}
 /* ---------- Etapas ---------- */
 .etapas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .etapa{border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-top:4px solid var(--c);background:#fff}
@@ -251,7 +259,7 @@ select.mini-sel{border:1px solid var(--line);border-radius:8px;padding:6px 8px;f
 const SB_URL = 'https://edmvfqelxsxevpmxgbav.supabase.co';
 const SB_KEY = 'sb_publishable_lgTmmLtUESDDyX2sff6ArQ_z65Ti9d6';
 // Versión de este panel: súbala en cada cambio; las ventanas abiertas se actualizan solas al detectar una versión distinta
-const PANEL_VER = '2026-11-28.1945';
+const PANEL_VER = '2026-12-20.0400';
 const TZ = 'America/Tegucigalpa';
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = s => document.querySelector(s);
@@ -904,17 +912,77 @@ function pintarResumen(cr, co, ad){
   return { html: h, glob };
 }
 
+// ---------- Historial diario (pedido de Somar, 19-dic-2026) ----------
+// Cada noche a las 11:55 p. m. la base guarda cómo cerró el día (panel_historial); el día de hoy se calcula en vivo.
+const H_COL = { glob: '#101828', cr: '#1d5fe0', co: '#0e8f9b', ad: '#6d4bd8' };
+function graficoHist(rows){
+  const ds = rows.slice().reverse(); if (ds.length < 2) return '<div class="empty">Con dos días guardados se dibuja la gráfica.</div>';
+  const W = 760, H = 240, pl = 40, pr = 14, pt = 14, pb = 30, n = ds.length, top = 120;
+  const x = i => pl + (W - pl - pr) * i / (n - 1), y = v => pt + (H - pt - pb) * (1 - Math.min(top, Math.max(0, v)) / top);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Logro por día de cada área">`;
+  [0, 25, 50, 75, 100].forEach(v => { s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 100 ? '#cfd6e2' : '#eef1f6'}" ${v === 100 ? 'stroke-dasharray="5 4"' : ''}/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#98a2b3">${v}%</text>`; });
+  const cada = Math.max(1, Math.ceil(18 / ((W - pl - pr) / (n - 1))));
+  ds.forEach((r, i) => { if (i % cada === 0 || i === n - 1) s += `<text x="${x(i)}" y="${H - 9}" text-anchor="middle" font-size="11" fill="#98a2b3">${+r.fecha.slice(8)}</text>`; });
+  const serie = (f, col, w) => { const v = ds.map(f); let d = ''; v.forEach((a, i) => { if (a == null) return; d += (i && v[i - 1] != null ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(a).toFixed(1); });
+    return d ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>` + v.map((a, i) => a == null ? '' : `<circle cx="${x(i)}" cy="${y(a)}" r="${w > 2.5 ? 3.6 : 2.6}" fill="${col}"/>`).join('') : ''; };
+  s += serie(r => r.admin && r.admin.score != null ? +r.admin.score : null, H_COL.ad, 2) + serie(r => r.cobros && r.cobros.logro != null ? +r.cobros.logro : null, H_COL.co, 2)
+    + serie(r => r.credito && r.credito.logro != null ? +r.credito.logro : null, H_COL.cr, 2) + serie(r => r.global != null ? +r.global : null, H_COL.glob, 3);
+  ds.forEach((r, i) => { const w = (W - pl - pr) / (n - 1), p = v => v == null ? '—' : Math.round(v) + '%';
+    s += `<rect x="${x(i) - w / 2}" y="${pt}" width="${w}" height="${H - pt - pb}" fill="transparent" ${tip(fD(r.fecha) + (r.origen === 'en_vivo' ? ' · en vivo' : ''), `<br>Global: ${p(r.global)}<br>Crédito: ${p(r.credito && r.credito.logro)}<br>Cobros: ${p(r.cobros && r.cobros.logro)}<br>Administración: ${p(r.admin && r.admin.score)}`)}/>`; });
+  return s + '</svg>';
+}
+function pintarHist(){
+  const R = rango(P.ciclo), H = P.hist && P.hist[P.ciclo];
+  const tit = `<div class="titulo"><div><h1>Historial diario</h1><p>Ciclo del ${fDL(R.d0)} al ${fDL(R.dFin)} · cómo cerró cada día</p></div>
+    <div style="color:var(--muted);font-size:12.5px">Se guarda solo cada noche a las 11:55 p. m. · hoy se ve en vivo</div></div>`;
+  if (!H || H.cargando) return tit + '<div class="empty">Cargando el historial…</div>';
+  if (H.error) return tit + `<div class="card"><h3>No se pudo cargar el historial</h3><div class="sub">${esc(H.error)}</div><button class="btn" style="color:var(--ink);border-color:var(--line)" onclick="cargarHist(true)">Reintentar</button></div>`;
+  const rows = H.rows || [];
+  if (!rows.length) return tit + '<div class="card"><div class="empty">Todavía no hay días guardados en este ciclo.</div></div>';
+  const pct = v => v == null ? '<span style="color:var(--muted2)">—</span>' : `<b style="color:${sem(+v)}">${Math.round(+v)}%</b>`;
+  const dif = (a, b) => { if (a == null || b == null) return ''; const d = +a - +b; if (Math.abs(d) < 0.5) return '<br><small style="color:var(--muted)">sin cambio</small>';
+    return `<br><small style="color:${d > 0 ? 'var(--green)' : 'var(--red)'}">${d > 0 ? '+' : '−'}${L(Math.abs(d))}</small>`; };
+  const filas = rows.map((r, i) => { const c = r.credito || {}, o = r.cobros || {}, a = r.admin, ant = rows[i + 1], oa = ant && ant.cobros || {};
+    const dia = new Date(r.fecha + 'T12:00').toLocaleDateString('es-HN', { weekday: 'short', day: '2-digit', month: 'short' });
+    const marca = r.origen === 'en_vivo' ? ' <span class="hx-vivo">en vivo</span>' : r.origen === 'reconstruido' ? ' <span class="hx-rec" title="Armado después con lo que estaba guardado ese día">•</span>' : '';
+    return `<tr class="${r.origen === 'en_vivo' ? 'hx-hoy' : ''}"><td><b>${dia}</b>${marca}</td><td class="num">${pct(r.global)}</td>
+      <td class="num">${L(c.dia_colocado)}<br><small style="color:var(--muted)">meta ${c.dia_meta ? L(c.dia_meta) : '—'}</small></td><td class="num">${L(c.colocado)}<br><small style="color:var(--muted)">de ${L(c.meta_fecha)}</small></td><td class="num">${pct(c.logro)}</td>
+      <td class="num">${o.intereses == null ? '<span style="color:var(--muted2)">Sin registrar</span>' : L(o.intereses)}</td><td class="num">${o.meta_fecha ? L(o.meta_fecha) : '—'}</td><td class="num">${pct(o.logro)}</td>
+      <td class="num">${o.meta_cierre != null ? L(o.meta_cierre) : '—'}${dif(o.meta_cierre, oa.meta_cierre)}</td>
+      <td class="num">${a && a.rentabilidad != null ? `<b style="color:${sem(a.score)}">${(+a.rentabilidad).toFixed(2)}%</b><br><small style="color:var(--muted)">esperada ${(+a.esperada).toFixed(2)}%</small>` : '<span style="color:var(--muted2)">Sin balance</span>'}</td></tr>`; }).join('');
+  const hayRec = rows.some(r => r.origen === 'reconstruido');
+  return tit + `<div class="card"><h3>Logro por día</h3><div class="sub">Cada punto es cómo cerró el día. La línea punteada es el 100%.</div>
+      <div class="ch">${graficoHist(rows)}</div>
+      <div class="leyenda"><span><i style="background:${H_COL.glob}"></i>Indicador global</span><span><i style="background:${H_COL.cr}"></i>Crédito (colocado contra la meta a la fecha)</span><span><i style="background:${H_COL.co}"></i>Cobros (intereses contra la meta a la fecha)</span><span><i style="background:${H_COL.ad}"></i>Administración (rentabilidad contra la esperada)</span></div></div>
+    <div class="card" style="margin-top:16px"><h3>Día por día</h3><div class="sub">El más reciente arriba</div>
+      <div class="scroll"><table class="hx-t"><thead>
+        <tr class="hx-g"><th></th><th></th><th colspan="3">Crédito</th><th colspan="4">Cobros</th><th>Administración</th></tr>
+        <tr><th>Día</th><th class="num">Global</th><th class="num">Colocado del día</th><th class="num">Colocado del ciclo</th><th class="num">Logro</th>
+          <th class="num">Intereses cobrados</th><th class="num">Meta a la fecha</th><th class="num">Logro</th><th class="num">Meta al cierre</th><th class="num">Rentabilidad</th></tr></thead>
+        <tbody>${filas}</tbody></table></div>
+      <div class="sub" style="margin:10px 0 0">El logro de crédito y de cobros es contra la meta a la fecha de ese día. La meta al cierre es la del sistema general guardada hasta ese día; abajo, cuánto cambió contra el día anterior.${hayRec ? ' <span class="hx-rec">•</span> Días armados después con lo que estaba guardado en esa fecha.' : ''}</div></div>`;
+}
+async function cargarHist(forzar){
+  const k = P.ciclo, R = rango(k); P.hist = P.hist || {};
+  const h = P.hist[k]; if (!forzar && h && (h.cargando || (h.rows && Date.now() - h.t < 120000))) return;
+  P.hist[k] = { ...(h || {}), cargando: !(h && h.rows), error: null }; if (P.tab === 'historial') render();
+  try { const rows = await rpc('panel_historial', { p_desde: R.d0, p_hasta: R.dFin }); P.hist[k] = { rows: rows || [], t: Date.now() }; }
+  catch (e) { P.hist[k] = { ...(h || {}), cargando: false, error: e.message || String(e) }; }
+  if (P.tab === 'historial' && P.ciclo === k) render();
+}
+
 // ---------- Pestañas ----------
-const TABS = [['resumen', 'Resumen'], ['credito', 'Crédito'], ['cobros', 'Cobros'], ['admin', 'Administración']];
+const TABS = [['resumen', 'Resumen'], ['credito', 'Crédito'], ['cobros', 'Cobros'], ['admin', 'Administración'], ['historial', 'Historial']];
 function irTab(t){ P.tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); window.scrollTo({ top: 0 }); }
 function render(){
   if (!P.vistas) return;
   const sc = { credito: P.vistas.cr.score, cobros: P.vistas.co.score, admin: P.vistas.ad.score };
-  $('#tabs').innerHTML = `<div class="in">${TABS.map(([k, nm]) => { const v = k === 'resumen' ? P.vistas.glob : sc[k];
+  $('#tabs').innerHTML = `<div class="in">${TABS.map(([k, nm]) => { const v = k === 'resumen' ? P.vistas.glob : k === 'historial' ? null : sc[k];
     return `<button class="tab ${P.tab === k ? 'on' : ''}" type="button" onclick="irTab('${k}')">${nm}${v == null ? '' : `<small class="${semCls(v)}">${Math.round(v)}%</small>`}</button>`; }).join('')}</div>`;
-  $('#selCiclo').classList.toggle('hidden', !['resumen', 'credito'].includes(P.tab));
+  $('#selCiclo').classList.toggle('hidden', !['resumen', 'credito', 'historial'].includes(P.tab));
+  if (P.tab === 'historial') cargarHist();
   const sx = window.scrollY, v = P.vistas;
-  $('#main').innerHTML = P.tab === 'credito' ? v.cr.html : P.tab === 'cobros' ? v.co.html : P.tab === 'admin' ? v.ad.html : v.res.html;
+  $('#main').innerHTML = P.tab === 'credito' ? v.cr.html : P.tab === 'cobros' ? v.co.html : P.tab === 'admin' ? v.ad.html : P.tab === 'historial' ? pintarHist() : v.res.html;
   document.querySelectorAll('#main .ch').forEach(e => { e.scrollLeft = e.scrollWidth; });
   window.scrollTo({ top: sx });
 }
@@ -926,7 +994,7 @@ async function refrescar(silencioso){
     if (!silencioso) $('#main').innerHTML = '<div class="empty">Cargando el panel…</div>';
     const D = await cargarDatos(); if (tk !== P.t) return;
     P.F = D.fi; const cr = pintar(D), co = pintarCobros(D.co), ad = pintarAdmin(D.fi), res = pintarResumen(cr, co, ad);
-    P.vistas = { cr, co, ad, res, glob: res.glob }; render(); $('#live').classList.remove('off'); $('#liveTxt').textContent = 'En vivo · ' + new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+    P.vistas = { cr, co, ad, res, glob: res.glob }; if (P.tab === 'historial') cargarHist(!silencioso); render(); $('#live').classList.remove('off'); $('#liveTxt').textContent = 'En vivo · ' + new Date().toLocaleTimeString('es-HN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
   } catch (e) {
     $('#live').classList.add('off'); $('#liveTxt').textContent = 'Sin conexión con los datos';
     if (!silencioso || !$('#main').querySelector('.card')) $('#main').innerHTML = `<div class="card"><h3>No se pudieron cargar los datos</h3><div class="sub">${esc(e.message || e)}</div><button class="btn" style="color:var(--ink);border-color:var(--line)" onclick="refrescar()">Reintentar</button></div>`;
