@@ -1433,7 +1433,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 .cbh-ch button.on{background:var(--brand,#1d5fe0);border-color:var(--brand,#1d5fe0);color:#fff}.cbh-ch button:focus-visible{outline:2px solid var(--brand,#1d5fe0);outline-offset:1px}
 .cbh-f{all:unset;box-sizing:border-box;position:absolute;top:1px;z-index:2;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 4px rgba(16,24,40,.18);cursor:pointer;color:var(--ink2)}
 .cbh-f.izq{left:-4px}.cbh-f.der{right:-4px}.cbh-f[hidden]{display:none}.cbh-chw:not(.pc) .cbh-f{display:none!important}.cbh-f .ic{width:18px;height:18px}
-table.t.cbh-t td{vertical-align:top}table.t.cbh-t th{white-space:nowrap}.cbh-hoy td{background:var(--soft,#f6f8fb)}.cbh-rec{color:var(--muted);font-weight:800}
+table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px));white-space:nowrap;line-height:1.45}table.t.cbh-t th{white-space:nowrap}.cbh-hoy td{background:var(--soft,#f6f8fb)}.cbh-rec{color:var(--muted);font-weight:800}
 @media (max-width:640px){.cbh{padding:10px 10px 20px}.cbh-top{flex-direction:column}table.t.cbh-t td{white-space:nowrap}}
 .wa-rrw{position:relative}
 .wa-rrb{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 7px;scrollbar-width:none;overscroll-behavior-x:contain;--mi:#000;--md:#000;-webkit-mask-image:linear-gradient(90deg,var(--mi),#000 28px,#000 calc(100% - 28px),var(--md));mask-image:linear-gradient(90deg,var(--mi),#000 28px,#000 calc(100% - 28px),var(--md))}
@@ -1639,7 +1639,7 @@ table.t.cbh-t td{vertical-align:top}table.t.cbh-t th{white-space:nowrap}.cbh-hoy
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-20.0400';
+const APP_VER = '2026-12-20.0500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1650,6 +1650,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-20.0500', f:'20 de diciembre de 2026', items:[
+    { i:'•', t:'Historial de la meta: traslados entre carteras', r:['analista','admin'],
+      d:'En «Historial de la meta» cada día muestra los préstamos que pasaron de una cartera a otra y el monto de meta que se movió (aproximado con los intereses del ciclo anterior de esos clientes). En la vista de cada cartera se ve lo que entró y lo que salió por traslados.' } ] },
   { v:'2026-12-20.0400', f:'20 de diciembre de 2026', items:[
     { i:'•', t:'Historial de la meta y del Panel de gestión, día por día', r:['analista','admin'],
       d:'Cada noche a las 11:55 p. m. se guarda cómo cerró el día. En Cobro, el botón «Historial de la meta» muestra por día la meta del sistema al cierre del ciclo (y cuánto cambió), la meta a la fecha, los intereses cobrados y el logro; con los botones de arriba se ve cada cartera o cada gestor. En el Panel de gestión, la pestaña «Historial» muestra el indicador global, crédito, cobros y administración de cada día. El día de hoy se ve en vivo.' } ] },
@@ -7053,6 +7056,11 @@ async function cbMetaHistDlg(){
   const dif = (a, b) => { if (a == null || b == null) return '<span class="muted">—</span>'; const d = +a - +b; if (Math.abs(d) < 0.5) return '<span class="muted">sin cambio</span>';
     return `<span style="color:${d > 0 ? 'var(--green)' : 'var(--red)'};font-weight:650">${d > 0 ? '+' : '−'}${rfL0(Math.abs(d))}</span>`; };
   const dia = r => `<b>${cbFdS(r.fecha)}</b>${r.origen === 'en_vivo' ? ' <span class="chip c-green">en vivo</span>' : r.origen === 'reconstruido' ? ' <span class="cbh-rec" title="Armado después con lo que estaba guardado ese día">•</span>' : ''}`;
+  // Traslados entre carteras del día: "Presencial → Telefónica: 21 préstamos · L 33,131"
+  const corto = n => String(n || '').replace(/^Gestión\s+/i, '');
+  const tras = (l, id) => { l = l || []; if (id != null) l = l.filter(t => t.de === id || t.a === id); if (!l.length) return '<span class="muted">—</span>';
+    return l.map(t => { const sale = id != null && t.de === id, m = t.meta != null ? rfL0(t.meta) : 'sin meta';
+      return `<div class="cbh-tr">${id == null ? `${esc(corto(t.de_nombre || t.de))} → ${esc(corto(t.a_nombre || t.a))}` : sale ? `Salió a ${esc(corto(t.a_nombre || t.a))}` : `Entró de ${esc(corto(t.de_nombre || t.de))}`}: <b style="${id == null ? '' : `color:${sale ? 'var(--red)' : 'var(--green)'}`}">${id == null ? '' : sale ? '−' : '+'}${m}</b> <span class="muted">· ${t.n} préstamo${t.n === 1 ? '' : 's'}</span></div>`; }).join(''); };
   const chips = () => {
     const cs = []; for (const r of st.rows || []) for (const c of r.cobros?.carteras || []) if (!cs.some(x => x.id === c.id)) cs.push({ id:c.id, n:c.nombre || ('Cartera ' + c.id) });
     const op = [{ k:'total', n:'Total' }, ...cs.map(c => ({ k:'c' + c.id, n:c.n })), { k:'gestores', n:'Por gestor' }];
@@ -7076,10 +7084,10 @@ async function cbMetaHistDlg(){
     if (!rows.length) { el.innerHTML = '<div class="small muted" style="padding:14px 0">Todavía no hay días guardados en este ciclo.</div>'; return; }
     let h = '';
     if (st.ver === 'total'){
-      h = `<table class="t cbh-t"><thead><tr><th>Día</th><th class="num">Meta al cierre</th><th class="num">Cambio</th><th class="num">Meta a la fecha</th><th class="num">Intereses cobrados</th><th class="num">Logro a la fecha</th><th class="num">Logro al cierre</th></tr></thead><tbody>
+      h = `<table class="t cbh-t"><thead><tr><th>Día</th><th class="num">Meta al cierre</th><th class="num">Cambio</th><th>Traslados entre carteras</th><th class="num">Meta a la fecha</th><th class="num">Intereses cobrados</th><th class="num">Logro a la fecha</th><th class="num">Logro al cierre</th></tr></thead><tbody>
         ${rows.map((r, i) => { const o = r.cobros || {}, a = rows[i + 1]?.cobros, act = (o.carteras || []).filter(c => c.fecha === r.fecha).length;
           return `<tr class="${r.origen === 'en_vivo' ? 'cbh-hoy' : ''}"><td>${dia(r)}<div class="small muted">${act ? `meta actualizada en ${act} cartera${act === 1 ? '' : 's'}` : 'meta sin actualizar ese día'}</div></td>
-            <td class="num"><b>${o.meta_cierre != null ? rfL0(o.meta_cierre) : '—'}</b></td><td class="num">${dif(o.meta_cierre, a?.meta_cierre)}</td>
+            <td class="num"><b>${o.meta_cierre != null ? rfL0(o.meta_cierre) : '—'}</b></td><td class="num">${dif(o.meta_cierre, a?.meta_cierre)}</td><td>${tras(o.traslados)}</td>
             <td class="num">${o.meta_fecha ? rfL0(o.meta_fecha) : '—'}</td><td class="num">${o.intereses == null ? '<span class="muted">Sin registrar</span>' : rfL0(o.intereses)}${o.cobrado_fecha && o.cobrado_fecha !== r.fecha && o.intereses != null ? `<div class="small muted">dato del ${rfFd(o.cobrado_fecha)}</div>` : ''}</td>
             <td class="num">${pct(o.logro)}</td><td class="num">${o.logro_cierre == null ? '<span class="muted">—</span>' : `<b>${Math.round(o.logro_cierre)}%</b>`}</td></tr>`; }).join('')}</tbody></table>`;
     } else if (st.ver === 'gestores'){
@@ -7091,13 +7099,14 @@ async function cbMetaHistDlg(){
         <div class="small muted" style="margin-top:6px">Por gestor: logro a la fecha, intereses cobrados de la meta a la fecha y la meta al cierre de sus carteras (con los préstamos de VerifiCrédito).</div>`;
     } else {
       const id = +st.ver.slice(1);
-      h = `<table class="t cbh-t"><thead><tr><th>Día</th><th class="num">Meta al cierre</th><th class="num">Cambio</th><th>Dato del sistema</th></tr></thead><tbody>
+      h = `<table class="t cbh-t"><thead><tr><th>Día</th><th class="num">Meta al cierre</th><th class="num">Cambio</th><th>Traslados</th><th>Dato del sistema</th></tr></thead><tbody>
         ${rows.map((r, i) => { const c = (r.cobros?.carteras || []).find(x => x.id === id), a = (rows[i + 1]?.cobros?.carteras || []).find(x => x.id === id);
-          return `<tr class="${r.origen === 'en_vivo' ? 'cbh-hoy' : ''}"><td>${dia(r)}</td><td class="num"><b>${c ? rfL0(c.meta) : '—'}</b></td><td class="num">${c && a ? dif(c.meta, a.meta) : '<span class="muted">—</span>'}</td>
+          return `<tr class="${r.origen === 'en_vivo' ? 'cbh-hoy' : ''}"><td>${dia(r)}</td><td class="num"><b>${c ? rfL0(c.meta) : '—'}</b></td><td class="num">${c && a ? dif(c.meta, a.meta) : '<span class="muted">—</span>'}</td><td>${tras(r.cobros?.traslados, id)}</td>
             <td>${!c ? '<span class="muted">Sin meta</span>' : c.fecha === r.fecha ? '<span class="chip c-green">Actualizada ese día</span>' : `<span class="muted">Sin actualizar: la del ${rfFd(c.fecha)}</span>`}</td></tr>`; }).join('')}</tbody></table>`;
     }
     const rec = rows.some(r => r.origen === 'reconstruido');
-    el.innerHTML = `<div class="card" style="overflow-x:auto;padding:4px 10px;margin-top:10px">${h}</div>${rec ? '<div class="small muted" style="margin-top:6px"><span class="cbh-rec">•</span> Días armados después con lo que estaba guardado en esa fecha.</div>' : ''}`;
+    const notaTr = st.ver === 'gestores' ? '' : '<div class="small muted" style="margin-top:6px">Traslados: préstamos que pasaron de una cartera a otra según la lista de préstamos cargada ese día. El monto es la meta aproximada que se mueve (los intereses del ciclo anterior de esos clientes). Si un préstamo pasa a una cartera que no viene en la lista de préstamos, como Zona 2, no se ve aquí.</div>';
+    el.innerHTML = `<div class="card" style="overflow-x:auto;padding:4px 10px;margin-top:10px">${h}</div>${notaTr}${rec ? '<div class="small muted" style="margin-top:6px"><span class="cbh-rec">•</span> Días armados después con lo que estaba guardado en esa fecha.</div>' : ''}`;
   };
   const cargar = async () => {
     const c = ciclos.find(x => x.ini === st.ci); st.err = null; q('#cbhCuerpo').innerHTML = '<div class="small muted" style="padding:14px 0">Cargando…</div>';
