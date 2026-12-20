@@ -1626,7 +1626,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-20.0200';
+const APP_VER = '2026-12-20.0300';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1637,6 +1637,10 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-20.0300', f:'19 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'Cobro: pagos de noche que YIT pasaba al día siguiente', r:['gestor','analista','admin'],
+      d:'El reporte de cuotas de YIT usa una hora 6 horas adelante de Honduras. Cuando un cliente de solo interés paga de noche el día de su cuota, YIT lo toma como pago atrasado, le suma interés y le deja un sobrante. Ahora VerifyCredit reconoce esos casos y toma la cuota como pagada: el cliente ya no sale en mora por ese sobrante y la meta ya no lo cuenta como pendiente.' },
+  ] },
   { v:'2026-12-20.0200', f:'19 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'WhatsApp: el botón del bot arriba de los chats', r:['asistente','asesor','analista','admin'],
       d:'En Chats, donde estaba el rayo, ahora está el botón del bot: verde cuando está contestando y rojo cuando no. El administrador lo toca para encenderlo, apagarlo o cambiar el horario; los demás ven el estado. La tarjeta grande del bot ya no sale. Las respuestas rápidas se administran desde el rayo de la caja del chat, en «Administrar».' },
@@ -7513,7 +7517,7 @@ function cbCargaDlg(){
     await cerrarDialogo(w); await cbCargar(true); if (S.tab === 'cobro') pintarCobro();
     // Refinanciar toma el corte de esta carga
     rpc('refi_corte_sync').then(x => { if (x?.creado && RF.cargado) rfCargar(true).then(() => { if (S.tab === 'refi') rfPintar(); }); }).catch(() => {});
-    toast(`Cargado el ${rfFd(r.fecha)}: ${r.clientes} clientes con cuotas pendientes${r.pagos ? `, ${r.pagos} pago(s) detectado(s)` : ''}${r.fuera_prestamos ? `. ${r.fuera_prestamos} préstamo(s) de otras carteras pasaron a Incobrables` : ''}`);
+    toast(`Cargado el ${rfFd(r.fecha)}: ${r.clientes} clientes con cuotas pendientes${r.pagos ? `, ${r.pagos} pago(s) detectado(s)` : ''}${r.ajuste_hora ? `. ${r.ajuste_hora} cuota(s) de solo interés pagadas de noche se tomaron como pagadas (YIT les dejaba un sobrante por la hora)` : ''}${r.fuera_prestamos ? `. ${r.fuera_prestamos} préstamo(s) de otras carteras pasaron a Incobrables` : ''}`);
     if (typeof INC !== 'undefined') INC.d = null;
   });
 }
