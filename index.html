@@ -7081,7 +7081,7 @@ async function cbMetaHistDlg(){
           return `<tr class="${r.origen === 'en_vivo' ? 'cbh-hoy' : ''}"><td>${dia(r)}<div class="small muted">${act ? `meta actualizada en ${act} cartera${act === 1 ? '' : 's'}` : 'meta sin actualizar ese día'}</div></td>
             <td class="num"><b>${o.meta_cierre != null ? rfL0(o.meta_cierre) : '—'}</b></td><td class="num">${dif(o.meta_cierre, a?.meta_cierre)}</td>
             <td class="num">${o.meta_fecha ? rfL0(o.meta_fecha) : '—'}</td><td class="num">${o.intereses == null ? '<span class="muted">Sin registrar</span>' : rfL0(o.intereses)}${o.cobrado_fecha && o.cobrado_fecha !== r.fecha && o.intereses != null ? `<div class="small muted">dato del ${rfFd(o.cobrado_fecha)}</div>` : ''}</td>
-            <td class="num">${pct(o.logro)}</td><td class="num">${pct(o.logro_cierre)}</td></tr>`; }).join('')}</tbody></table>`;
+            <td class="num">${pct(o.logro)}</td><td class="num">${o.logro_cierre == null ? '<span class="muted">—</span>' : `<b>${Math.round(o.logro_cierre)}%</b>`}</td></tr>`; }).join('')}</tbody></table>`;
     } else if (st.ver === 'gestores'){
       const gs = []; for (const r of rows) for (const g of r.cobros?.gestores || []) if (!gs.some(x => x.id === g.id)) gs.push({ id:g.id, n:g.nombre });
       h = `<table class="t cbh-t"><thead><tr><th>Día</th>${gs.map(g => `<th class="num">${esc(g.n)}</th>`).join('')}</tr></thead><tbody>
