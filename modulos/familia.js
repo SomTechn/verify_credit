@@ -174,7 +174,7 @@ function famChip(c, corto){
 async function famConteoCargar(){
   if (FAM.cargando) return; FAM.cargando = true;
   try { FAM.conteo = await rpc('cobro_familia_conteo', {}) || {}; } catch(e){ FAM.conteo = {}; } finally { FAM.cargando = false; }
-  document.querySelectorAll('.cb-c[data-cb] .mt-nm').forEach(el => { if (el.querySelector('.fam-chip')) return;
+  document.querySelectorAll('.cb-c[data-cb] .cb-tags, .cb-c[data-cb] .mt-nm:not(:has(+ .cb-tags))').forEach(el => { if (el.querySelector('.fam-chip')) return;
     const c = (CB.d?.clientes || []).find(x => x.k === el.closest('[data-cb]').dataset.cb); if (c) el.insertAdjacentHTML('beforeend', famChip(c)); });
 }
 const famSaludo = () => { const h = +new Date().toLocaleString('en-US', { timeZone:'America/Tegucigalpa', hour:'numeric', hour12:false }); return h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches'; };

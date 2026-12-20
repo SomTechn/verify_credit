@@ -1559,7 +1559,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 .col-h2 .col-x{margin:3px 0 0 17px;color:var(--muted);font-weight:600}
 .col-h2 .col-x .tarde{color:var(--red)}
 .board .col-body{gap:10px}
-.board .kc.kc2{border:1px solid #E6ECF5!important;border-radius:12px!important;padding:12px 13px 10px;box-shadow:0 1px 2px rgba(10,42,102,.04);transition:box-shadow .15s,border-color .15s}
+.board .kc.kc2{border:1px solid #E6ECF5!important;border-radius:10px!important;padding:12px 13px 10px;box-shadow:0 1px 2px rgba(10,42,102,.04);transition:box-shadow .15s,border-color .15s}
 .board .kc.kc2:hover{border-color:#D3DEEE!important;box-shadow:0 6px 18px rgba(10,42,102,.08)}
 .kc2 .kc-top{display:flex;align-items:flex-start;gap:8px}
 .kc2 .kc-top .nm{flex:1;min-width:0;font-weight:650;font-size:calc(14px + var(--fs,0px));line-height:1.3;color:var(--ink)}
@@ -1593,6 +1593,50 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 .kc2 .com-n,.kc2 .com-nuevo{font-size:calc(11.5px + var(--fs,0px))} .kc2 .com-n .ic,.kc2 .com-nuevo .ic{width:13px;height:13px}
 .kc2.alerta .kc-ft{border-top-color:rgba(90,71,0,.18)} .kc2.alerta .kc-sub,.kc2.alerta .kt.tot{color:#5a4700!important}
 .kc2.espera{opacity:.85} .kc2.espera .kc-tags .chip{filter:grayscale(1)}
+/* Listas de solicitudes (Todas, Alertas, Por verificar…): mismo estilo limpio */
+.card.sol.sol2{border:1px solid #E6ECF5;border-left:1px solid #E6ECF5;border-radius:10px!important;box-shadow:0 1px 2px rgba(10,42,102,.04);padding:13px 15px 11px;transition:box-shadow .15s,border-color .15s}
+.card.sol.sol2:hover{border-color:#D3DEEE;box-shadow:0 6px 18px rgba(10,42,102,.08)}
+.sol2 .sl-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sol2 .sl-top .name-row{flex:1}
+.sol2 .name{font-size:calc(14.5px + var(--fs,0px));color:var(--ink)}
+.sol2 .name-row .cpy{opacity:0;transition:opacity .15s}.sol2:hover .name-row .cpy,.sol2 .name-row .cpy:focus-visible{opacity:1}
+@media (hover:none){.sol2 .name-row .cpy{opacity:.55}}
+.sol2 .amt{flex:none;font-size:calc(14px + var(--fs,0px));color:var(--ink);white-space:nowrap}
+.sol2 .sl-sub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:3px;font-size:calc(12px + var(--fs,0px));color:var(--muted)}
+.sol2 .sl-sub .rol{background:none;padding:0;font-weight:600;color:var(--ink2);gap:6px}
+.sol2 .sl-sub .rol:before{width:7px;height:7px;background:var(--rc)}
+.sol2 .sl-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.sol2 .sl-tags .chip{font-size:calc(11px + var(--fs,0px));font-weight:600;padding:2px 9px;border:0!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.sol2 .sl-tags .chip .ic{width:12px;height:12px;vertical-align:-2px;margin-right:3px}
+.sol2 .entrega{margin-top:9px;border:0;border-radius:9px;padding:7px 12px;max-width:360px}.sol2 .entrega b{font-size:calc(17px + var(--fs,0px))}
+.sol2 .sl-esp{margin-top:7px;font-size:calc(12px + var(--fs,0px));color:var(--gray)}
+.sol2 .al-ln,.sol2 .seg-ln{margin-top:8px}
+.sol2 .sl-ft{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:9px;border-top:1px solid #EEF2F8}
+.sol2 .kc-who{display:flex;align-items:center;gap:6px;min-width:0;font-size:calc(12px + var(--fs,0px));color:var(--ink2);font-weight:550}
+.sol2 .kc-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sol2 .sl-ftr{display:flex;align-items:center;gap:12px;flex:none;font-size:calc(11.5px + var(--fs,0px));color:var(--muted);font-weight:600}
+.sol2 .sl-f,.sol2 .sl-t{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.sol2 .sl-f .ic,.sol2 .sl-t .ic,.sol2 .com-n .ic{width:13px;height:13px}
+.sol2.alerta .sl-ft{border-top-color:rgba(90,71,0,.18)}.sol2.alerta .sl-sub,.sol2.alerta .sl-ftr{color:#5a4700}
+/* Tarjetas de Mi trabajo, Cobro y listas parecidas (mt-c): blancas, sin borde de color; el color queda en un punto junto al nombre */
+.mt-c{border:1px solid #E6ECF5;border-left:1px solid #E6ECF5!important;border-radius:10px!important;padding:13px 15px;box-shadow:0 1px 2px rgba(10,42,102,.04);transition:box-shadow .15s,border-color .15s;--tn:var(--brand)}
+.mt-c:hover{border-color:#D3DEEE;box-shadow:0 6px 18px rgba(10,42,102,.08)}
+.mt-c.rd{--tn:var(--red)}.mt-c.am{--tn:#C98500}.mt-c.gr{--tn:var(--green)}.mt-c.vi{--tn:var(--violet)}.mt-c.gy{--tn:var(--gray,#8A94A6)}
+.mt-c .mt-nm{font-size:calc(14.5px + var(--fs,0px));font-weight:650;gap:5px 6px}
+.mt-c .mt-nm:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--tn);margin-right:2px}
+.mt-c .mt-nm .chip{font-size:calc(11px + var(--fs,0px));font-weight:600;padding:2px 9px}
+.mt-c .mt-meta{font-size:calc(12px + var(--fs,0px));margin-top:4px}
+.mt-c .mt-why{font-size:calc(13px + var(--fs,0px));margin-top:6px}
+.mt-c .mt-t{background:none!important;padding:0!important;margin-top:7px;font-size:calc(11.5px + var(--fs,0px));font-weight:650;color:var(--muted)}
+.mt-c .mt-t.good{color:var(--green)}.mt-c .mt-t.warn{color:var(--amber)}.mt-c .mt-t.late{color:var(--red)}
+.mt-b{border-radius:9px}
+.cb-c .cb-tags{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 2px}
+.cb-c .cb-tags .chip{font-size:calc(11px + var(--fs,0px));font-weight:600;padding:2px 9px;display:inline-flex;align-items:center;gap:3px}
+.cb-c .cb-tags .chip .ic{width:12px;height:12px}
+/* Indicadores (Tablero y Mi trabajo): tarjetas blancas suaves */
+.kpi,.mt-kpi{border:1px solid #E6ECF5;border-radius:10px;box-shadow:0 1px 2px rgba(10,42,102,.04)}
+.kpi .l{color:var(--muted);font-weight:600}
+.kpi .s{color:var(--muted)}
+.bd-cap .kpi.sec{border-top:1px solid #E6ECF5!important}
 .bd-navw{position:relative}
 .bd-f{all:unset;box-sizing:border-box;position:absolute;top:3px;z-index:2;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 4px rgba(16,24,40,.18);cursor:pointer;color:var(--ink2)}
 .bd-f.izq{left:-4px}.bd-f.der{right:-4px}.bd-f[hidden]{display:none}.bd-navw:not(.pc) .bd-f{display:none!important}.bd-f .ic{width:18px;height:18px}
@@ -1687,7 +1731,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
 <script src="modulos/cobro-wa.js?v=10"></script>
-<script src="modulos/familia.js?v=2"></script>
+<script src="modulos/familia.js?v=3"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
 <script src="modulos/wa-seguimiento.js?v=6"></script>
 <script src="modulos/wa-chat-datos.js?v=1"></script>
@@ -1708,8 +1752,8 @@ const APP_AVISO = 'admin';
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
   { v:'2026-12-20.0800', f:'20 de diciembre de 2026', items:[
-    { i:'•', t:'Tablero con tarjetas más limpias', r:['asesor','analista','verificador','asistente','admin'],
-      d:'Las tarjetas del tablero ahora se leen más rápido: arriba el cliente, el código y el monto; en medio las etiquetas; abajo el asesor y los tiempos (el punto de color es el tiempo en el paso y el reloj el tiempo total). La explicación de cada columna está en su ícono (i). Si la fila de pasos no cabe, en computadora salen flechas.' } ] },
+    { i:'•', t:'Tarjetas más limpias en el tablero, las listas, Mi trabajo y Cobro', r:['asesor','analista','verificador','gestor','asistente','admin'],
+      d:'Las tarjetas ahora se leen más rápido: arriba el cliente, el código y el monto; en medio las etiquetas; abajo el asesor y los tiempos. En el tablero, el punto de color es el tiempo en el paso y el reloj el tiempo total, y la explicación de cada columna está en su ícono (i). En Mi trabajo y Cobro, el punto junto al nombre muestra la urgencia y las etiquetas van debajo del nombre.' } ] },
   { v:'2026-12-20.0700', f:'20 de diciembre de 2026', items:[
     { i:'•', t:'Solicitud más clara: sistema anterior, formulario y tasa', r:['asesor','analista','admin'],
       d:'En «Sistema anterior», si la misma persona está en varios sistemas sale su nombre una sola vez, con lo de cada sistema adentro. En el análisis del reingreso ya no se piden capital actual, intereses atrasados ni intereses de la cuota en curso. En la tarjeta de tasa, si la preferencial no aplica solo se ve la tasa que corresponde.' } ] },
@@ -6483,7 +6527,7 @@ function cbCard(c){
   const sald = c.prest.reduce((s, p) => s + (+p.bal || 0), 0);
   const amt = c.aldia ? `<b>${cbL(sald)}</b><span>saldo de capital</span>` : `<b>${cbL(c.residual ? c.res : c.ip)}</b><span>${c.residual ? 'saldo residual' : 'interés pendiente'}</span>${c.cp > 0 ? `<span>+ capital ${rfL0(c.cp)}</span>` : ''}`;
   return `<div class="mt-c ${tono} cb-c${c.gHoy ? ' cb-hecho' : ''}" data-cb="${esc(c.k)}"><div class="mt-tx">
-      <div class="mt-nm">${esc(c.nombre)}${cbwChip(c)}${typeof famChip === 'function' ? famChip(c) : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${cbPresChip(c)}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
+      <div class="mt-nm">${esc(c.nombre)}</div><div class="cb-tags">${cbwChip(c)}${typeof famChip === 'function' ? famChip(c) : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${cbPresChip(c)}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
       <div class="mt-meta">${c.aldia ? '' : cbMedidor(c.nq || c.cuotas.length)}${c.aldia ? 'Sin cuotas pendientes' : `${c.nq} cuota${c.nq === 1 ? '' : 's'}`} · ${atr} · ${c.ins ? 'Insoluto' : c.niv ? 'Nivelado' : 'Solo interés'}</div>
       ${g ? `<div class="mt-meta">Última gestión ${hace(g.en)} · ${esc(CB_RES[g.r]?.[0] || g.r)}${g.autor ? ' · ' + esc(g.autor.split(' ')[0]) : ''}${g.com ? ' · ' + esc(g.com.length > 60 ? g.com.slice(0, 60) + '…' : g.com) : ''}</div>` : ''}</div>
     <div class="cb-amt">${amt}</div>
@@ -9628,25 +9672,28 @@ async function mapaVerificar(pts){
     return d; };
   leg.addTo(map);
 }
+// Tarjeta de las listas de solicitudes: diseño limpio (pedido de Somar 20-dic-2026). Arriba el cliente y el monto; luego código,
+// paso y estado; las etiquetas; y abajo el asesor y el tiempo.
 function cardSol(s, ctx){
   const monto = s.monto_aprobado ? L(s.monto_solicitado || s.monto_aprobado) : '';
   const c = comChip(s);
   const fecha = CERRADAS.includes(s.estado) ? hace(s.cerrado_en || s.estado_desde || s.creado_en) : s.en_espera ? `En espera ${hace(s.espera_desde).replace(/^hace /,'')}` : `En este paso ${hace(s.estado_desde || s.creado_en).replace(/^hace /,'')}`;
-  let extra = '';
-  if (s.estado === 'desembolso_pendiente' || s.forma_desembolso) extra = `<span>${s.forma_desembolso === 'transferencia' ? '🏦 Transferencia' : s.forma_desembolso === 'efectivo' ? '💵 Efectivo' : ''}</span>`;
+  const ent = entregaHTML(s);
+  const forma = !ent && (s.estado === 'desembolso_pendiente' || s.forma_desembolso) ? (s.forma_desembolso === 'transferencia' ? `<span class="sl-f">${ico('bank', 'sm')}Transferencia</span>` : s.forma_desembolso === 'efectivo' ? `<span class="sl-f">${ico('cash', 'sm')}Efectivo</span>` : '') : '';
   const al = alertaDe(s);
-  return `<div class="card sol${s.en_espera ? ' espera' : ''}${al ? ' alerta' : ''}" data-id="${s.id}" style="${rcVars(colorDe(s.estado))}">
+  const tags = [chipS(s), tipoChip(s.tipo), esperaChip(s), zrSolChip(s), pendChip(s), tomaChip(s), verifChip(s)].join('');
+  return `<div class="card sol sol2${s.en_espera ? ' espera' : ''}${al ? ' alerta' : ''}" data-id="${s.id}" style="${rcVars(colorDe(s.estado))}">
     <div class="main">
-      <div style="margin-bottom:4px">${rolPill(s)}</div>
-      <div class="name-row"><div class="name">${esc(s.nombre_cliente)}</div>${cpyBtn(s.nombre_cliente)}</div>
-      <div class="sub"><span>${esc(s.codigo)}</span>${tipoChip(s.tipo)}${zrSolChip(s)}${pendChip(s)}${tomaChip(s)}${verifChip(s)}<span>👤 ${esc(nombre(s.asesor_id))}</span>${extra}${c}</div>
-      ${entregaHTML(s)}
-      ${s.en_espera && s.espera_motivo ? `<div class="small" style="color:var(--gray);margin-top:3px">⏸ ${esc(s.espera_motivo)}</div>` : ''}
+      <div class="sl-top"><div class="name-row"><div class="name">${esc(s.nombre_cliente)}</div>${cpyBtn(s.nombre_cliente)}</div>${monto ? `<b class="amt">${monto}</b>` : ''}</div>
+      <div class="sl-sub"><span>${esc(s.codigo)}</span>${rolPill(s)}</div>
+      ${tags ? `<div class="sl-tags">${tags}</div>` : ''}
+      ${ent}
+      ${s.en_espera && s.espera_motivo ? `<div class="sl-esp">⏸ ${esc(s.espera_motivo)}</div>` : ''}
       ${segLinea(s)}${al && S.tab === 'alertas' ? alBtns(s, al) : ''}
       ${ctx && ctx.asignar && s.estado === 'por_verificar' ? `<button class="btn sm ok" data-wa="${s.id}" data-stop style="margin-top:6px">💬 WhatsApp al cliente</button>` : ''}
       ${ctx ? locHTML(s, ctx.parada ? `<span class="parada">${ctx.parada}</span>${ctx.d != null ? `<span class="km">${fKm(ctx.d)}</span>` : ''}` : ctx.d != null ? `<span class="km">a ${fKm(ctx.d)}</span>` : '') + (ctx.asignar ? asignarHTML(s) : '') : ''}
+      <div class="sl-ft"><div class="kc-who">${kcAv(s.asesor_id, 'Asesor')}<span>${esc(nombre(s.asesor_id))}</span></div><div class="sl-ftr">${c}${forma}<span class="sl-t">${ico('clock', 'sm')}${fecha}</span></div></div>
     </div>
-    <div class="right">${chipS(s)}${s.en_espera ? '<div style="margin-top:4px">' + esperaChip(s) + '</div>' : ''}<div class="amt" style="margin-top:6px">${monto}</div><div class="small muted">${fecha}</div></div>
   </div>`;
 }
 
