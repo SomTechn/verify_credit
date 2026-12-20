@@ -4831,6 +4831,8 @@ function hojaCampos(h = {}, opt = {}){
   const r = h.refs || [], c = h.cobro || {};
   const grupo = (i, cuerpo) => `<section class="hj-g" data-g="${i}"><h4 class="hj-gt"><span class="n">${i + 1}</span>${HJ_GRUPOS[i]}<small data-cnt="${i}"></small></h4>${cuerpo}</section>`;
   const pideNac = !h.nac || !h.sexo;
+  // Modalidad que vino del bot («Quincenal»): queda puesta; solo falta el día de cobro
+  const diaMod = !h.cobro && h.dia && HJ_COBRO.some(x => x[1] === h.dia);
   return `<div class="hj-f">
     <div class="hj-pasos" id="hjPasos">${HJ_GRUPOS.map((p, i) => `<button type="button" data-paso="${i}" class="${i ? '' : 'on'}"><span class="n">${i + 1}</span><b>${p}</b><small data-cnt="${i}"></small></button>`).join('')}</div>
     <div class="small muted" style="margin:6px 2px 0">Use <b>Enter</b> para pasar al siguiente dato${ii('Escriba y presione <b>Enter</b> para pasar al siguiente dato. En las listas aparecen las coincidencias mientras escribe: Enter elige la resaltada (para dejar lo escrito tal cual, use Tab).', 'Cómo llenar la hoja')}</div>
@@ -4847,10 +4849,10 @@ function hojaCampos(h = {}, opt = {}){
         <div><label class="f">Cantidad solicitada</label><input id="hMonto" inputmode="decimal" value="${h.monto ?? ''}" placeholder="L"></div></div>
       <div class="grid2">${opcHTML('prest', 'Derecho a prestaciones laborales', HJ_SINO, h.prest)}${opcHTML('fpago', 'Forma de pago del salario', HJ_PAGO, h.fpago)}</div>
       <label class="f">Otros ingresos</label><input id="hOtros" autocomplete="off" value="${esc(h.otros || '')}" placeholder="Ej. remesas de su madre y hermanas, o No">
-      <div class="grid2">${opcHTML('cmod', 'Día de cobro', HJ_COBRO, c.mod, 'Diario, semanal, quincenal…')}
+      <div class="grid2">${opcHTML('cmod', 'Día de cobro', HJ_COBRO, c.mod || (diaMod ? h.dia : null), 'Diario, semanal, quincenal…')}
         <div><div id="cobSemF" class="hidden">${comboHTML('csem', 'Día de la semana', c.sem, 'Lunes a domingo')}</div>
           <div id="cobDiaF" class="hidden"><label class="f" id="cobDiaL">Día del mes</label><input id="hCobDia" inputmode="numeric" maxlength="2" autocomplete="off" value="${c.d1 || ''}" placeholder="Ej. 15"><div class="small muted" id="cobTxt"></div></div></div></div>
-      ${h.dia && !h.cobro ? `<div class="small muted">Registrado antes: ${esc(h.dia)}. Elija la modalidad para cambiarlo.</div>` : ''}`)}
+      ${h.dia && !h.cobro && !diaMod ? `<div class="small muted">Registrado antes: ${esc(h.dia)}. Elija la modalidad para cambiarlo.</div>` : ''}`)}
     ${grupo(3, `${lugarCampo('dom', h.dom || {})}
       <div class="grid2"><div><label class="f">Antigüedad en el domicilio</label><input id="hDomDesde" autocomplete="off" value="${esc(h.dom_desde?.t || '')}" placeholder="Ej. 13 años o 2013"><div class="small muted" data-desde="hDomDesde"></div></div>
         ${opcHTML('viv', 'Vive en casa', HJ_VIV, h.vivienda)}</div>`)}
@@ -17626,6 +17628,6 @@ setInterval(async () => { if (S.me && !document.hidden && $('#sheet').classList.
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
 try { vigilarIconos(); } catch(e){ console.error(e); }
 </script>
-<script src="demo-simplificar.js?v=1"></script>
+<script src="demo-simplificar.js?v=2"></script>
 </body>
 </html>

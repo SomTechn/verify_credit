@@ -60,7 +60,7 @@
     if (typeof pbCargar === 'function') try { await pbCargar(); } catch(e){}
     await esperar(400);
     if (VISTA === 'nueva'){ nuevaSolicitudDlg({ nombre:lead.nombre, dni:lead.dni, tel:'9876-5432', tipo:'nuevo', lead }); }
-    else if (VISTA === 'hoja'){ const s = sols.find(x => x.id === 110); s.datos_cliente.hoja = { ...hojaPreDe({ lead }).h }; await abrirDetalle(110); await esperar(500); hojaDialogo(s); }
+    else if (VISTA === 'hoja'){ const s = sols.find(x => x.id === 110); s.datos_cliente.hoja = { ...hojaPreDe({ lead }).h }; await abrirDetalle(110); await esperar(500); hojaDialogo(s); await esperar(400); document.querySelector('.hj-g[data-g="2"]')?.scrollIntoView({ block:'start' }); }
     else if (VISTA === 'recorrido' || VISTA === 'llegue'){
       if (VISTA === 'llegue'){ await esperar(600); document.querySelector('#mtRec [data-vp="llegada"]')?.click(); }
     }
