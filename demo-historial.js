@@ -22,6 +22,9 @@
   let ac = 0, am = 0; for (const r of rows){ ac += r.credito.dia_colocado; am += r.credito.dia_meta; r.credito.colocado = ac; r.credito.meta_fecha = am; r.credito.logro = am ? ac / am * 100 : null; r.credito.score = r.credito.logro == null ? null : Math.min(100, r.credito.logro) * 0.8 + 0.2 * 37; }
   rows.forEach((r, i) => { r.admin = i < 4 ? null : { rentabilidad:0.4 * (i - 3) + 0.3, esperada:10 * (i + 1) / 31, score:Math.min(100, (0.4 * (i - 3) + 0.3) / (10 * (i + 1) / 31) * 100) };
     const s = [r.credito.score, r.cobros.score, r.admin && r.admin.score].filter(v => v != null); r.global = s.length ? s.reduce((a, v) => a + v, 0) / s.length : null; });
+  // Traslados de ejemplo entre carteras
+  const TR = { 3:[[7, 'Tipo B', 18, 'Mora Alta', 3, 25000, null]], 7:[[3, 'Gestión Presencial', 2, 'Gestión Telefónica', 21, 159660, 33131], [3, 'Gestión Presencial', 4, 'Gestión Telefónica #2', 5, 70078, 13423], [4, 'Gestión Telefónica #2', 6, 'Mora Temprana', 4, 41277, 7607], [2, 'Gestión Telefónica', 3, 'Gestión Presencial', 1, 5833, 980]], 10:[[4, 'Gestión Telefónica #2', 2, 'Gestión Telefónica', 4, 40601, 8610]] };
+  rows.forEach((r, i) => { r.cobros.traslados = (TR[i] || []).map(([de, dn, a, an, n, cap, meta]) => ({ de, de_nombre:dn, a, a_nombre:an, n, capital:cap, meta, n_meta:meta == null ? 0 : n })); });
   // Los primeros días del ciclo, como los que se arman al publicar
   rows.slice(0, 3).forEach(r => { if (r.origen !== 'en_vivo') r.origen = 'reconstruido'; });
   const lista = rows.slice().reverse();
