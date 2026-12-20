@@ -1349,7 +1349,7 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:calc(12.5px + var(--fs,0px))
 .wa-fil button{flex:none;border:0;border-radius:999px;padding:6px 12px;background:var(--wa-gris);color:#54656f;font:500 calc(13.5px + var(--fs,0px)) Inter,sans-serif;cursor:pointer;white-space:nowrap}
 .wa-fil button:hover{background:#e4e7ea} .wa-fil button.on{background:#d9fdd3;color:var(--wa-v2);font-weight:600}
 .wa-lista .alert{margin:0 12px 8px}
-.wa-items{flex:1;min-height:0;overflow-y:auto}
+.wa-items{flex:1;min-height:0;overflow-y:auto} .wa-mas{padding:14px;text-align:center;color:var(--wa-t2,#667781);font-size:calc(13px + var(--fs,0px))}
 .wa-lista .empty{margin:24px 16px}
 .wa-it{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:13px;width:100%;padding-left:13px;cursor:pointer}
 .wa-it:hover{background:#f5f6f6} .wa-it.on{background:var(--wa-gris)} .wa-it:focus-visible{outline:2px solid var(--wa-v);outline-offset:-2px}
@@ -1746,7 +1746,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-20.0900';
+const APP_VER = '2026-12-20.1000';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1757,6 +1757,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-20.1000', f:'20 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: la lista de chats muestra todos los chats', r:['asistente','asesor','analista','admin'],
+      d:'Antes la lista traía solo los 300 chats más recientes. Ahora están todos, y los números de cada filtro (Todos, Por filtrar, Míos y los demás) cuentan todos los chats. La lista va mostrando más chats a medida que baja.' } ] },
   { v:'2026-12-20.0900', f:'20 de diciembre de 2026', items:[
     { i:'•', t:'Menos que escribir al crear una solicitud', r:['asesor','admin'],
       d:'Al crear una solicitud nueva desde Prospectos o desde el chat de WhatsApp, lo que el cliente ya dijo (empresa, antigüedad, cuánto gana, monto, cada cuánto le pagan y dónde vive) pasa solo a la hoja. Confírmelo con el cliente. Al guardar la hoja, el tipo de pago se pone solo.' },
@@ -16187,9 +16190,16 @@ async function waCargar(){
   if (WA.cargando){ WA.otraVez = true; return; }
   WA.cargando = true;
   try {
-    const { data, error } = await sb.from('wa_conversaciones').select('*').order('ultimo_en', { ascending:false, nullsFirst:false }).limit(300);
-    if (error) throw error;
-    WA.convs = data || []; WA.error = null; WA.cargado = true; WA.at = Date.now();
+    // 20-dic-2026 (pedido de Somar): todos los chats, no solo los 300 más recientes. Se traen de 1000 en 1000
+    // porque la base no entrega más de 1000 filas por consulta.
+    const data = [];
+    for (let desde = 0; ; desde += 1000){
+      const r = await sb.from('wa_conversaciones').select('*').order('ultimo_en', { ascending:false, nullsFirst:false }).order('telefono').range(desde, desde + 999);
+      if (r.error) throw r.error;
+      data.push(...(r.data || []));
+      if (!r.data || r.data.length < 1000) break;
+    }
+    WA.convs = data; WA.error = null; WA.cargado = true; WA.at = Date.now();
     if (WA.telUsr === undefined){ const r = await sb.from('config_app').select('valor').eq('clave', 'wa_tel_usuario').maybeSingle(); WA.telUsr = r.data?.valor || null; }
     // La lista de empleados casi no cambia: se trae al abrir y luego cada 30 minutos (antes en cada recarga)
     if (!WA.empOk || Date.now() - (WA.empAt || 0) > 1800000){
@@ -16271,7 +16281,6 @@ function waAplicarConv(p){
   if (i >= 0) WA.convs[i] = { ...WA.convs[i], ...row }; else WA.convs.push(row);
   const t = c => c.ultimo_en ? +new Date(c.ultimo_en) : 0;
   WA.convs.sort((a, b) => t(b) - t(a));
-  if (WA.convs.length > 300) WA.convs.length = 300;
   return true;
 }
 // Recarga completa de respaldo (listas de seguimiento y tipificación incluidas): como máximo una cada 2 minutos
@@ -16510,6 +16519,18 @@ document.addEventListener('keydown', e => {
   waCerrarChat();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.tab === 'whatsapp' && WA.pfAbierto && !WA.rrUI?.abierto && !(S.dlgs || []).some(w => w.isConnected)) waPfAbrir(false); });
+const WA_PASO = 150;
+const waMasHtml = () => `<div class="wa-mas" data-wamas>Cargando más chats…</div>`;
+// Al acercarse al final de la lista, agrega los siguientes chats sin repintar todo
+function waMas(li){
+  const l = WA.listaV || [];
+  if (WA.verN >= l.length || li.scrollHeight - li.scrollTop - li.clientHeight > 600) return;
+  const desde = WA.verN; WA.verN += WA_PASO;
+  li.querySelector('[data-wamas]')?.remove();
+  li.insertAdjacentHTML('beforeend', l.slice(desde, WA.verN).map(waItem).join('') + (l.length > WA.verN ? waMasHtml() : ''));
+  li.querySelectorAll('[data-wa]').forEach(b => { if (!b.onclick) b.onclick = () => waAbrir(b.dataset.wa); });
+  if (li.scrollHeight <= li.clientHeight + 10) requestAnimationFrame(() => waMas(li));
+}
 function pintarWhatsapp(alFinal){
   if (!waVe()){ $('#main').classList.remove('wa-full'); if (S.tab === 'whatsapp') $('#main').innerHTML = '<div class="empty">Su usuario no tiene acceso a los chats de WhatsApp. El administrador lo activa en Usuarios.</div>'; return; }
   if (!WA.cargado && !WA.cargando && !WA.error) waCargar();
@@ -16523,6 +16544,10 @@ function pintarWhatsapp(alFinal){
   // Orden como en WhatsApp (pedido de Somar 15-dic-2026): el chat con el mensaje más reciente arriba
   lista = lista.slice().sort((a, b) => new Date(b.ultimo_en || 0) - new Date(a.ultimo_en || 0));
   if (q) lista = lista.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.nombre_cliente || '').toLowerCase().includes(q) || waCliDe(c.telefono).toLowerCase().includes(q) || (waEmpDe(c.telefono)?.nombre || '').toLowerCase().includes(q) || (c.ultimo_texto || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.telefono).includes(qd)));
+  // La lista se dibuja por partes (WA_PASO chats) y trae más al bajar: con todos los chats, dibujarlos de una vez
+  // hacía lento cada repintado. Los números de los filtros sí cuentan todos.
+  const verK = fsel[0] + '|' + q; if (WA.verK !== verK){ WA.verK = verK; WA.verN = WA_PASO; }
+  WA.listaV = lista;
   const prevScroll = $('#waMsjs') ? $('#waMsjs').scrollTop : null, prevLista = $('#main .wa-items')?.scrollTop, prevPf = $('#main .wa-pf-c')?.scrollTop;
   $('#main').classList.add('wa-full'); document.body.classList.toggle('wa-en-chat', !!WA.sel);
   if (WA.rrUI) WA.rrUI.abierto = false;
@@ -16535,7 +16560,7 @@ function pintarWhatsapp(alFinal){
       <label class="wa-bus">${ico('search','sm')}<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
       <div class="wa-fil">${F.map(([k, t, f]) => { const n = WA.convs.filter(f).length; return `<button data-waf="${k}" class="${fsel[0] === k ? 'on' : ''}" aria-pressed="${fsel[0] === k}">${t}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>
       ${WA.error ? `<div class="alert warn small">${esc(WA.error)}</div>` : ''}
-      ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items">${lista.map(waItem).join('')}</div>` : `<div class="empty">${q ? 'Ningún chat coincide.' : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
+      ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items">${lista.slice(0, WA.verN).map(waItem).join('')}${lista.length > WA.verN ? waMasHtml() : ''}</div>` : `<div class="empty">${q ? 'Ningún chat coincide.' : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
     </section>
     <section class="wa-chat" aria-label="Conversación">${WA.sel ? waChat(WA.sel) : `<div class="wa-vacio">${ico('msg')}<b>Chats de WhatsApp</b><span>Elija una conversación de la lista para verla.</span></div>`}</section>
     ${WA.sel ? waPerfilPanel(WA.sel) + '<div class="wa-velo" data-wapfx></div>' : ''}
@@ -16548,6 +16573,7 @@ function pintarWhatsapp(alFinal){
     WA.alFinal = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
     box.onscroll = () => { WA.alFinal = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }; }
   const li = $('#main .wa-items'); if (li && prevLista) li.scrollTop = prevLista;
+  if (li){ li.onscroll = () => waMas(li); waMas(li); }
   const pc = $('#main .wa-pf-c'); if (pc && prevPf && !alFinal) pc.scrollTop = prevPf;
   // Las fotos cargan después: si se estaba al final, se queda al final
   if (box) box.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', () => { if (WA.alFinal) box.scrollTop = box.scrollHeight; }, { once:true }); });
