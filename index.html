@@ -1326,6 +1326,10 @@ body:has(main.wa-full) #fab{display:none!important}
 button.wa-bot{cursor:pointer;font:inherit;font-size:calc(12.5px + var(--fs,0px))} button.wa-bot:hover{background:#eef1f4}
 .wa-bot i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--green)} .wa-bot.off i{background:#c0392b} .wa-bot.off{background:#fdf1f0;border-color:#f3c9c4}
 .wa-bot b{font-weight:700} .wa-bot span{flex:1;min-width:0} .wa-bot small{color:var(--muted)}
+.wa-ib.wa-botb{position:relative} .wa-botb.on{color:#15803d;background:#e3f6e8} .wa-botb.on:hover{background:#cfeed8}
+.wa-botb.off{color:#c0392b;background:#fdecea} .wa-botb.off:hover{background:#f9d9d5}
+.wa-botb i{position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;border:2px solid #fff;background:var(--green)}
+.wa-botb.off i{background:#c0392b} .wa-botb.err i{background:#f59e0b}
 .bh-modo{display:flex;flex-direction:column;gap:6px;margin:8px 0} .bh-modo label,.bh-dia>label{justify-content:flex-start;text-align:left}
 .bh-modo input[type=radio],.bh-dia input[type=checkbox]{width:auto;flex:none;margin-left:0} .bh-sub label{padding:7px 10px} .bh-modo label{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .bh-modo label.on{border-color:var(--ink);background:#f7f8fa} .bh-modo input{margin-top:3px} .bh-modo small{display:block;color:var(--muted);font-size:calc(12px + var(--fs,0px))}
@@ -16226,9 +16230,8 @@ function pintarWhatsapp(alFinal){
       <div class="wa-lh"><h2>Chats</h2>${navigator.onLine && !S.rtCaido ? '<span class="pb-vivo"><i></i>En vivo</span>' : '<span class="pb-vivo off"><i></i>Sin conexión</span>'}
         ${calVe() ? `<button class="wa-ib" data-wacal aria-label="Calidad de la atención" title="Calidad de la atención">${ico('chart')}</button>` : ''}
         ${rol() === 'admin' ? `<button class="wa-ib" data-waempl aria-label="Números de empleados" title="Números de empleados">${ico('briefcase')}</button>` : ''}
-        <button class="wa-ib" data-warradm aria-label="Respuestas rápidas" title="Respuestas rápidas">${ico('rayo')}</button></div>
+        ${botBoton()}</div>
       <label class="wa-bus">${ico('search','sm')}<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
-      ${botBarra()}
       <div class="wa-fil">${F.map(([k, t, f]) => { const n = WA.convs.filter(f).length; return `<button data-waf="${k}" class="${fsel[0] === k ? 'on' : ''}" aria-pressed="${fsel[0] === k}">${t}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>
       ${WA.error ? `<div class="alert warn small">${esc(WA.error)}</div>` : ''}
       ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items">${lista.map(waItem).join('')}</div>` : `<div class="empty">${q ? 'Ningún chat coincide.' : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
@@ -16253,9 +16256,8 @@ function pintarWhatsapp(alFinal){
   document.querySelectorAll('#main [data-waback]').forEach(bk => bk.onclick = waCerrarChat);
   $('#main').querySelectorAll('[data-wapfa]').forEach(b => b.onclick = () => waPfAbrir(!WA.pfAbierto));
   $('#main').querySelectorAll('[data-wapfx]').forEach(b => b.onclick = () => waPfAbrir(false));
-  $('#main [data-warradm]').onclick = () => waRrAdmin();
   const bel = $('#main [data-waempl]'); if (bel) bel.onclick = () => waEmpLista();
-  const bb = $('#main [data-wabot]'); if (bb) bb.onclick = () => botDialogo();
+  const bb = $('#main [data-wabot]'); if (bb) bb.onclick = () => { if (rol() === 'admin') return botDialogo(); const e = BOTC.d && botEstado(BOTC.d); if (e) toast(e.txt + ' · ' + e.sub); };
   const bc = $('#main [data-wacal]'); if (bc) bc.onclick = () => calAbrir();
   if (WA.sel) waPerfilEnlazar(WA.sel);
   if (WA.sel && typeof wavEnlazar === 'function') wavEnlazar(WA.sel);
@@ -16410,14 +16412,20 @@ function botProximo(d){
   }
   return on ? 'Responde siempre' : 'No responde en ningún momento';
 }
-function botBarra(){
-  const d = BOTC.d; if (!d) return '';
-  const on = botResponde(d), adm = rol() === 'admin';
+// Botón del bot arriba de la lista de chats (pedido de Somar 19-dic-2026): en el lugar del rayo de respuestas rápidas.
+// Verde = está contestando ahora; rojo = no contesta. El administrador lo toca para encender, apagar o cambiar el horario;
+// los demás lo tocan para ver el estado. Las respuestas rápidas se siguen administrando desde el rayo de la caja del chat.
+function botEstado(d){
+  const on = botResponde(d);
   const txt = d.modo === 'encendido' ? 'Bot encendido' : d.modo === 'apagado' ? 'Bot apagado' : on ? 'Bot encendido (por horario)' : 'Bot apagado (fuera de horario)';
   const sub = d.modo === 'horario' ? botProximo(d) : d.modo === 'apagado' ? 'Solo contesta los chats que se mandan «Al bot»; los mensajes siguen llegando aquí' : 'Contesta a todos los clientes';
-  const err = adm && d.error ? ' · <span style="color:var(--red)">No se pudo aplicar en el bot, se reintenta solo</span>' : '';
-  const inner = `<i></i><span><b>${txt}</b><br><small>${esc(sub)}${err}</small></span>${adm ? ico('gear','sm') : ''}`;
-  return adm ? `<button class="wa-bot${on ? '' : ' off'}" data-wabot title="Encender, apagar o programar el horario del bot">${inner}</button>` : `<div class="wa-bot${on ? '' : ' off'}">${inner}</div>`;
+  return { on, txt, sub, err:rol() === 'admin' && !!d.error };
+}
+function botBoton(){
+  const d = BOTC.d; if (!d) return '';
+  const e = botEstado(d), adm = rol() === 'admin';
+  const t = e.txt + '. ' + e.sub + (e.err ? '. No se pudo aplicar en el bot, se reintenta solo' : '') + (adm ? '. Toque para encender, apagar o cambiar el horario.' : '');
+  return `<button class="wa-ib wa-botb ${e.on ? 'on' : 'off'}${e.err ? ' err' : ''}" data-wabot aria-label="${esc(t)}" title="${esc(t)}">${ico('bot')}<i></i></button>`;
 }
 async function botFn(body){
   if (!navigator.onLine) throw new Error('Sin conexión: esta acción necesita señal');
@@ -16433,7 +16441,9 @@ async function botDialogo(){
   const H = JSON.parse(JSON.stringify(d.horario || {}));
   BOT_DIAS.forEach(([k]) => { if (!Array.isArray(H[k])) H[k] = []; });
   let modo = d.modo, fuera = d.modo === 'horario' ? !!d.fuera : true;   // lo normal: horario laboral y bot fuera de él
+  const ea = BOTC.d ? botEstado(BOTC.d) : null;
   const w = dialogo(`<h3>Bot de WhatsApp</h3>
+    ${ea ? `<div class="wa-bot${ea.on ? '' : ' off'}" style="margin:0 0 10px;width:100%"><i></i><span><b>Ahora: ${esc(ea.txt)}</b><br><small>${esc(ea.sub)}${ea.err ? ' · <span style="color:var(--red)">No se pudo aplicar en el bot, se reintenta solo</span>' : ''}</small></span></div>` : ''}
     <div class="small muted">Cuando el bot está apagado no le contesta a nadie, pero los mensajes de los clientes siguen llegando a esta bandeja para atenderlos aquí.</div>
     <div class="bh-modo" id="bhM">
       ${[['encendido','Encendido siempre','Contesta a toda hora, todos los días.'],['apagado','Apagado','No contesta hasta que lo vuelva a encender.'],['horario','Por horario','Contesta solo en los días y horas que elija (hora de Honduras).']]
