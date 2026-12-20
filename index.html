@@ -1626,7 +1626,7 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-20.0100';
+const APP_VER = '2026-12-20.0200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1637,6 +1637,10 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-20.0200', f:'19 de diciembre de 2026', pop:false, items:[
+    { i:'•', t:'WhatsApp: el botón del bot arriba de los chats', r:['asistente','asesor','analista','admin'],
+      d:'En Chats, donde estaba el rayo, ahora está el botón del bot: verde cuando está contestando y rojo cuando no. El administrador lo toca para encenderlo, apagarlo o cambiar el horario; los demás ven el estado. La tarjeta grande del bot ya no sale. Las respuestas rápidas se administran desde el rayo de la caja del chat, en «Administrar».' },
+  ] },
   { v:'2026-12-20.0100', f:'19 de diciembre de 2026', pop:false, items:[
     { i:'•', t:'WhatsApp: alerta de amenazas y quejas, solo para el administrador', r:['admin'],
       d:'Si un cliente escribe palabras de amenaza («me amenazó», «de muerte») o de queja («mal trato», «falta de respeto», «quiero cambiar de gestor»), le llega un aviso solo a usted y el chat sale con la marca «Posible amenaza» o «Queja» y en la vista «Alertas». Dentro del chat sale el mensaje que la disparó, con «Ver el mensaje» y «Marcar revisada». Los demás usuarios no ven la alerta y al cliente no se le responde nada automático. Los audios no se revisan.' },
