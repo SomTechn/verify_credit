@@ -259,7 +259,7 @@ select.mini-sel{border:1px solid var(--line);border-radius:8px;padding:6px 8px;f
 const SB_URL = 'https://edmvfqelxsxevpmxgbav.supabase.co';
 const SB_KEY = 'sb_publishable_lgTmmLtUESDDyX2sff6ArQ_z65Ti9d6';
 // Versión de este panel: súbala en cada cambio; las ventanas abiertas se actualizan solas al detectar una versión distinta
-const PANEL_VER = '2026-12-20.0400';
+const PANEL_VER = '2026-12-20.0500';
 const TZ = 'America/Tegucigalpa';
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = s => document.querySelector(s);
@@ -948,7 +948,7 @@ function pintarHist(){
     return `<tr class="${r.origen === 'en_vivo' ? 'hx-hoy' : ''}"><td><b>${dia}</b>${marca}</td><td class="num">${pct(r.global)}</td>
       <td class="num">${L(c.dia_colocado)}<br><small style="color:var(--muted)">meta ${c.dia_meta ? L(c.dia_meta) : '—'}</small></td><td class="num">${L(c.colocado)}<br><small style="color:var(--muted)">de ${L(c.meta_fecha)}</small></td><td class="num">${pct(c.logro)}</td>
       <td class="num">${o.intereses == null ? '<span style="color:var(--muted2)">Sin registrar</span>' : L(o.intereses)}</td><td class="num">${o.meta_fecha ? L(o.meta_fecha) : '—'}</td><td class="num">${pct(o.logro)}</td>
-      <td class="num">${o.meta_cierre != null ? L(o.meta_cierre) : '—'}${dif(o.meta_cierre, oa.meta_cierre)}</td>
+      <td class="num">${o.meta_cierre != null ? L(o.meta_cierre) : '—'}${dif(o.meta_cierre, oa.meta_cierre)}${(o.traslados || []).length ? `<br><small style="color:var(--muted)" title="${esc(o.traslados.map(t => `${t.de_nombre} → ${t.a_nombre}: ${t.n} préstamo(s)${t.meta != null ? ', meta ' + L(t.meta) : ''}`).join('\n'))}">traslados ${n0(o.traslados.reduce((a, t) => a + t.n, 0))} · ${L(o.traslados.reduce((a, t) => a + (+t.meta || 0), 0))}</small>` : ''}</td>
       <td class="num">${a && a.rentabilidad != null ? `<b style="color:${sem(a.score)}">${(+a.rentabilidad).toFixed(2)}%</b><br><small style="color:var(--muted)">esperada ${(+a.esperada).toFixed(2)}%</small>` : '<span style="color:var(--muted2)">Sin balance</span>'}</td></tr>`; }).join('');
   const hayRec = rows.some(r => r.origen === 'reconstruido');
   return tit + `<div class="card"><h3>Logro por día</h3><div class="sub">Cada punto es cómo cerró el día. La línea punteada es el 100%.</div>
@@ -960,7 +960,7 @@ function pintarHist(){
         <tr><th>Día</th><th class="num">Global</th><th class="num">Colocado del día</th><th class="num">Colocado del ciclo</th><th class="num">Logro</th>
           <th class="num">Intereses cobrados</th><th class="num">Meta a la fecha</th><th class="num">Logro</th><th class="num">Meta al cierre</th><th class="num">Rentabilidad</th></tr></thead>
         <tbody>${filas}</tbody></table></div>
-      <div class="sub" style="margin:10px 0 0">El logro de crédito y de cobros es contra la meta a la fecha de ese día. La meta al cierre es la del sistema general guardada hasta ese día; abajo, cuánto cambió contra el día anterior.${hayRec ? ' <span class="hx-rec">•</span> Días armados después con lo que estaba guardado en esa fecha.' : ''}</div></div>`;
+      <div class="sub" style="margin:10px 0 0">El logro de crédito y de cobros es contra la meta a la fecha de ese día. La meta al cierre es la del sistema general guardada hasta ese día; abajo, cuánto cambió contra el día anterior y los traslados de préstamos entre carteras de ese día (meta aproximada que se movió).${hayRec ? ' <span class="hx-rec">•</span> Días armados después con lo que estaba guardado en esa fecha.' : ''}</div></div>`;
 }
 async function cargarHist(forzar){
   const k = P.ciclo, R = rango(k); P.hist = P.hist || {};
