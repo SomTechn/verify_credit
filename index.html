@@ -7878,7 +7878,8 @@ async function marcarPaso(btn, sid, item, paso, despues, sinConfirmar){
 function recorridoParadas(){
   const yo = S.me?.id, ps = [];
   S.sols.filter(s => s.estado === 'por_verificar' && !s.importado && (s.verificador_id === yo || s.verificador_trabajo_id === yo)).forEach(s => {
-    let items = (S.detCache?.[s.id]?.items || S.recItems?.[s.id] || []).filter(i => itemAplica(s, i.item));
+    // Solo los lugares y la entrega de efectivo son paradas (la foto y las referencias son casillas de la visita, no paradas)
+    let items = (S.detCache?.[s.id]?.items || S.recItems?.[s.id] || []).filter(i => ['domicilio', 'trabajo', 'entrega_efectivo'].includes(i.item) && itemAplica(s, i.item));
     if (!items.length) items = ['domicilio', 'trabajo', 'entrega_efectivo'].filter(k => itemAplica(s, k)).map(k => ({ item:k, completado:false, _sin:true }));
     items.filter(i => i.item === 'trabajo' ? (s.verificador_trabajo_id ? s.verificador_trabajo_id === yo : s.verificador_id === yo) : s.verificador_id === yo)
       .forEach(i => ps.push({ s, i }));
