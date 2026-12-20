@@ -1746,7 +1746,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-20.1100';
+const APP_VER = '2026-12-20.1200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1757,6 +1757,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-20.1200', f:'20 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: el botón «atrás» del celular regresa a la lista', r:['asistente','asesor','analista','admin'], pop:false,
+      d:'Con un chat abierto, el botón o el gesto de «atrás» del celular cierra el chat y regresa a la lista de chats, sin salir de la app. Si está abierto el panel del cliente, primero cierra el panel.' } ] },
   { v:'2026-12-20.1100', f:'20 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: al salir de un chat, la lista se queda donde estaba', r:['asistente','asesor','analista','admin'], pop:false,
       d:'Al regresar de un chat a la lista, ya no vuelve al inicio: se queda en el mismo lugar y con los mismos chats cargados, en la computadora y en el celular.' } ] },
@@ -10890,6 +10893,12 @@ window.addEventListener('popstate', () => {
   if (popIgnore > 0){ popIgnore--; return; }
   if (S.dlgs?.length) return cerrarDialogo(S.dlgs[S.dlgs.length-1], true);
   if (!$('#sheet').classList.contains('hidden')) return cerrarDetalle(true);
+  // Chat de WhatsApp abierto: «atrás» cierra primero el panel del cliente y luego el chat
+  if (typeof WA === 'object' && WA.hist){
+    if (S.tab === 'whatsapp' && WA.sel && WA.pfAbierto){ history.pushState({ wa:1 }, ''); return waPfAbrir(false); }
+    if (S.tab === 'whatsapp' && WA.sel) return waCerrarChat(true);
+    WA.hist = false;
+  }
   if (RF.det) rfCerrarDetalle(true);
 });
 
@@ -16236,6 +16245,8 @@ async function waCargarChat(tel){
   }
 }
 async function waAbrir(tel){
+  // 20-dic-2026 (pedido de Somar): el botón «atrás» del celular cierra el chat y vuelve a la lista, sin salir de la app
+  if (!WA.hist){ history.pushState({ wa:1 }, ''); WA.hist = true; }
   WA.sel = tel; WA.pfAbierto = false; if (typeof TIP !== 'undefined') delete TIP.info[tel]; pintarWhatsapp();
   try { await waCargarChat(tel); } catch(e){ toast(esRed(e) ? 'Sin señal para cargar el chat' : errMsg(e)); }
   const c = WA.convs.find(x => x.telefono === tel);
@@ -16514,7 +16525,7 @@ function waAltura(){
 window.addEventListener('resize', () => { if (S.tab === 'whatsapp') waAltura(); });
 const waPfAbrir = v => { WA.pfAbierto = v; $('#main .wa-wrap')?.classList.toggle('pf-abierto', !!v); if (v) setTimeout(() => $('#main .wa-perfil .wa-pf-x')?.focus(), 60); };
 // Cerrar la conversación abierta (botón X en PC, flecha en celular o tecla Escape); el borrador escrito se conserva
-function waCerrarChat(){ WA.sel = null; WA.pfAbierto = false; pintarWhatsapp(); }
+function waCerrarChat(fromPop){ WA.sel = null; WA.pfAbierto = false; pintarWhatsapp(); if (WA.hist){ WA.hist = false; if (!fromPop) histBack(); } }
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || S.tab !== 'whatsapp' || !WA.sel || WA.pfAbierto || WA.rrUI?.abierto || (S.dlgs || []).some(w => w.isConnected)) return;
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return;
