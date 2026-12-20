@@ -1423,7 +1423,8 @@ a.wa-file:hover{background:rgba(11,20,26,.08)} .wa-file small{display:block;font
 .wa-env{all:unset;box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:var(--wa-v);color:#fff;cursor:pointer}
 .wa-env:hover{background:var(--wa-v2)} .wa-env:disabled{opacity:.6} .wa-env:focus-visible{outline:2px solid var(--wa-v2);outline-offset:2px} .wa-env .ic{width:20px;height:20px}
 /* Historial de la meta (Cobro) */
-.cbh{max-width:1180px;margin:0 auto;padding:14px 16px 24px}
+.dlg-in.cbh-in{max-width:1180px;padding:0}
+.cbh{padding:14px 16px 24px}
 .cbh-top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.cbh-top select{width:auto;flex:none}
 .cbh-chw{position:relative;margin-top:12px}
 .cbh-ch{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;overscroll-behavior-x:contain;--mi:#000;--md:#000;-webkit-mask-image:linear-gradient(90deg,var(--mi),#000 28px,#000 calc(100% - 28px),var(--md));mask-image:linear-gradient(90deg,var(--mi),#000 28px,#000 calc(100% - 28px),var(--md))}
@@ -7046,6 +7047,7 @@ async function cbMetaHistDlg(){
   const w = dialogo(`<div class="cbh"><div class="cbh-top"><div><div class="muted small">Cómo cerró cada día: la meta del sistema al cierre del ciclo, la meta a la fecha y lo cobrado. Se guarda solo cada noche a las 11:55 p. m.; el día de hoy se ve en vivo.</div></div>
       <select id="cbhCi" aria-label="Ciclo">${ciclos.map((c, i) => `<option value="${c.ini}">${rfFd(c.ini)} al ${rfFd(c.fin)}${i ? '' : ' (actual)'}</option>`).join('')}</select></div>
     <div id="cbhChips"></div><div id="cbhCuerpo"><div class="small muted" style="padding:14px 0">Cargando…</div></div></div>`, { pantalla:'Historial de la meta' });
+  w.querySelector('.dlg-in').classList.add('cbh-in');
   const q = s => w.querySelector(s);
   const pct = v => v == null ? '<span class="muted">—</span>' : `<b style="color:${v >= 100 ? 'var(--green)' : v >= 85 ? 'var(--amber)' : 'var(--red)'}">${Math.round(v)}%</b>`;
   const dif = (a, b) => { if (a == null || b == null) return '<span class="muted">—</span>'; const d = +a - +b; if (Math.abs(d) < 0.5) return '<span class="muted">sin cambio</span>';
