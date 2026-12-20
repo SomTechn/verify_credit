@@ -1746,7 +1746,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-20.1200';
+const APP_VER = '2026-12-20.1300';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1757,6 +1757,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-20.1300', f:'20 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: «Al bot» solo aparece con el bot encendido', r:['admin','asistente'], pop:false,
+      d:'Con el bot apagado, el bot no puede seguir ningún chat: solo alcanzaba a mandar el saludo y el cliente se quedaba sin respuesta. Por eso el botón «Al bot» ahora solo aparece cuando el bot está contestando.' } ] },
   { v:'2026-12-20.1200', f:'20 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: el botón «atrás» del celular regresa a la lista', r:['asistente','asesor','analista','admin'], pop:false,
       d:'Con un chat abierto, el botón o el gesto de «atrás» del celular cierra el chat y regresa a la lista de chats, sin salir de la app. Si está abierto el panel del cliente, primero cierra el panel.' } ] },
@@ -16316,7 +16319,10 @@ setInterval(() => { if (!S.me || document.hidden || !waVe()) return;
 // «Al bot» (pedido de Somar 19-dic-2026): el bot le escribe su saludo con el filtro a un chat que llegó con el bot apagado.
 // Solo en chats por filtrar que nadie ha tomado, que no son de clientes ni de empleados, donde el bot aún no escribió
 // y con la ventana de 24 h abierta (WhatsApp no deja escribir texto libre fuera de ella).
+// 20-dic-2026 (Somar: "Ocultar el botón"): con el bot apagado no se muestra, porque el silencio de BuilderBot es para todo
+// el bot y el cliente se quedaría sin respuesta después del saludo.
 function waAlBotOk(tel, c){
+  if (!BOTC.d || !botResponde(BOTC.d)) return false;
   if (!c || c.atendido_por || waEtapa(c) !== 'filtro' || waCliDe(tel)) return false;
   const ms = WA.msjs[tel]; if (!ms || ms.some(m => m.autor === 'bot')) return false;
   return waVentana(tel).abierta;
@@ -16762,7 +16768,7 @@ function botProximo(d){
 function botEstado(d){
   const on = botResponde(d);
   const txt = d.modo === 'encendido' ? 'Bot encendido' : d.modo === 'apagado' ? 'Bot apagado' : on ? 'Bot encendido (por horario)' : 'Bot apagado (fuera de horario)';
-  const sub = d.modo === 'horario' ? botProximo(d) : d.modo === 'apagado' ? 'Solo contesta los chats que se mandan «Al bot»; los mensajes siguen llegando aquí' : 'Contesta a todos los clientes';
+  const sub = d.modo === 'horario' ? botProximo(d) : d.modo === 'apagado' ? 'No contesta; los mensajes siguen llegando aquí' : 'Contesta a todos los clientes';
   return { on, txt, sub, err:rol() === 'admin' && !!d.error };
 }
 function botBoton(){
