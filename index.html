@@ -1746,7 +1746,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-20.1000';
+const APP_VER = '2026-12-20.1100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1757,6 +1757,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-20.1100', f:'20 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: al salir de un chat, la lista se queda donde estaba', r:['asistente','asesor','analista','admin'], pop:false,
+      d:'Al regresar de un chat a la lista, ya no vuelve al inicio: se queda en el mismo lugar y con los mismos chats cargados, en la computadora y en el celular.' } ] },
   { v:'2026-12-20.1000', f:'20 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: la lista de chats muestra todos los chats', r:['asistente','asesor','analista','admin'],
       d:'Antes la lista traía solo los 300 chats más recientes. Ahora están todos, y los números de cada filtro (Todos, Por filtrar, Míos y los demás) cuentan todos los chats. La lista va mostrando más chats a medida que baja.' } ] },
@@ -16546,9 +16549,9 @@ function pintarWhatsapp(alFinal){
   if (q) lista = lista.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.nombre_cliente || '').toLowerCase().includes(q) || waCliDe(c.telefono).toLowerCase().includes(q) || (waEmpDe(c.telefono)?.nombre || '').toLowerCase().includes(q) || (c.ultimo_texto || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.telefono).includes(qd)));
   // La lista se dibuja por partes (WA_PASO chats) y trae más al bajar: con todos los chats, dibujarlos de una vez
   // hacía lento cada repintado. Los números de los filtros sí cuentan todos.
-  const verK = fsel[0] + '|' + q; if (WA.verK !== verK){ WA.verK = verK; WA.verN = WA_PASO; }
+  const verK = fsel[0] + '|' + q; if (WA.verK !== verK){ WA.verK = verK; WA.verN = WA_PASO; WA.listaTop = 0; }
   WA.listaV = lista;
-  const prevScroll = $('#waMsjs') ? $('#waMsjs').scrollTop : null, prevLista = $('#main .wa-items')?.scrollTop, prevPf = $('#main .wa-pf-c')?.scrollTop;
+  const prevScroll = $('#waMsjs') ? $('#waMsjs').scrollTop : null, prevPf = $('#main .wa-pf-c')?.scrollTop;
   $('#main').classList.add('wa-full'); document.body.classList.toggle('wa-en-chat', !!WA.sel);
   if (WA.rrUI) WA.rrUI.abierto = false;
   $('#main').innerHTML = `<div class="wa-wrap${WA.sel ? ' con-chat' : ''}${WA.sel && WA.pfAbierto ? ' pf-abierto' : ''}">
@@ -16572,8 +16575,11 @@ function pintarWhatsapp(alFinal){
   if (box){ box.scrollTop = alFinal || prevScroll == null ? box.scrollHeight : prevScroll;
     WA.alFinal = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
     box.onscroll = () => { WA.alFinal = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }; }
-  const li = $('#main .wa-items'); if (li && prevLista) li.scrollTop = prevLista;
-  if (li){ li.onscroll = () => waMas(li); waMas(li); }
+  // 20-dic-2026 (pedido de Somar): al salir de un chat la lista vuelve donde estaba. En el celular la lista se oculta
+  // mientras el chat está abierto (y oculta no tiene posición), así que el lugar se guarda en WA.listaTop al bajar.
+  const li = $('#main .wa-items');
+  if (li){ if (WA.listaTop) li.scrollTop = WA.listaTop;
+    li.onscroll = () => { if (li.offsetParent) WA.listaTop = li.scrollTop; waMas(li); }; waMas(li); }
   const pc = $('#main .wa-pf-c'); if (pc && prevPf && !alFinal) pc.scrollTop = prevPf;
   // Las fotos cargan después: si se estaba al final, se queda al final
   if (box) box.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', () => { if (WA.alFinal) box.scrollTop = box.scrollHeight; }, { once:true }); });
