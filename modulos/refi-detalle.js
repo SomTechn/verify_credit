@@ -106,7 +106,7 @@ function rfaResHTML(r, a, x){
       <div class="bx${disp < min ? ' bad' : ''}"><div class="l">Disponible</div><div class="v">${L(Math.max(0, disp))}</div><div class="small muted">${disp < min ? `Menor al mínimo de ${rfL0(min)}` : 'Monto aprobado − balance'}</div></div>
     </div>
     ${x.noAplica ? '' : `<div style="margin-top:10px">${dictamenRefiHTML(x)}</div>`}
-    ${x.prefMotivo ? `<div class="small" style="margin-top:8px;font-weight:600;color:${x.prefCalc ? 'var(--green)' : 'var(--red)'}">${esc(x.prefMotivo)}</div>` : ''}
+    ${x.prefCalc && x.prefMotivo ? `<div class="small" style="margin-top:8px;font-weight:600;color:var(--green)">Tasa preferencial${typeof ii === 'function' ? ii(esc(x.prefMotivo), 'Tasa preferencial') : ''}</div>` : ''}
     ${ed ? (() => { const auto = x.pref ? 0.16 : 0.20, lista = TASAS_SI, man = a.tasa_nueva != null, igual = (p, q) => Math.abs(+p - +q) < 1e-9, otra = man && !lista.some(t => igual(t, a.tasa_nueva));
       return `<div class="grid2" style="margin-top:10px"><div><label class="f">Nueva tasa (mensual)</label><select id="rfaTn">
         <option value="" ${man ? '' : 'selected'}>Automática · ${pctT(auto)}</option>${lista.map(t => `<option value="${t}" ${man && igual(t, a.tasa_nueva) ? 'selected' : ''}>${pctT(t)}</option>`).join('')}

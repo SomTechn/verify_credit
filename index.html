@@ -277,6 +277,10 @@ label.f{display:block;font-size:calc(12px + var(--fs,0px));color:var(--ink2);mar
 @media(max-width:600px){.ae-ing{grid-template-columns:1fr 1fr}}
 .ns-res{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg,#f5f6f8)}.ns-res a{display:inline-block;margin-top:4px}
 /* Históricos de otros sistemas */
+.hs-gn{font-size:calc(12px + var(--fs,0px));font-weight:600;color:var(--ink2)}
+.hs-sis{margin-top:8px;padding:7px 9px;border-radius:7px;background:rgba(255,255,255,.65);border-left:3px solid var(--amber)}
+.hs-sis.rojo{border-left-color:var(--red)}.hs-sis.verde{border-left-color:var(--green)}
+.hs-sis.rojo .coin-e{color:var(--red)}.hs-sis.verde .coin-e{color:var(--green)}.hs-sis.amar .coin-e{color:var(--amber)}
 .hs-det{margin-top:6px}.hs-det>summary{cursor:pointer;font-size:calc(12.5px + var(--fs,0px));font-weight:650;color:var(--ink2)}.hs-ape>summary{margin-top:6px}
 .hs-p{border-top:1px dashed var(--line);padding:6px 0 2px;font-size:calc(13px + var(--fs,0px))}.hs-p.arr b{color:var(--red)}
 .hs-st{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.hs-st>div{flex:1 1 90px;background:var(--bg,#f5f6f8);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column}
@@ -1623,7 +1627,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/visor.js?v=3"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
-<script src="modulos/refi-detalle.js?v=22"></script>
+<script src="modulos/refi-detalle.js?v=23"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=32"></script>
 <script src="modulos/caja.js?v=7"></script>
@@ -1642,7 +1646,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-20.0600';
+const APP_VER = '2026-12-20.0700';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1653,6 +1657,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-20.0700', f:'20 de diciembre de 2026', items:[
+    { i:'•', t:'Solicitud más clara: sistema anterior, formulario y tasa', r:['asesor','analista','admin'],
+      d:'En «Sistema anterior», si la misma persona está en varios sistemas sale su nombre una sola vez, con lo de cada sistema adentro. En el análisis del reingreso ya no se piden capital actual, intereses atrasados ni intereses de la cuota en curso. En la tarjeta de tasa, si la preferencial no aplica solo se ve la tasa que corresponde.' } ] },
   { v:'2026-12-20.0600', f:'20 de diciembre de 2026', items:[
     { i:'•', t:'Menos texto en pantalla: explicaciones en el ícono (i)', r:['asesor','analista','verificador','gestor','asistente','admin'],
       d:'Las explicaciones largas que había debajo de títulos, tablas y ventanas ahora están detrás de un ícono (i) al lado del título. En computadora se ven al pasar el mouse; en el celular, al tocar el ícono. Los avisos importantes siguen a la vista.' } ] },
@@ -10184,7 +10191,7 @@ async function hsBuscar(dni, nombre, tels){
   HS.cache[k] = { at:Date.now(), r }; return r;
 }
 const hsYo = h => h.mi_rol === 'cliente' ? 'El teléfono del cliente' : h.mi_rol === 'referencia' ? `La referencia${h.mi_quien ? ' ' + h.mi_quien : ''}` : `El referente${h.mi_quien ? ' ' + h.mi_quien : ''}`;
-function hsItem(c){
+function hsPartes(c){
   const tono = c.malo ? 'rojo' : (c.por_dni || c.por_nombre || c.tels) && (c.n_prestamos || (c.fuente === 'actual' && CART_VERDE.test(c.zona || ''))) ? 'verde' : 'amar';
   const marcas = [c.arreglo && `<span class="crz-b">Arreglo de pago${c.n_arreglos > 1 ? ` (${c.n_arreglos})` : ''}</span>`, c.bloqueado && '<span class="crz-b">Crédito bloqueado</span>',
     c.incobrable && '<span class="crz-b">Incobrable</span>', c.rechazado && '<span class="crz-b">Solicitud rechazada</span>', (c.cartera_rechazo || c.cart_roja) && `<span class="crz-b">Cartera ${esc(c.cart_roja || c.zona || '')}</span>`, !c.malo && c.n_prestamos ? '<span class="crz-ok">Sin arreglos</span>' : ''].filter(Boolean).join('');
@@ -10196,14 +10203,44 @@ function hsItem(c){
   const pr = (c.prestamos || []).map(p => `<div class="hs-p${p.arreglo && !p.arreglo_no_cuenta ? ' arr' : ''}"><div><b>#${esc(p.cod)}</b> · ${p.fecha ? esc(fDate(p.fecha)) : 'sin fecha'} · ${p.monto != null ? L(p.monto) : '—'}${p.modalidad ? ' · ' + esc(p.modalidad) : ''}${p.arreglo && p.arreglo_no_cuenta ? ' <span class="chip c-gray" title="Tiene un préstamo normal con la misma fecha o posterior">Arreglo de migración, no cuenta</span>' : p.arreglo ? ' <span class="crz-b">Arreglo</span>' : p.refi ? ' <span class="chip c-blue">Refinanciamiento</span>' : ''}</div>
       <div class="small muted">${[p.saldo != null ? 'Saldo ' + L(p.saldo) : '', p.ultimo_pago ? 'Último pago ' + fDate(p.ultimo_pago) : '', p.dias_atraso ? p.dias_atraso + ' días de atraso' : '', p.viene_de ? 'viene del #' + p.viene_de : '', p.zona || ''].filter(Boolean).map(esc).join(' · ')}</div>
       ${p.nota ? `<div class="small">${esc(p.nota)}</div>` : ''}</div>`).join('');
-  return `<div class="coin-it ${tono}">
-    <div class="coin-l1"><b>${esc(c.nombre)}</b><span class="coin-e">${esc(c.fuente_nombre)}</span>${marcas}${c.fecha_reg ? `<span class="coin-f">desde ${esc(fDate(c.fecha_reg))}</span>` : ''}</div>
-    ${por.length ? `<div class="coin-nm">${esc(por.join(' · '))}</div>` : ''}${tels}
+  const porH = por.length ? `<div class="coin-nm">${esc(por.join(' · '))}</div>` : '';
+  const cuerpo = `${tels}
     ${c.compartido > 3 ? `<div class="coin-s">Ese número aparece en ${c.compartido} clientes del sistema anterior (puede ser de una oficina o un familiar común).</div>` : ''}
     ${dat ? `<div class="coin-s">${dat}</div>` : ''}${sol ? `<div class="coin-s">${sol}</div>` : ''}
     ${c.nota ? `<div class="coin-n"><span>Nota:</span> ${esc(c.nota.length > 260 ? c.nota.slice(0, 260) + '…' : c.nota)}</div>` : ''}
     ${c.referencia ? `<div class="coin-s">Referencias: ${esc(c.referencia)}</div>` : ''}
-    ${pr ? `<details class="hs-det"><summary>${c.n_prestamos} préstamo${c.n_prestamos === 1 ? '' : 's'}${c.n_arreglos ? ` · ${c.n_arreglos} con arreglo` : ''}</summary>${pr}</details>` : (x.hojas ? '' : '<div class="coin-s">Sin préstamos cargados de este cliente.</div>')}
+    ${pr ? `<details class="hs-det"><summary>${c.n_prestamos} préstamo${c.n_prestamos === 1 ? '' : 's'}${c.n_arreglos ? ` · ${c.n_arreglos} con arreglo` : ''}</summary>${pr}</details>` : (x.hojas ? '' : '<div class="coin-s">Sin préstamos cargados de este cliente.</div>')}`;
+  const fecha = c.fecha_reg ? `<span class="coin-f">desde ${esc(fDate(c.fecha_reg))}</span>` : '';
+  return { tono, marcas, fecha, porH, cuerpo };
+}
+function hsItem(c){
+  const P = hsPartes(c);
+  return `<div class="coin-it ${P.tono}">
+    <div class="coin-l1"><b>${esc(c.nombre)}</b><span class="coin-e">${esc(c.fuente_nombre)}</span>${P.marcas}${P.fecha}</div>
+    ${P.porH}${P.cuerpo}
+  </div>`;
+}
+// Pedido de Somar (20-dic-2026): la misma persona en varios sistemas sale una sola vez, con el desglose de cada sistema adentro.
+// Misma persona = misma identidad, o mismo nombre sin identidades distintas.
+const hsDniDe = c => String(c.dni || '').replace(/\D/g, '');
+function hsAgrupar(lista){
+  const gs = [];
+  lista.forEach(c => {
+    const d = hsDniDe(c), n = norm(c.nombre || '');
+    const g = gs.find(g => g.some(m => { const dm = hsDniDe(m), nm = norm(m.nombre || '');
+      if (d.length >= 8 && dm.length >= 8) return d === dm;
+      return n.length >= 8 && n === nm; }));
+    if (g) g.push(c); else gs.push([c]);
+  });
+  return gs;
+}
+function hsGrupo(g){
+  if (g.length === 1) return hsItem(g[0]);
+  const ps = g.map(hsPartes), tono = ps.some(p => p.tono === 'rojo') ? 'rojo' : ps.some(p => p.tono === 'verde') ? 'verde' : 'amar';
+  const nom = (g.find(c => c.por_dni || c.por_nombre) || g[0]).nombre, porIgual = ps.every(p => p.porH === ps[0].porH);
+  return `<div class="coin-it ${tono} hs-g">
+    <div class="coin-l1"><b>${esc(nom)}</b><span class="hs-gn">${g.length} sistemas</span></div>${porIgual ? ps[0].porH : ''}
+    ${g.map((c, i) => `<div class="hs-sis ${ps[i].tono}"><div class="coin-l1"><span class="coin-e">${esc(c.fuente_nombre)}</span>${ps[i].marcas}${ps[i].fecha}</div>${porIgual ? '' : ps[i].porH}${ps[i].cuerpo}</div>`).join('')}
   </div>`;
 }
 function hsHTML(r, revisados){
@@ -10215,11 +10252,11 @@ function hsHTML(r, revisados){
     if (cr){ c.cart_roja = cr; c.malo = true; } });
   const cs = r.clientes || [], fuertes = cs.filter(c => c.por_dni || c.por_nombre || c.tels), flojos = cs.filter(c => !(c.por_dni || c.por_nombre || c.tels));
   if (!cs.length) return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior</div><div class="small muted">${ico('check', 'sm')} No aparece en los históricos (${esc(revisados)}).</div></div>`;
-  const malos = fuertes.filter(c => c.malo).length;
-  return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior (${fuertes.length}${flojos.length ? ' + ' + flojos.length + ' por apellidos' : ''})</div>
+  const malos = fuertes.filter(c => c.malo).length, gF = hsAgrupar(fuertes), gA = hsAgrupar(flojos);
+  return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior (${gF.length}${gA.length ? ' + ' + gA.length + ' por apellidos' : ''})</div>
     ${malos ? `<div class="alert err small" style="margin:0 0 8px">${fuertes.some(c => c.malo && (c.por_dni || c.por_nombre)) ? 'Este cliente' : 'Una persona relacionada por teléfono'} tuvo arreglo de pago, bloqueo de crédito, cuenta incobrable o una solicitud rechazada, o está en una cartera que no es Gestión Telefónica o Telefónica #2. Revise antes de aprobar.</div>` : ''}
-    ${fuertes.map(hsItem).join('')}
-    ${flojos.length ? `<details class="hs-det hs-ape"${fuertes.length ? '' : ' open'}><summary>Mismos apellidos: ${flojos.length} posible${flojos.length === 1 ? '' : 's'} familiar${flojos.length === 1 ? '' : 'es'}${flojos.some(c => c.malo) ? ` (${flojos.filter(c => c.malo).length} con arreglo o bloqueo)` : ''}</summary>${flojos.map(hsItem).join('')}</details>` : ''}
+    ${gF.map(hsGrupo).join('')}
+    ${gA.length ? `<details class="hs-det hs-ape"${fuertes.length ? '' : ' open'}><summary>Mismos apellidos: ${gA.length} posible${gA.length === 1 ? '' : 's'} familiar${gA.length === 1 ? '' : 'es'}${gA.some(g => g.some(c => c.malo)) ? ` (${gA.filter(g => g.some(c => c.malo)).length} con arreglo o bloqueo)` : ''}</summary>${gA.map(hsGrupo).join('')}</details>` : ''}
   </div>`;
 }
 const hsRevisados = (dni, nombre, tels) => [String(dni || '').replace(/\D/g, '').length >= 8 && 'identidad', norm(nombre).length >= 8 && 'nombre y apellidos', tels.length && `${tels.length} teléfono${tels.length === 1 ? '' : 's'}`].filter(Boolean).join(', ') || 'sin datos para buscar';
@@ -12277,14 +12314,14 @@ function refiResHTML(s, r){
         ${r.autorizado ? `<div class="small" style="font-weight:600;color:var(--brand)">${autorizadoPor(s, 'ajuste_monto')}</div>${r.limCalc !== r.limAprob ? `<div class="small muted">Calculado: ${L(r.limCalc)}</div>` : ''}` : ''}</div>
       <div class="box" style="${r.disponible < (S.params.disponible_minimo ?? 2000) ? 'background:var(--red-bg)' : ''}"><div class="l">Disponible (monto libre)</div><div class="v">${L(r.disponible)}</div>${r.elegido != null && r.elegido !== r.limAprob ? `<div class="small" style="font-weight:600;color:var(--brand)">Cliente toma ${L(r.elegido)}</div>` : ''}</div>
       <div class="box"><div class="l">Pagos tardíos &gt;${reglasCredito().tard} / ≥7 días</div><div class="v">${r.tard3} / ${r.tard7}</div><div class="small muted">de ${r.total} pagos</div></div>
-      <div class="box"${r.tMan ? ' style="border:1.5px solid var(--brand)"' : ''}><div class="l">Tasa ${r.tMan ? 'fijada por el analista' : r.politicaB ? 'política tipo B' : r.pref ? 'preferencial' : 'nueva'}</div><div class="v">${pctT(r.tasaNueva)}</div><div class="small muted">${s.tasa_actual != null ? 'actual ' + (+s.tasa_actual * 100).toFixed(1).replace('.0','') + '%' + (r.yaPref ? ' (preferencial)' : '') : ''}${r.politicaB ? ' · tipo B' : r.pref ? ' · preferencial' : ' · normal'}</div>
-        ${r.prefMotivo ? `<div class="small" style="font-weight:600;color:${r.prefCalc ? 'var(--green)' : 'var(--red)'}">${r.prefMotivo}</div>` : ''}
+      <div class="box"${r.tMan ? ' style="border:1.5px solid var(--brand)"' : ''}><div class="l">Tasa ${r.tMan ? 'fijada por el analista' : r.politicaB ? 'política tipo B' : r.pref ? 'preferencial' : 'nueva'}${r.prefCalc && r.prefMotivo ? ii(esc(r.prefMotivo), 'Tasa preferencial') : ''}</div><div class="v">${pctT(r.tasaNueva)}</div><div class="small muted">${s.tasa_actual != null ? 'actual ' + (+s.tasa_actual * 100).toFixed(1).replace('.0','') + '%' + (r.yaPref ? ' (preferencial)' : '') : ''}${r.politicaB ? ' · tipo B' : r.pref ? ' · preferencial' : ' · normal'}</div>
+        ${/* Pedido de Somar (20-dic-2026): si la preferencial no aplica solo se muestra la tasa, sin el mensaje */ ''}
         ${s.dictamen_en ? `<div class="small" style="font-weight:600;color:var(--brand)">${autorizadoPor(s, 'ajuste_tasa')}</div>${r.prefCalc !== r.pref ? `<div class="small muted">Calculada: ${r.prefCalc ? 'preferencial' : 'normal'}</div>` : ''}` : ''}</div>
       ${r.reglasExtra && r.reglasExtra.hits.length ? `<div class="box full"><div class="l">Reglas adicionales aplicadas</div>${r.reglasExtra.hits.map(h => `<div class="small" style="font-weight:600">${esc(h.n)} <span class="muted">· ${esc(RX_ACC[h.t]?.t || '')}${h.v ? ' ' + (h.t === 'tope' ? L(h.v) : h.v + '%') : ''}</span></div>`).join('')}</div>` : ''}
       <div class="box"><div class="l">Próximo aumento</div><div class="v" style="font-size:calc(15px + var(--fs,0px))">${r.proxAum}</div></div>
       <div class="box"><div class="l">Próximo límite</div><div class="v">${r.proxLim == null ? 'BLOQUEADO' : L(r.proxLim)}</div></div>
-      <div class="box"><div class="l">Saldo actual del préstamo</div><div class="v">${L((+s.saldo_capital || 0) + (+s.saldo_intereses || 0))}</div>
-        <div class="small">Capital <b>${L(+s.saldo_capital || 0)}</b> · Intereses <b>${L(+s.saldo_intereses || 0)}</b></div></div>
+      ${tieneSaldoRefi(s) ? `<div class="box"><div class="l">Saldo actual del préstamo</div><div class="v">${L((+s.saldo_capital || 0) + (+s.saldo_intereses || 0))}</div>
+        <div class="small">Capital <b>${L(+s.saldo_capital || 0)}</b> · Intereses <b>${L(+s.saldo_intereses || 0)}</b></div></div>` : ''}
       ${dictamenBoxHTML(s, false, true)}
     </div>
     ${politicaBHTML(s, r)}
@@ -12319,10 +12356,13 @@ function politicaBHTML(s, r){
       Con la política tipo B: ${cond}. Quedaría en <b>${L(r.limB)}</b> en lugar de ${r.limCalc ? L(r.limCalc) : 'bloqueado'}.
       ${puede ? `<div class="btns" style="margin-top:8px"><button class="btn sm pri" id="bAplicar">Aplicar política tipo B</button></div>` : '<div class="muted">El analista decide si la aplica.</div>'}</div>`;
 }
+const tieneSaldoRefi = s => s.tipo !== 'reingreso';
 function refiHTML(s, c, edit){
   const r = calcRefi(s, c);
   const v = (k, pct) => s[k] == null || s[k] === '' ? '' : pct ? +(s[k] * 100).toFixed(2) : s[k];
   const dis = edit ? '' : 'disabled';
+  // Pedido de Somar (20-dic-2026): cada tipo pide solo lo suyo. El reingreso no tiene préstamo vigente: sin capital, intereses ni condonación.
+  const conSaldo = tieneSaldoRefi(s);
   const inp = (k, lbl, type = 'text', pct = false, ph = '') => `<div><label class="f">${lbl}</label><input data-rf="${k}" ${pct ? 'data-pct="1"' : ''} type="${type}" ${type === 'text' ? 'inputmode="decimal"' : ''} value="${v(k, pct)}" placeholder="${ph}" ${dis}></div>`;
   return `<div class="card" id="rfCard"><h4 class="sec" style="margin-top:0">Análisis de ${TIPO[s.tipo].toLowerCase()} · antigüedad y comportamiento</h4>
     <div class="grid2">
@@ -12330,9 +12370,9 @@ function refiHTML(s, c, edit){
       ${inp('ultimo_aumento', 'Último aumento de límite', 'date')}
       ${inp('limite_actual', 'Límite actual', 'text', false, 'L')}
       ${inp('pct_manual', '% límite manual (opcional)', 'text', true, 'Vacío = automático')}
-      ${inp('saldo_capital', 'Capital actual', 'text', false, 'L')}
+      ${conSaldo ? `${inp('saldo_capital', 'Capital actual', 'text', false, 'L')}
       ${inp('saldo_intereses', 'Intereses atrasados (PP)', 'text', false, 'L')}
-      ${inp('int_cuota_curso', 'Intereses de la cuota en curso (CDI)', 'text', false, 'Se condonan, no se descuentan')}
+      ${inp('int_cuota_curso', 'Intereses de la cuota en curso (CDI)', 'text', false, 'Se condonan, no se descuentan')}` : ''}
       ${inp('tasa_actual', 'Tasa actual %', 'text', true, 'Ej. 12')}
       ${s.tipo === 'refinanciamiento' && !s.politica_b ? `<div><label class="f">Modalidad</label><select data-rf="plan_pago" ${dis}><option value="nivelado">Insoluto (francés)</option><option value="solo_interes" ${s.plan_pago === 'solo_interes' ? 'selected' : ''}>Solo interés</option></select></div>`
         : esInsoluto(s) && !s.politica_b ? `<div><label class="f">Plan</label><input value="Insoluto (francés)" disabled></div>` : `<div><label class="f">Plan</label><select data-rf="plan_pago" ${dis} ${s.politica_b ? 'disabled title="Política tipo B: solo nivelado"' : ''}><option value="nivelado">Nivelado</option><option value="solo_interes" ${s.plan_pago === 'solo_interes' ? 'selected' : ''}>Solo interés</option></select></div>`}
@@ -17061,7 +17101,7 @@ function waCoinHTML(tel){
       <div class="coin-l1"><b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span>${x.cr ? `<span class="crz-b">Cartera ${esc(x.cr)}</span>` : ''}<span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span><span class="coin-ir">${ico('chevR')}</span></div>
       <div class="coin-nm">${el(x)}</div>${nota ? `<div class="coin-n"><span>${esc(et)}:</span> ${esc(nota)}</div>` : ''}</button>`; }).join('');
   const hist = !hsPuede() ? '' : h === undefined ? '<div class="small muted">Buscando en los sistemas anteriores…</div>' : h?.error ? `<div class="small muted">${esc(h.error)}</div>`
-    : (h.clientes || []).filter(c => c.tels || c.por_dni || c.por_nombre).slice(0, 6).map(hsItem).join('');
+    : hsAgrupar((h.clientes || []).filter(c => c.tels || c.por_dni || c.por_nombre)).slice(0, 6).map(hsGrupo).join('');
   const nada = !l.length && h && !h.error && !(h.clientes || []).some(c => c.tels || c.por_dni || c.por_nombre);
   return `<div class="coin wa-coin" id="waCoin"><div class="coin-h">Coincidencias del número${l.length ? ` (${l.length})` : ''}</div>
     ${l.some(x => x.rojo) ? '<div class="alert err small" style="margin:0 0 8px">Relacionado con solicitudes denegadas, rechazadas, desistidas o en una cartera de cobro de riesgo. Revise antes de pasarlo a la asesora.</div>' : ''}
