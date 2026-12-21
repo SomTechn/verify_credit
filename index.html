@@ -1746,7 +1746,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-21.1100';
+const APP_VER = '2026-12-21.1200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1757,6 +1757,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-21.1200', f:'21 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciar: filtro por modalidad', r:['asesor','analista','admin'], pop:false,
+      d:'Junto al buscador de Refinanciar hay una lista para ver solo una modalidad (por ejemplo Nivelado quincenal o Préstamo quincenal). Funciona junto con las pestañas, los filtros y el orden.' } ] },
   { v:'2026-12-21.1100', f:'21 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciamientos: buscador, rubro especial y transferencias aparte', r:['asesor','analista','admin'],
       d:'«Refinanciamientos que aplican» tiene buscador y cada cliente sale de la lista cuando vence su análisis; vuelve cuando el analista lo actualiza. En el análisis de Refinanciar se puede marcar rubro especial, y al crear la solicitud pasan el rubro especial y el ingreso promedio. Las transferencias por confirmar salen en su propia sección, aparte de las solicitudes en captura, análisis o completar datos, y ya no suman en el número de Mi trabajo.' } ] },
@@ -8928,7 +8931,7 @@ function pintarPosteo(){
 // ================== Refinanciar (clientes con disponible) ==================
 // Se carga la lista de préstamos y el reporte de cuotas del sistema; si el cliente está al día se calcula
 // disponible = límite asignado (o sugerido = capital del último préstamo) − balance total de sus préstamos.
-const RF = { corte:null, gest:{}, cargado:false, cargando:false, etapa:'pendiente', gf:'aldia', orden:'disp', q:'' };
+const RF = { corte:null, gest:{}, cargado:false, cargando:false, etapa:'pendiente', gf:'aldia', orden:'disp', q:'', mod:'' };
 // Pestañas por etapa de gestión (cada cliente cae en una sola). Pendiente y Aplica solo muestran clientes al día con disponible.
 const RF_ETAPAS = [['pendiente','Pendiente'],['aplica','Aplica'],['pausa','En pausa'],['noaplica','No aplica'],['contactado','Contactado'],['desembolsado','Desembolsado'],['bloqueado','🔒 Bloqueados'],['todos','Todos']];
 const rfKey = n => String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 180) || 'sin-nombre';
@@ -9073,6 +9076,7 @@ async function pintarRefi(){
     <div class="subtabs" id="rfEst"></div>
     <div class="filters" id="rfGf"></div>
     <div class="search"><input id="rfQ" type="search" placeholder="Buscar cliente…" value="${esc(RF.q)}" autocomplete="off">
+      <select id="rfMod" style="width:auto;flex:none;max-width:240px" title="Modalidad"><option value="">Todas las modalidades</option></select>
       <select id="rfOrden" style="width:auto;flex:none">
         <option value="disp">Mayor disponible</option><option value="nombre">Nombre A-Z</option><option value="balance">Mayor balance</option>
         <option value="fecha">Préstamo más antiguo</option><option value="atraso">Más atraso</option><option value="antig">Mayor antigüedad</option></select></div>
@@ -9081,6 +9085,7 @@ async function pintarRefi(){
   $('#rfOrden').value = RF.orden;
   let tq; $('#rfQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { RF.q = e.target.value; rfPintarLista(); }, 150); };
   $('#rfOrden').onchange = e => { RF.orden = e.target.value; rfPintarLista(); };
+  $('#rfMod').onchange = e => { RF.mod = e.target.value; rfPintar(); };   // filtro por modalidad (pedido de Somar 21-dic-2026)
   await rfCargar();
   if (S.tab !== 'refi') return;
   if (RF.det && rfPintarDetalle()) return;
@@ -9134,10 +9139,11 @@ function rfPintar(){
   const sinEtapa = ['atraso','bloq','todas'].includes(RF.gf);
   // Las pestañas de gestión (Pendiente, Aplica, No aplica…) siempre se ven. En los filtros sin etapa (En atraso, Bloqueados, Todos)
   // se muestran sin marcar con los conteos de Al día, y al tocar una se regresa a Al día.
-  const enGf = rows.filter(r => RF_GF[sinEtapa ? 'aldia' : RF.gf](r));
+  const rowsM = RF.mod ? rows.filter(r => (r.tipo || 'Otro') === RF.mod) : rows;   // los conteos siguen el filtro de modalidad
+  const enGf = rowsM.filter(r => RF_GF[sinEtapa ? 'aldia' : RF.gf](r));
   const nEt = k => k === 'todos' ? enGf.length : enGf.filter(r => r.etapa === k).length;
   $('#rfEst').innerHTML = RF_ETAPAS.filter(e => e[0] !== 'bloqueado').map(([k, t]) => `<button data-e="${k}" class="${!sinEtapa && RF.etapa === k ? 'on' : ''}">${t}<span class="n">${nEt(k)}</span></button>`).join('');
-  const nGf = k => rows.filter(r => RF_GF[k](r) && (['atraso','bloq','todas'].includes(k) || RF.etapa === 'todos' || r.etapa === RF.etapa)).length;
+  const nGf = k => rowsM.filter(r => RF_GF[k](r) && (['atraso','bloq','todas'].includes(k) || RF.etapa === 'todos' || r.etapa === RF.etapa)).length;
   $('#rfGf').innerHTML = RF_GFS().map(([k, t]) => `<button data-g="${k}" class="${RF.gf === k ? 'on' : ''}">${t} <b>${nGf(k)}</b></button>`).join('');
   $('#rfEst').querySelectorAll('[data-e]').forEach(b => b.onclick = () => { RF.etapa = b.dataset.e; if (sinEtapa) RF.gf = 'aldia'; rfPintar(); });
   $('#rfGf').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { RF.gf = b.dataset.g; rfPintar(); });
@@ -9160,6 +9166,7 @@ function rfFiltrar(rows){
   const out = rows.filter(r => {
     if (!sinEtapa && RF.etapa !== 'todos' && r.etapa !== RF.etapa) return false;
     if (!f(r)) return false;
+    if (RF.mod && (r.tipo || 'Otro') !== RF.mod) return false;
     return !q || rfKey(r.nombre).replace(/-/g, ' ').includes(q);
   });
   const by = { disp:(a, b) => b.disp - a.disp || b.bruto - a.bruto, nombre:(a, b) => a.nombre.localeCompare(b.nombre, 'es'), balance:(a, b) => b.balance - a.balance,
@@ -9169,6 +9176,16 @@ function rfFiltrar(rows){
 function rfPintarLista(rows){
   if (S.tab !== 'refi' || !$('#rfLista') || !RF.corte) return;
   rows = rows || rfCalcular().rows;
+  // Modalidades del corte para el filtro (con cuántos clientes tiene cada una en total)
+  const selM = $('#rfMod');
+  if (selM){
+    const cnt = {}; rows.forEach(r => { const t = r.tipo || 'Otro'; cnt[t] = (cnt[t] || 0) + 1; });
+    const mods = Object.keys(cnt).sort((a, b) => a.localeCompare(b, 'es'));
+    if (RF.mod && !cnt[RF.mod]) RF.mod = '';
+    const html = `<option value="">Todas las modalidades</option>${mods.map(t => `<option value="${esc(t)}">${esc(t)} (${cnt[t]})</option>`).join('')}`;
+    if (selM.dataset.h !== html){ selM.innerHTML = html; selM.dataset.h = html; }
+    selM.value = RF.mod;
+  }
   let lista = rfFiltrar(rows);
   const tot = lista.reduce((a, r) => a + (r.elegible ? r.disp : 0), 0);
   $('#rfCount').innerHTML = `${lista.length} cliente(s) · disponible <b>${rfL0(tot)}</b>`;
