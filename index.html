@@ -1746,7 +1746,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-21.1300';
+const APP_VER = '2026-12-21.1400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1757,6 +1757,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-21.1400', f:'21 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciar: el filtro de modalidad es Nivelado, Insoluto o Solo interés', r:['asesor','analista','admin'], pop:false,
+      d:'El filtro de modalidad ya no separa por frecuencia de pago: Nivelado junta quincenal, mensual y semanal, y lo mismo Insoluto y Solo interés.' } ] },
   { v:'2026-12-21.1300', f:'21 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciar: el disponible sigue al límite que se escribe', r:['analista','admin'], pop:false,
       d:'En Calificación y gestión, al escribir el límite (o al usar el monto aprobado como límite) la base y el disponible se recalculan en el momento, con la marca «sin guardar» hasta que se toque Guardar.' } ] },
@@ -9142,7 +9145,7 @@ function rfPintar(){
   const sinEtapa = ['atraso','bloq','todas'].includes(RF.gf);
   // Las pestañas de gestión (Pendiente, Aplica, No aplica…) siempre se ven. En los filtros sin etapa (En atraso, Bloqueados, Todos)
   // se muestran sin marcar con los conteos de Al día, y al tocar una se regresa a Al día.
-  const rowsM = RF.mod ? rows.filter(r => (r.tipo || 'Otro') === RF.mod) : rows;   // los conteos siguen el filtro de modalidad
+  const rowsM = RF.mod ? rows.filter(r => rfModalidad(r.tipo) === RF.mod) : rows;   // los conteos siguen el filtro de modalidad
   const enGf = rowsM.filter(r => RF_GF[sinEtapa ? 'aldia' : RF.gf](r));
   const nEt = k => k === 'todos' ? enGf.length : enGf.filter(r => r.etapa === k).length;
   $('#rfEst').innerHTML = RF_ETAPAS.filter(e => e[0] !== 'bloqueado').map(([k, t]) => `<button data-e="${k}" class="${!sinEtapa && RF.etapa === k ? 'on' : ''}">${t}<span class="n">${nEt(k)}</span></button>`).join('');
@@ -9163,13 +9166,16 @@ const RF_GF = {
   bloq: r => r.bloq,
   todas: () => true };
 const RF_GFS = () => [['aldia','Al día'], ['aumento','Para aumento de límite'], ['nuevoaum','Clientes nuevos para aumento'], ['menos',`Préstamo con menos de ${rfDiasAum()} días`], ['sugerido','Sin límite asignado'], ['atraso','En atraso'], ['bloq','Bloqueados'], ['todas','Todos']];
+// Modalidad del préstamo sin la frecuencia (pedido de Somar 21-dic-2026): Nivelado, Insoluto o Solo interés (PREST.)
+const RF_MODS = ['Nivelado', 'Insoluto', 'Solo interés', 'Otra'];
+const rfModalidad = t => /^NIVELADO/i.test(t || '') ? 'Nivelado' : /^INSOLUTO/i.test(t || '') ? 'Insoluto' : /^PREST/i.test(t || '') ? 'Solo interés' : 'Otra';
 function rfFiltrar(rows){
   const q = RF.q.trim() ? rfKey(RF.q).replace(/-/g, ' ') : '';
   const f = RF_GF[RF.gf] || RF_GF.aldia, sinEtapa = ['atraso','bloq','todas'].includes(RF.gf);
   const out = rows.filter(r => {
     if (!sinEtapa && RF.etapa !== 'todos' && r.etapa !== RF.etapa) return false;
     if (!f(r)) return false;
-    if (RF.mod && (r.tipo || 'Otro') !== RF.mod) return false;
+    if (RF.mod && rfModalidad(r.tipo) !== RF.mod) return false;
     return !q || rfKey(r.nombre).replace(/-/g, ' ').includes(q);
   });
   const by = { disp:(a, b) => b.disp - a.disp || b.bruto - a.bruto, nombre:(a, b) => a.nombre.localeCompare(b.nombre, 'es'), balance:(a, b) => b.balance - a.balance,
@@ -9182,8 +9188,8 @@ function rfPintarLista(rows){
   // Modalidades del corte para el filtro (con cuántos clientes tiene cada una en total)
   const selM = $('#rfMod');
   if (selM){
-    const cnt = {}; rows.forEach(r => { const t = r.tipo || 'Otro'; cnt[t] = (cnt[t] || 0) + 1; });
-    const mods = Object.keys(cnt).sort((a, b) => a.localeCompare(b, 'es'));
+    const cnt = {}; rows.forEach(r => { const t = rfModalidad(r.tipo); cnt[t] = (cnt[t] || 0) + 1; });
+    const mods = RF_MODS.filter(t => cnt[t]);
     if (RF.mod && !cnt[RF.mod]) RF.mod = '';
     const html = `<option value="">Todas las modalidades</option>${mods.map(t => `<option value="${esc(t)}">${esc(t)} (${cnt[t]})</option>`).join('')}`;
     if (selM.dataset.h !== html){ selM.innerHTML = html; selM.dataset.h = html; }
