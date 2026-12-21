@@ -1746,7 +1746,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-20.1300';
+const APP_VER = '2026-12-21.0100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1757,6 +1757,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-21.0100', f:'21 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: el aviso de chats con 30 minutos sin respuesta ya no suena', r:['asistente','asesor','admin'], pop:false,
+      d:'El aviso sigue llegando y se sigue viendo, pero ya no suena la caja ni lo lee la voz, y en el teléfono o la computadora llega sin sonido. Los demás avisos suenan igual que antes.' } ] },
   { v:'2026-12-20.1300', f:'20 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: «Al bot» solo aparece con el bot encendido', r:['admin','asistente'], pop:false,
       d:'Con el bot apagado, el bot no puede seguir ningún chat: solo alcanzaba a mandar el saludo y el cliente se quedaba sin respuesta. Por eso el botón «Al bot» ahora solo aparece cuando el bot está contestando.' } ] },
@@ -3695,6 +3698,7 @@ function avisoApp(t, b, id, o = {}){
   if (AVISO.ult[k]) return false;
   AVISO.ult[k] = ahora;
   if (o.k) avisoGrande(t, b); else toast(`${t}: ${b}`, false, true);
+  if (/^wasr-/.test(o.k || '')) return true;   // chats con 30 min sin respuesta: se ve el aviso, sin caja ni voz
   sonarAviso(t, b, o.voz); return true;
 }
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};

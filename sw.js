@@ -55,8 +55,9 @@ self.addEventListener('push', e => {
     cs.forEach(c => c.postMessage({ aviso: { title: d.title || 'VerifyCredit', body: d.body || '', id: d.id || null, k: d.k || null, voz: d.voz != null ? d.voz : null, ts: Date.now() } }));
     // si la app está en pantalla, el aviso ya se ve y suena dentro de ella (Safari exige mostrarlo siempre)
     if (!apple && cs.some(c => c.visibilityState === 'visible' && c.focused)) return;
+    const callado = /^wasr-/.test(d.k || '');   // chats con 30 min sin respuesta: llega sin sonido
     return self.registration.showNotification(d.title || 'VerifyCredit', {
-      body: d.body || '', tag: d.tag || 'vc', renotify: true, icon: url('icon-192.png'), badge: url('badge-96.png'), data: { id: d.id || null, k: d.k || null } });
+      body: d.body || '', tag: d.tag || 'vc', renotify: !callado, silent: callado, icon: url('icon-192.png'), badge: url('badge-96.png'), data: { id: d.id || null, k: d.k || null } });
   }));
 });
 self.addEventListener('notificationclick', e => {
