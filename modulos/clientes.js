@@ -558,7 +558,8 @@ async function clAbrirGestion(st){
 }
 // Primer y último préstamo del cliente (por fecha de desembolso; anulados fuera)
 const clPrsOrden = st => ((st.f && st.f.prestamos) || []).filter(p => p.fecha_desembolso && p.estado !== 'anulado').slice().sort((a, b) => clDia(a.fecha_desembolso).localeCompare(clDia(b.fecha_desembolso)) || a.id - b.id);
-const clPrimerPrestamo = st => { const p = clPrsOrden(st)[0]; return p ? clDia(p.fecha_desembolso) : null; };
+const clPrimerPrestamo = st => { const p = clPrsOrden(st)[0], a = p ? clDia(p.fecha_desembolso) : null, y = st.f?.cliente?.yit_primer_prestamo ? clDia(st.f.cliente.yit_primer_prestamo) : null;   // YIT: el préstamo #1 aunque no se haya copiado
+  return a && y ? (y < a ? y : a) : a || y; };
 const clUltimoPrestamo = st => clPrsOrden(st).pop() || null;
 function clCarteraHTML(st){
   const k = st.ex && st.ex.cartera, ed = st.ex && st.ex.cartera_editable && typeof carterasLista === 'function', cambios = (st.ex && st.ex.cartera_cambios) || [];
