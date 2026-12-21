@@ -1727,7 +1727,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/visor.js?v=3"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
-<script src="modulos/refi-detalle.js?v=23"></script>
+<script src="modulos/refi-detalle.js?v=24"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=32"></script>
 <script src="modulos/caja.js?v=7"></script>
@@ -1746,7 +1746,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-21.1030';
+const APP_VER = '2026-12-21.1100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1757,6 +1757,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-21.1100', f:'21 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciamientos: buscador, rubro especial y transferencias aparte', r:['asesor','analista','admin'],
+      d:'«Refinanciamientos que aplican» tiene buscador y cada cliente sale de la lista cuando vence su análisis; vuelve cuando el analista lo actualiza. En el análisis de Refinanciar se puede marcar rubro especial, y al crear la solicitud pasan el rubro especial y el ingreso promedio. Las transferencias por confirmar salen en su propia sección, aparte de las solicitudes en captura, análisis o completar datos, y ya no suman en el número de Mi trabajo.' } ] },
   { v:'2026-12-21.0200', f:'21 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: el perfil del cliente se guarda solo', r:['asistente','asesor','analista','admin'], pop:false,
       d:'Lo que se escribe en el perfil del chat (empresa, ciudad, sector, colonia y nota) se guarda solo un segundo después de dejar de escribir. Ya no se pierde al recargar la app ni al cambiar de chat, y el chat se queda en «Perfil completo». El botón «Guardar perfil» sigue funcionando.' } ] },
@@ -4080,7 +4083,7 @@ document.addEventListener('click', e => {
 // ---------- Navegación ----------
 function navBadge(k, f){
   let n = 0;
-  if (k === 'trabajo') n = trabajoDatos().toca.length + trabajoComentarios().length;   // 16-dic-2026: las sugerencias de refinanciamiento no suman
+  if (k === 'trabajo') n = trabajoDatos().toca.length + trabajoComentarios().length;   // 16-dic-2026: las sugerencias de refinanciamiento no suman; 21-dic-2026: las transferencias por confirmar tampoco
   else if (k === 'prospectos') n = PB.lista.filter(p => p.estado === 'nuevo').length;
   else if (k === 'whatsapp') n = waSinLeer();
   else if (k === 'nivelado') n = esGestor() && NV.d ? nvStats(NV.d.rows || []).hoy : 0;
@@ -4152,8 +4155,10 @@ function esMia(s){
   return s.asesor_id === yo || s.analista_id === yo || s.analisis_tomado_por === yo || s.desembolsado_por === yo;
 }
 function trabajoDatos(){
-  const yo = S.me?.id, r = rol(), toca = [], esperaMap = {}, abiertas = S.sols.filter(s => !s.importado && !CERRADAS.includes(s.estado));
-  const add = (s, tono, motivo, acc, chips = '') => toca.push({ s, tono, motivo, acc, chips });
+  const yo = S.me?.id, r = rol(), toca = [], transf = [], esperaMap = {}, abiertas = S.sols.filter(s => !s.importado && !CERRADAS.includes(s.estado));
+  // Las transferencias por confirmar van en su propia sección y no suman en el contador de Mi trabajo (pedido de Somar 21-dic-2026)
+  const add = (s, tono, motivo, acc, chips = '') => { const it = { s, tono, motivo, acc, chips };
+    if (s.estado !== 'desembolso_pendiente') toca.push(it); else if (!transf.some(x => x.s.id === s.id)) transf.push(it); };
   const esp = (k, t, i) => { (esperaMap[k] = esperaMap[k] || { t, i, n:0 }).n++; };
   const tAg = s => `lleva ${hace(s.estado_desde || s.creado_en).replace(/^hace /, '')}`;
   if (r === 'asesor' || r === 'admin' || gerenteAct()){
@@ -4215,7 +4220,7 @@ function trabajoDatos(){
   }
   const ini = hoyIni(), cerradas = S.sols.filter(s => CERRADAS.includes(s.estado) && new Date(s.cerrado_en || s.desembolsado_en || 0) >= ini
     && esMia(s));
-  return { toca, espera:Object.values(esperaMap), cerradas };
+  return { toca, transf, espera:Object.values(esperaMap), cerradas };
 }
 function trabajoKpis(d){
   const r = rol(), ini = hoyIni();
@@ -4430,6 +4435,7 @@ function pintarTrabajo(){
             <div class="mt-acc"><button class="mt-b" data-ma="com" data-id="${s.id}">${ico('chat')}Leer y responder</button></div></div>`; }).join('')}` : ''}
       ${r === 'verificador' && recUna && !listaT.length ? '' : `<div class="mt-sec">${r === 'verificador' ? (recUna ? 'Próximas visitas' : 'Visitas asignadas') : 'Te toca a ti'} <small>${listaT.length} solicitud(es)</small></div>
       ${listaT.length ? listaT.map(trabajoCard).join('') : coms.length ? `<div class="mt-vacio">${ico('check')}<div><b>Nada más pendiente.</b><div class="muted small">Solo le quedan los comentarios de arriba.</div></div></div>` : celebracionHTML()}`}
+      ${d.transf.length ? `<div class="mt-sec">Transferencias por confirmar${ii('Van aparte de las solicitudes en captura, análisis o completar datos y no suman en el contador de Mi trabajo.', 'Transferencias por confirmar')} <small>${d.transf.length} solicitud(es)</small></div>${d.transf.map(trabajoCard).join('')}` : ''}
       ${es('asesor') && typeof rfTrabajoMontar === 'function' ? '<div id="mtRefi"></div>' : ''}
     </div><div class="mt-side">
       <div class="mt-ritmo mt-ritmo-pc">${ritmoHTML()}</div>
@@ -4581,6 +4587,7 @@ function vtPintar(ya){
   const d = trabajoDatos(), coms = trabajoComentarios(), r = rol(), ahora = new Date(), ini = hoyIni();
   const its = d.toca.map(x => { const s = x.s, seg = segHabiles(mtDesde(s), ahora, s.en_espera ? null : respUid(s));
     return { x, s, seg, cls: s.en_espera ? 'esp' : s.estado === 'desembolso_pendiente' ? 'ger' : semPaso(seg, pasoActual(s), s), tomar: x.acc.some(a => a[0] === 'tomar') }; });
+  const itsG = d.transf.map(x => ({ x, s:x.s, seg:0, cls:'ger', tomar:false }));   // transferencias por confirmar: aparte y sin contar
   const late = its.filter(i => i.cls === 'late').sort((a, b) => b.seg - a.seg);
   const paso = s => PASO[pasoActual(s)]?.t || estT(s);
   const pl = i => `<span class="pl ${i.cls === 'ger' ? 'esp' : i.cls}">${i.cls === 'esp' ? 'En espera' : i.cls === 'ger' ? 'Por confirmar' : fmtDur(i.seg)}</span>`;
@@ -4618,7 +4625,8 @@ function vtPintar(ya){
     <div class="ls">
       ${coms.length ? `<div class="sec">Comentarios nuevos (${coms.length})</div>${coms.slice(0, 3).map(s => `<div class="it" data-vt="com" data-id="${s.id}" role="button" tabindex="0"><div class="tx"><div class="nm">${esc(s.nombre_cliente)}</div><div class="dt">${comNuevos(s).length} comentario(s) sin leer</div></div><button class="bt" data-vt="com" data-id="${s.id}">Leer</button></div>`).join('')}` : ''}
       ${its.length ? `<div class="sec">${r === 'verificador' ? 'Visitas asignadas' : 'Te toca a ti'} (${its.length})</div>${its.map(fila).join('')}`
-        : coms.length ? '' : '<div class="vac"><b>Todo al día</b>No tiene nada pendiente por ahora.</div>'}
+        : coms.length || itsG.length ? '' : '<div class="vac"><b>Todo al día</b>No tiene nada pendiente por ahora.</div>'}
+      ${itsG.length ? `<div class="sec">Transferencias por confirmar (${itsG.length})</div>${itsG.map(fila).join('')}` : ''}
     </div>
     <div class="ft"><button class="bt" data-vt="compacto">Compactar</button><button class="lk" data-vt="ir">Ir a VerifyCredit</button></div>`;
 }

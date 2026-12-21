@@ -33,7 +33,7 @@ function rfCerrarDetalle(fromPop){
 function rfaDatos(r){
   const a = r.g.analisis || {};
   const primero = r.nv?.fecha || r.prest.map(p => p.f).filter(Boolean).sort()[0] || null;
-  return { pagos:pgOrdenar(a.pagos || []), frec:a.frec || pgFrec(r.tipo), prom:a.prom ?? null,
+  return { pagos:pgOrdenar(a.pagos || []), frec:a.frec || pgFrec(r.tipo), prom:a.prom ?? null, rubro:!!a.rubro,
     // Fecha de ingreso: la que puso el analista a mano se respeta; si no, se busca en el historial (rfaFechaIngreso)
     fecha_ingreso:a.fi_manual ? a.fecha_ingreso : (a.fecha_ingreso || primero), fi_manual:!!a.fi_manual, ultimo_aumento:a.ultimo_aumento ?? null,
     limite_actual:a.limite_actual ?? (r.limG ?? r.capital), tasa_actual:a.tasa_actual ?? null, tasa_nueva:a.tasa_nueva ?? null, cuota:a.cuota || null, res:a.res || null,
@@ -57,7 +57,7 @@ function rfaCalc(r, a){
   const sinProm = !(+a.prom > 0);
   const s = { tipo:'refinanciamiento', fecha_ingreso:a.fecha_ingreso || null, ultimo_aumento:sinProm ? hoyHN() : (a.ultimo_aumento || null),
     limite_actual:+a.limite_actual || 0, tasa_actual:a.tasa_actual ?? null, tasa_solo_interes:a.tasa_nueva ?? null, saldo_capital:r.balance, saldo_intereses:0, pagos_historial:a.pagos, tipo_pago:a.frec,
-    plan_pago:'insoluto', rubro_especial:false };
+    plan_pago:'insoluto', rubro_especial:!!a.rubro };
   const x = calcRefi(s, { promedio:sinProm ? 0 : +a.prom });
   const bloqTard = x.pa.tard >= rfaNoAplicaDesde();
   return { ...x, sinProm, bloqTard, noAplica:bloqTard && !a.ignorar_tard };
@@ -162,6 +162,7 @@ function rfPintarDetalle(){
             <div><label class="f">Último aumento de límite</label><input id="rfaAum" type="date" max="${hoyHN()}" value="${A.ultimo_aumento || ''}" ${dis}></div>
             <div><label class="f">Tasa actual % (mensual)</label><input id="rfaTa" inputmode="decimal" placeholder="Ej. 20" value="${A.tasa_actual != null ? +(A.tasa_actual * 100).toFixed(4) : ''}" ${dis}></div>
             <div><label class="f">Balance del corte</label><input value="${L(r.balance)}" disabled></div>
+            <div><label class="f">Rubro especial${ii('Si es Sí, la solicitud se crea marcada como rubro especial. El ingreso promedio también pasa a la solicitud.', 'Rubro especial')}</label><select id="rfaRubro" ${dis}><option value="0">No</option><option value="1" ${A.rubro ? 'selected' : ''}>Sí</option></select></div>
           </div>
           <label class="f" style="margin-top:14px">Comportamiento de pago</label>
           <div id="rfaPagos"></div>
@@ -289,6 +290,7 @@ function rfPintarDetalle(){
   if (ed){
     q('#rfaFrec').onchange = e => guardarA({ frec:e.target.value }, 'Frecuencia guardada');
     q('#rfaProm').onchange = e => guardarA({ prom:num0(e.target.value) }, 'Ingreso promedio guardado');
+    q('#rfaRubro').onchange = e => guardarA({ rubro:e.target.value === '1' }, e.target.value === '1' ? 'Marcado como rubro especial' : 'Ya no es rubro especial');
     q('#rfaLim').onchange = e => guardarA({ limite_actual:num0(e.target.value) }, 'Límite actual guardado');
     pgFechaInput(q('#rfaIng'), v => { q('#rfaIngNota').textContent = 'Puesta por el analista'; guardarA({ fecha_ingreso:v, fi_manual:!!v }, 'Fecha de ingreso guardada'); });
     pgFechaInput(q('#rfaAum'), v => guardarA({ ultimo_aumento:v }, 'Último aumento guardado'));
@@ -340,12 +342,19 @@ function rfPintarDetalle(){
 // (11-dic-2026, pedido de Somar) Salen aparte de las solicitudes, en el área de trabajo del asesor. Desde ahí el asesor
 // marca al cliente como contactado o crea la solicitud de refinanciamiento. Un cliente sale de la lista al marcarlo
 // contactado, al colocarlo o cuando ya tiene una solicitud. La lista es la misma para todos los asesores.
+// (21-dic-2026, pedido de Somar) También sale cuando vence el análisis (refi_vigencia_dias desde el día del análisis o, si no
+// tiene análisis guardado, desde que se marcó «Aplica»). Vuelve a salir cuando el analista lo actualiza.
+function rfVenceAnalisis(g){
+  const ts = g?.analisis?.res?.en || g?.aplica_si_en; if (!ts) return null;
+  return rfSumaDias(rfDiaHN(ts), rfVigDias());
+}
 function rfParaAsesor(){
   if (!RF.cargado || !RF.corte) return (RF.nAsesor = 0, []);
   // Sale de la lista si tiene una solicitud abierta o una creada después de marcarlo «Aplica».
   // Una solicitud ya cerrada de antes (por ejemplo el préstamo que tiene ahora) no lo esconde.
   const yaGestionado = r => !!r.sol && (!CERRADAS.includes(r.sol.estado) || (!!r.g.aplica_si_en && new Date(r.sol.creado_en) >= new Date(r.g.aplica_si_en)));
-  const l = rfCalcular().rows.filter(r => r.etapa === 'aplica' && !yaGestionado(r))
+  const vigente = r => { const v = rfVenceAnalisis(r.g); return !v || hoyHN() <= v; };
+  const l = rfCalcular().rows.filter(r => r.etapa === 'aplica' && !yaGestionado(r) && vigente(r))
     .sort((a, b) => String(a.g.aplica_si_en || '').localeCompare(String(b.g.aplica_si_en || '')) || b.disp - a.disp);
   RF.nAsesor = l.length;
   return l;
@@ -360,16 +369,25 @@ function rfTrabajoHTML(){
   const l = rfParaAsesor();
   if (!l.length) return '';
   return `<div class="mt-sec" style="margin-top:18px">Refinanciamientos que aplican <small>${l.length} cliente(s)</small></div>
-    <div class="mt-kpi" style="margin-bottom:10px"><span>Suman disponibles para refinanciar</span><b>${rfL0(l.reduce((t, r) => t + (+r.disp || 0), 0))}</b></div>` + l.map(r => {
+    <div class="mt-kpi" style="margin-bottom:10px"><span>Suman disponibles para refinanciar</span><b>${rfL0(l.reduce((t, r) => t + (+r.disp || 0), 0))}</b></div>
+    <div class="mt-srch cb-srch">${ico('search', 'sm')}<input id="mtRefiQ" placeholder="Buscar cliente en refinanciamientos" value="${esc(RF.mtq || '')}" autocomplete="off"></div>
+    <div id="mtRefiL">${rfTrabajoLista(l)}</div>`;
+}
+// Buscador de la sección (21-dic-2026): por nombre o tipo de préstamo, sin importar tildes ni mayúsculas
+const rfSinTildes = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function rfTrabajoLista(l){
+  const t = rfSinTildes(RF.mtq).trim(), ls = t ? l.filter(r => t.split(/\s+/).every(p => rfSinTildes(r.nombre + ' ' + (r.tipo || '')).includes(p))) : l;
+  if (!ls.length) return `<div class="muted small" style="padding:6px 2px 10px">Ningún cliente coincide con «${esc(RF.mtq)}».</div>`;
+  return ls.map(r => {
     const g = r.g, A = rfaDatos(r);
     let cuota = '';
     try {
       if (A.pagos.length && A.cuota?.plazo){ const X = rfaCalc(r, A), q = insoluto(X.limCalc, X.tasaNueva, A.cuota.plazo, A.cuota.frec);
         cuota = ` · cuota a ofrecer: ${A.cuota.plazo} meses, ${A.cuota.frec === 'Mensual' ? 'mensual' : 'quincenal'} de <b>${insL(q.cuota)}</b>`; }
     } catch(e){}
-    const lim = g.limite ?? r.limG;
+    const lim = g.limite ?? r.limG, vence = rfVenceAnalisis(g);
     return `<div class="mt-c vi" data-rfk="${esc(r.k)}"><div class="mt-tx"><div class="mt-nm">${esc(r.nombre)} <span class="chip c-teal">Aplica</span></div>
-      <div class="mt-meta">${esc(r.tipo || '')} · balance ${L(r.balance)}${g.aplica_si_en ? ` · marcado ${hace(g.aplica_si_en)}` : ''}</div>
+      <div class="mt-meta">${esc(r.tipo || '')} · balance ${L(r.balance)}${g.aplica_si_en ? ` · marcado ${hace(g.aplica_si_en)}` : ''}${vence ? ` · vence ${rfFd(vence)}` : ''}</div>
       <div class="mt-why">${lim != null ? `Límite <b>${rfL0(lim)}</b> · ` : ''}disponible <b>${rfL0(r.disp)}</b>${cuota}${g.comentario ? `<br><span class="muted">${esc(String(g.comentario).slice(0, 160))}</span>` : ''}</div></div>
       <div class="mt-acc"><button class="mt-b" data-rfa="sol" data-rfk="${esc(r.k)}">${ico('plus')}Crear solicitud</button>
         <button class="mt-b gh" data-rfa="con" data-rfk="${esc(r.k)}">${ico('check')}Marcar contactado</button></div></div>`;
@@ -377,9 +395,7 @@ function rfTrabajoHTML(){
 }
 // Pinta la sección en #mtRefi y la recarga si la información tiene más de 2 minutos
 function rfTrabajoMontar(){
-  const pintarSec = () => {
-    const el = document.getElementById('mtRefi'); if (S.tab !== 'trabajo' || !el) return;
-    try { el.innerHTML = rfTrabajoHTML(); } catch(e){ el.innerHTML = ''; return; }
+  const enlazar = el => {
     el.querySelectorAll('.mt-c').forEach(c => c.onclick = e => {
       if (e.target.closest('button,a')) return;
       RF.volverSig = 'trabajo'; S.tab = 'refi'; pintarTabs(); rfAbrir(c.dataset.rfk);
@@ -391,28 +407,47 @@ function rfTrabajoMontar(){
       run(b, async () => { await rfGuardar(k, { contactado:true, fecha_contacto:hoyHN() }, `${r.nombre}: marcado como contactado`); pintarSec(); pintarTabs(); });
     });
   };
+  const pintarSec = () => {
+    const el = document.getElementById('mtRefi'); if (S.tab !== 'trabajo' || !el) return;
+    const foco = document.activeElement?.id === 'mtRefiQ';
+    try { el.innerHTML = rfTrabajoHTML(); } catch(e){ el.innerHTML = ''; return; }
+    enlazar(el);
+    const q = document.getElementById('mtRefiQ'); if (!q) return;
+    if (foco){ try { q.focus({ preventScroll:true }); q.setSelectionRange(q.value.length, q.value.length); } catch(e){} }
+    q.oninput = () => {
+      RF.mtq = q.value; const lw = document.getElementById('mtRefiL'); if (!lw) return;
+      try { lw.innerHTML = rfTrabajoLista(rfParaAsesor()); } catch(e){ return; }
+      enlazar(lw);
+    };
+  };
   pintarSec();
   if (!RF.cargado || Date.now() - (RF.cargadoAt || 0) > 120000) rfCargar(RF.cargado).then(() => { RF.cargadoAt = Date.now(); pintarSec(); pintarTabs(); }).catch(() => {});
 }
 // ---------- Solicitud de refinanciamiento o reingreso: se carga el análisis hecho en Refinanciar ----------
-// Si el analista ya completó el análisis del cliente en Refinanciar (dentro de su vigencia, 30 días, y sin bloqueo), al abrir
+// Si el analista ya completó el análisis del cliente en Refinanciar (dentro de su vigencia y sin bloqueo), al abrir
 // la solicitud vacía (sin historial de pagos ni ingresos) se llenan: fecha de ingreso, último aumento, límite actual,
 // tasa actual, forma de pago, historial de pagos y el ingreso promedio (como un ingreso). Solo quien puede editar.
+// (21-dic-2026, pedido de Somar) El ingreso promedio y el rubro especial pasan aunque el análisis de pagos no esté completo,
+// si se guardaron dentro de la vigencia.
 // RF se declara en index.html después de cargar este archivo: no tocarlo al cargar.
 async function rfPrecargaDatos(nombre){
   const r = await sb.from('refi_clientes').select('analisis,bloqueado').eq('clave', rfKey(nombre)).maybeSingle();
   const a = r.data?.analisis;
-  if (r.error || !a?.res?.completo || r.data.bloqueado) return null;
-  if (!a.res.en || Date.now() - new Date(a.res.en).getTime() > rfVigDias() * 864e5) return null;   // vigencia del análisis (30 días)
+  if (r.error || !a?.res?.en || r.data.bloqueado) return null;
+  if (Date.now() - new Date(a.res.en).getTime() > rfVigDias() * 864e5) return null;   // vigencia del análisis
+  if (!a.res.completo && !(+a.prom > 0) && !a.rubro) return null;
   return a;
 }
 async function rfPrecargaSolicitud(s){
   const a = await rfPrecargaDatos(s.nombre_cliente); if (!a) return null;
-  const datos = {};
-  for (const k of ['fecha_ingreso', 'ultimo_aumento', 'limite_actual', 'tasa_actual']) if (a[k] != null && a[k] !== '') datos[k] = a[k];
-  if (Array.isArray(a.pagos) && a.pagos.length && !(s.pagos_historial || []).length) datos.pagos_historial = a.pagos;
-  const frec = ['Mensual', 'Quincenal', 'Semanal'].includes(a.frec) ? a.frec : null;
-  if (frec && frec !== s.tipo_pago){ await rpc('actualizar_datos_analisis', { p_id:s.id, p_tipo_pago:frec, p_rubro_especial:!!s.rubro_especial }); s.tipo_pago = frec; }
+  const completo = !!a.res.completo, datos = {};
+  if (completo){
+    for (const k of ['fecha_ingreso', 'ultimo_aumento', 'limite_actual', 'tasa_actual']) if (a[k] != null && a[k] !== '') datos[k] = a[k];
+    if (Array.isArray(a.pagos) && a.pagos.length && !(s.pagos_historial || []).length) datos.pagos_historial = a.pagos;
+  }
+  const frec = completo && ['Mensual', 'Quincenal', 'Semanal'].includes(a.frec) ? a.frec : s.tipo_pago, rubro = !!s.rubro_especial || !!a.rubro;
+  const rubroNuevo = rubro !== !!s.rubro_especial;
+  if (frec !== s.tipo_pago || rubroNuevo){ await rpc('actualizar_datos_analisis', { p_id:s.id, p_tipo_pago:frec, p_rubro_especial:rubro }); s.tipo_pago = frec; s.rubro_especial = rubro; }
   if (Object.keys(datos).length){ await rpc('actualizar_datos_refi', { p_id:s.id, p_datos:datos }); Object.assign(s, datos); }
   let conIng = false;
   const ing = S.detData?.s?.id === s.id ? S.detData.ing : null;
@@ -421,8 +456,9 @@ async function rfPrecargaSolicitud(s){
     await dbw({ t:'ins', tabla:'ingresos', row:{ solicitud_id:s.id, fecha:hoyHN(), monto:+(+a.prom / (f || 1)).toFixed(2), categoria:'salario' } });
     conIng = true;
   }
-  const l = S.sols.find(x => x.id === s.id); if (l && l !== s) Object.assign(l, datos, { tipo_pago:s.tipo_pago });
-  return { conIng };
+  const l = S.sols.find(x => x.id === s.id); if (l && l !== s) Object.assign(l, datos, { tipo_pago:s.tipo_pago, rubro_especial:s.rubro_especial });
+  if (!completo && !conIng && !rubroNuevo) return null;
+  return { conIng, completo, rubro:rubroNuevo };
 }
 // Saldos del préstamo actual desde la última carga de Cobro (15-dic-2026): si la solicitud no los tiene, se llenan
 // «Capital actual» (balance de capital del préstamo) e «Intereses atrasados (PP)» (interés + mora de las cuotas ya vencidas).
@@ -456,7 +492,8 @@ function rfPrecargaAuto(s){
   RF.pre[s.id] = 1;
   rfPrecargaSolicitud(s).then(r => {
     if (!r || S.det !== s.id) return;
-    toast('Se cargó el análisis que el analista hizo en Refinanciar. Revíselo.');
+    toast(r.completo ? 'Se cargó el análisis que el analista hizo en Refinanciar. Revíselo.'
+      : `Se cargó ${[r.conIng ? 'el ingreso promedio' : '', r.rubro ? 'el rubro especial' : ''].filter(Boolean).join(' y ') || 'lo'} que puso el analista en Refinanciar. Revíselo.`);
     r.conIng ? recargarIngresos() : renderDetalleParcial();
   }).catch(e => { console.error(e); RF.pre[s.id] = 0; });
 }
