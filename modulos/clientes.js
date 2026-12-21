@@ -258,8 +258,8 @@ async function abrirFichaCliente(id){
 async function clCargar(st){
   try {
     const famP = typeof famCargar === 'function' ? famCargar(st) : null;   // familia y referencias (familia.js)
-    const [f, ex, tels, ev] = await Promise.all([rpc('cliente_ficha', { p_id:st.id }), rpc('cliente_ficha_extra', { p_id:st.id }).catch(() => null), rpc('cliente_telefonos', { p_id:st.id }).catch(() => null), rpc('cliente_domicilio_eventos', { p_cliente_id:st.id }).catch(() => [])]);
-    st.ex = ex || { abonos:{} }; st.ev = ev || [];
+    const [f, ex, tels, ev, ph] = await Promise.all([rpc('cliente_ficha', { p_id:st.id }), rpc('cliente_ficha_extra', { p_id:st.id }).catch(() => null), rpc('cliente_telefonos', { p_id:st.id }).catch(() => null), rpc('cliente_domicilio_eventos', { p_cliente_id:st.id }).catch(() => []), rpc('cliente_perfil_historial', { p_cliente_id:st.id }).catch(() => [])]);
+    st.ex = ex || { abonos:{} }; st.ev = ev || []; st.ph = ph || [];
     st.tels = clTelsLista(f.cliente, tels);
     await clFirmar([f.cliente.foto_path, ...f.archivos.map(a => a.path), ...f.prestamos.flatMap(p => [p.desembolso_comprobante_path, ...(p.abonos || []).map(a => a.comprobante_path)])]).catch(() => {});
     [st.ubic, st.refi] = await Promise.all([clUbicaciones(f), clRefiDe(f.cliente)]);
@@ -504,8 +504,9 @@ function clPerfilHTML(st){
     </div>
     <h2 class="cl-nombre">${esc(c.nombre)}</h2>
     ${c.cod_yit ? `<div class="small muted">Código YIT · ${esc(c.cod_yit)}</div>` : ''}
-    ${(() => { const desde = c.yit_registrado_en && (!c.creado_en || c.yit_registrado_en < c.creado_en) ? c.yit_registrado_en : c.creado_en;
-      return `<div class="cl-antig"><span>${desde === c.yit_registrado_en && c.yit_registrado_en ? 'Cliente desde' : 'Registrado'} ${clF(desde)}</span>${desde ? `<span class="cl-chip az">${clAntiguedad(desde)} de antigüedad</span>` : ''}</div>`; })()}
+    ${(() => { const pr1 = clPrimerPrestamo(st);   // (21-dic-2026, Somar) la antigüedad cuenta desde el primer préstamo
+      const desde = pr1 || (c.yit_registrado_en && (!c.creado_en || c.yit_registrado_en < c.creado_en) ? c.yit_registrado_en : c.creado_en);
+      return `<div class="cl-antig"><span>${pr1 ? 'Cliente desde' : 'Registrado'} ${clF(desde)}</span>${desde ? `<span class="cl-chip az">${clAntiguedad(desde)} de antigüedad</span>` : ''}${pr1 ? ii('Cuenta desde el desembolso de su primer préstamo.', 'Antigüedad') : ''}</div>`; })()}
     ${c.yit_copiado_en ? `<div class="small muted" style="margin-top:2px">Perfil copiado de YIT el ${clF(c.yit_copiado_en)}</div>` : ''}
     ${chips.length ? `<div class="cl-chips">${chips.join('')}</div>` : ''}
     ${clCarteraHTML(st)}
@@ -555,6 +556,10 @@ async function clAbrirGestion(st){
   const obs = new MutationObserver(() => { if (!vw.isConnected){ obs.disconnect(); abrirFichaCliente(id); } });
   obs.observe(document.body, { childList:true });
 }
+// Primer y último préstamo del cliente (por fecha de desembolso; anulados fuera)
+const clPrsOrden = st => ((st.f && st.f.prestamos) || []).filter(p => p.fecha_desembolso && p.estado !== 'anulado').slice().sort((a, b) => clDia(a.fecha_desembolso).localeCompare(clDia(b.fecha_desembolso)) || a.id - b.id);
+const clPrimerPrestamo = st => { const p = clPrsOrden(st)[0]; return p ? clDia(p.fecha_desembolso) : null; };
+const clUltimoPrestamo = st => clPrsOrden(st).pop() || null;
 function clCarteraHTML(st){
   const k = st.ex && st.ex.cartera, ed = st.ex && st.ex.cartera_editable && typeof carterasLista === 'function', cambios = (st.ex && st.ex.cartera_cambios) || [];
   if (st.cartEd && ed) return `<div class="cl-cartera cl-carted"><span>Cartera</span><select id="clCartSel" aria-label="Nueva cartera">${carterasLista().map(c => `<option value="${c.id}" ${k && c.id === k.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>
@@ -627,14 +632,29 @@ function clCreditoHTML(st){
       <div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito</div><div class="v">${L(c.limite_credito)}</div><div class="s">Disponible ${L(Math.max(+c.limite_credito - usado, 0))}</div></div>
       <div class="cl-kpi"><div class="cl-lbl">Ingreso promedio</div><div class="v">${ing.prom != null ? L(Math.round(ing.prom)) : +c.ingreso_verificado > 0 ? L(c.ingreso_verificado) : '—'}</div>
         <div class="s" style="${vc && vc.cls !== 've' ? `color:var(--${vc.cls === 'ro' ? 'red' : 'amber'});font-weight:600` : ''}">${!ing.n ? (+c.ingreso_verificado > 0 ? 'Según el análisis de la solicitud' : 'Sin comprobantes') : vc && vc.dias < 0 ? 'Comprobantes vencidos' : vc && vc.cls === 'am' ? `Comprobantes vencen en ${vc.dias} ${vc.dias === 1 ? 'día' : 'días'}` : `De ${ing.n} ${ing.n === 1 ? 'comprobante' : 'comprobantes'}`}</div></div>
-      <div class="cl-kpi"><div class="cl-lbl">Tasa aprobada</div><div class="v">${c.tasa_aprobada != null ? (+c.tasa_aprobada).toLocaleString('es-HN') + '%' : '—'}</div><div class="s">Por cuota</div></div>
-      <div class="cl-kpi"><div class="cl-lbl">Fechas de pago</div><div class="v" style="font-size:${(c.fechas_pago || '').length > 10 ? 15 : 21}px">${esc(c.fechas_pago || '—')}</div><div class="s">${clFechasSub(c)}</div></div>
+      ${(() => { const u = clUltimoPrestamo(st), tasa = u && +u.tasa > 0 ? +u.tasa : c.tasa_aprobada != null ? +c.tasa_aprobada : null;   // (21-dic-2026, Somar) tasa y fechas salen del último préstamo
+        const fu = u && (u.dias_pago || []).length ? { t:clDiasTxt(u.dias_pago), frecuencia_pago:u.frecuencia } : null, ft = fu ? fu.t : c.fechas_pago || '';
+        const de = u ? ii(`Del último préstamo (${clCodigo(u)}, desembolsado ${clF(u.fecha_desembolso)}).`, 'Tasa y fechas') : '';
+        return `<div class="cl-kpi"><div class="cl-lbl">Tasa aprobada${u && +u.tasa > 0 ? de : ''}</div><div class="v">${tasa != null ? tasa.toLocaleString('es-HN') + '%' : '—'}</div><div class="s">Por cuota</div></div>
+      <div class="cl-kpi"><div class="cl-lbl">Fechas de pago${fu ? de : ''}</div><div class="v" style="font-size:${ft.length > 10 ? 15 : 21}px">${esc(ft || '—')}</div><div class="s">${clFechasSub(fu ? { fechas_pago:ft, frecuencia_pago:fu.frecuencia_pago } : c)}</div></div>`; })()}
     </div>
     ${c.nota_credito ? `<div class="cl-notas"><div class="cl-lbl" style="margin-bottom:3px">Nota de crédito</div>${esc(c.nota_credito)}</div>` : ''}
     ${c.notas ? `<div class="cl-notas"><div class="cl-lbl" style="margin-bottom:3px">Notas</div>${esc(c.notas)}</div>` : ''}
+    ${clPerfilHistHTML(st)}
     ${lh.length ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer;color:var(--ink2)">Historial de cambios de límite (${lh.length})</summary>
       <div class="cl-tabla" style="margin-top:6px"><table style="min-width:420px"><tbody>${lh.map(h => `<tr><td>${clFH(h.en)}</td><td>${L(h.limite_anterior)} → ${L(h.limite_nuevo)}</td><td class="small muted">${esc([h.motivo, h.por].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
   </section>`;
+}
+// (21-dic-2026, Somar) Historial de cambios del perfil de crédito: cada cambio es una foto del perfil, como en YIT
+function clPerfilHistHTML(st){
+  const hs = st.ph || []; if (!hs.length) return '';
+  const lim = n => n == null || n === '' ? '' : L(n);
+  const campos = d => [['Aprobación', d.aprobacion], ['Cliente privado', d.privado == null ? '' : d.privado ? 'Activado' : 'Desactivado'], ['Límite', lim(d.limite)], ['Ingresos comprobados', lim(d.ingresos)], ['Cartera', d.cartera], ['Tipo', d.tipo_cliente]]
+    .filter(([, v]) => v !== '' && v != null).map(([k, v]) => `<span><span class="muted">${k}:</span> ${esc(String(v))}</span>`).join(' · ');
+  return `<details style="margin-top:10px"><summary class="small" style="cursor:pointer;color:var(--ink2)">Historial de cambios del perfil (${hs.length})</summary>
+    <div class="cl-phist">${hs.map(h => { const d = h.datos || {};
+      return `<div class="cl-phit"><div class="small"><b>${h.tipo === 'cartera' ? 'Cambio de cartera' : 'Actualización de perfil'}</b> <span class="muted">· ${clFH(h.en)}${h.usuario ? ' · ' + esc(h.usuario) : ''}${h.origen === 'yit' ? ' · YIT' : ''}</span></div>
+        <div class="small">${campos(d)}</div>${d.nota_credito ? `<div class="small muted" style="white-space:pre-wrap">${esc(d.nota_credito)}</div>` : ''}</div>`; }).join('')}</div></details>`;
 }
 function clPrestamosHTML(st){
   const ps = st.f.prestamos, abiertos = ps.map((p, i) => [p, i]).filter(([p]) => !clCerrado(p)), cerrados = ps.map((p, i) => [p, i]).filter(([p]) => clCerrado(p));
@@ -1166,7 +1186,7 @@ function dlgTelefono(st, tel, fin){
   const w = dialogo(`<h3>${tel ? 'Editar teléfono' : 'Nuevo teléfono'}</h3>
     ${conPais ? '' : '<div class="small muted" style="margin-bottom:4px">El primer número del cliente es de Honduras.</div>'}
     <label class="f">Número</label>${Tel.campo('tl', { conPais, iso:tel && tel.pais, codigo:tel && tel.codigo, numero:tel ? tel.numero : '' })}
-    ${conPais ? `<label class="f" style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="tlPri" ${tel && tel.principal ? 'checked disabled' : ''} style="width:auto"> Usar como principal</label>` : ''}
+    ${conPais ? `<label class="f" style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="tlPri" ${!tel || tel.principal ? 'checked' : ''} ${tel && tel.principal ? 'disabled' : ''} style="width:auto"> Usar como principal</label>` : ''}
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="tlOk">Guardar</button></div>`);
   Tel.enlazar(w, 'tl');
   w.querySelector('#tlOk').onclick = b => run(b, async () => {
