@@ -177,8 +177,8 @@ function rfPintarDetalle(){
             <dt>Antigüedad</dt><dd>${r.an ? `${r.an.txt} (${r.an.dias} días)${r.aumento ? ' · <span style="color:var(--teal)">puede subir límite</span>' : g.nivel === 100 ? ' · en su límite máximo' : r.an.cumple ? '' : ` · aún no pasa de ${rfDiasAum()} días`}` : '—'}</dd>
             ${r.nv ? `<dt>Cliente nuevo</dt><dd><a href="#" id="rfVerNuevo">${esc(r.nv.codigo || 'Solicitud')}</a> · desembolsado ${rfFd(r.nv.fecha)}${r.nv.monto ? ` por ${rfL0(r.nv.monto)}` : ''} · ${r.nv.refis ? `${r.nv.refis} refinanciamiento(s) después` : 'aún no ha refinanciado'}</dd>` : ''}
             <dt>Balance total</dt><dd>${L(r.balance)}${r.nPrest > 1 ? ` (${r.nPrest} préstamos)` : ''}</dd>
-            <dt>Base del disponible</dt><dd>${r.limG == null ? `Sugerido ${rfL0(r.sugerido)} (último préstamo)` : `Límite ${rfL0(r.limG)}`}</dd>
-            <dt>Disponible</dt><dd><b>${rfL0(r.bruto)}</b>${r.disp === 0 && r.bruto > 0 ? ` <span class="small muted">· menor al mínimo de ${rfL0(S.params.disponible_minimo ?? 2000)}</span>` : ''}</dd>
+            <dt>Base del disponible</dt><dd id="rfdBase">${r.limG == null ? `Sugerido ${rfL0(r.sugerido)} (último préstamo)` : `Límite ${rfL0(r.limG)}`}</dd>
+            <dt>Disponible</dt><dd id="rfdDisp"><b>${rfL0(r.bruto)}</b>${r.disp === 0 && r.bruto > 0 ? ` <span class="small muted">· menor al mínimo de ${rfL0(S.params.disponible_minimo ?? 2000)}</span>` : ''}</dd>
           </dl>
           <div class="grid2" style="margin-top:8px">
             <div><label class="f">Límite (L)</label><input id="rfLim" type="number" inputmode="decimal" min="0" step="500" value="${g.limite ?? ''}" placeholder="Sugerido ${Math.round(r.sugerido)}" ${dis}></div>
@@ -222,7 +222,17 @@ function rfPintarDetalle(){
   // Llena solo el nuevo límite, si aplica y el nivel con el análisis (rfaSugerido). Lo que el analista tocó en esta
   // pantalla no se cambia. Al abrir solo se llenan los que no tienen nada guardado; al cambiar el análisis se recalculan
   // (si aplica solo pasa a "Sí" desde "Sin definir"; a "No" sí se cambia).
+  // (21-dic-2026, pedido de Somar) La base y el disponible siguen al límite escrito en la casilla, aunque aún no se guarde
+  const pintarDisp = () => {
+    const bEl = q('#rfdBase'), dEl = q('#rfdDisp'), iEl = q('#rfLim'); if (!bEl || !dEl || !iEl) return;
+    const v = iEl.value.trim(), lim = v === '' ? null : num(v), base = lim ?? r.sugerido, bruto = base - r.balance;
+    const min = S.params.disponible_minimo ?? 2000, guardado = (g.limite ?? null) === lim || (lim == null && g.limite == null);
+    bEl.innerHTML = lim == null ? `Sugerido ${rfL0(r.sugerido)} (último préstamo)` : `Límite ${rfL0(lim)}${guardado ? '' : ' <span class="small muted">· sin guardar</span>'}`;
+    dEl.innerHTML = `<b>${rfL0(Math.max(0, bruto))}</b>${bruto < min ? ` <span class="small muted">· menor al mínimo de ${rfL0(min)}</span>` : ''}`;
+    const mc = q('#rfMc'); if (mc) mc.placeholder = bruto >= min ? Math.round(bruto) : '';   // monto colocado sugerido = disponible
+  };
   const aplicarSug = forzar => {
+    pintarDisp();
     if (!ed) return;
     const s = rfaSugerido(r, A, X), gg = RF.gest[k] || g;
     if (s.lim != null && !RF.limTocado && (forzar || gg.limite == null)) q('#rfLim').value = s.lim;
@@ -230,6 +240,7 @@ function rfPintarDetalle(){
     if (s.nv != null && !RF.nvTocado && (forzar || gg.nivel == null)){ nv = String(s.nv); w.querySelectorAll('#rfNv button').forEach(x => x.classList.toggle('on', x.dataset.v === nv)); }
     const cambia = (s.lim != null && String(gg.limite ?? '') !== q('#rfLim').value) || (ap || null) !== (gg.aplica || null) || (nv ? +nv : null) !== (gg.nivel ?? null);
     const nt = q('#rfAutoNota'); if (nt) nt.innerHTML = cambia ? 'Llenado según el análisis de pagos: revise y toque <b>Guardar</b>.' : '';
+    pintarDisp();
   };
   const pintarA = forzar => {
     q('#rfaPagos').innerHTML = pgTablaHTML(X.pa, { edit:ed });
@@ -248,7 +259,7 @@ function rfPintarDetalle(){
     };
     const tok = q('#rfaTnOk');
     if (tok) tok.onclick = () => { const n = num(q('#rfaTnV').value); if (n == null || !(n > 0) || n > 50) return toast('Escriba la tasa (entre 0.01 y 50 %)', true); guardarA({ tasa_nueva:+(n / 100).toFixed(6) }, `Tasa nueva ${pctT(n / 100)} guardada`); };
-    const u = q('#rfaUsar'); if (u) u.onclick = () => { q('#rfLim').value = X.limCalc; RF.limTocado = true; toast('Monto aprobado puesto como límite: guarde para confirmarlo'); };
+    const u = q('#rfaUsar'); if (u) u.onclick = () => { q('#rfLim').value = X.limCalc; RF.limTocado = true; pintarDisp(); toast('Monto aprobado puesto como límite: guarde para confirmarlo'); };
     // El analista puede quitar (o volver a poner) el bloqueo automático por pagos tardíos
     const ts = q('#rfaTardSi'); if (ts) ts.onclick = () => {
       if (!confirm(`El cliente tiene ${X.pa.tard} pagos tardíos. ¿Permitir que se evalúe para refinanciamiento de todas formas? Queda registrado a su nombre.`)) return;
@@ -296,7 +307,7 @@ function rfPintarDetalle(){
     pgFechaInput(q('#rfaAum'), v => guardarA({ ultimo_aumento:v }, 'Último aumento guardado'));
     q('#rfaTa').onchange = e => { const n = num0(e.target.value); if (n != null && (n <= 0 || n > 50)) return toast('Tasa actual no válida (0.01 a 50 %)', true); const v = n == null ? null : +(n / 100).toFixed(6); if (v === (A.tasa_actual ?? null)) return; guardarA({ tasa_actual:n == null ? null : +(n / 100).toFixed(6) }, 'Tasa actual guardada'); };
   }
-  q('#rfLim').addEventListener('input', () => { RF.limTocado = true; });
+  q('#rfLim').addEventListener('input', () => { RF.limTocado = true; pintarDisp(); });
   q('#rfdBack').onclick = () => rfCerrarDetalle();
   rfHistCliente(k).then(h => { const el = $('#rfHistL'); if (el) el.outerHTML = h; });
   w.querySelectorAll('#rfNv button').forEach(b => b.onclick = () => { nv = b.dataset.v; RF.nvTocado = true; w.querySelectorAll('#rfNv button').forEach(x => x.classList.toggle('on', x === b)); });

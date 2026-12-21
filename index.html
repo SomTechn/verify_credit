@@ -1727,7 +1727,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/pagos.js?v=4"></script>
 <script src="modulos/comun/visor.js?v=3"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
-<script src="modulos/refi-detalle.js?v=24"></script>
+<script src="modulos/refi-detalle.js?v=25"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=32"></script>
 <script src="modulos/caja.js?v=7"></script>
@@ -1746,7 +1746,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-21.1200';
+const APP_VER = '2026-12-21.1300';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1757,6 +1757,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-21.1300', f:'21 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciar: el disponible sigue al límite que se escribe', r:['analista','admin'], pop:false,
+      d:'En Calificación y gestión, al escribir el límite (o al usar el monto aprobado como límite) la base y el disponible se recalculan en el momento, con la marca «sin guardar» hasta que se toque Guardar.' } ] },
   { v:'2026-12-21.1200', f:'21 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciar: filtro por modalidad', r:['asesor','analista','admin'], pop:false,
       d:'Junto al buscador de Refinanciar hay una lista para ver solo una modalidad (por ejemplo Nivelado quincenal o Préstamo quincenal). Funciona junto con las pestañas, los filtros y el orden.' } ] },
