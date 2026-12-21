@@ -389,7 +389,21 @@ const rfSinTildes = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036
 function rfTrabajoLista(l){
   const t = rfSinTildes(RF.mtq).trim(), ls = t ? l.filter(r => t.split(/\s+/).every(p => rfSinTildes(r.nombre + ' ' + (r.tipo || '')).includes(p))) : l;
   if (!ls.length) return `<div class="muted small" style="padding:6px 2px 10px">Ningún cliente coincide con «${esc(RF.mtq)}».</div>`;
-  return ls.map(r => {
+  // (21-dic-2026, pedido de Somar) Agrupados por el día en que se hizo el análisis, el más antiguo primero (vence antes)
+  const diaAn = r => rfDiaHN(r.g?.analisis?.res?.en || r.g?.aplica_si_en) || '';
+  const orden = ls.slice().sort((a, b) => diaAn(a).localeCompare(diaAn(b)) || b.disp - a.disp);
+  const ayer = rfSumaDias(hoyHN(), -1), titulo = d => !d ? 'Sin fecha de análisis' : d === hoyHN() ? 'Análisis de hoy' : d === ayer ? 'Análisis de ayer' : `Análisis del ${rfFd(d)}`;
+  let html = '', previo = null;
+  orden.forEach(r => {
+    const d = diaAn(r);
+    if (d !== previo){ previo = d; const grp = orden.filter(x => diaAn(x) === d);
+      html += `<div class="small" style="display:flex;justify-content:space-between;gap:8px;margin:12px 2px 6px;font-weight:700;color:var(--ink2)"><span>${esc(titulo(d))}</span><span class="muted" style="font-weight:600">${grp.length} cliente${grp.length > 1 ? 's' : ''} · ${rfL0(grp.reduce((t, x) => t + (+x.disp || 0), 0))}</span></div>`; }
+    html += rfTrabajoTarjeta(r);
+  });
+  return html;
+}
+function rfTrabajoTarjeta(r){
+  return [r].map(r => {
     const g = r.g, A = rfaDatos(r);
     let cuota = '';
     try {
