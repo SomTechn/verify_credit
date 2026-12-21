@@ -1746,7 +1746,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-21.1500';
+const APP_VER = '2026-12-21.1600';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1757,6 +1757,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-21.1600', f:'21 de diciembre de 2026', items:[
+    { i:'•', t:'Meta del sistema: montos con separación de miles', r:['admin'], pop:false,
+      d:'En «Meta del sistema (al cierre del ciclo)» la meta de cada cartera se ve con comas de miles (por ejemplo 588,808.37), al abrir, al pegar la tabla y al terminar de escribir. Se guarda igual que antes.' } ] },
   { v:'2026-12-21.1500', f:'21 de diciembre de 2026', items:[
     { i:'•', t:'Mi trabajo: refinanciamientos agrupados por fecha del análisis', r:['asesor','analista','admin'], pop:false,
       d:'En «Refinanciamientos que aplican» los clientes salen agrupados por el día en que se hizo el análisis, el más antiguo primero porque vence antes. Cada grupo dice cuántos clientes tiene y cuánto suman sus disponibles.' } ] },
@@ -7195,9 +7198,11 @@ function cbResultadosDlg(){
   pintarL();
 }
 // ----- Meta del sistema general por cartera (meta al cierre del ciclo; se actualiza a diario) -----
+// Separación de miles (pedido de Somar, 21-dic-2026): las casillas muestran 588,808.37; cbMonto quita las comas al guardar.
+const cbMil = v => { const n = cbMonto(v); return n == null ? String(v ?? '') : n.toLocaleString('en-US', { maximumFractionDigits:2 }); };
 function cbMetaSisDlg(){
   const cs = (CB.d.carteras || []), ms = CB.x?.meta_sis || [];
-  const val = id => ms.find(m => m.cartera_id === id)?.meta ?? '';
+  const val = id => cbMil(ms.find(m => m.cartera_id === id)?.meta ?? '');
   const w = dialogo(`<h3 style="margin-top:0">Meta del sistema (al cierre del ciclo)${ii('<p>Copie la tabla de metas por cartera del sistema general (Cartera, Meta) y péguela aquí, o escriba la meta de cada cartera.</p><p>Cambia a diario con cada préstamo nuevo: actualícela cada día. Los préstamos de VerifiCrédito no están en el sistema general: su meta se suma sola.</p>', 'Meta del sistema')}</h3>
     <div class="small muted">Actualícela cada día.</div>
     <textarea id="cbMsP" rows="4" placeholder="Pegue aquí la tabla copiada del sistema" style="margin-top:8px"></textarea>
@@ -7206,6 +7211,7 @@ function cbMetaSisDlg(){
       <tbody id="cbMsT">${cs.map(c => `<tr data-c="${esc(c.nombre)}"><td><b>${esc(c.nombre)}</b></td><td><input data-m inputmode="decimal" value="${val(c.id)}" style="min-width:130px"></td></tr>`).join('')}</tbody></table></div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="cbMsOk">Guardar</button></div>`);
   const q = s => w.querySelector(s), nh = t => rfHn(t);
+  q('#cbMsT').addEventListener('focusout', e => { if (e.target.matches('[data-m]')) e.target.value = cbMil(e.target.value); });
   q('#cbMsP').oninput = e => {
     let n = 0;
     for (const l of e.target.value.split(/\n/).map(x => x.trim()).filter(Boolean)){
@@ -7214,7 +7220,7 @@ function cbMetaSisDlg(){
       if (!nom || /total/i.test(nom)) continue;
       let tr = [...w.querySelectorAll('#cbMsT tr')].find(t => nh(t.dataset.c) === nh(nom));
       if (!tr){ q('#cbMsT').insertAdjacentHTML('beforeend', `<tr data-c="${esc(nom)}"><td><b>${esc(nom)}</b> <span class="chip c-amber">Nueva</span></td><td><input data-m inputmode="decimal" style="min-width:130px"></td></tr>`); tr = q('#cbMsT').lastElementChild; }
-      tr.querySelector('[data-m]').value = +mm[1].replace(/,/g, ''); n++;
+      tr.querySelector('[data-m]').value = cbMil(mm[1]); n++;
     }
     q('#cbMsAv').innerHTML = n ? `<span style="color:var(--green)">Se reconocieron ${n} cartera(s). Revise y guarde.</span>` : e.target.value.trim() ? '<span class="cb-err">No se reconoció ninguna cartera.</span>' : '';
   };
