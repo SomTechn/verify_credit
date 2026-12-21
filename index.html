@@ -1746,7 +1746,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-21.0100';
+const APP_VER = '2026-12-21.0200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1757,6 +1757,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-21.0200', f:'21 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: el perfil del cliente se guarda solo', r:['asistente','asesor','analista','admin'], pop:false,
+      d:'Lo que se escribe en el perfil del chat (empresa, ciudad, sector, colonia y nota) se guarda solo un segundo después de dejar de escribir. Ya no se pierde al recargar la app ni al cambiar de chat, y el chat se queda en «Perfil completo». El botón «Guardar perfil» sigue funcionando.' } ] },
   { v:'2026-12-21.0100', f:'21 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: el aviso de chats con 30 minutos sin respuesta ya no suena', r:['asistente','asesor','admin'], pop:false,
       d:'El aviso sigue llegando y se sigue viendo, pero ya no suena la caja ni lo lee la voz, y en el teléfono o la computadora llega sin sonido. Los demás avisos suenan igual que antes.' } ] },
@@ -3440,6 +3443,7 @@ function momentoSeguro(){
   if ((S.dlgs || []).some(w => w.isConnected)) return false;
   if (S.dirty) return false;
   if (typeof WA !== 'undefined' && Object.values(WA.bor || {}).some(v => String(v || '').trim())) return false;
+  if (typeof WA !== 'undefined' && Object.keys(WA.ag || {}).length) return false;   // perfil por guardar (21-dic-2026)
   if (typeof WA !== 'undefined' && S.tab === 'whatsapp' && WA.sel) return false;   // con una conversación abierta espera a que la cierre (15-dic-2026)
   if (!document.hidden && Date.now() - (UPD.toque || 0) < 180000) return false;   // la está usando: espera a que la deje
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return false;
@@ -16252,6 +16256,7 @@ async function waCargarChat(tel){
   }
 }
 async function waAbrir(tel){
+  if (WA.sel && WA.sel !== tel) waAutoGuardarYa();
   // 20-dic-2026 (pedido de Somar): el botón «atrás» del celular cierra el chat y vuelve a la lista, sin salir de la app
   if (!WA.hist){ history.pushState({ wa:1 }, ''); WA.hist = true; }
   WA.sel = tel; WA.pfAbierto = false; if (typeof TIP !== 'undefined') delete TIP.info[tel]; pintarWhatsapp();
@@ -16535,7 +16540,8 @@ function waAltura(){
 window.addEventListener('resize', () => { if (S.tab === 'whatsapp') waAltura(); });
 const waPfAbrir = v => { WA.pfAbierto = v; $('#main .wa-wrap')?.classList.toggle('pf-abierto', !!v); if (v) setTimeout(() => $('#main .wa-perfil .wa-pf-x')?.focus(), 60); };
 // Cerrar la conversación abierta (botón X en PC, flecha en celular o tecla Escape); el borrador escrito se conserva
-function waCerrarChat(fromPop){ WA.sel = null; WA.pfAbierto = false; pintarWhatsapp(); if (WA.hist){ WA.hist = false; if (!fromPop) histBack(); } }
+function waCerrarChat(fromPop){ waAutoGuardarYa(); WA.sel = null; WA.pfAbierto = false; pintarWhatsapp(); if (WA.hist){ WA.hist = false; if (!fromPop) histBack(); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden && typeof waAutoPendiente === 'function' && waAutoPendiente()) waAutoGuardarYa(); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || S.tab !== 'whatsapp' || !WA.sel || WA.pfAbierto || WA.rrUI?.abierto || (S.dlgs || []).some(w => w.isConnected)) return;
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return;
@@ -17427,6 +17433,27 @@ function waPerfilLeer(box, tel){
   const d = WA.pf[tel]?.docs; if (d && Object.keys(d).length) o.docs = { ...d };
   return o;
 }
+// 21-dic-2026 (pedido de Somar): lo que se escribe en el perfil se guarda solo, 1 s después de dejar de escribir.
+// Antes solo se guardaba con «Guardar perfil» o al marcar un documento, y lo demás se perdía al recargar la app
+// (el chat salía en «Perfil completo» y luego desaparecía). Las marcas «del chat» no se guardan; el dato sí.
+function waAutoGuardar(tel, ya){
+  WA.ag ||= {}; clearTimeout(WA.ag[tel]);
+  const go = () => {
+    delete WA.ag[tel];
+    const pf = WA.pf[tel], c = WA.convs.find(x => x.telefono === tel);
+    if (!pf || !c || waEtapa(c) !== 'filtro') return Promise.resolve();
+    const pg = { ...pf }; delete pg.delChat; delete pg.chatFuera; delete pg.delBot;
+    if (JSON.stringify(pg) === JSON.stringify(c.perfil || {})) return Promise.resolve();
+    return rpc('wa_guardar_perfil', { p_tel: tel, p_perfil: pg }).then(() => { c.perfil = { ...pg, docs:{ ...(pg.docs || {}) } };
+      const b = $('#main .wa-perfil #wpGuardar'); if (b && WA.sel === tel){ b.style.color = 'var(--green)'; b.innerHTML = `${ico('check','sm')}Guardado`; clearTimeout(b._t); b._t = setTimeout(() => { b.style.color = ''; b.textContent = 'Guardar perfil'; }, 1800); } })
+      .catch(e => toast('No se guardó el perfil: ' + (e.message || e), true));
+  };
+  if (ya) return go();
+  WA.ag[tel] = setTimeout(go, 1000);
+}
+// Guarda de una vez lo pendiente (al cambiar de chat, cerrarlo o salir de la app)
+const waAutoGuardarYa = () => Promise.all(Object.keys(WA.ag || {}).map(t => waAutoGuardar(t, true)));
+const waAutoPendiente = () => Object.keys(WA.ag || {}).length > 0;
 function waPerfilEnlazar(tel){
   const box = $('#main .wa-perfil'); if (!box) return;
   box.querySelectorAll('[data-waemp]').forEach(b => b.onclick = () => waEmpDlg(tel));
@@ -17470,6 +17497,7 @@ function waPerfilEnlazar(tel){
     const sa = box.querySelector('#wpAse'), u = S.perfiles[sa.value];
     box.querySelector('#wpPasar').disabled = !(listo && sa.value && u?.ver_whatsapp);
     const c = WA.convs.find(x => x.telefono === tel); if (c) pintarItem(c);
+    waAutoGuardar(tel);
   };
   box.addEventListener('input', actualizar); box.addEventListener('change', actualizar);
   const irA = ev => { const pb = ev.target.closest('[data-wapedir]'); if (pb) return waPedir(pb.dataset.wapedir);
@@ -17489,7 +17517,7 @@ function waPerfilEnlazar(tel){
     rpc('wa_guardar_perfil', { p_tel: tel, p_perfil: pg }).then(() => { const c = WA.convs.find(x => x.telefono === tel); if (c) c.perfil = { ...pg, docs:{ ...d } }; })
       .catch(e => toast('No se guardó lo que marcó: ' + (e.message || e), true)); };
   box.querySelector('#wpAse').onchange = () => { WA.ases[tel] = box.querySelector('#wpAse').value; pintarWhatsapp(); };
-  const guardarLocal = pf => { const c = WA.convs.find(x => x.telefono === tel); if (c) c.perfil = { ...pf }; delete WA.pf[tel]; };
+  const guardarLocal = pf => { clearTimeout(WA.ag?.[tel]); if (WA.ag) delete WA.ag[tel]; const c = WA.convs.find(x => x.telefono === tel); if (c) c.perfil = { ...pf }; delete WA.pf[tel]; };
   box.querySelector('#wpGuardar').onclick = e => run(e.currentTarget, async () => {
     const pf = waPerfilLeer(box, tel); await rpc('wa_guardar_perfil', { p_tel: tel, p_perfil: pf }); guardarLocal(pf);
     toast(waCompleto(pf, tel) ? 'Perfil guardado: ya está completo' : `Perfil guardado · ${waNPasos(pf, tel)} de ${waTotPasos(tel)}`); pintarWhatsapp();
