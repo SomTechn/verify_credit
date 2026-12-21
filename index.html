@@ -1746,7 +1746,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-21.0200';
+const APP_VER = '2026-12-21.1030';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -16549,6 +16549,24 @@ document.addEventListener('keydown', e => {
   waCerrarChat();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.tab === 'whatsapp' && WA.pfAbierto && !WA.rrUI?.abierto && !(S.dlgs || []).some(w => w.isConnected)) waPfAbrir(false); });
+const waNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// Busca el texto dentro de todos los mensajes guardados (no solo el último) y guarda los teléfonos que coinciden
+function waBuscarMsjs(){
+  clearTimeout(WA.qT);
+  const q = waNorm(WA.q.trim());
+  if (q.length < 3 || (WA.qMsg && WA.qMsg.q === q)) return;
+  WA.qT = setTimeout(async () => {
+    if (waNorm(WA.q.trim()) !== q) return;
+    const pat = '%' + WA.q.trim().replace(/[\\%_]/g, m => '\\' + m) + '%';
+    const { data, error } = await sb.from('wa_mensajes').select('telefono').ilike('texto', pat).order('enviado_en', { ascending:false }).limit(2000);
+    if (waNorm(WA.q.trim()) !== q) return;
+    WA.qMsg = { q, tels: new Set(error ? [] : (data || []).map(m => String(m.telefono))) };
+    if (S.tab !== 'whatsapp') return;
+    const qi = $('#waQ'), foco = document.activeElement === qi, c = qi?.selectionStart;
+    pintarWhatsapp();
+    if (foco){ const n = $('#waQ'); n.focus(); n.setSelectionRange(c, c); }
+  }, 350);
+}
 const WA_PASO = 150;
 const waMasHtml = () => `<div class="wa-mas" data-wamas>Cargando más chats…</div>`;
 // Al acercarse al final de la lista, agrega los siguientes chats sin repintar todo
@@ -16568,12 +16586,16 @@ function pintarWhatsapp(alFinal){
   if ((!WA.rr || Date.now() - (WA.rrAt || 0) > 300e3) && !WA.rrCargando) waRrCargar();
   if (!BOTC.d && !BOTC.cargando) botCargar();
   if (!WA.filtro) WA.filtro = rol() === 'asistente' ? 'filtro' : rol() === 'asesor' ? 'mios' : 'todos';
-  const q = WA.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+  const q = waNorm(WA.q.trim()), qd = q.replace(/\D/g, '');
+  const qm = WA.qMsg && WA.qMsg.q === q ? WA.qMsg.tels : null;
   const F = waFiltros(), fsel = F.find(f => f[0] === WA.filtro) || F[0];
   let lista = WA.convs.filter(fsel[2]);
   // Orden como en WhatsApp (pedido de Somar 15-dic-2026): el chat con el mensaje más reciente arriba
   lista = lista.slice().sort((a, b) => new Date(b.ultimo_en || 0) - new Date(a.ultimo_en || 0));
-  if (q) lista = lista.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.nombre_cliente || '').toLowerCase().includes(q) || waCliDe(c.telefono).toLowerCase().includes(q) || (waEmpDe(c.telefono)?.nombre || '').toLowerCase().includes(q) || (c.ultimo_texto || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.telefono).includes(qd)));
+  // 21-dic-2026 (Somar: «no funciona el buscador»): antes solo veía nombre, teléfono y el último mensaje.
+  // Ahora también busca dentro de todos los mensajes del chat (consulta a wa_mensajes, ver waBuscarMsjs) y sin importar tildes.
+  if (q) lista = lista.filter(c => waNorm(c.nombre).includes(q) || waNorm(c.nombre_cliente).includes(q) || waNorm(waCliDe(c.telefono)).includes(q) || waNorm(waEmpDe(c.telefono)?.nombre).includes(q) || waNorm(c.ultimo_texto).includes(q) || (qd.length >= 3 && String(c.telefono).includes(qd)) || (qm && qm.has(String(c.telefono))));
+  const qBuscando = q.length >= 3 && !qm;
   // La lista se dibuja por partes (WA_PASO chats) y trae más al bajar: con todos los chats, dibujarlos de una vez
   // hacía lento cada repintado. Los números de los filtros sí cuentan todos.
   const verK = fsel[0] + '|' + q; if (WA.verK !== verK){ WA.verK = verK; WA.verN = WA_PASO; WA.listaTop = 0; }
@@ -16590,7 +16612,7 @@ function pintarWhatsapp(alFinal){
       <label class="wa-bus">${ico('search','sm')}<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
       <div class="wa-fil">${F.map(([k, t, f]) => { const n = WA.convs.filter(f).length; return `<button data-waf="${k}" class="${fsel[0] === k ? 'on' : ''}" aria-pressed="${fsel[0] === k}">${t}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>
       ${WA.error ? `<div class="alert warn small">${esc(WA.error)}</div>` : ''}
-      ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items">${lista.slice(0, WA.verN).map(waItem).join('')}${lista.length > WA.verN ? waMasHtml() : ''}</div>` : `<div class="empty">${q ? 'Ningún chat coincide.' : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
+      ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items">${lista.slice(0, WA.verN).map(waItem).join('')}${lista.length > WA.verN ? waMasHtml() : ''}</div>` : `<div class="empty">${q ? (qBuscando ? 'Buscando en los mensajes…' : 'Ningún chat coincide.') : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
     </section>
     <section class="wa-chat" aria-label="Conversación">${WA.sel ? waChat(WA.sel) : `<div class="wa-vacio">${ico('msg')}<b>Chats de WhatsApp</b><span>Elija una conversación de la lista para verla.</span></div>`}</section>
     ${WA.sel ? waPerfilPanel(WA.sel) + '<div class="wa-velo" data-wapfx></div>' : ''}
@@ -16610,7 +16632,8 @@ function pintarWhatsapp(alFinal){
   const pc = $('#main .wa-pf-c'); if (pc && prevPf && !alFinal) pc.scrollTop = prevPf;
   // Las fotos cargan después: si se estaba al final, se queda al final
   if (box) box.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', () => { if (WA.alFinal) box.scrollTop = box.scrollHeight; }, { once:true }); });
-  const qi = $('#waQ'); qi.oninput = () => { WA.q = qi.value; const c = qi.selectionStart; pintarWhatsapp(); const n = $('#waQ'); n.focus(); n.setSelectionRange(c, c); };
+  const qi = $('#waQ'); qi.oninput = () => { WA.q = qi.value; const c = qi.selectionStart; pintarWhatsapp(); const n = $('#waQ'); n.focus(); n.setSelectionRange(c, c); waBuscarMsjs(); };
+  if (qBuscando) waBuscarMsjs();
   $('#main').querySelectorAll('[data-waf]').forEach(b => b.onclick = () => { WA.filtro = b.dataset.waf; pintarWhatsapp(); });
   $('#main').querySelectorAll('[data-wa]').forEach(b => b.onclick = () => waAbrir(b.dataset.wa));
   document.querySelectorAll('#main [data-waback]').forEach(bk => bk.onclick = waCerrarChat);
