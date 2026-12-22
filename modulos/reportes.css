@@ -12,3 +12,5 @@
 .rp-t tr.rp-bloq{background:color-mix(in srgb,var(--red-bg) 55%,transparent)}
 .rp-ven{color:var(--red)}
 .rp-t td,.rp-t th{padding-left:7px;padding-right:7px}
+table.t.rp-t td:not(.num){white-space:normal}
+table.t.rp-t td b{overflow-wrap:normal}
