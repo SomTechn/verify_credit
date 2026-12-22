@@ -1731,7 +1731,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/pagos.js?v=6"></script>
 <script src="modulos/comun/visor.js?v=3"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
-<script src="modulos/refi-detalle.js?v=28"></script>
+<script src="modulos/refi-detalle.js?v=29"></script>
 <script src="modulos/reingresos.js?v=3"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=36"></script>
@@ -1752,7 +1752,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.0800';
+const APP_VER = '2026-12-22.0900';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1763,6 +1763,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-22.0900', f:'22 de diciembre de 2026', items:[
+    { i:'•', t:'El límite toma el ingreso hasta L 30,000', r:['asesor','analista','admin'],
+      d:'Para calcular el límite (análisis de solicitudes y análisis de Oportunidad de colocación) solo cuenta el ingreso hasta L 30,000; lo que gane de más no suma. Ejemplo: un cliente que gana L 60,000 y le toca el 80% queda en L 24,000, no en L 30,000. La cuota sigue midiéndose contra el ingreso completo (25%). Los límites ya guardados no cambian.' } ] },
   { v:'2026-12-22.0800', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'Pagos tardíos de los últimos 4 meses en el perfil de crédito', r:['asesor','analista','admin'],
       d:'El perfil de crédito del cliente muestra cuántos pagos hizo con más de 3 días de atraso en los últimos 4 meses, con la fecha de la cuota, el día que pagó, los días de atraso y el monto. Salen del reporte de cuotas de Cobro, de los préstamos de VerifyCredit y del análisis de Refinanciar. Antes del 30/11/2026 solo hay datos si se pegó el reporte de pagos en el análisis.' },
@@ -3156,14 +3159,15 @@ function calcular(ingresos, tipoPago, rubro){
   const bruto = avg(sal) * factor + avg(com);
   const promedio = Math.sign(bruto) * Math.round(Math.abs(bruto) / r) * r;  // MROUND
   const techo = rubro ? P.techo_rubro_especial : P.techo_regular;
+  const promLim = Math.min(promedio, topeIngresoLim());   // ingreso que cuenta para el límite
   let limite, motivo;
   if (promedio === 0){ limite = 0; motivo = 'Sin ingresos registrados.'; }
   else if (promedio < (tipoBActiva() ? (P.tipob_ingreso_min ?? 10000) : P.ingreso_minimo)){ limite = null; motivo = 'Ingresos insuficientes.'; }
-  else if (promedio < P.ingreso_minimo){ limite = Math.min(P.tipob_limite ?? 5000, Math.floor(promedio * P.porcentaje_limite / 1000) * 1000);
+  else if (promedio < P.ingreso_minimo){ limite = Math.min(P.tipob_limite ?? 5000, Math.floor(promLim * P.porcentaje_limite / 1000) * 1000);
     motivo = `Cliente tipo B por ingreso: tasa ${+((P.tipob_tasa ?? 0.2) * 100).toFixed(2)}% nivelado, máximo ${L(P.tipob_limite ?? 5000)}, plazo ${P.tipob_plazo ?? 3} meses.`; }
   else {
-    limite = Math.min(techo, Math.floor(promedio * P.porcentaje_limite / 1000) * 1000);  // ROUNDDOWN(-3)
-    motivo = promedio * P.porcentaje_limite > techo
+    limite = Math.min(techo, Math.floor(promLim * P.porcentaje_limite / 1000) * 1000);  // ROUNDDOWN(-3)
+    motivo = promLim * P.porcentaje_limite > techo
       ? (rubro ? 'Política de límite máximo por rubro aplicada.' : 'Política de límite máximo aplicada.')
       : `Aplica límite regular de ${Math.round(P.porcentaje_limite*100)}%.`;
   }
@@ -3175,7 +3179,7 @@ function calcular(ingresos, tipoPago, rubro){
   const ingMin = tipoBActiva() ? (P.tipob_ingreso_min ?? 10000) : P.ingreso_minimo;
   const tipoB = tipoBActiva() && promedio >= (P.tipob_ingreso_min ?? 10000) && promedio < P.ingreso_minimo;
   // Tasa preferencial: ya no aplica a clientes de primer ingreso (24-nov-2026); en refi/reingreso la calcula calcRefi
-  return { promedio, limite, motivo, tasaPref: false, aumento, tipoB,
+  return { promedio, promLim, limite, motivo, tasaPref: false, aumento, tipoB,
     insuficiente: promedio > 0 && promedio < ingMin, nSal: sal.length, nCom: com.length, promPago: avg(sal), factor };
 }
 
@@ -12217,6 +12221,10 @@ function parseFecha(t){
   return null;
 }
 // Reglas de refinanciamiento editables en Parámetros (los valores por defecto son las reglas vigentes)
+// Pedido de Somar (22-dic-2026): para el límite solo cuenta el ingreso hasta este tope (L 30,000); lo que pase de ahí no suma.
+// Ej.: gana L 60,000 y le toca el 80% → límite L 24,000 (80% de 30,000). La viabilidad de la cuota (25%) sigue con el ingreso completo.
+function topeIngresoLim(){ const v = +(S.params || {}).ingreso_tope_limite; return v > 0 ? v : 30000; }
+function topeIngresoTxt(prom){ const t = topeIngresoLim(); return `Para el límite cuenta el ingreso hasta ${L(t)}; lo que pase de ahí no suma.${prom > t ? ` Gana ${L(prom)}: se toman ${L(t)}.` : ''}`; }
 function reglasCredito(){
   const P = S.params || {}, n = (k, d) => P[k] != null && P[k] !== '' && !isNaN(+P[k]) ? +P[k] : d;
   return { tard:n('pago_tardio_dias', 3),
@@ -12268,10 +12276,11 @@ function calcRefi(s, c){
   const antig = s.fecha_ingreso ? diasEntre(s.fecha_ingreso, hoy) : null;
   const diasAum = s.ultimo_aumento ? diasEntre(s.ultimo_aumento, hoy) : 99999;
   const limAct = +s.limite_actual || 0;
+  const topeIng = topeIngresoLim(), promL = Math.min(prom, topeIng), topado = prom > topeIng;   // ingreso que cuenta para el límite
   const techo = s.rubro_especial ? Math.min(P.techo_rubro_especial, P.techo_refi || 30000) : (P.techo_refi || 30000);
-  const ratio = prom ? limAct / prom : 0;
+  const ratio = promL ? limAct / promL : 0;
   const factor = (antig == null || antig < RG.aumAntig) ? RG.aumF1 : ratio < RG.aumR1 ? RG.aumF1 : ratio < RG.aumR2 ? RG.aumF2 : 1;
-  const sugerido = diasAum < RG.aumDias ? limAct : Math.min(techo, mround(prom * factor, 1000));
+  const sugerido = diasAum < RG.aumDias ? limAct : Math.min(techo, mround(promL * factor, 1000));
   // Comportamiento de pago: solo los últimos 4 (mensual) u 8 (quincenal) pagos; los que no tienen fecha de cuota no cuentan como tardíos
   const PA = pgAnalizar(s.pagos_historial || [], pgFrec(s.tipo_pago)), pagos = PA.rev.map(p => p.cuota ? p : { ...p, dif:0 });
   const tard3 = pagos.filter(p => p.dif > RG.tard).length, tard7 = pagos.filter(p => p.dif >= 7).length;
@@ -12349,11 +12358,11 @@ function calcRefi(s, c){
   if (dictamen === 'APROBADO AUTOMÁTICO' && XR.esp.length) dictamen = 'REQUIERE APROBACIÓN ESPECIAL';
   if (dictamen.startsWith('REQUIERE')) XR.esp.forEach(n => { if (!motivos.includes(n)) motivos.push(n); });
   const en3 = () => { const d = new Date(hoy + 'T12:00'); d.setMonth(d.getMonth() + 3); return fDate(d); };
-  const proxAum = politicaB ? 'Según comportamiento en tipo B' : bloqueado ? 'Bloqueado por mora' : (pctAprob < 1 || tard3 >= RG.redMant) ? en3() : (prom && limAct / prom >= 0.68 ? 'Máximo alcanzado' : en3());
-  const r2 = prom ? limAprob / prom : 0;
-  const proxLim = bloqueado && !politicaB ? null : Math.min(P.techo_refi || 30000, mround(prom * (r2 < RG.aumR1 ? RG.aumF1 : r2 < RG.aumR2 ? RG.aumF2 : 1), 1000));
+  const proxAum = politicaB ? 'Según comportamiento en tipo B' : bloqueado ? 'Bloqueado por mora' : (pctAprob < 1 || tard3 >= RG.redMant) ? en3() : (promL && limAct / promL >= 0.68 ? 'Máximo alcanzado' : en3());
+  const r2 = promL ? limAprob / promL : 0;
+  const proxLim = bloqueado && !politicaB ? null : Math.min(P.techo_refi || 30000, mround(promL * (r2 < RG.aumR1 ? RG.aumF1 : r2 < RG.aumR2 ? RG.aumF2 : 1), 1000));
   const peldano = (antig == null || antig < RG.aumAntig) ? `${Math.round(RG.aumF1 * 100)}% (menos de ${RG.aumAntig} días)` : diasAum < RG.aumDias ? `Se mantiene (último aumento hace menos de ${RG.aumDias} días)` : `${Math.round(factor * 100)}%`;
-  return { pa:PA, ins, elegido, limCalc, autorizado, prefCalc, yaPref, prefMotivo, prom, antig, diasAum: diasAum === 99999 ? null : diasAum, limAct, factor, peldano, sugerido, pagos, tard3, tard7, total, manual, pctAprob, penTxt, basePen,
+  return { pa:PA, ins, elegido, limCalc, autorizado, prefCalc, yaPref, prefMotivo, prom, promLim:promL, topeIng, topado, antig, diasAum: diasAum === 99999 ? null : diasAum, limAct, factor, peldano, sugerido, pagos, tard3, tard7, total, manual, pctAprob, penTxt, basePen,
     limAprob, disponible, pref, tasaNueva, reglasExtra:XR, tMan, cuotas, plazoMin, dictamen, politicaB, ingresoB, sugB, maxDif, B, limB, motivos, proxAum, proxLim, techo, sinFecha: !s.fecha_ingreso };
 }
 // Recuadro con la decisión del analista y su nota (aprobación o rechazo)
@@ -12599,7 +12608,7 @@ function refiResHTML(s, r){
     <div class="res">
       <div class="box"><div class="l">Antigüedad</div><div class="v" style="font-size:calc(16px + var(--fs,0px))">${antTxt}</div></div>
       <div class="box"><div class="l">Peldaño aplicado</div><div class="v" style="font-size:calc(15px + var(--fs,0px))">${r.peldano}</div></div>
-      <div class="box"><div class="l">Límite sugerido</div><div class="v">${L(r.sugerido)}</div></div>
+      <div class="box"><div class="l">Límite sugerido${ii(esc(topeIngresoTxt(r.prom)), 'Ingreso que cuenta')}</div><div class="v">${L(r.sugerido)}</div>${r.topado ? `<div class="small muted">Con ingreso de ${L(r.topeIng)}</div>` : ''}</div>
       <div class="box"><div class="l">% aprobado ${r.politicaB ? '· política tipo B' : r.basePen !== r.sugerido ? 'del límite actual' : 'del sugerido'}</div><div class="v">${r.politicaB ? 'Tipo B' : Math.round(r.pctAprob * 100) + '%'}</div><div class="small muted">${esc(r.penTxt)}</div></div>
       <div class="box"><div class="l">Límite aprobado</div><div class="v">${L(r.limAprob)}</div>
         ${r.autorizado ? `<div class="small" style="font-weight:600;color:var(--brand)">${autorizadoPor(s, 'ajuste_monto')}</div>${r.limCalc !== r.limAprob ? `<div class="small muted">Calculado: ${L(r.limCalc)}</div>` : ''}` : ''}</div>
@@ -15732,6 +15741,7 @@ const PRM_CAT = [
     ['techo_regular','Límite máximo (nuevo)','L','Tope del límite para clientes de primer ingreso.'],
     ['techo_refi','Límite máximo (refinanciamiento)','L','Tope del límite en refinanciamientos y reingresos.'],
     ['techo_rubro_especial','Límite máximo (rubro especial)','L','Tope del límite para rubros especiales.'],
+    ['ingreso_tope_limite','Ingreso máximo que cuenta para el límite','L','Para calcular el límite solo se toma el ingreso hasta este monto. Ej.: con L 30,000, quien gana L 60,000 y está al 80% queda en L 24,000.'],
     ['edad_minima','Edad mínima','anios','Edad mínima del cliente.'],
     ['factor_quincenal','Multiplicador pago quincenal','x','Para pasar un pago quincenal a mensual.'],
     ['factor_semanal','Multiplicador pago semanal','x','Para pasar un pago semanal a mensual.'] ] },

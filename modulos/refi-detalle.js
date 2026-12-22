@@ -66,7 +66,7 @@ function rfaCalc(r, a){
 //  · Nuevo límite: el monto aprobado.
 //  · ¿Aplica?: No con el bloqueo de pagos tardíos, monto bloqueado o dictamen rechazado; Sí con aprobado automático
 //    (o tipo B). Si requiere aprobación especial o está en pausa, lo decide el analista.
-//  · Nivel del límite: nuevo límite sobre el ingreso promedio (70% o más → 80%, 95% o más o el techo → Máximo; si no, 50%).
+//  · Nivel del límite: nuevo límite sobre el ingreso que cuenta (promedio con tope de L 30,000; 70% o más → 80%, 95% o más o el techo → Máximo; si no, 50%).
 //    Sin ingreso promedio no se sugiere, salvo que llegue al techo.
 function rfaSugerido(r, A, X){
   const out = { lim:null, ap:null, nv:null };
@@ -76,7 +76,7 @@ function rfaSugerido(r, A, X){
   if (X.noAplica || !(monto > 0) || X.dictamen === 'RECHAZADO') out.ap = 'no';
   else if (!r.pausa && X.dictamen.startsWith('APROBADO')) out.ap = 'si';
   if (!X.noAplica && monto > 0){
-    const rr = X.prom > 0 ? monto / X.prom : null;
+    const pl = X.promLim ?? X.prom, rr = pl > 0 ? monto / pl : null;
     if (monto >= (X.techo || Infinity) || (rr != null && rr >= 0.95)) out.nv = 100;
     else if (rr != null) out.nv = rr >= reglasCredito().aumR2 ? 80 : 50;
   }
@@ -96,7 +96,7 @@ function rfaResHTML(r, a, x){
     <div class="rfd-res">
       <div class="bx"><div class="l">Pagos revisados</div><div class="v">${x.pa.rev.length} de ${x.pa.n}</div><div class="small muted">${a.frec === 'Mensual' ? 'Mensual' : 'Quincenal'}</div></div>
       <div class="bx${x.pa.tard >= rfaNoAplicaDesde() ? ' bad' : ''}"><div class="l">Tardíos &gt;${tol} días / 7 o más</div><div class="v">${x.pa.tard} / ${x.pa.tard7}</div><div class="small muted">Mayor atraso: ${x.pa.maxDif} días</div></div>
-      <div class="bx"><div class="l">${x.sinProm ? 'Base: límite actual' : 'Límite sugerido'}</div><div class="v">${L(x.sinProm ? x.limAct : x.sugerido)}</div><div class="small muted">${x.sinProm ? 'Sin ingreso promedio no se calcula aumento' : esc(x.peldano)}</div></div>
+      <div class="bx"><div class="l">${x.sinProm ? 'Base: límite actual' : 'Límite sugerido'}${!x.sinProm && typeof ii === 'function' && typeof topeIngresoTxt === 'function' ? ii(esc(topeIngresoTxt(x.prom)), 'Ingreso que cuenta') : ''}</div><div class="v">${L(x.sinProm ? x.limAct : x.sugerido)}</div><div class="small muted">${x.sinProm ? 'Sin ingreso promedio no se calcula aumento' : esc(x.peldano) + (x.topado ? ` · ingreso ${rfL0(x.topeIng)}` : '')}</div></div>
       <div class="bx"><div class="l">% aprobado</div><div class="v">${Math.round(x.pctAprob * 100)}%</div><div class="small muted">${esc(x.penTxt)}</div></div>
       <div class="bx big"><div class="l">Monto aprobado</div><div class="v">${monto > 0 ? L(monto) : 'Bloqueado'}</div>
         ${ed && monto > 0 ? '<button type="button" class="btn sm ghost" id="rfaUsar" style="margin-top:4px">Usar como límite</button>' : ''}</div>
