@@ -1108,6 +1108,10 @@ body.nav-min .sn-vt span{display:none}
 .nv-vista .body{max-width:1180px}.nv-vg{display:grid;grid-template-columns:1fr;gap:0 16px;margin-top:12px}@media(min-width:900px){.nv-vg{grid-template-columns:1.15fr .85fr}}
 .nv-vc > .card{margin-bottom:12px}.nv-tot-c small{font-size:calc(11px + var(--fs,0px));color:var(--muted)}.nv-mt{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}.nv-mt select{width:100%}
 .nv-acc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.nv-resumen{border:1.5px solid color-mix(in srgb,var(--brand) 35%,var(--line));border-radius:10px;padding:10px 12px 8px;margin-top:12px}.nv-resumen-h,.nv-fp-h{font:600 calc(13px + var(--fs,0px)) Poppins,Inter,sans-serif;color:var(--ink);margin-bottom:2px}.nv-resumen .nv-res-s{margin:6px 0 2px;background:none;padding:0}.nv-resumen .nv-res-s small{font-size:calc(11px + var(--fs,0px))}.nv-res-f{color:var(--red);font-weight:600}
+.nv-fp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.nv-fp-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.nv-fp-r input{width:64px;text-align:center}.nv-fp-ok{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:calc(13.5px + var(--fs,0px));cursor:pointer}.nv-fp-ok input{width:18px;height:18px}
+.nv-fp-c{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.nv-cps{display:flex;gap:8px;flex-wrap:wrap}.nv-cp{position:relative;width:64px;height:64px;border-radius:8px;border:1px solid var(--line);overflow:hidden;background:var(--gray-bg);display:flex;align-items:center;justify-content:center}.nv-cp img{width:100%;height:100%;object-fit:cover}.nv-cp-pdf{font:700 12px Inter,sans-serif;color:var(--red)}.nv-cp-x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:20px;padding:0;cursor:pointer}
+.nv-proy tr.nv-sug td:first-child{font-weight:600}.nv-proy tr.nv-sug .chip{margin-left:4px}.ng-fp{margin-top:10px}
 @media(min-width:900px){.cm-vg{grid-template-columns:.9fr 1.1fr}}.cm-ops{display:flex;flex-direction:column;gap:6px}
 .cm-op{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:var(--card,#fff);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;color:inherit;font:inherit}
 .cm-op.on{border-color:var(--brand);background:rgba(127,127,127,.06)}.cm-op[disabled]{opacity:.6;cursor:not-allowed}.cm-op > div{flex:1;min-width:0}
@@ -1752,7 +1756,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.1000';
+const APP_VER = '2026-12-22.1100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1763,6 +1767,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-22.1100', f:'22 de diciembre de 2026', items:[
+    { i:'•', t:'Cámbiate a nivelado: plazo sugerido, resumen y fechas de pago', r:['gestor','asesor','analista','admin'],
+      d:'El plazo sale marcado según el monto del nuevo préstamo (hasta L 7,000, 8 meses; menos de L 10,000, 10 meses; L 10,000 o más, 12 meses) y se puede tocar otra cuota. Debajo de la tabla hay un resumen con el nombre del cliente, su identidad, el monto, el plazo, la cuota y la tasa. Antes de generar la solicitud, el gestor pone las fechas de pago y marca que el cliente las confirmó; si el cliente pide fechas distintas a las de su préstamo actual, hay que subir sus comprobantes de pago. El analista ve las fechas y los comprobantes en la solicitud.' } ] },
   { v:'2026-12-22.1000', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'Los pagos de YIT pasan a los préstamos de VerifyCredit', r:['gestor','analista','admin'],
       d:'Algunos préstamos están en YIT y en VerifyCredit a la vez. Al subir el reporte de cuotas de YIT, los pagos que se detectan de esos préstamos se registran solos en VerifyCredit, marcados «Desde YIT» y sin entrar a Caja y bancos. En Cobro, esos préstamos se ven una sola vez, con las cuotas y la mora de YIT, mientras sigan en YIT.' } ] },
@@ -5787,6 +5794,9 @@ function nvVistaPintar(w, id){
   // La condonación arranca con lo que se pierde al redondear el monto a cientos (L 22,575.59 → L 22,500: L 75.59); el gestor puede poner otra
   const redondeo = Math.round((tot - abajo100(tot)) * 100) / 100;
   const sel = NV.sel[id] = NV.sel[id] || { monto: abajo100(tot), cond: redondeo, condNota: redondeo > 0 ? NV_NOTA_REDONDEO : '', plazo: null, frec: null, dni: r.dni || '', tel: '', tasa: 0.14 };
+  // Plazo preseleccionado según el monto y la forma de pago del préstamo actual; si el gestor toca otra cuota, se respeta la suya
+  if (sel.plazoAuto == null){ sel.plazoAuto = true; sel.plazo = nvPlazoSug(sel.monto); sel.frec = nvFrecSug(r); }
+  if (!sel.fp){ const an = nvDiasAntes(r); sel.fp = { d1: an.dias ? an.dias[0] : null, ok: false, comps: [] }; }
   w.querySelector('[data-t]').textContent = r.nombre;
   w.querySelector('[data-c]').innerHTML = res ? `<span class="chip ${res[1]}">${res[0]}</span>` : '<span class="chip c-gray">Sin gestionar</span>';
   const b = w.querySelector('[data-b]');
@@ -5817,7 +5827,9 @@ function nvVistaPintar(w, id){
           <div class="nv-mt"><div><label class="f">Monto del nuevo préstamo</label><input id="nvMontoN" inputmode="decimal" value="${(+sel.monto || 0).toFixed(2)}"></div>
             <div><label class="f">Tasa mensual</label><select id="nvTasaN">${TASAS_NIV.map(t => `<option value="${t}" ${Math.abs(t - sel.tasa) < 1e-9 ? 'selected' : ''}>${pctT(t)}</option>`).join('')}</select></div></div>
           <div id="nvMontoA" class="small" style="margin-top:3px"></div>
-          <label class="f">Cuota según plazo y forma de pago · toque la cuota que elija el cliente</label><div id="nvProy" style="overflow-x:auto"></div>
+          <label class="f">Cuota según plazo y forma de pago · toque la cuota que elija el cliente${ii(NV_SUG_INFO, 'Plazo sugerido')}</label><div id="nvProy" style="overflow-x:auto"></div>
+          <div id="nvRes"></div>
+          <div id="nvFp"></div>
           <div id="nvSelTxt" class="small" style="margin-top:6px"></div>
           <div class="nv-acc"><button class="btn ghost" id="nvCtB">${ico('file', 'sm')} Ver contrato</button><button class="btn pri" id="nvGenB">Generar solicitud</button></div>
         </div>` : ''}
@@ -5841,17 +5853,65 @@ function nvVistaPintar(w, id){
   if (q('#nvNuevo')){
     let bloqueo = null;
     const dniOk = () => String(sel.dni || '').replace(/\D/g, '').length === 13;
+    const antes = nvDiasAntes(r);
+    const fpDias = () => nvDiasDe(sel.fp.d1, sel.frec);
+    const fpCambio = () => nvFechasCambian(antes, sel.frec, fpDias());
+    const fpListo = () => !!fpDias() && sel.fp.ok && (!fpCambio() || sel.fp.comps.length > 0);
     const estado = () => {
-      const okC = dniOk() && sel.monto > 0 && !bloqueo, okS = okC && sel.plazo && sel.frec && !(sel.cond && !String(sel.condNota || '').trim());
+      const okC = dniOk() && sel.monto > 0 && !bloqueo, okS = okC && sel.plazo && sel.frec && !(sel.cond && !String(sel.condNota || '').trim()) && fpListo();
       q('#nvCtB').disabled = !okC; q('#nvGenB').disabled = !okS;
-      const falta = [!dniOk() ? 'la identidad' : '', !(sel.monto > 0) ? 'el monto' : '', sel.cond && !String(sel.condNota || '').trim() ? 'qué se condona' : '', !(sel.plazo && sel.frec) ? 'la cuota (plazo y forma de pago)' : ''].filter(Boolean);
+      const falta = [!dniOk() ? 'la identidad' : '', !(sel.monto > 0) ? 'el monto' : '', sel.cond && !String(sel.condNota || '').trim() ? 'qué se condona' : '', !(sel.plazo && sel.frec) ? 'la cuota (plazo y forma de pago)' : '',
+        !fpDias() ? 'las fechas de pago' : !sel.fp.ok ? 'confirmar las fechas de pago con el cliente' : fpCambio() && !sel.fp.comps.length ? 'subir los comprobantes de pago (pide cambiar las fechas)' : ''].filter(Boolean);
       const c = sel.plazo && sel.frec && sel.monto > 0 ? nvCuota(sel.monto, sel.plazo, sel.frec, sel.tasa) : null;
-      q('#nvSelTxt').innerHTML = (c ? `<b>Elegido: ${sel.plazo} meses, pago ${NV_FREC_TXT[sel.frec]} de ${L(c.cuota.toFixed(2))}</b> (${c.pagos} pagos, tasa ${pctT(sel.tasa)}).` : '')
-        + (bloqueo ? '' : falta.length ? `<div class="muted">Falta ${falta.join(', ')}${!dniOk() ? ' (para ver el contrato y generar la solicitud)' : ''}.</div>` : '');
+      q('#nvRes').innerHTML = nvResumenHTML(r, sel, c, dniOk());
+      q('#nvSelTxt').innerHTML = bloqueo ? '' : falta.length ? `<div class="muted">Falta ${falta.join(', ')}${!dniOk() ? ' (para ver el contrato y generar la solicitud)' : ''}.</div>` : '';
+    };
+    // ---- Fechas de pago del cliente: se confirman con él; si pide otras, sube sus comprobantes de pago
+    let fpFrec = null;
+    const fpInfo = () => {
+      const d = fpDias(), cm = fpCambio(), box = q('#nvFpA'); if (!box) return;
+      q('#nvFpT').innerHTML = d ? `<b>${nvDiasTxt(d)}</b>` : '<span class="muted">Escriba el día (1 a 31)</span>';
+      box.innerHTML = !d ? '' : cm ? `<div class="alert warn small" style="margin:8px 0 0">Cambio de fechas${antes.txt ? ` (antes ${esc(antes.txt)})` : ''}: suba los comprobantes de pago del cliente.</div>` : antes.txt ? '<div class="small muted" style="margin-top:4px">Son las mismas fechas del préstamo actual.</div>' : '';
+      q('#nvFpC').classList.toggle('hidden', !(d && cm) && !sel.fp.comps.length);
+      estado();
+    };
+    const fpThumbs = () => {
+      q('#nvFpL').innerHTML = sel.fp.comps.map((x, i) => `<div class="nv-cp">${x.pdf ? `<span class="nv-cp-pdf">PDF</span>` : `<img src="${x.url}" alt="Comprobante ${i + 1}">`}<button type="button" class="nv-cp-x" data-fpx="${i}" title="Quitar" aria-label="Quitar">×</button></div>`).join('');
+      q('#nvFpL').querySelectorAll('[data-fpx]').forEach(bt => bt.onclick = () => { const x = sel.fp.comps.splice(+bt.dataset.fpx, 1)[0]; if (x?.url) URL.revokeObjectURL(x.url); fpThumbs(); fpInfo(); });
+      q('#nvFpS').textContent = sel.fp.comps.length ? 'Agregar más' : 'Subir comprobantes de pago';
+    };
+    const pintarFp = () => {
+      if (fpFrec === sel.frec && q('#nvFpD')) { fpInfo(); return; }
+      fpFrec = sel.frec;
+      const mens = sel.frec === 'Mensual';
+      q('#nvFp').innerHTML = `<div class="nv-fp"><div class="nv-fp-h">Fechas de pago del cliente${ii('Confírmelas con el cliente antes de generar la solicitud. Si pide fechas distintas a las del préstamo actual, debe enviar sus comprobantes de pago.' + (mens ? '' : ' En quincenal se escribe un día y el otro se calcula 15 días después (o antes).'), 'Fechas de pago')}</div>
+        ${antes.txt ? `<div class="small muted">Préstamo actual: ${esc(antes.txt)}</div>` : ''}
+        <div class="nv-fp-r"><label class="f" for="nvFpD" style="margin:0">${mens ? 'Día de pago' : 'Primer día de pago'}</label><input id="nvFpD" inputmode="numeric" maxlength="2" value="${sel.fp.d1 || ''}"><span id="nvFpT"></span></div>
+        <div id="nvFpA"></div>
+        <div id="nvFpC" class="nv-fp-c hidden"><div class="nv-cps" id="nvFpL"></div><button type="button" class="btn ghost sm" id="nvFpS">Subir comprobantes de pago</button><input type="file" id="nvFpF" accept="image/*,application/pdf" multiple hidden></div>
+        <label class="nv-fp-ok"><input type="checkbox" id="nvFpOk" ${sel.fp.ok ? 'checked' : ''}> El cliente confirmó estas fechas de pago</label></div>`;
+      q('#nvFpD').oninput = () => { q('#nvFpD').value = q('#nvFpD').value.replace(/\D/g, '').slice(0, 2); sel.fp.d1 = +q('#nvFpD').value || null; sel.fp.ok = false; q('#nvFpOk').checked = false; fpInfo(); };
+      q('#nvFpOk').onchange = () => { sel.fp.ok = q('#nvFpOk').checked; estado(); };
+      q('#nvFpS').onclick = () => q('#nvFpF').click();
+      q('#nvFpF').onchange = ev => run(q('#nvFpS'), async () => {
+        const fs = [...ev.target.files]; ev.target.value = '';
+        for (const f of fs){
+          const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+          if (!pdf && !(f.type || '').startsWith('image/')) throw new Error(`"${f.name}": solo se aceptan fotos o PDF`);
+          if (f.size > 15 * 1024 * 1024) throw new Error(`"${f.name}" pasa de 15 MB`);
+          if (sel.fp.comps.length >= 8) throw new Error('Máximo 8 comprobantes');
+          const blob = pdf ? f : await clComprimir(f);
+          sel.fp.comps.push({ blob, pdf, url: pdf ? null : URL.createObjectURL(blob) });
+        }
+        fpThumbs(); fpInfo();
+      });
+      fpThumbs(); fpInfo();
     };
     const pintarProy = () => {
-      q('#nvProy').innerHTML = nvProyeccionHTML(sel.monto, sel.plazo, sel.frec, sel.tasa);
-      q('#nvProy').querySelectorAll('[data-pl]').forEach(td => td.onclick = () => { sel.plazo = +td.dataset.pl; sel.frec = td.dataset.fr; pintarProy(); });
+      if (sel.plazoAuto) sel.plazo = nvPlazoSug(sel.monto);
+      q('#nvProy').innerHTML = nvProyeccionHTML(sel.monto, sel.plazo, sel.frec, sel.tasa, false, nvPlazoSug(sel.monto));
+      q('#nvProy').querySelectorAll('[data-pl]').forEach(td => td.onclick = () => { sel.plazo = +td.dataset.pl; sel.frec = td.dataset.fr; sel.plazoAuto = false; pintarProy(); });
+      pintarFp();
       const base = abajo100(tot - (sel.cond || 0)), dif = Math.round((sel.monto - base) * 100) / 100;
       q('#nvCondA').innerHTML = !(redondeo > 0) ? '' : Math.abs((sel.cond || 0) - redondeo) < 0.005 ? `Condonación automática: ${L(redondeo)}, lo que se redondea para dejar el monto en cientos. Puede escribir otro monto.`
         : `La condonación automática sería ${L(redondeo)} (el redondeo a cientos). Ahora está en ${sel.cond ? L(sel.cond) : 'ninguna'}.`;
@@ -5917,6 +5977,33 @@ function nvVistaPintar(w, id){
 // Plazos que se ofrecen en todas las tablas de cuotas: de 3 a 12 meses, de uno en uno (pedido de Somar 11-dic-2026)
 const PLAZOS_CUOTA = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const NV_PLAZOS = PLAZOS_CUOTA;
+// Plazo sugerido según el monto del nuevo préstamo (pedido de Somar 22-dic-2026): hasta L 7,000 → 8 meses; menos de L 10,000 → 10; L 10,000 o más → 12
+const nvPlazoSug = m => !(m > 0) ? null : m <= 7000 ? 8 : m < 10000 ? 10 : 12;
+const NV_SUG_INFO = 'El plazo sale marcado según el monto del nuevo préstamo: hasta L 7,000, 8 meses; menos de L 10,000, 10 meses; L 10,000 o más, 12 meses. La forma de pago es la del préstamo actual (quincenal si es semanal). Si el cliente prefiere otra cuota, tóquela.';
+const nvFrecSug = r => nvFrec(r) === 'Mensual' ? 'Mensual' : 'Quincenal';
+// Días de pago: quincenal = un día y el otro 15 días después (o antes), igual que en la hoja de solicitud; mensual = un día (máximo 30)
+const nvDiasDe = (d, frec) => { d = +d; if (!(d >= 1 && d <= 31)) return null; return frec === 'Mensual' ? [Math.min(d, 30)] : cobroQuin(d); };
+const nvDiasTxt = d => !d ? '' : d.length === 2 ? `${d[0]} y ${d[1]} de cada mes` : `${d[0]} de cada mes`;
+// Fechas del préstamo actual ("Día 15" en quincenal = 15 y 30; "Día domingo" en semanal)
+function nvDiasAntes(r){
+  const t = String(r.dia || '').replace(/^d[ií]a\s*/i, '').trim(), fr = nvFrec(r), n = t.match(/\d{1,2}/);
+  if (!t) return { txt: '', frec: fr, dias: null };
+  if (fr === 'Semanal' || !n) return { txt: `${fr.toLowerCase()}, ${t}`, frec: fr, dias: null };
+  const dias = nvDiasDe(+n[0], fr); return { txt: `${nvDiasTxt(dias)} (${fr.toLowerCase()})`, frec: fr, dias };
+}
+// ¿Pide otras fechas? Solo si se conocen las del préstamo actual y no coinciden (o cambia la forma de pago)
+const nvFechasCambian = (antes, frec, dias) => !!antes.txt && !!dias && (antes.frec !== frec || !antes.dias || antes.dias.join(',') !== dias.join(','));
+// Tarjeta de resumen del nuevo préstamo (nombre, identidad, monto, plazo, cuota y tasa)
+function nvResumenHTML(r, sel, c, dniOk){
+  const falta = '<span class="nv-res-f">Falta</span>';
+  return `<div class="nv-resumen"><div class="nv-resumen-h">Resumen del nuevo préstamo</div><div class="nv-res-s">
+    <div><span>Cliente</span><b>${esc(r.nombre)}</b></div>
+    <div><span>Número de identidad</span><b>${dniOk ? esc(RD.fmtId(sel.dni)) : falta}</b></div>
+    <div><span>Monto del nuevo préstamo</span><b>${sel.monto > 0 ? L(sel.monto) : falta}</b></div>
+    <div><span>Plazo</span><b>${sel.plazo ? `${sel.plazo} meses` : falta}</b></div>
+    <div><span>Cuota a pagar</span><b>${c ? `${L(c.cuota.toFixed(2))} ${NV_FREC_TXT[sel.frec]}` : falta}</b>${c ? `<small>${c.pagos} pagos</small>` : ''}</div>
+    <div><span>Tasa</span><b>${pctT(sel.tasa)} mensual</b></div></div></div>`;
+}
 // Monto del nuevo préstamo: siempre a múltiplos de 100 hacia abajo (L 1,575 → L 1,500)
 const abajo100 = v => Math.max(0, Math.floor((+v || 0) / 100 + 1e-9) * 100);
 const NV_NOTA_REDONDEO = 'Redondeo a cientos del monto';
@@ -5928,13 +6015,13 @@ function nvCuota(monto, plazo, tipoPago, tasa = tasasSol(null, false, null).n){
 const NV_FREC_TXT = { Semanal:'semanal', Quincenal:'quincenal', Mensual:'mensual' };
 // Cuotas por plazo en las dos formas de pago (quincenal y mensual); se elige tocando la cuota
 // soloVer: para el analista; la tabla no se toca, solo marca la cuota que se eligió
-function nvProyeccionHTML(monto, plazo, frec, tasa, soloVer){
+function nvProyeccionHTML(monto, plazo, frec, tasa, soloVer, sug){
   if (!(monto > 0)) return '<div class="small muted">Escriba el monto para ver las cuotas.</div>';
   const t = tasa || tasasSol(null, false, null).n;
   const celda = (n, fr) => { const c = nvCuota(monto, n, fr, t), on = plazo === n && frec === fr;
     return `<td class="num nv-cel${on ? ' on' : ''}"${soloVer ? ' style="cursor:default"' : ` data-pl="${n}" data-fr="${fr}"`}><span class="nv-rd"></span><b>${L(c.cuota.toFixed(2))}</b><small>${c.pagos} pagos</small></td>`; };
   return `<table class="t nv-proy"><thead><tr><th>Plazo</th><th class="num">Quincenal</th><th class="num">Mensual</th></tr></thead><tbody>
-    ${NV_PLAZOS.map(n => `<tr><td>${n} meses</td>${celda(n, 'Quincenal')}${celda(n, 'Mensual')}</tr>`).join('')}
+    ${NV_PLAZOS.map(n => `<tr${n === sug ? ' class="nv-sug"' : ''}><td>${n} meses${n === sug ? ' <span class="chip c-teal">Sugerido</span>' : ''}</td>${celda(n, 'Quincenal')}${celda(n, 'Mensual')}</tr>`).join('')}
   </tbody></table><div class="small muted" style="margin-top:4px">Tasa nivelada ${pctT(t)} mensual${Math.abs(t - 0.14) < 1e-9 ? ' (normal)' : ''}${soloVer ? '' : '; el analista la confirma'}. Cuota quincenal = cuota mensual ÷ 2.</div>`;
 }
 // Generar la solicitud con lo definido en la vista (identidad, monto, plazo y forma de pago): solo pide teléfono y nota
@@ -5942,13 +6029,16 @@ function nvProyeccionHTML(monto, plazo, frec, tasa, soloVer){
 function nvSolicitudDlg(r, sel, vista, op = {}){
   const c = nvCuota(sel.monto, sel.plazo, sel.frec, sel.tasa), fx = NV_FREC_TXT[sel.frec], tot = nvTotal(r);
   const cf = { blob: null, n: 0, url: null };
+  // Fechas de pago confirmadas (solo desde la vista del gestor)
+  const fpD = sel.fp ? nvDiasDe(sel.fp.d1, sel.frec) : null, fpC = fpD ? nvFechasCambian(nvDiasAntes(r), sel.frec, fpD) : false, comps = fpD ? sel.fp.comps : [];
   const w = dialogo(`<h3 style="margin-top:0">${esc(op.titulo || 'Generar solicitud de cambio a nivelado')}</h3>
     <div class="nv-res-s"><div><span>Cliente</span><b>${esc(r.nombre)}</b></div><div><span>Identidad</span><b>${esc(RD.fmtId(sel.dni))}</b></div>
       <div><span>Total adeudado</span><b>${L(tot)}</b></div><div><span>Condonación</span><b>${sel.cond ? L(sel.cond) + ' · ' + esc(sel.condNota || '') : 'Ninguna'}</b></div>
       <div><span>Monto del nuevo préstamo</span><b>${L(sel.monto)}</b></div><div><span>Plazo</span><b>${sel.plazo} meses</b></div>
-      <div><span>Forma de pago</span><b>${fx.charAt(0).toUpperCase() + fx.slice(1)}</b></div><div><span>Cuota</span><b>${L(c.cuota.toFixed(2))} · ${c.pagos} pagos · tasa ${pctT(c.tasa)}</b></div></div>
+      <div><span>Forma de pago</span><b>${fx.charAt(0).toUpperCase() + fx.slice(1)}</b></div><div><span>Cuota</span><b>${L(c.cuota.toFixed(2))} · ${c.pagos} pagos · tasa ${pctT(c.tasa)}</b></div>
+      ${fpD ? `<div><span>Fechas de pago</span><b>${nvDiasTxt(fpD)}</b></div><div><span>Comprobantes de pago</span><b>${fpC ? `${comps.length} (cambio de fechas)` : 'No hacen falta'}</b></div>` : ''}</div>
     <label class="f">Teléfono</label><input id="nsTel" inputmode="tel" value="${esc(sel.tel || r.telefono || '')}">
-    <label class="f">Nota para el analista (opcional)</label><textarea id="nsNota" rows="2" placeholder="Ej. prefiere pagar el 15 y el 30"></textarea>
+    <label class="f">Nota para el analista (opcional)</label><textarea id="nsNota" rows="2" placeholder="${fpD ? 'Ej. le pagan por transferencia' : 'Ej. prefiere pagar el 15 y el 30'}"></textarea>
     <div class="card" style="margin:10px 0 0;padding:12px;border:1.5px dashed var(--line)">
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
         <div id="nsCfPrev" style="width:72px;height:72px;border-radius:8px;background:var(--gray-bg);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden" class="small muted">Sin foto</div>
@@ -5972,10 +6062,20 @@ function nvSolicitudDlg(r, sel, vista, op = {}){
     const path = op.ruta ? op.ruta() : `niv/${r.id}/contrato-firmado-${Date.now()}.jpg`;
     const { error } = await sb.storage.from('evidencias').upload(path, cf.blob, { contentType: 'image/jpeg' });
     if (error) throw error;
+    // Comprobantes de pago del cliente (cuando pide cambiar las fechas)
+    const compPaths = [];
+    if (fpD && fpC){
+      for (const [i, x] of comps.entries()){
+        const cp = `niv/${r.id}/comprobante-pago-${Date.now()}-${i + 1}.${x.pdf ? 'pdf' : 'jpg'}`;
+        const { error: e2 } = await sb.storage.from('evidencias').upload(cp, x.blob, { contentType: x.pdf ? 'application/pdf' : 'image/jpeg' });
+        if (e2) throw e2; compPaths.push(cp);
+      }
+    }
     const nota = [q('#nsNota').value.trim(), `Cuota ${fx} estimada ${L(c.cuota.toFixed(2))} (${c.pagos} pagos, tasa ${pctT(c.tasa)}).`].filter(Boolean).join(' ');
     if (op.crear){ const res = await op.crear({ path, tel: q('#nsTel').value, nota }); await cerrarDialogo(w); await op.despues?.(res); return; }
     const res = await rpc('niv_crear_solicitud', { p_id: r.id, p_dni: dni, p_telefono: q('#nsTel').value, p_monto: sel.monto, p_plazo: sel.plazo, p_tipo_pago: sel.frec, p_tasa: sel.tasa, p_nota: nota,
-      p_condonacion: sel.cond || null, p_condonacion_nota: sel.cond ? (sel.condNota || '').trim() : null, p_contrato: path });
+      p_condonacion: sel.cond || null, p_condonacion_nota: sel.cond ? (sel.condNota || '').trim() : null, p_contrato: path,
+      ...(fpD ? { p_dias: fpD, p_dias_cambio: fpC, p_comprobantes: compPaths } : {}) });
     await cerrarDialogo(w);
     if (vista && vista.isConnected) await nvRefrescarVista(vista, r.id); else { await nvCargar(true); if (S.tab === 'nivelado') pintarNivelado(); }
     toast(`Solicitud ${res?.codigo || ''} enviada a análisis`);
@@ -12746,6 +12846,15 @@ function negProyHTML(s){
     ${c ? `<div class="small" style="margin:2px 0 6px"><b>Eligió ${quien}: ${d.n} meses, pago ${NV_FREC_TXT[fr]} de ${L(c.cuota.toFixed(2))}</b> (${c.pagos} pagos, tasa ${pctT(d.tasa)}).</div>` : '<div class="small muted" style="margin:2px 0 6px">Todavía no se ha elegido el plazo y la forma de pago.</div>'}
     <div style="overflow-x:auto">${nvProyeccionHTML(d.monto, d.n, fr, d.tasa, true)}</div>`;
 }
+// Fechas de pago que el gestor confirmó con el cliente y, si pidió cambiarlas, sus comprobantes de pago
+function negFechasHTML(s){
+  const f = s.datos_cliente?.niv_fechas; if (!f || !(f.dias || []).length) return '';
+  const cs = f.comprobantes || [];
+  return `<div class="ng-fp"><label class="f">Fechas de pago del cliente</label>
+    <div class="small"><b>${esc(nvDiasTxt(f.dias))}</b> · ${f.cambio ? `<span style="color:var(--amber,#b45309);font-weight:600">cambio de fechas</span>${f.antes ? ` · antes ${esc(nvDiasAntes({ dia:f.antes, tipo:f.antes_tipo || '' }).txt)}` : ''}` : 'confirmadas con el cliente'}${f.por && S.perfiles?.[f.por]?.nombre ? ` · ${esc(S.perfiles[f.por].nombre)}` : ''}</div>
+    ${cs.length ? `<div class="nv-cps" style="margin-top:6px">${cs.map((x, i) => `<a href="#" class="nv-cp" data-ngcp="${esc(x)}" title="Comprobante de pago ${i + 1}">${/\.pdf$/i.test(x) ? '<span class="nv-cp-pdf">PDF</span>' : `<img alt="Comprobante de pago ${i + 1}">`}</a>`).join('')}</div>
+      <div class="small muted">Comprobantes de pago del cliente${ii('El cliente pidió fechas distintas a las de su préstamo actual. Toque un comprobante para verlo completo.', 'Comprobantes de pago')}</div>` : ''}</div>`;
+}
 function negHTML(s, edit){
   const d = negDatos(s), dis = edit ? '' : 'disabled';
   const v = (x, pct) => x == null || x === '' ? '' : pct ? +(x * 100).toFixed(2) : x;
@@ -12765,6 +12874,7 @@ function negHTML(s, edit){
     </div>
     <div class="small muted" id="ngCalc" style="margin-top:4px">Capital ${L(d.k)} + intereses ${L(d.i)}${d.cd ? ` − condonación ${L(d.cd)}` : ''} = <b>${L(d.calc)}</b>${s.monto_solicitado != null && +s.monto_solicitado !== d.calc ? ` · el monto del préstamo puesto es ${L(s.monto_solicitado)}` : ''}</div>
     <div id="ngProy" style="margin-top:6px">${negProyHTML(s)}</div>
+    ${negFechasHTML(s)}
     ${d.faltan.length && s.estado !== 'desembolsada' ? `<div class="alert warn small" style="margin-top:8px">Falta: ${d.faltan.join(', ')}.</div>` : ''}
     <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       ${s.contrato_firmado_path ? `<img data-cf="${esc(s.contrato_firmado_path)}" class="dt-cf" alt="Contrato firmado" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer;background:var(--gray-bg)">` : ''}
@@ -12777,6 +12887,14 @@ function negHTML(s, edit){
 }
 function enlazarNeg(s){
   const card = $('#ngCard'); if (!card) return;
+  const cps = [...card.querySelectorAll('[data-ngcp]')];
+  if (cps.length) (async () => {
+    const ls = await Promise.all(cps.map(async a => { const p = a.dataset.ngcp; let url = null;
+      try { const { data } = await sb.storage.from('evidencias').createSignedUrl(p, 3600); url = data?.signedUrl; } catch(e){}
+      return { url, tipo: /\.pdf$/i.test(p) ? 'pdf' : 'img', nombre: 'Comprobante de pago' }; }));
+    cps.forEach((a, i) => { const im = a.querySelector('img'); if (im && ls[i].url) im.src = ls[i].url;
+      a.onclick = ev => { ev.preventDefault(); const ok = ls.filter(x => x.url); if (ok.length) visorAbrir(ok, Math.max(ok.indexOf(ls[i]), 0)); else toast('Se necesita conexión para ver los comprobantes', true); }; });
+  })();
   const cur = () => S.detData.s;
   const pintarCalc = () => {
     const cs = cur(), d = negDatos(cs);
