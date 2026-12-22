@@ -55,7 +55,7 @@ async function rfaFechaIngreso(r){
 // aumento: la base es el límite actual y sobre ella se aplican las penalizaciones por pagos tardíos.
 function rfaCalc(r, a){
   const sinProm = !(+a.prom > 0);
-  const s = { tipo:'refinanciamiento', fecha_ingreso:a.fecha_ingreso || null, ultimo_aumento:sinProm ? hoyHN() : (a.ultimo_aumento || null),
+  const s = { tipo:r.reing ? 'reingreso' : 'refinanciamiento', fecha_ingreso:a.fecha_ingreso || null, ultimo_aumento:sinProm ? hoyHN() : (a.ultimo_aumento || null),
     limite_actual:+a.limite_actual || 0, tasa_actual:a.tasa_actual ?? null, tasa_solo_interes:a.tasa_nueva ?? null, saldo_capital:r.balance, saldo_intereses:0, pagos_historial:a.pagos, tipo_pago:a.frec,
     plan_pago:'insoluto', rubro_especial:!!a.rubro };
   const x = calcRefi(s, { promedio:sinProm ? 0 : +a.prom });
@@ -100,10 +100,11 @@ function rfaResHTML(r, a, x){
       <div class="bx"><div class="l">% aprobado</div><div class="v">${Math.round(x.pctAprob * 100)}%</div><div class="small muted">${esc(x.penTxt)}</div></div>
       <div class="bx big"><div class="l">Monto aprobado</div><div class="v">${monto > 0 ? L(monto) : 'Bloqueado'}</div>
         ${ed && monto > 0 ? '<button type="button" class="btn sm ghost" id="rfaUsar" style="margin-top:4px">Usar como límite</button>' : ''}</div>
-      <div class="bx"><div class="l">Balance actual</div><div class="v">${L(r.balance)}</div><div class="small muted">Del corte ${rfFd(RF.corte?.fecha_corte)}</div></div>
+      ${r.reing ? `<div class="bx"><div class="l">Préstamo activo</div><div class="v">Ninguno</div><div class="small muted">${esc(rgCancTxt(r))}</div></div>`
+        : `<div class="bx"><div class="l">Balance actual</div><div class="v">${L(r.balance)}</div><div class="small muted">Del corte ${rfFd(RF.corte?.fecha_corte)}</div></div>`}
       <div class="bx" style="${a.tasa_nueva != null ? 'border:1.5px solid var(--brand)' : ''}"><div class="l">Tasa nueva (insoluto, mensual)</div><div class="v">${pctT(x.tasaNueva)}</div>
         <div class="small muted">${a.tasa_nueva != null ? `Fijada por el analista (automática ${pctT(x.pref ? 0.16 : 0.20)})` : x.pref ? 'Preferencial' : 'Normal'}${a.tasa_actual != null ? ` · actual ${pctT(a.tasa_actual)}${x.yaPref ? ' (ya es preferencial)' : ''}` : ''}</div></div>
-      <div class="bx${disp < min ? ' bad' : ''}"><div class="l">Disponible</div><div class="v">${L(Math.max(0, disp))}</div><div class="small muted">${disp < min ? `Menor al mínimo de ${rfL0(min)}` : 'Monto aprobado − balance'}</div></div>
+      <div class="bx${disp < min ? ' bad' : ''}"><div class="l">${r.reing ? 'Oferta de reingreso' : 'Disponible'}</div><div class="v">${L(Math.max(0, disp))}</div><div class="small muted">${disp < min ? `Menor al mínimo de ${rfL0(min)}` : r.reing ? 'Monto aprobado, sin préstamo que restar' : 'Monto aprobado − balance'}</div></div>
     </div>
     ${x.noAplica ? '' : `<div style="margin-top:10px">${dictamenRefiHTML(x)}</div>`}
     ${x.prefCalc && x.prefMotivo ? `<div class="small" style="margin-top:8px;font-weight:600;color:var(--green)">Tasa preferencial${typeof ii === 'function' ? ii(esc(x.prefMotivo), 'Tasa preferencial') : ''}</div>` : ''}
@@ -125,15 +126,17 @@ function rfaCuotaTxt(monto, c, tasa){
   return `<b>Elegida: ${c.plazo} meses, pago ${c.frec === 'Mensual' ? 'mensual' : 'quincenal'} de ${insL(q.cuota)}</b> (${q.n} pagos, Insoluto ${pctT(tasa)} mensual, intereses totales ${insL(q.intereses)})`;
 }
 function rfPintarDetalle(){
-  const k = RF.det, r = rfCalcular().rows.find(x => x.k === k);
+  const k = RF.det, r = rfFila(k);
   if (!r || !$('#main')) return false;
+  const rg = !!r.reing;   // cliente de Reingresar: sin préstamo activo (modulos/reingresos.js)
   const g = r.g, ed = rfEdita(), gs = rfGestiona();
   let A = rfaDatos(r), X = rfaCalc(r, A);
   const loans = r.prest.map(p => `<tr><td>${rfFd(p.f)}</td><td>${esc(p.t)}</td><td class="num">${rfL0(p.cap)}</td><td class="num">${L(p.bal)}</td></tr>`).join('');
   const cuotas = r.pd.list.length ? r.pd.list.slice().sort((a, b) => String(a.f).localeCompare(String(b.f))).map(q => `<tr><td>${rfFd(q.f)}</td><td class="num">${L(q.bal)}</td><td class="num">${L(q.pend)}</td><td class="num">${q.atr} d</td></tr>`).join('') : '<tr><td colspan="4" class="muted">Sin cuotas pendientes en el reporte.</td></tr>';
   const dis = ed ? '' : 'disabled';
   const chips = [];
-  chips.push(r.atraso ? `<span class="chip c-red">En atraso ${L(r.pd.monto)} · ${r.pd.max} d</span>` : '<span class="chip c-green">Al día</span>');
+  if (rg){ chips.push(r.reingreso ? `<span class="chip c-green">Reingresó ${rfFd(r.x.reing_en)}</span>` : `<span class="chip c-blue">${esc(rgCancTxt(r))}</span>`); r.motivos.forEach(m => chips.push(`<span class="chip ${m.k === 'pres' ? 'c-red' : 'c-amber'}">${esc(m.t)}</span>`)); if (r.listo) chips.push('<span class="chip c-green">Listo para ofrecer</span>'); }
+  else chips.push(r.atraso ? `<span class="chip c-red">En atraso ${L(r.pd.monto)} · ${r.pd.max} d</span>` : '<span class="chip c-green">Al día</span>');
   if (r.bloq) chips.push('<span class="chip c-red">Bloqueado</span>');
   if (g.aplica === 'si') chips.push('<span class="chip c-teal">Aplica</span>'); else if (g.aplica === 'no') chips.push('<span class="chip c-gray">No aplica</span>');
   if (g.colocado) chips.push(`<span class="chip c-green">Colocado ${rfL0(g.monto_colocado)}</span>`);
@@ -141,10 +144,12 @@ function rfPintarDetalle(){
 
   $('#main').innerHTML = `<div id="rfdView">
     <div class="rfd-top">
-      <button class="btn sm ghost" id="rfdBack">← Refinanciar</button>
+      <button class="btn sm ghost" id="rfdBack">← ${rg ? 'Reingresar' : 'Refinanciar'}</button>
       <div class="rfd-nm">${conCopiar(r.nombre)}<div class="small muted" style="font:500 calc(13px + var(--fs,0px)) Inter,sans-serif">${esc(r.tipo)} · ${esc(r.dia || '')}${g.actualizado_en ? ` · actualizado ${hace(g.actualizado_en)}${g.actualizado_por ? ' por ' + esc(nombre(g.actualizado_por)) : ''}` : ''}</div></div>
       <div style="display:flex;flex-wrap:wrap;gap:4px">${chips.join('')}</div>
     </div>
+    ${rg && r.motivos.length ? `<div class="alert warn small"><b>Revise antes de ofrecer:</b> ${r.motivos.map(m => esc(m.t)).join(' · ')}.${ii('Los pagos de antes del 30/11/2026 no están en VerifyCredit. Pegue el reporte de pagos del cliente en el análisis para ver si tuvo pagos tardíos.', 'Revise antes de ofrecer')}</div>` : ''}
+    ${rg && r.bloqEstado && !g.bloqueado ? `<div class="alert err small"><b>${esc(r.x.estado)}</b> en el perfil de crédito del cliente: no se le ofrece reingreso.</div>` : ''}
     ${r.pres && !g.bloqueado ? `<div class="alert err small"><b>Bloqueado por cartera de cobro presencial</b>: ${r.pres.en ? `está en la cartera ${esc(r.pres.cart)}. Se desbloquea ${S.params?.refi_dias_presencial ?? 60} días después de regresar a Telefónica.` : `estuvo en cobro presencial hasta el ${rfFd(r.pres.ultima)}. Se desbloquea solo el ${rfFd(r.pres.hasta)} (${r.pres.dias} días después de regresar a Telefónica).`}</div>` : ''}
     ${g.bloqueado ? `<div class="alert err small"><b>Cliente bloqueado</b>${g.bloqueado_en ? ` el ${rfFd(g.bloqueado_en)}` : ''}${g.bloqueado_por ? ' por ' + esc(nombre(g.bloqueado_por)) : ''}: no se le ofrece refinanciamiento aunque tenga disponible.${g.motivo_bloqueo ? `<br>Motivo: ${esc(g.motivo_bloqueo)}` : ''}</div>` : ''}
     ${r.atraso ? `<div class="alert err small">En atraso: ${L(r.pd.monto)} pendiente en ${r.pd.n} cuota(s), hasta ${r.pd.max} días (cada una de más de ${L(S.params.refi_tolerancia ?? 150)}). No se cuenta en la oportunidad.</div>` : ''}
@@ -161,7 +166,7 @@ function rfPintarDetalle(){
             <div><label class="f">Fecha de ingreso del cliente</label><input id="rfaIng" type="date" max="${hoyHN()}" value="${A.fecha_ingreso || ''}" ${dis}><div class="small muted" id="rfaIngNota" style="margin-top:3px">${A.fi_manual ? 'Puesta por el analista' : 'Buscando en el historial…'}</div></div>
             <div><label class="f">Último aumento de límite</label><input id="rfaAum" type="date" max="${hoyHN()}" value="${A.ultimo_aumento || ''}" ${dis}></div>
             <div><label class="f">Tasa actual % (mensual)</label><input id="rfaTa" inputmode="decimal" placeholder="Ej. 20" value="${A.tasa_actual != null ? +(A.tasa_actual * 100).toFixed(4) : ''}" ${dis}></div>
-            <div><label class="f">Balance del corte</label><input value="${L(r.balance)}" disabled></div>
+            <div><label class="f">${rg ? 'Préstamo activo' : 'Balance del corte'}</label><input value="${rg ? 'Ninguno · ' + esc(rgCancTxt(r)) : L(r.balance)}" disabled></div>
             <div><label class="f">Rubro especial${ii('Si es Sí, la solicitud se crea marcada como rubro especial. El ingreso promedio también pasa a la solicitud.', 'Rubro especial')}</label><select id="rfaRubro" ${dis}><option value="0">No</option><option value="1" ${A.rubro ? 'selected' : ''}>Sí</option></select></div>
           </div>
           <label class="f" style="margin-top:14px">Comportamiento de pago</label>
@@ -176,13 +181,15 @@ function rfPintarDetalle(){
             <dt>Último préstamo</dt><dd>${rfL0(r.capital)} · ${rfFd(r.fecha)}</dd>
             <dt>Antigüedad</dt><dd>${r.an ? `${r.an.txt} (${r.an.dias} días)${r.aumento ? ' · <span style="color:var(--teal)">puede subir límite</span>' : g.nivel === 100 ? ' · en su límite máximo' : r.an.cumple ? '' : ` · aún no pasa de ${rfDiasAum()} días`}` : '—'}</dd>
             ${r.nv ? `<dt>Cliente nuevo</dt><dd><a href="#" id="rfVerNuevo">${esc(r.nv.codigo || 'Solicitud')}</a> · desembolsado ${rfFd(r.nv.fecha)}${r.nv.monto ? ` por ${rfL0(r.nv.monto)}` : ''} · ${r.nv.refis ? `${r.nv.refis} refinanciamiento(s) después` : 'aún no ha refinanciado'}</dd>` : ''}
-            <dt>Balance total</dt><dd>${L(r.balance)}${r.nPrest > 1 ? ` (${r.nPrest} préstamos)` : ''}</dd>
-            <dt>Base del disponible</dt><dd id="rfdBase">${r.limG == null ? `Sugerido ${rfL0(r.sugerido)} (último préstamo)` : `Límite ${rfL0(r.limG)}`}</dd>
-            <dt>Disponible</dt><dd id="rfdDisp"><b>${rfL0(r.bruto)}</b>${r.disp === 0 && r.bruto > 0 ? ` <span class="small muted">· menor al mínimo de ${rfL0(S.params.disponible_minimo ?? 2000)}</span>` : ''}</dd>
+            ${rg ? `<dt>Préstamos anteriores</dt><dd>${r.nPrest}${r.x.primero ? ` · el primero el ${rfFd(r.x.primero)}` : ''}${r.x.cart ? ` · último en ${esc(r.x.cart)}` : ''}</dd>
+            <dt>Canceló</dt><dd>${r.x.cancelado ? rfFd(r.x.cancelado) : 'Antes del 04/12/2026'}${r.x.tel ? ` · tel. ${esc(r.x.tel)}` : ''}</dd>`
+              : `<dt>Balance total</dt><dd>${L(r.balance)}${r.nPrest > 1 ? ` (${r.nPrest} préstamos)` : ''}</dd>`}
+            <dt>${rg ? 'Base de la oferta' : 'Base del disponible'}</dt><dd id="rfdBase">${r.limG == null ? `Sugerido ${rfL0(r.sugerido)} (último préstamo)` : `Límite ${rfL0(r.limG)}`}</dd>
+            <dt>${rg ? 'Oferta' : 'Disponible'}</dt><dd id="rfdDisp"><b>${rfL0(r.bruto)}</b>${r.disp === 0 && r.bruto > 0 ? ` <span class="small muted">· menor al mínimo de ${rfL0(S.params.disponible_minimo ?? 2000)}</span>` : ''}</dd>
           </dl>
           <div class="grid2" style="margin-top:8px">
             <div><label class="f">Límite (L)</label><input id="rfLim" type="number" inputmode="decimal" min="0" step="500" value="${g.limite ?? ''}" placeholder="Sugerido ${Math.round(r.sugerido)}" ${dis}></div>
-            <div><label class="f">¿Aplica a refinanciamiento?</label><div class="seg" id="rfAp"></div><div class="small" id="rfApNota" style="margin-top:4px"></div></div>
+            <div><label class="f">¿Aplica a ${rg ? 'reingreso' : 'refinanciamiento'}?</label><div class="seg" id="rfAp"></div><div class="small" id="rfApNota" style="margin-top:4px"></div></div>
             <div><label class="f">Nivel actual del límite</label><div class="seg" id="rfNv">${[['50','50%'],['80','80%'],['100','Máximo'],['','—']].map(([v, t]) => `<button type="button" data-v="${v}" class="${String(g.nivel ?? '') === v ? 'on' : ''}" ${dis}>${t}</button>`).join('')}</div></div>
             <div><label class="f">Fecha de contacto</label><input id="rfFc" type="date" max="${hoyHN()}" value="${g.fecha_contacto || ''}" ${gs ? '' : 'disabled'}></div>
             <div><label class="f">Monto colocado (L)</label><input id="rfMc" type="number" inputmode="decimal" min="0" step="100" value="${g.monto_colocado ?? ''}" placeholder="${r.disp > 0 ? Math.round(r.disp) : ''}" ${gs ? '' : 'disabled'}></div>
@@ -198,11 +205,11 @@ function rfPintarDetalle(){
             ${ed ? `<button class="btn ghost" id="rfBloq"${g.bloqueado ? '' : ' style="color:var(--red)"'}>${g.bloqueado ? 'Desbloquear' : 'Bloquear cliente'}</button>` : ''}
             ${gs ? '<button class="btn pri" id="rfOk">Guardar</button>' : ''}</div>
         </div>
-        <div class="card">
+        ${rg ? '' : `<div class="card">
           <details><summary class="small" style="cursor:pointer;font-weight:600">Préstamos y cuotas del corte</summary>
             <table class="t small" style="margin-top:6px"><thead><tr><th>Fecha</th><th>Tipo</th><th class="num">Capital</th><th class="num">Balance</th></tr></thead><tbody>${loans}</tbody></table>
             <table class="t small" style="margin-top:8px"><thead><tr><th>Cuota</th><th class="num">Balance</th><th class="num">Cuenta</th><th class="num">Atraso</th></tr></thead><tbody>${cuotas}</tbody></table></details>
-        </div>
+        </div>`}
         <div class="card">
           <details open><summary class="small" style="cursor:pointer;font-weight:600">Historial de calificaciones</summary><div id="rfHistL" class="small muted" style="margin-top:6px">Cargando…</div></details>
         </div>
@@ -315,8 +322,9 @@ function rfPintarDetalle(){
   if (q('#rfVerNuevo')) q('#rfVerNuevo').onclick = e => { e.preventDefault(); abrirDetalle(r.nv.id); };
   if (q('#rfVerSol')) q('#rfVerSol').onclick = e => { e.preventDefault(); abrirDetalle(r.sol.id); };
   if (q('#rfSol')) q('#rfSol').onclick = () => {
+    if (typeof oportLog === 'function') oportLog(k, rg ? 'reing' : 'refi', 'solicitud');
     $('#fab').onclick();
-    document.querySelector('#nTipo [data-v="refinanciamiento"]')?.click();
+    document.querySelector(`#nTipo [data-v="${rg ? 'reingreso' : 'refinanciamiento'}"]`)?.click();
     const n = document.querySelector('#nNombre'); if (n){ n.value = r.nombre; n.dispatchEvent(new Event('input')); document.querySelector('#nDni')?.focus(); }
   };
   if (q('#rfReset')) q('#rfReset').onclick = e => run(e.target, async () => {
@@ -423,12 +431,12 @@ function rfTrabajoMontar(){
   const enlazar = el => {
     el.querySelectorAll('.mt-c').forEach(c => c.onclick = e => {
       if (e.target.closest('button,a')) return;
-      RF.volverSig = 'trabajo'; S.tab = 'refi'; pintarTabs(); rfAbrir(c.dataset.rfk);
+      RF.volverSig = 'trabajo'; if (typeof OC !== 'undefined') OC.pest = 'refi'; S.tab = 'refi'; pintarTabs(); rfAbrir(c.dataset.rfk);
     });
     el.querySelectorAll('[data-rfa]').forEach(b => b.onclick = e => {
       e.stopPropagation();
       const k = b.dataset.rfk, r = rfCalcular().rows.find(x => x.k === k); if (!r) return;
-      if (b.dataset.rfa === 'sol') return rfCrearSolicitud(r.nombre);
+      if (b.dataset.rfa === 'sol'){ if (typeof oportLog === 'function') oportLog(k, 'refi', 'solicitud'); return rfCrearSolicitud(r.nombre); }
       run(b, async () => { await rfGuardar(k, { contactado:true, fecha_contacto:hoyHN() }, `${r.nombre}: marcado como contactado`); pintarSec(); pintarTabs(); });
     });
   };

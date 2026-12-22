@@ -314,6 +314,7 @@ label.f{display:block;font-size:calc(12px + var(--fs,0px));color:var(--ink2);mar
 .subtabs button.on{color:var(--brand);border-color:var(--brand)}
 .subtabs .n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--gray-bg);font-size:calc(11px + var(--fs,0px));line-height:18px;text-align:center}
 .subtabs button.on .n{background:var(--brand);color:#fff}
+.oc-navw .subtabs,#rgEstW .subtabs,#ocRgW .subtabs{padding:0;margin-bottom:10px}.oc-tabs{border-bottom:0!important;margin-bottom:14px!important}.oc-tabs button{font-size:calc(15px + var(--fs,0px));padding:9px 18px!important}.oc-tabs button.on{background:var(--brand)!important;color:#fff!important;border-color:var(--brand)!important}
 
 /* Modal / hoja */
 .sheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -1730,7 +1731,8 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/pagos.js?v=5"></script>
 <script src="modulos/comun/visor.js?v=3"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
-<script src="modulos/refi-detalle.js?v=26"></script>
+<script src="modulos/refi-detalle.js?v=27"></script>
+<script src="modulos/reingresos.js?v=1"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=35"></script>
 <script src="modulos/caja.js?v=8"></script>
@@ -1750,7 +1752,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.0400';
+const APP_VER = '2026-12-22.0500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1761,6 +1763,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-22.0500', f:'22 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciar ahora es «Oportunidad de colocación»', r:['asesor','analista','admin'],
+      d:'El módulo tiene tres pestañas. «Refinanciar» sigue igual. «Reingresar» muestra a los clientes que cancelaron su préstamo y no tienen préstamo activo: se agregan solos cada día con la carga de Cobro, y se pueden filtrar los listos para ofrecer (sin paso por presencial, sin arreglo, sin pagos tardíos registrados). Al abrir un cliente se hace el mismo análisis de pagos de Refinanciar y se calcula el monto a ofrecer. «Estadísticas» muestra cuántos refinanciamientos y reingresos desembolsados salieron de esta gestión. En Mi trabajo del asesor también salen los reingresos que aplican.' } ] },
   { v:'2026-12-22.0400', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'Fechas en formato dd/mm/aaaa', r:['asistente','asesor','analista','verificador','gestor','admin'], pop:false,
       d:'Todas las fechas de la app, los reportes y los Excel salen ahora como día/mes/año (por ejemplo 22/12/2026). En Excel son fechas reales: se pueden ordenar y filtrar.' } ] },
@@ -3900,7 +3905,7 @@ function tabsRol(){
     historial:['historial','Historial'],
     tablero:['tablero','Tablero', s => false],
     alertas:['alertas','Alertas', s => mio(s) && !!alertaDe(s)],
-    refi:['refi','Refinanciar'],
+    refi:['refi','Oportunidad de colocación'],
     posteo:['posteo','Posteo', s => posteoPendiente(s)],
     prospectos:['prospectos','Prospectos'],
     whatsapp:['whatsapp','WhatsApp'],
@@ -4443,8 +4448,8 @@ function celebracionHTML(){
     racha >= 2 ? `Racha de ${racha} días con bandeja limpia` : ''].filter(Boolean);
   const extra = hito ? ` Llevas ${racha} días seguidos dejando la bandeja limpia.` : '';
   const sug = rol() === 'verificador' ? [['verificar', 'Ver visitas sin asignar', 'pin']]
-    : rol() === 'asesor' || gerenteAct() ? [['prospectos', 'Ver prospectos', 'inbox'], ['refi', 'Refinanciamientos disponibles', 'refresh']]
-    : [['refi', 'Refinanciamientos disponibles', 'refresh'], ['tablero', 'Ver el tablero', 'board']];
+    : rol() === 'asesor' || gerenteAct() ? [['prospectos', 'Ver prospectos', 'inbox'], ['refi', 'Oportunidad de colocación', 'refresh']]
+    : [['refi', 'Oportunidad de colocación', 'refresh'], ['tablero', 'Ver el tablero', 'board']];
   const fiesta = S.mtUltToca > 0;   // se acaba de limpiar en esta sesión
   return `<div class="mt-cel ${cat}${fiesta ? ' fiesta' : ''}">${fiesta ? '<div class="conf">' + Array.from({ length:18 }, (_, i) => `<i style="--i:${i}"></i>`).join('') + '</div>' : ''}
     <div class="mt-cel-ic">${ico(cat === 'record' ? 'trophy' : cat === 'estrella' ? 'star' : 'check')}</div>
@@ -4477,6 +4482,7 @@ function pintarTrabajo(){
       ${listaT.length ? listaT.map(trabajoCard).join('') : coms.length ? `<div class="mt-vacio">${ico('check')}<div><b>Nada más pendiente.</b><div class="muted small">Solo le quedan los comentarios de arriba.</div></div></div>` : celebracionHTML()}`}
       ${d.transf.length ? `<div class="mt-sec">Transferencias por confirmar${ii('Van aparte de las solicitudes en captura, análisis o completar datos y no suman en el contador de Mi trabajo.', 'Transferencias por confirmar')} <small>${d.transf.length} solicitud(es)</small></div>${d.transf.map(trabajoCard).join('')}` : ''}
       ${es('asesor') && typeof rfTrabajoMontar === 'function' ? '<div id="mtRefi"></div>' : ''}
+      ${es('asesor') && typeof rgTrabajoMontar === 'function' ? '<div id="mtReing"></div>' : ''}
     </div><div class="mt-side">
       <div class="mt-ritmo mt-ritmo-pc">${ritmoHTML()}</div>
       <div class="mt-sec">Esperando a otros <small>no requiere acción</small></div>
@@ -4516,6 +4522,7 @@ function pintarTrabajo(){
   main.querySelectorAll('.mt-side [data-id]').forEach(b => b.onclick = () => abrirDetalle(+b.dataset.id));
   // Refinanciamientos que el analista marcó «Aplica» (modulos/refi-detalle.js): se pintan después de enlazar las tarjetas de solicitudes
   if ($('#mtRefi')) rfTrabajoMontar();
+  if ($('#mtReing')) rgTrabajoMontar();
   main.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { S.tab = b.dataset.ir; pintarTabs(); pintar(); window.scrollTo(0, 0); });
   main.querySelectorAll('[data-ma]').forEach(b => b.onclick = e => {
     e.stopPropagation(); const id = +b.dataset.id, s = S.sols.find(x => x.id === id), k = b.dataset.ma;
@@ -9034,6 +9041,8 @@ function rfPresencial(k, ls){
   return h > hoyHN() ? { en:false, ultima:x.ultima, hasta:h, dias } : null;
 }
 const rfDiasAum = () => (S.params?.refi_meses_aumento ?? 3) * 30;
+// Fila de un cliente en Refinanciar o, si no tiene préstamo activo, en Reingresar (modulos/reingresos.js)
+function rfFila(k){ return rfCalcular().rows.find(x => x.k === k) || (typeof rgFila === 'function' ? rgFila(k) : null); }
 function rfCalcular(op = {}){
   const c = RF.corte; if (!c) return { rows:[], st:null };
   const P = S.params, minimo = P.disponible_minimo ?? 2000, tol = P.refi_tolerancia ?? 150;   // atrasado solo si lo vencido pendiente pasa de este monto
@@ -9112,7 +9121,10 @@ function rfCalcular(op = {}){
   return { rows, st };
 }
 async function pintarRefi(){
-  $('#main').innerHTML = `<div id="rfHead"></div><div id="rfTop"></div>
+  // Oportunidad de colocación (22-dic-2026): pestañas Refinanciar, Reingresar y Estadísticas (modulos/reingresos.js)
+  if (typeof OC !== 'undefined' && OC.pest === 'reing') return rgPintarPantalla();
+  if (typeof OC !== 'undefined' && OC.pest === 'est') return ocEstPintarPantalla();
+  $('#main').innerHTML = `${typeof ocTabsHTML === 'function' ? ocTabsHTML() : ''}<div id="rfHead"></div><div id="rfTop"></div>
     <div class="subtabs" id="rfEst"></div>
     <div class="filters" id="rfGf"></div>
     <div class="search"><input id="rfQ" type="search" placeholder="Buscar cliente…" value="${esc(RF.q)}" autocomplete="off">
@@ -9123,6 +9135,7 @@ async function pintarRefi(){
     <div class="small muted" id="rfCount" style="margin:-2px 0 8px"></div>
     <div id="rfLista"><div class="empty">Cargando…</div></div>`;
   $('#rfOrden').value = RF.orden;
+  if (typeof ocTabsEnlazar === 'function') ocTabsEnlazar();
   let tq; $('#rfQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { RF.q = e.target.value; rfPintarLista(); }, 150); };
   $('#rfOrden').onchange = e => { RF.orden = e.target.value; rfPintarLista(); };
   $('#rfMod').onchange = e => { RF.mod = e.target.value; rfPintar(); };   // filtro por modalidad (pedido de Somar 21-dic-2026)
@@ -9158,7 +9171,7 @@ function rfPintar(){
   const bar = (t, v, col, txt) => `<div class="hbar"><span>${t}</span><div class="tr"><div style="height:100%;width:${Math.min(100, v / mx * 100)}%;background:${col};border-radius:4px"></div></div><b style="white-space:nowrap">${txt}</b></div>`;
   const mods = Object.entries(st.modal).sort((a, b) => b[1].m - a[1].m);
   $('#rfTop').innerHTML = `<div class="kpis">
-      <div class="kpi" style="border-top:3px solid var(--brand)"><div class="l" style="color:var(--brand)">Oportunidad de colocación</div><div class="v" style="font-size:calc(21px + var(--fs,0px))">${rfL0(st.opM)}</div><div class="s">${st.opN} clientes al día con disponible (sin atrasados, bloqueados, «No aplica» ni en pausa${st.pausaN ? `: ${st.pausaN} en pausa por ${rfL0(st.pausaM)}` : ''})</div></div>
+      <div class="kpi" style="border-top:3px solid var(--brand)"><div class="l" style="color:var(--brand)">Oportunidad de refinanciamiento</div><div class="v" style="font-size:calc(21px + var(--fs,0px))">${rfL0(st.opM)}</div><div class="s">${st.opN} clientes al día con disponible (sin atrasados, bloqueados, «No aplica» ni en pausa${st.pausaN ? `: ${st.pausaN} en pausa por ${rfL0(st.pausaM)}` : ''})</div></div>
       <div class="kpi" style="border-top:3px solid var(--violet)"><div class="l" style="color:var(--violet)">Contactados</div><div class="v">${st.conN}</div><div class="s">${rfL0(st.conM)} · ${pct(st.conN, st.opN)}% de los clientes</div></div>
       <div class="kpi" style="border-top:3px solid var(--green)"><div class="l" style="color:var(--green)">Colocado</div><div class="v" style="font-size:calc(21px + var(--fs,0px))">${rfL0(st.colM)}</div><div class="s">${st.colN} clientes · ${pct(st.colM, st.opM)}% del disponible</div></div>
       <div class="kpi" style="border-top:3px solid var(--amber)"><div class="l" style="color:var(--amber)">Por colocar</div><div class="v" style="font-size:calc(21px + var(--fs,0px))">${rfL0(st.porM)}</div><div class="s">${st.porN} clientes · ${st.sugN} sin límite asignado</div></div>
@@ -9294,7 +9307,7 @@ function rfPintarLista(rows){
 }
 const rfAntTxt = a => a.txt;
 async function rfGuardar(k, patch, msg){
-  const r = rfCalcular().rows.find(x => x.k === k);
+  const r = rfFila(k);
   const row = { clave:k, nombre:r?.nombre || RF.gest[k]?.nombre || k, ...patch };
   if (!rfEdita()){ delete row.analisis; delete row.limite; delete row.aplica; delete row.nivel; delete row.bloqueado; delete row.motivo_bloqueo; delete row.bloqueado_en; delete row.bloqueado_por; }
   const { data, error } = await sb.from('refi_clientes').upsert(row, { onConflict:'clave' }).select().single();
@@ -9484,7 +9497,7 @@ function rfCambio(p, corte){
   else if (RF.cargado){ if (p.eventType === 'DELETE') delete RF.gest[p.old?.clave]; else if (p.new?.clave) RF.gest[p.new.clave] = p.new; }
   if (S.tab !== 'refi') return;
   clearTimeout(tRf);
-  tRf = setTimeout(async () => { if (corte) await rfCargar(true); if (!(S.dlgs || []).length && $('#sheet').classList.contains('hidden')) rfPintar(); }, 600);
+  tRf = setTimeout(async () => { if (corte) await rfCargar(true); if (!(S.dlgs || []).length && $('#sheet').classList.contains('hidden')){ if (OC.pest === 'reing') rgPintar(); else rfPintar(); } }, 600);
 }
 
 // ================== Listas ==================
@@ -9554,7 +9567,7 @@ function pintar(){
   if (S.tab === 'referidos') return pintarReferidos();
   if (S.tab === 'prospectos') return pintarProspectos();
   if (S.tab === 'whatsapp') return pintarWhatsapp(true);
-  if (S.tab === 'refi') return RF.det && $('#rfdView') ? undefined : $('#rfTop') ? rfPintar() : pintarRefi();   // con el detalle abierto no se repinta encima
+  if (S.tab === 'refi') return RF.det && $('#rfdView') ? undefined : OC.pest === 'reing' ? ($('#rgTop') ? rgPintar() : pintarRefi()) : OC.pest === 'est' ? ($('#ocEstOut') ? undefined : pintarRefi()) : $('#rfTop') ? rfPintar() : pintarRefi();   // con el detalle abierto no se repinta encima
   if (S.tab === 'posteo') return pintarPosteo();
   if (S.tab === 'usuarios') return pintarUsuarios();
   if (S.tab === 'notifs') return pintarNotifs();
