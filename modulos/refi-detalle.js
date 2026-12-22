@@ -182,7 +182,7 @@ function rfPintarDetalle(){
             <dt>Antigüedad</dt><dd>${r.an ? `${r.an.txt} (${r.an.dias} días)${r.aumento ? ' · <span style="color:var(--teal)">puede subir límite</span>' : g.nivel === 100 ? ' · en su límite máximo' : r.an.cumple ? '' : ` · aún no pasa de ${rfDiasAum()} días`}` : '—'}</dd>
             ${r.nv ? `<dt>Cliente nuevo</dt><dd><a href="#" id="rfVerNuevo">${esc(r.nv.codigo || 'Solicitud')}</a> · desembolsado ${rfFd(r.nv.fecha)}${r.nv.monto ? ` por ${rfL0(r.nv.monto)}` : ''} · ${r.nv.refis ? `${r.nv.refis} refinanciamiento(s) después` : 'aún no ha refinanciado'}</dd>` : ''}
             ${rg ? `<dt>Préstamos anteriores</dt><dd>${r.nPrest}${r.x.primero ? ` · el primero el ${rfFd(r.x.primero)}` : ''}${r.x.cart ? ` · último en ${esc(r.x.cart)}` : ''}</dd>
-            <dt>Canceló</dt><dd>${r.x.cancelado ? rfFd(r.x.cancelado) : 'Antes del 04/12/2026'}${r.x.tel ? ` · tel. ${esc(r.x.tel)}` : ''}</dd>`
+            <dt>Canceló</dt><dd>${rgCancTxt(r).replace(/^Canceló /, '').replace(/^el /, '')}${r.x.tel ? ` · tel. ${esc(r.x.tel)}` : ''}</dd>`
               : `<dt>Balance total</dt><dd>${L(r.balance)}${r.nPrest > 1 ? ` (${r.nPrest} préstamos)` : ''}</dd>`}
             <dt>${rg ? 'Base de la oferta' : 'Base del disponible'}</dt><dd id="rfdBase">${r.limG == null ? `Sugerido ${rfL0(r.sugerido)} (último préstamo)` : `Límite ${rfL0(r.limG)}`}</dd>
             <dt>${rg ? 'Oferta' : 'Disponible'}</dt><dd id="rfdDisp"><b>${rfL0(r.bruto)}</b>${r.disp === 0 && r.bruto > 0 ? ` <span class="small muted">· menor al mínimo de ${rfL0(S.params.disponible_minimo ?? 2000)}</span>` : ''}</dd>

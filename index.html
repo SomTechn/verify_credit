@@ -1731,8 +1731,8 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/pagos.js?v=5"></script>
 <script src="modulos/comun/visor.js?v=3"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
-<script src="modulos/refi-detalle.js?v=27"></script>
-<script src="modulos/reingresos.js?v=1"></script>
+<script src="modulos/refi-detalle.js?v=28"></script>
+<script src="modulos/reingresos.js?v=2"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=35"></script>
 <script src="modulos/caja.js?v=8"></script>
@@ -1752,7 +1752,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.0500';
+const APP_VER = '2026-12-22.0600';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1763,6 +1763,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-22.0600', f:'22 de diciembre de 2026', items:[
+    { i:'•', t:'Oportunidad de colocación: solo carteras telefónicas y últimos 6 meses', r:['asesor','analista','admin'],
+      d:'Refinanciar y Reingresar muestran solo clientes de Gestión Telefónica y Telefónica #2. En Reingresar, el filtro «Últimos 6 meses» junta a los que cancelaron desde junio. Desde el 28/11 la fecha en que canceló es exacta; antes es aproximada (la última cuota de su plan en el reporte de cuotas de YIT) y sale como «Canceló aprox.».' } ] },
   { v:'2026-12-22.0500', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciar ahora es «Oportunidad de colocación»', r:['asesor','analista','admin'],
       d:'El módulo tiene tres pestañas. «Refinanciar» sigue igual. «Reingresar» muestra a los clientes que cancelaron su préstamo y no tienen préstamo activo: se agregan solos cada día con la carga de Cobro, y se pueden filtrar los listos para ofrecer (sin paso por presencial, sin arreglo, sin pagos tardíos registrados). Al abrir un cliente se hace el mismo análisis de pagos de Refinanciar y se calcula el monto a ofrecer. «Estadísticas» muestra cuántos refinanciamientos y reingresos desembolsados salieron de esta gestión. En Mi trabajo del asesor también salen los reingresos que aplican.' } ] },
@@ -9031,6 +9034,7 @@ async function rfCargar(forzar){
 // Carteras de cobro presencial: bloquean refinanciamiento (Presencial, Mora Temprana y Tipo B; regla de Somar 4-dic-2026)
 const RF_CART_BLOQ = /presencial|mora temprana|tipo b/i;
 // Bloqueo por cartera presencial: { en:true, cart } si está ahí; { en:false, ultima, hasta } si regresó a Telefónica hace menos de N días
+const RF_CART_TEL = /telef/i;
 function rfPresencial(k, ls){
   const dias = S.params?.refi_dias_presencial ?? 60, pc = (ls || []).find(p => RF_CART_BLOQ.test(p.cart || ''));
   const x = RF.pres?.[k];
@@ -9082,7 +9086,10 @@ function rfCalcular(op = {}){
   const antig = f => { if (!f) return null; const d0 = new Date(String(f).slice(0, 10) + 'T12:00'); if (isNaN(d0)) return null;
     const dias = Math.max(0, Math.round((hoyD - d0) / 864e5)); return { dias, meses:Math.floor(dias / 30.44), txt:aniosMeses(String(f).slice(0, 10)), cumple:dias > diasAum }; };
   const rows = [];
+  // Refinanciar y reingresar solo aplica a clientes de las carteras telefónicas (Gestión Telefónica y Telefónica #2)
+  const conCart = (c.prestamos || []).some(p => p.cart);
   for (const k in loans){
+    if (conCart && !loans[k].some(p => RF_CART_TEL.test(p.cart || ''))) continue;
     const ls = loans[k].slice().sort((a, b) => String(b.f || '').localeCompare(String(a.f || '')) || (b.cap - a.cap));
     const u = ls[0], balance = ls.reduce((a, x) => a + (x.bal || 0), 0);
     const g = RF.gest[k] || {}, pd = pend[k] || { monto:0, n:0, max:0, list:[], total:0, maxTot:0, menor:0, nm:0 };

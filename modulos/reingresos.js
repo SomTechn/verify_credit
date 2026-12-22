@@ -61,23 +61,27 @@ function rgFilas(){ return (RG.d || []).map(rgArmar); }
 // Para el detalle (rfPintarDetalle) y rfGuardar: busca la fila de un cliente de Reingresar
 function rgFila(k){ const x = (RG.d || []).find(y => y.k === k); return x ? rgArmar(x) : null; }
 
+// Fecha en que canceló: exacta desde la carga diaria de Cobro; si no, aproximada con la última cuota del plan
+// (reporte de cuotas de YIT desde el 01/05/2026: al cancelar, YIT marca pagadas las cuotas que faltaban)
+const rgFin = r => r.x.cancelado || r.x.plan_fin || null;
+const rgSeisMeses = () => { const d = new Date(hoyHN() + 'T12:00'); d.setMonth(d.getMonth() - 6); return d.toLocaleDateString('en-CA'); };
 const RG_ETAPAS = [['pendiente','Pendiente'],['aplica','Aplica'],['pausa','En pausa'],['noaplica','No aplica'],['contactado','Contactado'],['todos','Todos']];
 const RG_GF = {
   listos:r => r.listo,
   revisar:r => !r.reingreso && !r.bloq && r.motivos.length > 0,
   pres:r => !r.reingreso && r.motivos.some(m => m.k === 'pres'),
   tard:r => !r.reingreso && r.motivos.some(m => m.k !== 'pres'),
-  recientes:r => !r.reingreso && !!r.x.cancelado,
+  seis:r => !r.reingreso && (rgFin(r) || '') >= rgSeisMeses(),
   bloq:r => !r.reingreso && r.bloq,
   reing:r => r.reingreso,
   todas:() => true };
-const RG_GFS = [['listos','Listos para ofrecer'],['recientes','Cancelaron desde el 01/12'],['revisar','Por revisar'],['pres','Pasaron por presencial'],['tard','Arreglo o atrasos'],['bloq','Bloqueados'],['reing','Ya reingresaron'],['todas','Todos']];
+const RG_GFS = [['listos','Listos para ofrecer'],['seis','Últimos 6 meses'],['revisar','Por revisar'],['pres','Pasaron por presencial'],['tard','Arreglo o atrasos'],['bloq','Bloqueados'],['reing','Ya reingresaron'],['todas','Todos']];
 const rgSinEtapa = () => ['bloq','reing','todas'].includes(RG.gf);
 
 function rgFiltrar(rows){
   const q = RG.q.trim() ? rfKey(RG.q).replace(/-/g, ' ') : '', f = RG_GF[RG.gf] || RG_GF.listos;
   const out = rows.filter(r => (rgSinEtapa() || RG.etapa === 'todos' || r.etapa === RG.etapa) && f(r) && (!q || rfKey(r.nombre).replace(/-/g, ' ').includes(q)));
-  const fc = r => r.x.cancelado || '0000';
+  const fc = r => rgFin(r) || '0000';
   const by = { reciente:(a, b) => fc(b).localeCompare(fc(a)) || String(b.fecha || '').localeCompare(String(a.fecha || '')),
     monto:(a, b) => b.bruto - a.bruto, nombre:(a, b) => a.nombre.localeCompare(b.nombre, 'es'),
     prestamos:(a, b) => b.nPrest - a.nPrest || b.bruto - a.bruto, antig:(a, b) => (b.an?.dias ?? -1) - (a.an?.dias ?? -1) };
@@ -103,7 +107,7 @@ const rgFila3 = (id, html) => `<div class="bd-navw" id="${id}W"><button type="bu
 async function rgPintarPantalla(){
   $('#main').innerHTML = `${ocTabsHTML()}<div id="rgHead"></div><div id="rgTop"></div>
     ${rgFila3('rgEst', '')}
-    <div class="filters" id="rgGf"></div>
+    ${rgFila3('rgGf', '')}
     <div class="search"><input id="rgQ" type="search" placeholder="Buscar cliente…" value="${esc(RG.q)}" autocomplete="off">
       <select id="rgOrden" style="width:auto;flex:none">
         <option value="reciente">Canceló más reciente</option><option value="monto">Mayor oferta</option><option value="prestamos">Más préstamos</option>
@@ -123,10 +127,10 @@ function rgPintar(){
   if (S.tab !== 'refi' || OC.pest !== 'reing' || !$('#rgTop')) return;
   const rows = rgFilas(), act = rows.filter(r => !r.reingreso);
   const listos = act.filter(r => r.listo), cont = act.filter(r => r.g.contactado), ap = act.filter(r => r.g.aplica === 'si'), reing = rows.filter(r => r.reingreso);
-  const desde01 = act.filter(r => r.x.cancelado);
+  const seis = act.filter(RG_GF.seis);
   $('#rgHead').innerHTML = `<div class="row" style="flex-wrap:wrap;margin-bottom:10px">
-    <div style="flex:1;min-width:200px"><div style="font:700 calc(17px + var(--fs,0px)) Poppins,Inter,sans-serif">Clientes para reingresar${ii(`<p>Clientes que <b>cancelaron</b> su préstamo y ya no tienen préstamo activo.</p><p>Se agregan solos cada día con la lista de préstamos de la carga de <b>Cobro</b>: el cliente que estaba ayer y hoy ya no aparece (y no refinanció) entra aquí con la fecha en que canceló. Los que cancelaron antes del 04/12/2026 vienen del historial del sistema.</p><p><b>Listos para ofrecer</b>: sin paso por cobro presencial, mora o incobrables, sin arreglo de pago, sin pagos tardíos registrados y sin bloqueo. Los pagos de antes del 30/11/2026 no están en VerifyCredit: se revisan en el análisis, pegando el reporte de pagos.</p><p>La oferta es el límite que ponga el analista o, si no tiene, el monto de su último préstamo.</p>`, 'Clientes para reingresar')}</div>
-      <div class="small muted">${act.length} clientes sin préstamo activo · ${desde01.length} cancelaron desde el 01/12/2026</div></div>
+    <div style="flex:1;min-width:200px"><div style="font:700 calc(17px + var(--fs,0px)) Poppins,Inter,sans-serif">Clientes para reingresar${ii(`<p>Clientes de las carteras <b>Gestión Telefónica</b> y <b>Telefónica #2</b> que <b>cancelaron</b> su préstamo y ya no tienen préstamo activo.</p><p>Se agregan solos cada día con la lista de préstamos de la carga de <b>Cobro</b>: el cliente que estaba ayer y hoy ya no aparece (y no refinanció) entra aquí con la fecha exacta en que canceló.</p><p>Para los que cancelaron antes, la fecha es <b>aproximada</b>: es la última cuota de su plan en el reporte de cuotas de YIT (desde el 01/05/2026), porque al cancelar YIT marca pagadas las cuotas que faltaban. Si no tiene cuotas en ese reporte, canceló antes del 01/05/2026.</p><p><b>Listos para ofrecer</b>: sin paso por cobro presencial, mora o incobrables, sin arreglo de pago, sin pagos tardíos registrados y sin bloqueo. Los pagos de antes del 30/11/2026 no están en VerifyCredit: se revisan en el análisis, pegando el reporte de pagos.</p><p>La oferta es el límite que ponga el analista o, si no tiene, el monto de su último préstamo.</p>`, 'Clientes para reingresar')}</div>
+      <div class="small muted">${act.length} clientes sin préstamo activo · ${seis.length} cancelaron en los últimos 6 meses</div></div>
     <button class="btn sm ghost" id="rgExp">⬇ Exportar Excel</button></div>`;
   $('#rgExp').onclick = e => run(e.target, rgExportar);
   const sum = l => l.reduce((a, r) => a + (r.elegible ? r.bruto : 0), 0);
@@ -143,15 +147,16 @@ function rgPintar(){
   if (typeof bdFlechas === 'function') bdFlechas($('#rgEstW'));
   const nGf = k => rows.filter(r => RG_GF[k](r) && (['bloq','reing','todas'].includes(k) || RG.etapa === 'todos' || r.etapa === RG.etapa)).length;
   $('#rgGf').innerHTML = RG_GFS.map(([k, t]) => `<button data-g="${k}" class="${RG.gf === k ? 'on' : ''}">${t} <b>${nGf(k)}</b></button>`).join('');
+  if (typeof bdFlechas === 'function') bdFlechas($('#rgGfW'));
   $('#rgEst').querySelectorAll('[data-e]').forEach(b => b.onclick = () => { RG.etapa = b.dataset.e; if (sinEt) RG.gf = 'listos'; rgPintar(); });
   $('#rgGf').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { RG.gf = b.dataset.g; rgPintar(); });
   rgPintarLista(rows);
 }
-function rgCancTxt(r){ return r.x.cancelado ? `Canceló el ${rfFd(r.x.cancelado)}` : 'Canceló antes del 04/12/2026'; }
+function rgCancTxt(r){ return r.x.cancelado ? `Canceló el ${rfFd(r.x.cancelado)}` : r.x.plan_fin ? `Canceló aprox. ${rfFd(r.x.plan_fin)}` : 'Canceló antes del 01/05/2026'; }
 function rgTarjeta(r){
   const g = r.g, ch = [];
   if (r.reingreso) ch.push(`<span class="chip c-green">Reingresó ${rfFd(r.x.reing_en)}${r.x.reing_monto ? ' · ' + rfL0(r.x.reing_monto) : ''}</span>`);
-  else ch.push(`<span class="chip ${r.x.cancelado ? 'c-blue' : 'c-gray'}">${rgCancTxt(r)}</span>`);
+  else ch.push(`<span class="chip ${r.x.cancelado ? 'c-blue' : r.x.plan_fin ? 'c-teal' : 'c-gray'}"${!r.x.cancelado && r.x.plan_fin ? ' title="Última cuota de su plan en el reporte de cuotas de YIT"' : ''}>${rgCancTxt(r)}</span>`);
   if (g.bloqueado) ch.push(`<span class="chip c-red" title="${esc(g.motivo_bloqueo || '')}">🔒 Bloqueado</span>`);
   else if (r.bloqEstado) ch.push(`<span class="chip c-red">${esc(r.x.estado)} en su perfil</span>`);
   r.motivos.forEach(m => ch.push(`<span class="chip ${m.k === 'pres' ? 'c-red' : 'c-amber'}">${esc(m.t)}</span>`));
@@ -190,7 +195,7 @@ function rgPintarLista(rows){
 async function rgExportar(){
   const X = await rfXlsx(), d = v => v ? new Date(String(v).slice(0, 10) + 'T12:00') : '';
   const rows = rgFiltrar(rgFilas()).map(r => ({
-    'Cliente':r.nombre, 'Identidad':r.x.dni || '', 'Teléfono':r.x.tel || '', 'Canceló':r.x.cancelado ? d(r.x.cancelado) : 'Antes del 04/12/2026',
+    'Cliente':r.nombre, 'Identidad':r.x.dni || '', 'Teléfono':r.x.tel || '', 'Canceló':rgFin(r) ? d(rgFin(r)) : 'Antes del 01/05/2026', 'Fecha aproximada':!r.x.cancelado && r.x.plan_fin ? 'SÍ' : '',
     'Préstamos':r.nPrest, 'Primer préstamo':d(r.x.primero), 'Último préstamo':d(r.fecha), 'Monto último':r.capital, 'Modalidad último':r.tipo, 'Cartera':r.x.cart || '',
     'Listo para ofrecer':r.listo ? 'SÍ' : 'NO', 'Por revisar':r.motivos.map(m => m.t).join(' · '), 'Oferta':r.elegible ? r.bruto : '',
     'Límite asignado':r.limG ?? '', 'Aplica':r.g.aplica === 'si' ? 'SÍ' : r.g.aplica === 'no' ? 'NO' : '', 'Contactado':r.g.contactado ? 'SÍ' : '', 'Fecha contacto':d(r.g.fecha_contacto),
