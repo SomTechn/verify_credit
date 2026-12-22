@@ -10,3 +10,5 @@
 .rp-cc{display:inline-block;font:600 calc(11px + var(--fs,0px))/1 Inter,sans-serif;color:var(--ink2);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 5px;vertical-align:1px;white-space:nowrap}
 .rp-t tr.rp-bloq td:first-child{box-shadow:inset 4px 0 0 var(--red)}
 .rp-t tr.rp-bloq{background:color-mix(in srgb,var(--red-bg) 55%,transparent)}
+.rp-ven{color:var(--red)}
+.rp-t td,.rp-t th{padding-left:7px;padding-right:7px}

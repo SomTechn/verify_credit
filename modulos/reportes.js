@@ -99,10 +99,10 @@ function rpPintarOut(){
     const act = rs.filter(r => r.est === 'activo');
     kp = k2('Préstamos', rpN(rs.length), `${rpN(act.length)} activos`) + k2('Monto desembolsado', rpL(rs.reduce((s, r) => s + r.monto, 0))) + k2('Saldo de capital', rpL(act.reduce((s, r) => s + r.cap, 0)), 'de los activos')
       + k2('Pendiente vencido', rpL(act.reduce((s, r) => s + r.pv, 0)), `${rpN(act.filter(r => r.venc).length)} con cuotas vencidas`, act.some(r => r.venc) ? '' : 'g');
-    th = '<th>Préstamo</th><th>Cliente</th><th>Cartera</th><th>Tipo</th><th>Desembolso</th><th class="num">Monto</th><th class="num">Saldo capital</th><th class="num">Cuotas vencidas</th><th class="num">Pendiente vencido</th><th>Próxima cuota</th><th>Estado</th>';
+    th = '<th>Préstamo</th><th>Cliente</th><th>Cartera</th><th>Tipo</th><th>Desembolso</th><th class="num">Monto</th><th class="num">Saldo capital</th><th class="num">Vencido</th><th>Próxima cuota</th><th>Estado</th>';
     tb = rs.slice(0, max).map(r => `<tr data-cid="${r.cid}"><td>${prCod(r)}</td><td>${cli(r)}</td><td>${esc(r.cart || '—')}</td><td>${esc(rpTipo(r.mod, r.frec))}${r.tasa != null ? `<div class="small muted">${+r.tasa}% · ${r.plazo || '—'} cuotas</div>` : ''}</td>
       <td data-orden="${r.fecha || ''}">${rfFd(r.fecha)}</td><td class="num">${rpL(r.monto)}</td><td class="num">${r.est === 'activo' ? `<b>${rpL(r.cap)}</b>` : '—'}</td>
-      <td class="num">${r.venc ? `<span class="chip c-red">${r.venc}</span>` : '<span class="muted">0</span>'}</td><td class="num">${r.pv ? rpL(r.pv) : '—'}</td><td data-orden="${r.prox || ''}">${r.prox ? rfFd(r.prox) : '—'}</td><td>${chip(RP_EST_PR, r.est)}</td></tr>`).join('');
+      <td class="num" data-orden="${r.pv}">${r.venc ? `<b class="rp-ven">${rpL(r.pv)}</b><div class="small muted">${r.venc} ${r.venc === 1 ? 'cuota' : 'cuotas'}</div>` : '<span class="muted">—</span>'}</td><td data-orden="${r.prox || ''}">${r.prox ? rfFd(r.prox) : '—'}</td><td>${chip(RP_EST_PR, r.est)}</td></tr>`).join('');
   } else if (v === 'clientes'){
     kp = k2('Clientes', rpN(rs.length)) + k2('Con préstamo activo', rpN(rs.filter(r => r.act).length)) + k2('Saldo de capital', rpL(rs.reduce((s, r) => s + r.cap, 0)))
       + k2('Bloqueados o vetados', rpN(rs.filter(r => rpBloq(r.aprob)).length), '', rs.some(r => rpBloq(r.aprob)) ? '' : 'g');
