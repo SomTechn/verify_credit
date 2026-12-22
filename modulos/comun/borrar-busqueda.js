@@ -7,7 +7,7 @@
   css.textContent = `.qx-w{position:relative;display:flex;align-items:center;flex:1 1 auto;min-width:0}
 .qx-w>input{flex:1 1 auto;min-width:0;width:100%;padding-right:32px !important}
 .qx{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:var(--muted,#8a94a6);display:none;align-items:center;justify-content:center;cursor:pointer;padding:0}
-.qx span{width:18px;height:18px;border-radius:50%;background:var(--line,#dfe4ec);color:var(--ink2,#3b4a63);display:flex;align-items:center;justify-content:center;font:700 13px/1 Inter,sans-serif}
+.qx span{width:20px;height:20px;border-radius:50%;background:var(--line,#dfe4ec);color:var(--ink2,#3b4a63);display:flex;align-items:center;justify-content:center;font:700 15px/1 Inter,sans-serif}
 .qx:hover span{background:var(--ink2,#3b4a63);color:#fff}
 .qx-w.qx-on .qx{display:flex}
 input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}`;
