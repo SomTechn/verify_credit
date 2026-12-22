@@ -22,8 +22,8 @@ function cjMesContable(f){
   const iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   return [iso(ini), iso(fin)];
 }
-const cjFLarga = f => { const t = new Date(f + 'T12:00:00').toLocaleDateString('es-HN', { weekday:'long', day:'numeric', month:'long', year:'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
-const cjFCorta = f => new Date(f + 'T12:00:00').toLocaleDateString('es-HN', { day:'2-digit', month:'short', year:'numeric' });
+const cjFLarga = f => fechaDiaDMY(f);
+const cjFCorta = f => fechaDMY(f);
 const cjN = n => Number(n || 0).toLocaleString('es-HN', { minimumFractionDigits:2, maximumFractionDigits:2 });
 const cjNorm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const cjCuenta = id => (CJ.d?.cuentas || []).find(c => c.id === +id);

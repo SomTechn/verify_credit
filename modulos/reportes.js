@@ -131,7 +131,7 @@ function rpPintarOut(){
 
 async function rpExcel(todo){
   const X = await rfXlsx(), wb = X.utils.book_new(), r2 = n => +(+n || 0).toFixed(2);
-  const hoja = (nombre, filas, anchos) => { const ws = X.utils.json_to_sheet(filas.length ? filas : [{ '':'Sin datos' }]); if (anchos) ws['!cols'] = anchos.map(wch => ({ wch })); X.utils.book_append_sheet(wb, ws, nombre); };
+  const hoja = (nombre, filas, anchos) => { const ws = fechasExcel(X.utils.json_to_sheet(filas.length ? filas : [{ '':'Sin datos' }])); if (anchos) ws['!cols'] = anchos.map(wch => ({ wch })); X.utils.book_append_sheet(wb, ws, nombre); };
   const vistas = todo ? RP_VISTAS.map(x => x[0]) : [RP.vista];
   for (const v of vistas){
     await rpCargar(v); if (RP.err[v]) throw new Error(RP.err[v]);

@@ -19,7 +19,7 @@ const segFecha = d => { const x = new Date(d), hoy = new Date(), man = new Date(
   const h = x.toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
   if (x.toDateString() === hoy.toDateString()) return 'hoy ' + h;
   if (x.toDateString() === man.toDateString()) return 'mañana ' + h;
-  return x.toLocaleDateString('es-HN', { weekday:'short', day:'numeric', month:'short' }) + ' ' + h; };
+  return fechaDiaDMY(x, true, false) + ' ' + h; };
 const segActivo = c => waEtapa(c) === 'filtro' && !!segDe(c.telefono);
 const segVencido = c => { const s = segActivo(c) && segDe(c.telefono); return !!(s && s.en && new Date(s.en) <= new Date()); };
 const segHoy = c => { const s = segActivo(c) && segDe(c.telefono); if (!s || !s.en) return false;

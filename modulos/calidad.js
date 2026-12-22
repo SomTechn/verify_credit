@@ -24,11 +24,11 @@ const calNum = n => Number(n || 0).toLocaleString('es-HN');
 const calTxt = p => p == null ? '—' : (p === 0 ? '0' : p < 10 ? p.toLocaleString('es-HN', { maximumFractionDigits: 1 }) : Math.round(p).toLocaleString('es-HN')) + '%';
 // Sombreado rojo según el porcentaje (sin umbrales inventados: entre más alto, más intenso)
 const calHeat = p => p == null || p <= 0 ? '' : `background:color-mix(in srgb,var(--red) ${Math.min(32, Math.max(4, Math.round(p * 1.1)))}%,transparent)`;
-const calFecha = d => d ? fDate(String(d).slice(0, 10) + 'T12:00') : '—';
+const calFecha = d => d ? fechaDMY(String(d).slice(0, 10), '—') : '—';
 function calEtiqueta(k, ag, corta){
   const y = +k.slice(0, 4), m = +k.slice(5, 7) - 1;
   if (corta) return `${MESES_C[m]} ${String(y).slice(2)}`;
-  return ag === 'mes' ? `${MESES_C[m]} ${y}` : `9 ${MESES_C[m]} – 8 ${MESES_C[(m + 1) % 12]} ${m === 11 ? y + 1 : y}`;
+  return ag === 'mes' ? `${MESES_C[m]} ${y}` : cicloDMY(y, m + 1);
 }
 function calNombre(dim, k, op){
   if (dim === 'frecuencia') return CAL_FREC[k] || k;

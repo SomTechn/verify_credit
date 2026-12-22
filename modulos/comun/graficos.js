@@ -161,7 +161,7 @@ function stGrafMeta(el, filas){
   if (!el) return;
   if (!filas.length) return el.innerHTML = '<div class="muted small">Sin días en el período</div>';
   grMontar(el, () => {
-    const n = filas.length, etq = filas.map(f => `${+f.d.slice(8)}/${+f.d.slice(5, 7)}`);
+    const n = filas.length, etq = filas.map(f => fechaDM(f.d));
     const { step, eje, ox, W } = grPaso(el, n, 30, etq, 0);
     const pt = 16, plot = 170, H = pt + plot + eje.pb, y0 = pt + plot, bw = Math.max(8, Math.min(26, step * 0.6));
     const max = Math.max(...filas.map(f => Math.max(f.c, f.m)), 1), y = v => pt + plot * (1 - v / max);
@@ -187,7 +187,7 @@ function graficoDias(el, data){
   if (!el) return;
   if (!data.length) return el.innerHTML = '<div class="muted small">Sin datos</div>';
   grMontar(el, () => {
-    const n = data.length, pl = 30, etq = data.map(d => `${d.dia.slice(8)}/${d.dia.slice(5, 7)}`);
+    const n = data.length, pl = 30, etq = data.map(d => fechaDM(d.dia));
     const g = grPaso(el, n, 30, etq, 0, pl), step = g.step, eje = g.eje, W = g.W, x0 = g.ox;
     const pt = 10, plot = 170, H = pt + plot + eje.pb, y0 = pt + plot, bw = Math.max(3, Math.min(14, step / 2 - 3));
     const max = Math.max(1, ...data.flatMap(d => [d.creadas, d.desembolsadas])), y = v => pt + plot * (1 - v / max);

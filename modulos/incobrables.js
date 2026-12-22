@@ -10,7 +10,7 @@
 const INC = { d:null, err:null, cargando:false, q:'', cart:'', orden:'saldo', pag:1, seq:0 };
 const incL = n => 'L ' + Math.round(+n || 0).toLocaleString('es-HN');
 const incN = n => Number(n || 0).toLocaleString('es-HN');
-const incF = d => d ? fDate(String(d).slice(0, 10) + 'T12:00') : '—';
+const incF = d => d ? fechaDMY(String(d).slice(0, 10), '—') : '—';
 const incNorm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const INC_POR_PAG = 50;
 
@@ -80,7 +80,7 @@ function pintarIncobrables(yaCargado){
 
   m.innerHTML = h;
   const g = $('#incGraf');
-  if (g) graficoBarras(g, (d.dias || []).map(x => ({ l:`${+x.f.slice(8)}/${+x.f.slice(5, 7)}`, v:+x.rec || 0, t:incL(x.rec), tip:`${incF(x.f)}<br>Recuperado ${incL(x.rec)}` })));
+  if (g) graficoBarras(g, (d.dias || []).map(x => ({ l:fechaDM(x.f), v:+x.rec || 0, t:incL(x.rec), tip:`${incF(x.f)}<br>Recuperado ${incL(x.rec)}` })));
   const q1 = $('#incQ');
   if (q1) q1.oninput = () => { INC.q = q1.value; INC.pag = 1; clearTimeout(INC.t); INC.t = setTimeout(() => { pintarIncobrables(true); const x = $('#incQ'); if (x){ x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 250); };
   $('#incC') && ($('#incC').onchange = e => { INC.cart = e.target.dataset.v || ''; INC.pag = 1; pintarIncobrables(true); });

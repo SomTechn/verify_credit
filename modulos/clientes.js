@@ -35,7 +35,7 @@ const CL_DOCS = [
 ];
 
 const clDia = s => String(s || '').slice(0, 10);
-const clF = d => d ? fDate(String(d).length <= 10 ? d + 'T12:00:00' : d) : '—';
+const clF = d => fechaDMY(d, '—');
 // días con meses de 30 (regla de la empresa): el 31 y el último día del mes cuentan como 30, igual que _d360 en la base de datos
 const clD30 = d => { const [y, m, x] = clDia(d).split('-').map(Number), fin = new Date(Date.UTC(y, m, 0)).getUTCDate(); return [y, m, x >= 30 || x === fin ? 30 : x]; };
 const clD360 = (a, b) => { const [y1, m1, d1] = clD30(a), [y2, m2, d2] = clD30(b); return (y2 - y1) * 360 + (m2 - m1) * 30 + (d2 - d1); };
@@ -53,7 +53,7 @@ function clFechasLeer(c){
 const clFechasSub = c => { const f = clFechasLeer(c).frec; return f === 'semanal' ? 'Semanal · cada semana' : f === 'quincenal' ? 'Quincenal · de cada mes' : f === 'mensual' ? 'Mensual · de cada mes' : 'De cada mes'; };
 const clEntre = (a, b) => Math.round((Date.parse(clDia(b) + 'T00:00:00Z') - Date.parse(clDia(a) + 'T00:00:00Z')) / 864e5);
 const clL2 = n => n == null || n === '' || isNaN(n) ? '—' : 'L ' + Number(n).toLocaleString('es-HN', { minimumFractionDigits:2, maximumFractionDigits:2 });
-const clFc = d => { const x = clDia(d); return x ? `${x.slice(8, 10)}-${x.slice(5, 7)}-${x.slice(2, 4)}` : '—'; };
+const clFc = d => { const x = clDia(d); return x ? fechaDMY(x, '—') : '—'; };
 const clIni = n => String(n || '?').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 const clMasAnio = d => { const x = new Date(clDia(d) + 'T12:00:00'); x.setFullYear(x.getFullYear() + 1); return x.toISOString().slice(0, 10); };
 function clMeses(desde, hasta){ const a = new Date(clDia(desde) + 'T12:00:00'), b = new Date(clDia(hasta || hoyHN()) + 'T12:00:00');
@@ -63,7 +63,7 @@ function clTiempo(m){ const a = Math.floor(m / 12), r = m % 12;
   return `${a} ${a === 1 ? 'año' : 'años'}${r ? ` ${r} ${r === 1 ? 'mes' : 'meses'}` : ''}`; }
 function clHace(d){ const n = clEntre(d, hoyHN()); if (n <= 0) return 'hoy'; if (n === 1) return 'ayer'; if (n < 31) return `hace ${n} días`; return 'hace ' + clTiempo(clMeses(d)); }
 // fecha con hora (los historiales siempre muestran fecha y hora)
-const clFH = d => d ? new Date(d).toLocaleString('es-HN', { timeZone:TZ, day:'2-digit', month:'short', year:'numeric', hour:'numeric', minute:'2-digit' }) : '—';
+const clFH = d => fechaHoraDMY(d, '—');
 // años, meses y días entre dos fechas (antigüedad)
 function clAMD(desde, hasta){
   const a = new Date(clDia(desde) + 'T12:00:00'), b = new Date(clDia(hasta || hoyHN()) + 'T12:00:00');

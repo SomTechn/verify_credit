@@ -8,6 +8,7 @@
 <title>Panel de gestión · Más Pisto</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="modulos/comun/fechas.js?v=1"></script>
 <script src="modulos/comun/info.js?v=1"></script>
 <style>
 :root{
@@ -279,8 +280,8 @@ const L = n => 'L ' + n0(n);
 const Lc = n => { n = +n || 0; const a = Math.abs(n); return a >= 1e6 ? 'L ' + (n / 1e6).toFixed(2) + ' M' : a >= 1e4 ? 'L ' + Math.round(n / 1e3) + ' K' : L(n); };
 const pc = (a, b, d = 0) => b ? (a / b * 100).toFixed(d) + '%' : '—';
 const hoyHN = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
-const fD = iso => new Date(iso + 'T12:00').toLocaleDateString('es-HN', { day: 'numeric', month: 'short' }).replace('.', '');
-const fDL = iso => new Date(iso + 'T12:00').toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' });
+const fD = iso => fechaDMY(iso);   // dd/mm/aaaa (modulos/comun/fechas.js)
+const fDL = iso => fechaDMY(iso);
 const fDur = s => { if (s == null || isNaN(s)) return '—'; s = Math.max(0, Math.round(s)); if (s < 60) return '<1 min'; const m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
   return h < 1 ? m + ' min' : d < 1 ? h + ' h ' + String(m % 60).padStart(2, '0') + ' min' : d + ' d ' + (h % 24) + ' h'; };
 const sem = v => v == null ? 'var(--muted2)' : v >= 100 ? 'var(--green)' : v >= 85 ? 'var(--amber)' : 'var(--red)';
@@ -298,7 +299,7 @@ function rango(k){ const hoy = hoyHN(); const [y, m] = k.slice(2).split('-').map
   return { d0: iso(a), d1: fin > hoy ? hoy : fin, dFin: fin, actual: fin >= hoy && iso(a) <= hoy }; }
 function listaCiclos(){ const d = new Date(hoyHN() + 'T12:00'); d.setDate(d.getDate() - 8); const out = [];
   for (let i = 0; i < 7; i++){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1, 12);
-    out.push({ k: 'c:' + x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'), t: `9 ${MESES[x.getMonth()]} – 8 ${MESES[(x.getMonth() + 1) % 12]}${i === 0 ? ' (actual)' : ''}` }); }
+    out.push({ k: 'c:' + x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'), t: `${cicloDMY(x.getFullYear(), x.getMonth() + 1)}${i === 0 ? ' (actual)' : ''}` }); }
   return out; }
 // Segundos hábiles (misma regla que la base de datos: L–V, sábado medio día, sin domingos ni feriados). Honduras = UTC−6.
 function segHab(t0, t1){ const off = 6 * 3600e3, a = new Date(t0).getTime() - off, b = new Date(t1).getTime() - off; if (!(b > a)) return 0;
@@ -382,7 +383,7 @@ function graficoMeses(meses){
   const W = 520, H = 200, pl = 8, pb = 26, pt = 24, n = meses.length, mx = Math.max(...meses.map(m => +m.capital), 1), step = (W - pl * 2) / n, bw = Math.min(46, step * .6), y = v => pt + (H - pt - pb) * (1 - v / mx);
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Capital colocado por ciclo">`;
   meses.forEach((m, i) => { const mi = +m.mes.slice(5) - 1, cx = pl + step * i + step / 2, act = i === n - 1;
-    s += `<rect x="${cx - bw / 2}" y="${y(+m.capital)}" width="${bw}" height="${Math.max(0, y(0) - y(+m.capital))}" rx="5" fill="${act ? '#1d5fe0' : '#b9cdf5'}" ${tip(`9 ${MESES[mi]} – 8 ${MESES[(mi + 1) % 12]}`, `<br>${L(m.capital)}<br>${m.n} desembolso(s)`)}/>
+    s += `<rect x="${cx - bw / 2}" y="${y(+m.capital)}" width="${bw}" height="${Math.max(0, y(0) - y(+m.capital))}" rx="5" fill="${act ? '#1d5fe0' : '#b9cdf5'}" ${tip(cicloDMY(+m.mes.slice(0, 4), mi + 1), `<br>${L(m.capital)}<br>${m.n} desembolso(s)`)}/>
       <text x="${cx}" y="${y(+m.capital) - 7}" text-anchor="middle" font-size="11" font-weight="700" fill="#344054">${Lc(m.capital).replace('L ', '')}</text>
       <text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#98a2b3">${MESES[mi]}–${MESES[(mi + 1) % 12]}</text>`; });
   return s + '</svg>';
@@ -510,7 +511,7 @@ function pintar(D){
     <div class="card" style="margin-top:16px"><h3>Colocado por día contra la meta diaria</h3><div class="sub">Color por logro: <b style="color:var(--green)">100% o más</b> · <b style="color:var(--amber)">85% a 99%</b> · <b style="color:var(--red)">menos de 85%</b>${ii('La marca negra es la meta de ese día.')}</div><div class="ch">${graficoDiario(filas, innerWidth < 700 ? 760 : 1320)}</div></div>
     <div class="card" style="margin-top:16px"><h3>Cumplimiento diario</h3><div class="sub">Últimos días del ciclo</div><div class="scroll nobar"><table><thead><tr><th>Día</th><th class="num">Meta</th><th class="num">Colocado</th><th class="num">Diferencia</th><th>Logro</th></tr></thead><tbody>
       ${filas.slice().reverse().slice(0, 10).map(f => { const df = f.c - f.m, lg = f.m ? f.c / f.m * 100 : null;
-        return `<tr><td>${new Date(f.d + 'T12:00').toLocaleDateString('es-HN', { weekday: 'short', day: '2-digit', month: 'short' })}${f.d === hoy ? ' · hoy' : ''}</td><td class="num">${f.m ? L(f.m) : '—'}</td><td class="num">${L(f.c)}</td><td class="num ${df >= 0 ? 'pos' : 'neg'}">${df >= 0 ? '+' : '−'}${L(Math.abs(df))}</td><td>${logroBar(lg)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">Sin datos</td></tr>'}</tbody></table></div></div>
+        return `<tr><td>${fechaDiaDMY(f.d, true)}${f.d === hoy ? ' · hoy' : ''}</td><td class="num">${f.m ? L(f.m) : '—'}</td><td class="num">${L(f.c)}</td><td class="num ${df >= 0 ? 'pos' : 'neg'}">${df >= 0 ? '+' : '−'}${L(Math.abs(df))}</td><td>${logroBar(lg)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">Sin datos</td></tr>'}</tbody></table></div></div>
 
     <div class="sec">Operación en este momento</div>
     <div class="etapas">${[['en_analisis', 'Análisis', '#6d4bd8'], ['aprobada', 'Completar datos', '#1d5fe0'], ['por_verificar', 'Verificación', '#e39a06'], ['desembolso_pendiente', 'Desembolso', '#0e8f9b']].map(([k, nm, c]) => {
@@ -643,7 +644,7 @@ function graficoCortes(cortes){
   cortes.forEach((c, i) => { const cx = pl + step * i + step / 2, u = c.ingreso - c.gasto;
     s += `<rect x="${cx - bw - 1}" y="${y(c.ingreso)}" width="${bw}" height="${Math.max(0, y(0) - y(c.ingreso))}" rx="4" fill="#1d5fe0" ${tip(fDL(c.fecha), `<br>Ingresos: ${L(c.ingreso)}<br>Gastos: ${L(c.gasto)}<br>Utilidad: ${L(u)}`)}/>
       <rect x="${cx + 1}" y="${y(c.gasto)}" width="${bw}" height="${Math.max(0, y(0) - y(c.gasto))}" rx="4" fill="#f0a3aa" ${tip(fDL(c.fecha), `<br>Ingresos: ${L(c.ingreso)}<br>Gastos: ${L(c.gasto)}<br>Utilidad: ${L(u)}`)}/>
-      <text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#98a2b3">${fD(c.fecha)}</text>`; });
+      <text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#98a2b3">${fechaDM(c.fecha)}</text>`; });
   return s + '</svg>';
 }
 
@@ -792,7 +793,7 @@ function pintarAdmin(F){
         ${gastos.length ? gastos.map((x, i) => hb(`${x.c} · ${x.n.replace(/^.*?\s-\s/, '')}`, x.m / mx * 100, cols[i % cols.length], `${L(x.m)} <span style="color:var(--muted);font-weight:500">· ${pc(x.m, A.gas)}</span>`)).join('') : '<div class="empty">Sin gastos en el balance</div>'}</div>
       <div class="card"><h3>Ciclos anteriores</h3><div class="sub">Último balance de cada ciclo</div>
         ${meses.length ? `<div class="scroll nobar"><table><thead><tr><th>Ciclo</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Utilidad</th><th class="num">Margen</th></tr></thead><tbody>
-          ${meses.slice().reverse().map(m => { const u = m.ingreso - m.gasto, d = new Date(m.ciclo + 'T12:00'); return `<tr><td>${fD(m.ciclo)} – ${MESES[(d.getMonth() + 1) % 12]}${m.ciclo === F.ciclo ? ' (actual)' : ''}</td><td class="num">${L(m.ingreso)}</td><td class="num">${L(m.gasto)}</td><td class="num ${u >= 0 ? 'pos' : 'neg'}">${L(u)}</td><td class="num">${m.ingreso ? (u / m.ingreso * 100).toFixed(0) + '%' : '—'}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">Sin datos</div>'}</div>
+          ${meses.slice().reverse().map(m => { const u = m.ingreso - m.gasto, d = new Date(m.ciclo + 'T12:00'); return `<tr><td>${cicloDMY(d.getFullYear(), d.getMonth() + 1)}${m.ciclo === F.ciclo ? ' (actual)' : ''}</td><td class="num">${L(m.ingreso)}</td><td class="num">${L(m.gasto)}</td><td class="num ${u >= 0 ? 'pos' : 'neg'}">${L(u)}</td><td class="num">${m.ingreso ? (u / m.ingreso * 100).toFixed(0) + '%' : '—'}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">Sin datos</div>'}</div>
     </div>
     <div class="nota">Cómo se calcula${ii(`La rentabilidad es la utilidad neta del ciclo dividida entre el capital en cartera de la última lista de préstamos cargada en Cobro. La utilidad es ingresos menos gastos operativos. El balance pegado es acumulado del ciclo. Las salidas a socios (AD, ADE y NI) se comparan con su propio presupuesto y no restan de la utilidad.`)}</div>`;
   return { html: h, score: A.score, A, sinClas: sinClas.length, PR };
@@ -944,7 +945,7 @@ function pintarHist(){
   const dif = (a, b) => { if (a == null || b == null) return ''; const d = +a - +b; if (Math.abs(d) < 0.5) return '<br><small style="color:var(--muted)">sin cambio</small>';
     return `<br><small style="color:${d > 0 ? 'var(--green)' : 'var(--red)'}">${d > 0 ? '+' : '−'}${L(Math.abs(d))}</small>`; };
   const filas = rows.map((r, i) => { const c = r.credito || {}, o = r.cobros || {}, a = r.admin, ant = rows[i + 1], oa = ant && ant.cobros || {};
-    const dia = new Date(r.fecha + 'T12:00').toLocaleDateString('es-HN', { weekday: 'short', day: '2-digit', month: 'short' });
+    const dia = fechaDiaDMY(r.fecha, true);
     const marca = r.origen === 'en_vivo' ? ' <span class="hx-vivo">en vivo</span>' : r.origen === 'reconstruido' ? ' <span class="hx-rec" title="Armado después con lo que estaba guardado ese día">•</span>' : '';
     return `<tr class="${r.origen === 'en_vivo' ? 'hx-hoy' : ''}"><td><b>${dia}</b>${marca}</td><td class="num">${pct(r.global)}</td>
       <td class="num">${L(c.dia_colocado)}<br><small style="color:var(--muted)">meta ${c.dia_meta ? L(c.dia_meta) : '—'}</small></td><td class="num">${L(c.colocado)}<br><small style="color:var(--muted)">de ${L(c.meta_fecha)}</small></td><td class="num">${pct(c.logro)}</td>

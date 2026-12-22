@@ -1721,35 +1721,36 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
   <div class="body" id="sheetBody"></div>
 </div>
 
+<script src="modulos/comun/fechas.js?v=1"></script>
 <script src="modulos/comun/info.js?v=1"></script>
 <script src="modulos/comun/borrar-busqueda.js?v=3"></script>
 <script src="modulos/comun/telefono.js?v=1"></script>
 <script src="modulos/comun/tabla-orden.js?v=1"></script>
-<script src="modulos/comun/graficos.js?v=1"></script>
-<script src="modulos/comun/pagos.js?v=4"></script>
+<script src="modulos/comun/graficos.js?v=2"></script>
+<script src="modulos/comun/pagos.js?v=5"></script>
 <script src="modulos/comun/visor.js?v=3"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
 <script src="modulos/refi-detalle.js?v=26"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=34"></script>
-<script src="modulos/caja.js?v=7"></script>
-<script src="modulos/reportes.js?v=4"></script>
-<script src="modulos/incobrables.js?v=3"></script>
-<script src="modulos/calidad.js?v=12"></script>
+<script src="modulos/clientes.js?v=35"></script>
+<script src="modulos/caja.js?v=8"></script>
+<script src="modulos/reportes.js?v=5"></script>
+<script src="modulos/incobrables.js?v=4"></script>
+<script src="modulos/calidad.js?v=13"></script>
 <script src="modulos/ruta-zonas.js?v=4"></script>
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
-<script src="modulos/cobro-wa.js?v=10"></script>
+<script src="modulos/cobro-wa.js?v=11"></script>
 <script src="modulos/familia.js?v=4"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
-<script src="modulos/wa-seguimiento.js?v=6"></script>
+<script src="modulos/wa-seguimiento.js?v=7"></script>
 <script src="modulos/wa-chat-datos.js?v=1"></script>
 <script src="modulos/wa-avisos.js?v=2"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.0300';
+const APP_VER = '2026-12-22.0400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1760,6 +1761,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-22.0400', f:'22 de diciembre de 2026', items:[
+    { i:'•', t:'Fechas en formato dd/mm/aaaa', r:['asistente','asesor','analista','verificador','gestor','admin'], pop:false,
+      d:'Todas las fechas de la app, los reportes y los Excel salen ahora como día/mes/año (por ejemplo 22/12/2026). En Excel son fechas reales: se pueden ordenar y filtrar.' } ] },
   { v:'2026-12-22.0300', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'Buscadores: ya se puede escribir seguido', r:['asesor','analista','gestor','admin'], pop:false,
       d:'Desde la x para borrar, algunos buscadores (Chats, Solicitudes, Tablero, Prospectos y otros) soltaban el cursor después de la primera letra. Ya se escribe normal y la x sigue a la derecha.' } ] },
@@ -2760,8 +2764,8 @@ window.addEventListener('scroll', e => { if (MF.pop && !MF.pop.contains(e.target
 window.addEventListener('resize', () => mfPos());
 const L = n => n == null || n === '' || isNaN(n) ? '—' : 'L ' + Number(n).toLocaleString('es-HN', {minimumFractionDigits:0, maximumFractionDigits:2});
 const num = v => { const n = parseFloat(String(v ?? '').replace(/[, L]/g,'')); return isNaN(n) ? null : n; };
-const fDate = d => d ? new Date(d).toLocaleDateString('es-HN', {timeZone:TZ, day:'2-digit', month:'short', year:'numeric'}) : '—';
-const fDT = d => d ? new Date(d).toLocaleString('es-HN', {timeZone:TZ, day:'2-digit', month:'short', hour:'numeric', minute:'2-digit'}) : '—';
+const fDate = d => fechaDMY(d, '—');   // dd/mm/aaaa (modulos/comun/fechas.js)
+const fDT = d => fechaHoraDMY(d, '—');
 const hoyHN = () => new Date().toLocaleDateString('en-CA', {timeZone:TZ});
 function hace(d){
   const s = (Date.now() - new Date(d)) / 1000;
@@ -3351,7 +3355,7 @@ async function diaMostrar(){
   let w = $('#vDia'); if (!w){ w = document.createElement('div'); w.id = 'vDia'; w.className = 'dia'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); document.body.appendChild(w); }
   document.body.classList.add('dia-on');
   const nom = (S.me?.nombre || '').split(' ')[0], hoy = hoyHN();
-  const fechaTxt = new Date(hoy + 'T12:00').toLocaleDateString('es-HN', { weekday:'long', day:'numeric', month:'long' }).replace(/^./, c => c.toUpperCase());
+  const fechaTxt = fechaDiaDMY(hoy);
   const saludo = minHN() < 12 * 60 ? 'Buenos días' : minHN() < 18 * 60 ? 'Buenas tardes' : 'Buenas noches';
   w.innerHTML = `<div class="dia-in"><div class="dia-top"><div><div class="dia-f">${fechaTxt}</div><h1>${saludo}, ${esc(nom)}</h1></div></div><div class="empty">Preparando sus números…</div></div>`;
   const [c0, c1, cFin] = cicloRango(), [s7a, s7b] = rango('7d');
@@ -4337,7 +4341,7 @@ function ritmoHTML(){
 ICO.flame = '<path d="M12 2c1.2 3.6 5 5.4 5 10.5A5 5 0 0 1 7 12.5c0-2 .9-3.2 2-4.2.1 1.8.9 3 2 3.2C11 8.6 10.8 5 12 2z"/>';
 ICO.trophy = '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>';
 ICO.week = '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>';
-const fDia = d => d ? new Date(d + 'T12:00').toLocaleDateString('es-HN', { day:'numeric', month:'short' }) : '';
+const fDia = d => fechaDMY(d);
 const PASO_TXT = { borrador:'captura', en_analisis:'análisis', por_verificar:'verificación' };
 async function cargarProgreso(forzar){
   if (!navigator.onLine || S.verComo) return;
@@ -4454,7 +4458,7 @@ function pintarTrabajo(){
   // Verificador: las visitas por verificar ya están en «Mi recorrido» con el botón de cada paso; abajo solo quedan las próximas (pedido de Somar 20-dic-2026)
   const recUna = r === 'verificador' && recorridoParadas().length > 0, listaT = recUna ? d.toca.filter(x => x.s.estado !== 'por_verificar') : d.toca;
   const titulo = r === 'analista' && !gerenteAct() ? 'Mi trabajo · análisis y transferencias' : r === 'verificador' ? 'Mis visitas' : 'Mi trabajo de hoy';
-  const fecha = new Date().toLocaleDateString('es-HN', { timeZone:TZ, weekday:'long', day:'numeric', month:'long' });
+  const fecha = fechaDiaDMY(new Date(), false, false);
   $('#main').innerHTML = `<div class="mt-hdr"><div><h2>${titulo}</h2><div class="muted small">${fecha.charAt(0).toUpperCase() + fecha.slice(1)} · lo más urgente aparece primero</div></div>
       <div class="mt-srch">${ico('search', 'sm')}<input id="mtQ" placeholder="Buscar cliente, código o identidad"></div></div>
     <div class="mt-kpis">${trabajoKpis(d)}</div>
@@ -4652,7 +4656,7 @@ function vtPintar(ya){
   if (enH){ const min = Math.round(enH.seg / 60), pct = Math.min(100, min / 60 * 100), col = pct >= 100 ? 'var(--r)' : pct >= 75 ? '#D99A00' : 'var(--g)';
     mh = `<div class="mh"><div class="t"><span>Meta de 1 hora · la más antigua</span><span style="color:${col}">${min} de 60 min</span></div>
       <div class="bar"><i style="width:${pct}%;background:${col}"></i></div><div class="s">${esc(enH.s.nombre_cliente)} · ${esc(TIPO[enH.s.tipo] || enH.s.tipo)} · desde que entró a análisis</div></div>`; }
-  const fecha = ahora.toLocaleDateString('es-HN', { timeZone:TZ, weekday:'long', day:'numeric', month:'long' });
+  const fecha = fechaDiaDMY(ahora, false, false);
   root.innerHTML = `
     <div class="hd"><div><b>${esc(S.me.nombre)}</b><span>${esc(rolTxt())} · ${fecha}</span></div>${vivo}</div>
     ${late.length ? `<div class="al">${ico('clock')}<div><b>${esc(late[0].s.nombre_cliente)} pasó la meta</b><span>${esc(paso(late[0].s))} · ${fmtDur(late[0].seg)}${late.length > 1 ? ` · y ${late.length - 1} más` : ''}</span></div><button data-vt="abrir" data-id="${late[0].s.id}">Ver</button></div>` : ''}
@@ -4760,8 +4764,8 @@ function parseDesde(txt){
   if ((m = t.match(/^((19|20)\d{2})-(\d{2})-(\d{2})$/))) return { t:`desde ${+m[4]}/${+m[3]}/${m[1]}`, f:t };
   return null;
 }
-const fDMY = iso => { if (!iso) return ''; const [y, mo, d] = String(iso).slice(0, 10).split('-'); return `${d}/${mo}/${y}`; };
-const fDMYc = iso => { if (!iso) return ''; const [y, mo, d] = String(iso).slice(0, 10).split('-'); return `${+d}/${+mo}/${y}`; };
+const fDMY = iso => iso ? fechaDMY(String(iso).slice(0, 10)) : '';
+const fDMYc = iso => iso ? fechaDMY(String(iso).slice(0, 10)) : '';
 function tiempoDesde(iso){ if (!iso) return ''; const a = new Date(iso + 'T12:00:00'), h = new Date(hoyHN() + 'T12:00:00');
   let m = (h.getFullYear() - a.getFullYear()) * 12 + h.getMonth() - a.getMonth(); if (h.getDate() < a.getDate()) m--;
   return m < 12 ? `${Math.max(0, m)} mes${m === 1 ? '' : 'es'}` : `${Math.floor(m / 12)} año${Math.floor(m / 12) === 1 ? '' : 's'}`; }
@@ -6229,7 +6233,7 @@ const cbMas = (f, n) => { const d = new Date(f + 'T12:00'); d.setDate(d.getDate(
 // pendiente más antigua del reporte. Si el cliente paga antes, deja de aparecer al subir el reporte.
 const CB_PRES_DIAS = () => +(CB.d?.params?.pres_dias ?? 35);
 const cbJueves = (n = 0) => { const h = cbHoy(), dw = new Date(h + 'T12:00').getDay(); return cbMas(h, (4 - dw + 7) % 7 + 7 * n); };
-const cbJuevesTxt = f => { const [, m, d] = String(f).split('-'); return `${f === cbHoy() ? 'hoy ' : ''}jueves ${+d} ${MESES_RF[+m - 1]}`; };
+const cbJuevesTxt = f => `${f === cbHoy() ? 'hoy ' : ''}jueves ${fechaDMY(f)}`;
 const cbEsTelef = id => /telef/i.test(cbCN(id) || '');
 function cbPresChip(c, largo){
   if (!c.pres) return '';
@@ -6742,7 +6746,7 @@ function cbPrimerNombre(n){
   return p ? p[0].toUpperCase() + p.slice(1).toLowerCase() : '';
 }
 const cbTitulo = n => String(n || '').toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
-const cbFechaLarga = f => f ? new Date(f + 'T12:00').toLocaleDateString('es-HN', { day:'numeric', month:'long' }) : '';
+const cbFechaLarga = f => fechaDMY(f);
 const cbNum2 = n => Number(n || 0).toLocaleString('es-HN', { minimumFractionDigits:2, maximumFractionDigits:2 });
 function cbVars(c, prom){
   // El gestor sale con su nombre para WhatsApp (apodo, se pone en Usuarios); si no tiene, con sus dos primeros nombres
@@ -6936,7 +6940,7 @@ const vsHora = h => { if (!h) return ''; const [H, M] = String(h).split(':').map
 function vsFechaTxt(f, h){
   if (!f) return '';
   const hoy = hoyHN(), d = cbDias(hoy, f);
-  const dia = d === 0 ? 'hoy' : d === 1 ? 'mañana' : d === -1 ? 'ayer' : new Date(f + 'T12:00').toLocaleDateString('es-HN', { weekday:'short', day:'numeric', month:'short' }).replace('.', '');
+  const dia = d === 0 ? 'hoy' : d === 1 ? 'mañana' : d === -1 ? 'ayer' : fechaDiaDMY(f, true, false);
   return dia + (h ? ' ' + vsHora(h) : '');
 }
 // Siguiente día hábil (lunes a sábado)
@@ -7043,7 +7047,7 @@ async function pintarVisitas(){
       <div class="mt-acc">${c?.tel ? `<a class="mt-b gh ic" href="tel:${telLimpio(c.tel)}" title="Llamar" data-stop>${ico('phone')}</a>` : ''}${pres && !cerr ? `<button class="mt-b gh" data-vsruta="${esc(v.k)}" data-stop>${ico('route', 'sm')}A mi ruta</button>` : ''}<button class="mt-b" data-vsk2="${esc(v.k)}" data-stop>${pres && !cerr ? 'Registrar visita' : 'Ficha'}</button></div></div>`;
   };
   const grupo = (t, ls, sub = '') => ls.length ? `<div class="mt-sec">${t} <small>${ls.length}${sub ? ' · ' + sub : ''}</small></div>${ls.map(card).join('')}` : '';
-  const porDia = ls => { const g = {}; ls.forEach(v => (g[v.fecha] = g[v.fecha] || []).push(v)); return Object.keys(g).sort().map(f => grupo(cbDias(hoy, f) === 1 ? 'Mañana' : new Date(f + 'T12:00').toLocaleDateString('es-HN', { weekday:'long', day:'numeric', month:'long' }).replace(/^./, x => x.toUpperCase()), g[f])).join(''); };
+  const porDia = ls => { const g = {}; ls.forEach(v => (g[v.fecha] = g[v.fecha] || []).push(v)); return Object.keys(g).sort().map(f => grupo(cbDias(hoy, f) === 1 ? 'Mañana' : fechaDiaDMY(f), g[f])).join(''); };
   const f = VS.f;
   const cuerpo = f === 'pend' ? (pend.length ? grupo('Atrasadas', atr, 'pasó la fecha sin registrar la visita') + grupo('Hoy', deHoy) + porDia(prox) : `<div class="card empty">${pres ? 'No tiene visitas pendientes. Cuando un gestor le programe una, aparece aquí.' : 'No hay visitas pendientes. Prográmelas desde la ficha del cliente en Cobro.'}</div>`)
     : f === 'hechas' ? (hechas.length ? hechas.map(card).join('') : '<div class="card empty">Sin visitas hechas en los últimos 14 días.</div>')
@@ -7645,7 +7649,7 @@ async function cbrCuotas(out, k2, oChip){
     </div>`;
 }
 async function cbrExcel(todo){
-  const X = await rfXlsx(), wb = X.utils.book_new(), hoja = (nombre, filas, anchos) => { const ws = X.utils.json_to_sheet(filas.length ? filas : [{ '':'Sin datos' }]); if (anchos) ws['!cols'] = anchos.map(wch => ({ wch })); X.utils.book_append_sheet(wb, ws, nombre); };
+  const X = await rfXlsx(), wb = X.utils.book_new(), hoja = (nombre, filas, anchos) => { const ws = fechasExcel(X.utils.json_to_sheet(filas.length ? filas : [{ '':'Sin datos' }])); if (anchos) ws['!cols'] = anchos.map(wch => ({ wch })); X.utils.book_append_sheet(wb, ws, nombre); };
   const r2 = n => +(+n || 0).toFixed(2);
   if (todo || CBR.vista === 'mora') hoja('Mora por cliente', cbrMora().map(({ c, mora, o }) => ({ 'Cliente':c.nombre, 'Cartera':cbCN(c.cartera_id) || '', 'Origen':CBR_ORIGEN[o], 'Cuotas en mora':c.nq, 'Cuota más vieja':c.vieja, 'Días de atraso':c.dias, 'Tramo':cbrTramoN(c.tramo),
     'Interés pendiente':r2(c.ip), 'Capital pendiente':r2(c.cp), 'Mora':r2(mora), 'Total en mora':r2(c.bt), 'Teléfono':c.tel || '', 'Última gestión':c.g ? (CB_RES[c.g.r]?.[0] || c.g.r) : 'Nunca', 'Fecha última gestión':c.g?.en ? String(c.g.en).slice(0, 10) : '',
@@ -8977,7 +8981,7 @@ const rfGestiona = () => es('analista', 'asesor'); // contacto, colocación y co
 const rfL0 = n => 'L ' + Math.round(n || 0).toLocaleString('es-HN');
 // Fecha local (Honduras) de un timestamp, con el formato corto de la pestaña
 const rfFdT = ts => ts ? rfFd(new Date(ts).toLocaleDateString('en-CA', { timeZone:TZ })) : '—';
-const rfFhT = ts => ts ? new Date(ts).toLocaleString('es-HN', { timeZone:TZ, day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit' }) : '—';
+const rfFhT = ts => fechaHoraDMY(ts, '—');
 // Pausa de 15 días: si el cliente se marcó "Aplica" hace menos de refi_dias_reaplica días (y no hoy), no se puede volver a marcar
 function rfPausa(g){
   if (!g || !g.aplica_si_en || g.aplica === 'si') return null;
@@ -8986,7 +8990,7 @@ function rfPausa(g){
   const hasta = new Date(ini.getTime() + dias * 864e5);
   return hasta > new Date() ? { ini, hasta, dias } : null;
 }
-const rfFd = s => { if (!s) return '—'; const [y, m, d] = String(s).slice(0, 10).split('-'); return `${+d} ${MESES_RF[+m - 1]} ${y.slice(2)}`; };
+const rfFd = s => s ? fechaDMY(String(s).slice(0, 10), '—') : '—';
 const MESES_RF = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 let rfXlsxP = null;
 function rfXlsx(){
@@ -9276,7 +9280,7 @@ function rfPintarLista(rows){
       const n = [...dias.values()].reduce((a, l) => a + l.length, 0), monto = [...dias.values()].flat().reduce((a, r) => a + (r.elegible ? r.disp : 0), 0);
       h += `<div class="rf-mes"><span>${m === 'sin' ? 'Sin fecha de contacto' : `${MES[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`}</span><span class="small muted">${n} cliente${n === 1 ? '' : 's'} · ${rfL0(monto)}</span></div>`;
       for (const [f, l] of dias){
-        if (f){ const d = new Date(f + 'T12:00'); const tx = d.toLocaleDateString('es-HN', { weekday:'long', day:'numeric', month:'long' }); h += `<div class="rf-dia">${tx.charAt(0).toUpperCase() + tx.slice(1)}${f === hoyHN() ? ' · hoy' : ''} <span class="muted">· ${l.length}</span></div>`; }
+        if (f){ const tx = fechaDiaDMY(f, false, false); h += `<div class="rf-dia">${tx.charAt(0).toUpperCase() + tx.slice(1)}${f === hoyHN() ? ' · hoy' : ''} <span class="muted">· ${l.length}</span></div>`; }
         h += l.map(tarjeta).join('');
       }
     }
@@ -9330,7 +9334,7 @@ async function rfHistorialDlg(){
     let dia = '', html = '';
     for (const h of l){
       const d = new Date(h.en).toLocaleDateString('en-CA', { timeZone:TZ });
-      if (d !== dia){ dia = d; html += `<div class="rf-hd">${esc(new Date(d + 'T12:00:00-06:00').toLocaleDateString('es-HN', { timeZone:TZ, weekday:'long', day:'numeric', month:'long', year:'numeric' }))}</div>`; }
+      if (d !== dia){ dia = d; html += `<div class="rf-hd">${esc(fechaDiaDMY(d))}</div>`; }
       html += `<button type="button" class="rf-hi rf-hb" data-hk="${esc(h.clave)}"><div class="rf-hi1">${rfCalTxt(h.aplica)}<b>${esc(h.nombre || h.clave)}</b></div>
         <div class="muted">${esc(new Date(h.en).toLocaleTimeString('es-HN', { timeZone:TZ, hour:'numeric', minute:'2-digit' }))}${h.por ? ' · ' + esc(nombre(h.por)) : ''}${h.limite != null ? ' · Límite ' + rfL0(h.limite) : ''}</div>
         ${h.comentario ? `<div>${esc(h.comentario)}</div>` : ''}${h.nota ? `<div class="muted"><i>${esc(h.nota)}</i></div>` : ''}</button>`;
@@ -9466,7 +9470,7 @@ async function rfExportar(){
     'Límite asignado':r.limG, 'Sugerido (último capital)':r.sugerido, 'Disponible':+(r.elegible ? r.disp : 0).toFixed(2),
     'Aplica':r.g.aplica === 'si' ? 'SÍ' : r.g.aplica === 'no' ? 'NO' : '', 'Contactado':r.g.contactado ? 'SÍ' : '', 'Fecha contacto':r.g.fecha_contacto || '',
     'Colocado':r.g.colocado ? 'SÍ' : '', 'Monto colocado':r.g.monto_colocado ?? '', 'Fecha colocación':r.g.fecha_colocado || '', 'Comentarios':r.g.comentario || '', 'Motivo bloqueo':r.g.motivo_bloqueo || '' }));
-  const ws = X.utils.json_to_sheet(rows);
+  const ws = fechasExcel(X.utils.json_to_sheet(rows));
   ws['!cols'] = [34,13,20,12,11,10,9,9,11,9,12,10,9,8,12,11,11,8,11,11,12,7,9,11,8,11,11,40,30].map(wch => ({ wch }));
   const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Refinanciamientos');
   const blob = new Blob([X.write(wb, { type:'array', bookType:'xlsx' })], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -9931,7 +9935,7 @@ function visitaLeer(w){
     const d = new Date(hoyHN() + 'T12:00:00-06:00'); d.setUTCDate(d.getUTCDate() + mas);
     const ymd = d.toISOString().slice(0, 10), hora = { hoy:null, hoy_tarde:'13:00', man_am:'08:00', man_pm:'13:00' }[k];
     if (hora) cuando = new Date(`${ymd}T${hora}:00-06:00`).toISOString();
-    const dia = new Date(`${ymd}T12:00:00-06:00`).toLocaleDateString('es-HN', { weekday:'long', day:'numeric', month:'short', timeZone:'America/Tegucigalpa' });
+    const dia = fechaDiaDMY(ymd, false, false);
     txt = k === 'hoy' ? `${dia}, en cuanto se apruebe` : `${dia}, ${k === 'man_am' ? 'en la mañana (8 a 12)' : 'en la tarde (1 a 5 p. m.)'}`;
     txt = txt.charAt(0).toUpperCase() + txt.slice(1);
   }
@@ -12350,7 +12354,7 @@ function autorizadoPor(s, accion){
   const id = aj ? aj.usuario_id : s.analista_id;
   return id ? `Autorizado por ${esc(nombre(id))}${aj ? ' · ' + fDT(aj.creado_en) : ''}` : '';
 }
-const fFechaHora = d => d ? new Date(d).toLocaleString('es-HN', { timeZone: TZ, weekday:'short', day:'2-digit', month:'short', year:'numeric', hour:'numeric', minute:'2-digit' }) : '—';
+const fFechaHora = d => d ? `${diaSemana(d, true)} ${fechaHoraDMY(d)}` : '—';
 function resumenWhatsApp(s, r){
   const pct = x => (x * 100).toFixed(1).replace('.0','') + '%';
   return [`*${s.nombre_cliente}*`, `${s.codigo} · ${TIPO[s.tipo]}`, `Solicitud: ${fFechaHora(s.creado_en)}`, `Asesor: ${nombre(s.asesor_id)}`, '',
@@ -13640,7 +13644,7 @@ function pintarTablero(){
   const desNue = desDia.filter(s => s.tipo === 'nuevo'), desRef = desDia.filter(s => ['refinanciamiento','reingreso'].includes(s.tipo));
   const metaDia = (() => { const d = new Date(dia + 'T12:00'), w = d.getDay(); if (w === 0 || S.feriados.has(dia)) return 0; return +(w === 6 ? S.params.meta_diaria_sab : S.params.meta_diaria_lv) || 0; })();
   const pctMeta = metaDia ? Math.min(100, monto / metaDia * 100) : null;
-  const fechaTxt = new Date(dia + 'T12:00').toLocaleDateString('es-HN', { weekday:'long', day:'numeric', month:'long' });
+  const fechaTxt = fechaDiaDMY(dia, false, !esHoy);
   $('#main').innerHTML = `
     <div class="bd-top">
       <button class="btn sm ghost" data-dd="-1">‹</button>
@@ -13745,10 +13749,10 @@ function cardK(s, dia){
        + `<span class="kt tot ${clsMeta(tHab, metaTotalMin(s))}" ${totAttrs(s)} data-meta="${metaTotalMin(s)}" title="Tiempo hábil total desde que se creó · meta ${fmtDur(metaTotalMin(s) * 60)}">${ico('clock', 'sm')}${durK(tHab)}</span>`;
   } else {
     const t = s.duracion_total_habil_seg;
-    tm = `<span class="kt tot ${s.estado === 'desembolsada' ? (t != null && t <= metaTotalMin(s) * 60 ? 'good' : 'warn') : ''}" title="Tiempo hábil total">${ico('clock', 'sm')}${durK(t)}</span><span class="kt hora" title="Hora en que se cerró: ${fDT(s.cerrado_en || s.actualizado_en)}">${fDT(s.cerrado_en || s.actualizado_en).split(',').pop().trim().replace(/\s*[ap]\.\s?m\.$/i, '')}</span>`;
+    tm = `<span class="kt tot ${s.estado === 'desembolsada' ? (t != null && t <= metaTotalMin(s) * 60 ? 'good' : 'warn') : ''}" title="Tiempo hábil total">${ico('clock', 'sm')}${durK(t)}</span><span class="kt hora" title="Hora en que se cerró: ${fDT(s.cerrado_en || s.actualizado_en)}">${horaHN(s.cerrado_en || s.actualizado_en).replace(/\s*[ap]\.\s?m\.$/i, '')}</span>`;
   }
   const lugar = ['aprobada','por_verificar'].includes(s.estado) ? (dirTexto(s, 'dom').lugar || [sectorDe(s), ciudadDe(s)].filter(Boolean).join(' · ')) : '';
-  const previo = ab && diaHN(s.creado_en) < dia ? `<span class="chip c-gray">desde ${fDate(s.creado_en).replace(/ de \d{4}$/,'')}</span>` : '';
+  const previo = ab && diaHN(s.creado_en) < dia ? `<span class="chip c-gray">desde ${fechaDMY(s.creado_en)}</span>` : '';
   const tags = [ab && !s.en_espera ? '' : chipS(s), tipoChip(s.tipo), previo, esperaChip(s), pendChip(s), tomaChip(s), verifChip(s), ab && !s.en_espera ? almChip(respUid(s)) : '',
     s.estado === 'por_verificar' && !s.verificador_id && !s.en_espera ? '<span class="chip c-red">⚠ Sin verificador</span>' : ''].join('');
   return `<div class="kc kc2${s.en_espera ? ' espera' : ''}${alertaDe(s) ? ' alerta' : ''}" data-id="${s.id}" style="${rcVars(colorDe(s.estado))}">
@@ -13883,7 +13887,7 @@ async function cargarPrestSol(s){
 function fechaColocHTML(s, id, valor){
   const hoy = hoyHN(), ini = diaHN(s.creado_en) || hoy, mesAnt = ini < inicioMesContable(), v = valor || (mesAnt ? '' : hoy);
   const d = new Date(hoy + 'T12:00'); d.setDate(d.getDate() - 1); const ayer = d.toLocaleDateString('en-CA');
-  const corta = f => fDate(f + 'T12:00').replace(/\s*(de\s*)?\d{4}$/, '');
+  const corta = f => fechaDMY(f);
   const op = [[hoy, 'Hoy'], ...(ayer >= ini ? [[ayer, 'Ayer']] : []), ...(ini < ayer ? [[ini, 'Día de la solicitud · ' + corta(ini)]] : [])];
   return `${mesAnt && !valor ? `<div class="alert warn small" style="margin-bottom:6px">⚠️ Esta solicitud se creó el <b>${corta(ini)}</b>, en el mes contable anterior. Elija el día en que <b>realmente se entregó</b> el dinero: si fue antes del 9, cuenta en el mes anterior.</div>` : ''}<label class="f">📅 Cuenta en la colocación del día${ii(`Si el desembolso tocaba otro día y se hace después, elija ese día: la meta y las estadísticas lo cuentan ahí.`, 'Día de colocación')}</label>
     <div class="fcol"><input type="date" id="${id}" value="${v}" min="${ini}" max="${hoy}">
@@ -14015,7 +14019,7 @@ function novDialogo(l, sub){
   const w = dialogo(`<div class="nov"><h3 style="margin:0 0 2px">Novedades de VerifyCredit</h3>
     <div class="small muted">${sub}</div>
     ${adm ? '<div class="small" style="margin-top:6px;color:var(--brand-dk)">Solo usted ve estas novedades. Elija en cada una a quién enviarla; los demás la verán al abrir la app.</div>' : ''}
-    ${l.map(n => `<div class="nov-v"><div class="nov-f">${esc(n.f)}</div>${n.items.map(it => `<div class="nov-i"><span class="nov-e">${it.i || '•'}</span><div style="flex:1;min-width:0"><b>${esc(it.t)}</b><div class="nov-d">${esc(it.d)}</div>
+    ${l.map(n => `<div class="nov-v"><div class="nov-f">${esc(fechaTextoDMY(n.f))}</div>${n.items.map(it => `<div class="nov-i"><span class="nov-e">${it.i || '•'}</span><div style="flex:1;min-width:0"><b>${esc(it.t)}</b><div class="nov-d">${esc(it.d)}</div>
       ${adm && n.v >= NOV_CORTE ? `<div class="nov-env" data-k="${esc(novClave(n, it))}" data-t="${esc(it.t)}" data-sug="${esc((it.r || NOV_ROLES.map(r => r[0])).join(','))}"></div>` : ''}</div></div>`).join('')}</div>`).join('')}
     <div class="btns"><button class="btn pri" data-close>Entendido</button></div></div>`);
   if (adm) w.querySelectorAll('.nov-env').forEach(novPintarEnvio);
@@ -14193,7 +14197,7 @@ setInterval(async () => {
 
 // ================== Historial (tabla con filtros y orden) ==================
 const H_COLS = [
-  { k:'fecha', t:'Fecha', v:s => hFecha(s), h:s => { const f = hFecha(s); return f ? `${fDate(f)}<div class="small muted">${new Date(f).toLocaleTimeString('es-HN',{timeZone:TZ,hour:'numeric',minute:'2-digit'})}</div>${s.estado === 'desembolsada' && !s.importado && es('analista') && S.h.base !== 'solicitud' ? `<button class="fc-ed" data-fcedit="${s.id}" title="Cambiar la fecha del desembolso">✏️ Cambiar</button>` : ''}` : '—'; }, csv:s => hFecha(s) ? new Date(hFecha(s)).toLocaleString('es-HN',{timeZone:TZ}) : '' },
+  { k:'fecha', t:'Fecha', v:s => hFecha(s), csv:s => fechaHoraDMY(hFecha(s)), h:s => { const f = hFecha(s); return f ? `${fDate(f)}<div class="small muted">${new Date(f).toLocaleTimeString('es-HN',{timeZone:TZ,hour:'numeric',minute:'2-digit'})}</div>${s.estado === 'desembolsada' && !s.importado && es('analista') && S.h.base !== 'solicitud' ? `<button class="fc-ed" data-fcedit="${s.id}" title="Cambiar la fecha del desembolso">✏️ Cambiar</button>` : ''}` : '—'; }, csv:s => hFecha(s) ? new Date(hFecha(s)).toLocaleString('es-HN',{timeZone:TZ}) : '' },
   { k:'codigo', t:'Código', v:s => s.codigo },
   { k:'cliente', t:'Cliente', v:s => s.nombre_cliente, h:s => `<b>${conCopiar(s.nombre_cliente)}</b>${s.dni ? `<div class="small muted">${esc(s.dni)}</div>` : ''}${puedeRepetir(s) ? `<button class="btn sm ghost" data-rep="${s.id}" title="Crear una nueva solicitud con los mismos datos e ingresos" style="margin-top:4px;padding:2px 8px;font-size:calc(11px + var(--fs,0px))">↻ Nueva a partir de esta</button>` : ''}`, cls:'cli' },
   { k:'dni', t:'Identidad', v:s => s.dni || '', oculta:true },
@@ -14369,7 +14373,7 @@ async function pintarStats(){
   const opts = [['hoy','Hoy'],['7d','7 días'],['30d','30 días']];
   const d = new Date(hoyHN() + 'T12:00');
   const dc = new Date(d); dc.setDate(dc.getDate() - 8);   // mes contable actual (inicia el 9)
-  const meses = [5,4,3,2,1,0].map(i => { const x = new Date(dc.getFullYear(), dc.getMonth() - i, 1, 12); return [`m:${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`, `9 ${MESES_C[x.getMonth()]}–8 ${MESES_C[(x.getMonth()+1)%12]}`]; });
+  const meses = [5,4,3,2,1,0].map(i => { const x = new Date(dc.getFullYear(), dc.getMonth() - i, 1, 12); return [`m:${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`, cicloDMY(x.getFullYear(), x.getMonth() + 1)]; });
   if (S.statsRange === 'mes') S.statsRange = meses[5][0];
   $('#main').innerHTML = `<div class="st-per"><span class="st-per-l">Período</span><div class="st-chips">${opts.map(([k,t]) => `<button data-r="${k}" class="${S.statsRange===k?'on':''}">${t}</button>`).join('')}
     <span class="st-per-sep">Mes contable</span>${meses.map(([k,t]) => `<button data-r="${k}" class="${S.statsRange===k?'on':''}">${t}</button>`).join('')}</div></div><div id="stBody"><div class="empty">Cargando…</div></div>`;
@@ -14442,7 +14446,7 @@ async function pintarStats(){
   const filasD = diasR.filter(x => x <= d1 && (metaDia(x) > 0 || capD[x])).map(x => ({ d: x, c: capD[x] || 0, m: metaDia(x), n: nD[x] || 0, hoy: x === hoy }));
   const tablaD = `<details class="st-det"><summary>Ver el detalle por día</summary><div style="overflow-x:auto"><table class="t"><thead><tr><th>Día</th><th class="num">Meta</th><th class="num">Colocado</th><th class="num">Diferencia</th><th class="num">Logro</th></tr></thead><tbody>
     ${filasD.slice().reverse().map(f => { const df = f.c - f.m;
-      return `<tr${f.hoy ? ' class="st-hoy"' : ''}><td>${new Date(f.d + 'T12:00').toLocaleDateString('es-HN', { weekday:'short', day:'2-digit', month:'short' })}${f.hoy ? ' · hoy' : ''}</td><td class="num">${f.m ? L(f.m) : '—'}</td><td class="num">${L(f.c)}</td>
+      return `<tr${f.hoy ? ' class="st-hoy"' : ''}><td>${fechaDiaDMY(f.d, true)}${f.hoy ? ' · hoy' : ''}</td><td class="num">${f.m ? L(f.m) : '—'}</td><td class="num">${L(f.c)}</td>
         <td class="num ${df >= 0 ? 'dif-ok' : f.hoy ? 'dif-w' : 'dif-b'}">${df >= 0 ? '+' : '−'}${L(Math.abs(df))}</td><td class="num">${f.m ? Math.round(f.c / f.m * 100) + '%' : '—'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Sin días en el período</td></tr>'}
     </tbody></table></div></details>`;
   const grafD = stCard('Colocado por día contra la meta', `Color por logro del día: <b style="color:var(--green)">100% o más</b> · <b style="color:var(--amber)">85% a 99%</b> · <b style="color:var(--red)">menos de 85%</b>. La raya oscura es la meta de ese día. Domingos y feriados no tienen meta.`,
@@ -14546,7 +14550,7 @@ async function pintarStats(){
     B.querySelectorAll('[data-lenta]').forEach(tr => tr.onclick = () => abrirDetalle(+tr.dataset.lenta));
     stGrafMeta($('#chMetaDia'), filasD);
     $('#chSem') && graficoBarras($('#chSem'), r.semanas.map(w => ({ l: String(w.semana), v: +w.capital, t: L(Math.round(w.capital)), tip: `Semana ${w.semana} (desde ${fDate(w.ini + 'T12:00')})<br>${L(w.capital)} · ${w.n} desembolso(s)` })));
-    $('#chMes') && graficoBarras($('#chMes'), r.meses.map(m => ({ l: `${MESES_C[+m.mes.slice(5) - 1]}–${MESES_C[(+m.mes.slice(5)) % 12]}`, v: +m.capital, t: L(Math.round(m.capital)), tip: `Mes contable 9 ${MESES_C[+m.mes.slice(5) - 1]} – 8 ${MESES_C[(+m.mes.slice(5)) % 12]}<br>${L(m.capital)} · ${m.n} desembolso(s)` })));
+    $('#chMes') && graficoBarras($('#chMes'), r.meses.map(m => ({ l: `${MESES_C[+m.mes.slice(5) - 1]}–${MESES_C[(+m.mes.slice(5)) % 12]}`, v: +m.capital, t: L(Math.round(m.capital)), tip: `Mes contable ${cicloDMY(+m.mes.slice(0, 4), +m.mes.slice(5, 7))}<br>${L(m.capital)} · ${m.n} desembolso(s)` })));
     if (S.statsTab === 'visitas' && es('analista')) mapaVisitas(d0, d1);
     if (S.statsTab === 'personas') rendPintar(d0, d1, p0, p1);
     if (S.statsTab === 'calidad') calidadPintar();
@@ -14692,9 +14696,9 @@ async function rendPintar(d0, d1, p0, p1){
         <div class="rk-ch"><div><div class="small" style="font-weight:700;margin-bottom:4px">Acciones por día</div><div class="chart" id="rkDia"></div></div>
           <div><div class="small" style="font-weight:700;margin-bottom:4px">A qué hora trabaja</div><div class="chart" id="rkHora"></div></div></div>`;
       const m = {}; R.dias.forEach(o => m[o.dia] = o);
-      const fd = k => `${+k.slice(8)}/${+k.slice(5, 7)}`;
+      const fd = k => fechaDM(k);
       graficoBarras($('#rkDia'), diasP.filter(k => new Date(k + 'T12:00').getDay() !== 0 || m[k]).map(k => ({ l: fd(k), v: m[k]?.n || 0, t: String(m[k]?.n || 0),
-        tip: `${fDate(k + 'T12:00')}<br>${m[k] ? `${m[k].n} acción(es) · de ${hmTxt(minHM(m[k].ini))} a ${hmTxt(minHM(m[k].fin))}` : 'Sin actividad'}` })));
+        tip: `${fechaDMY(k)}<br>${m[k] ? `${m[k].n} acción(es) · de ${hmTxt(minHM(m[k].ini))} a ${hmTxt(minHM(m[k].fin))}` : 'Sin actividad'}` })));
       const hs = {}; R.horas.forEach(o => hs[o.h] = o.n);
       const hk = Object.keys(hs).map(Number), h0 = Math.min(7, ...hk), h1 = Math.max(18, ...hk);
       const hl = h => `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`;
@@ -14714,7 +14718,7 @@ function visitasPorDia(vs){
   const ver = {}; vs.forEach(v => { const k = v.verificador_id || v.verificador; (ver[k] = ver[k] || { n: v.verificador || nombre(k), d: {} }); const d = diaHN(v.creado_en);
     const o = (ver[k].d[d] = ver[k].d[d] || { l: 0, e: 0 }); if (v.tipo === 'desembolso') o.e++; else o.l++; });
   const DS = ['dom','lun','mar','mié','jue','vie','sáb'];
-  const fd = d => { const x = new Date(d + 'T12:00'); return `${DS[x.getDay()]} ${x.getDate()}/${x.getMonth() + 1}`; };
+  const fd = d => `${diaSemana(d, true)}<br>${fechaDMY(d)}`;
   const cel = o => o ? `${o.l}${o.e ? `<span class="muted"> +${o.e}</span>` : ''}` : '<span class="muted">—</span>';
   box.classList.remove('muted');
   box.innerHTML = `<table class="t"><thead><tr><th>Verificador</th>${dias.map(d => `<th class="num">${fd(d)}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>
@@ -14799,7 +14803,7 @@ function metaHTML(r, d0, d1, dFin){
     <label class="f" style="margin-top:12px">Resumen diario${ii(`Domingos y feriados no tienen meta. Colocado = capital nuevo (en refinanciamiento se resta el saldo de capital anterior). Mes contable del 9 al 8.`, 'Resumen diario')}</label>
     <div style="overflow-x:auto;max-height:360px"><table class="t"><thead><tr><th>Día</th><th class="num">Meta</th><th class="num">Colocado</th><th class="num">Diferencia</th><th class="num">%</th></tr></thead><tbody>
     ${filas.map(x => { const m = metaDia(x), c = cap[x] || 0, df = c - m;
-      return `<tr style="${x === hoy ? 'background:var(--brand2)' : ''}"><td>${new Date(x + 'T12:00').toLocaleDateString('es-HN', { weekday:'short', day:'2-digit', month:'short' })}${x === hoy ? ' · hoy' : ''}</td><td class="num">${m ? L(m) : '—'}</td><td class="num">${L(c)}</td>
+      return `<tr style="${x === hoy ? 'background:var(--brand2)' : ''}"><td>${fechaDiaDMY(x, true)}${x === hoy ? ' · hoy' : ''}</td><td class="num">${m ? L(m) : '—'}</td><td class="num">${L(c)}</td>
         <td class="num ${df >= 0 ? 'dif-ok' : x === hoy ? 'dif-w' : 'dif-b'}">${df >= 0 ? '+' : '−'}${L(Math.abs(df)).replace('L ','L ')}</td><td class="num">${m ? Math.round(c / m * 100) + '%' : '—'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Sin días en el período</td></tr>'}
     </tbody></table></div>
   </div>`;
@@ -14828,7 +14832,7 @@ async function stPasesPintar(d0, d1){
       ${stKp('file', 'Con solicitud', sol, `<span>${pct(sol, tot)} de los pasados</span>`)}
       ${stKp('cash', 'Desembolsados', des, `<span>${pct(des, tot)} de los pasados</span>`)}</div>
     <div style="overflow-x:auto;margin-top:8px"><table class="t"><thead><tr><th>Día</th><th class="num">Pasados</th><th class="num">Con solicitud</th><th class="num">Desembolsados</th></tr></thead><tbody>
-      ${porDia.map(f => `<tr${f.d === hoyHN() ? ' class="st-hoy"' : ''}><td>${new Date(f.d + 'T12:00').toLocaleDateString('es-HN', { weekday:'short', day:'2-digit', month:'short' })}${f.d === hoyHN() ? ' · hoy' : ''}</td><td class="num"><b>${f.n}</b></td><td class="num">${f.s}</td><td class="num">${f.e}</td></tr>`).join('')}</tbody></table></div>
+      ${porDia.map(f => `<tr${f.d === hoyHN() ? ' class="st-hoy"' : ''}><td>${fechaDiaDMY(f.d, true)}${f.d === hoyHN() ? ' · hoy' : ''}</td><td class="num"><b>${f.n}</b></td><td class="num">${f.s}</td><td class="num">${f.e}</td></tr>`).join('')}</tbody></table></div>
     ${Object.keys(per).length > 1 ? `<div style="overflow-x:auto;margin-top:8px"><table class="t"><thead><tr><th>Quién los pasó</th><th class="num">Pasados</th><th class="num">Con solicitud</th><th class="num">Desembolsados</th></tr></thead><tbody>
       ${Object.entries(per).sort((a, b) => b[1].n - a[1].n).map(([k, o]) => `<tr><td>${esc(nombre(k))}</td><td class="num"><b>${o.n}</b></td><td class="num">${o.s}</td><td class="num">${o.e}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
 }
@@ -14859,7 +14863,7 @@ async function pintarReferidos(){
   if (!S.ref) S.ref = { per:'todo', tipo:'', q:'', vista:'pago' };
   const f = S.ref, admin = rol() === 'admin', gestiona = es('analista');
   const d = new Date(hoyHN() + 'T12:00'), dc = new Date(d); dc.setDate(dc.getDate() - 8);
-  const meses = [5,4,3,2,1,0].map(i => { const x = new Date(dc.getFullYear(), dc.getMonth() - i, 1, 12); return [`m:${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`, `9 ${MESES_C[x.getMonth()]}–8 ${MESES_C[(x.getMonth()+1)%12]}`]; });
+  const meses = [5,4,3,2,1,0].map(i => { const x = new Date(dc.getFullYear(), dc.getMonth() - i, 1, 12); return [`m:${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`, cicloDMY(x.getFullYear(), x.getMonth() + 1)]; });
   const [d0, d1] = f.per === 'todo' ? ['0000-00-00', '9999-12-31'] : rango(f.per);
   const q = norm(f.q);
   const lista = S.sols.filter(s => s.id > 0 && esReferido(s.origen_canal) && mfIn(f.tipo, s.origen_canal))
@@ -14967,8 +14971,8 @@ async function pintarReferidos(){
     const X = await rfXlsx(), wb = X.utils.book_new();
     const h1 = X.utils.json_to_sheet(gl.map(o => ({ 'Referido por':o.nombre, 'Tipo':tipoTxt(o.tipo), 'Teléfono':o.tel, 'Clientes referidos':o.n, 'Desembolsados':o.des, 'Capital colocado':Math.round(o.cap), 'Bonos pendientes':o.pend, 'Bonos pagados (L)':o.pag, 'Clientes':o.sols.map(s => s.nombre_cliente).join(', ') })));
     h1['!cols'] = [30,10,14,10,10,14,10,12,60].map(wch => ({ wch }));
-    const h2 = X.utils.json_to_sheet(lista.map(s => ({ 'Fecha':diaHN(s.creado_en), 'Código':s.codigo, 'Cliente referido':s.nombre_cliente, 'Estado':estT(s), 'Referido por':referidor(s), 'Tipo':tipoTxt(s.origen_canal), 'Teléfono referidor':s.referido_telefono || '',
-      'Capital colocado':s.estado === 'desembolsada' ? Math.round(capitalColocado(s)) : '', 'Bono':s.estado !== 'desembolsada' ? '' : s.bono_pagado_en ? 'PAGADO' : 'PENDIENTE', 'Monto bono':s.bono_pagado_en ? +s.bono_monto || 0 : s.estado === 'desembolsada' ? bonoDe(s) : '', 'Fecha pago bono':s.bono_pagado_en ? diaHN(s.bono_pagado_en) : '', 'Nota bono':s.bono_nota || '' })));
+    const h2 = fechasExcel(X.utils.json_to_sheet(lista.map(s => ({ 'Fecha':diaHN(s.creado_en), 'Código':s.codigo, 'Cliente referido':s.nombre_cliente, 'Estado':estT(s), 'Referido por':referidor(s), 'Tipo':tipoTxt(s.origen_canal), 'Teléfono referidor':s.referido_telefono || '',
+      'Capital colocado':s.estado === 'desembolsada' ? Math.round(capitalColocado(s)) : '', 'Bono':s.estado !== 'desembolsada' ? '' : s.bono_pagado_en ? 'PAGADO' : 'PENDIENTE', 'Monto bono':s.bono_pagado_en ? +s.bono_monto || 0 : s.estado === 'desembolsada' ? bonoDe(s) : '', 'Fecha pago bono':s.bono_pagado_en ? diaHN(s.bono_pagado_en) : '', 'Nota bono':s.bono_nota || '' }))));
     h2['!cols'] = [11,12,30,16,30,10,14,12,10,10,12,30].map(wch => ({ wch }));
     X.utils.book_append_sheet(wb, h1, 'Referidores'); X.utils.book_append_sheet(wb, h2, 'Referidos');
     if (S.ref.cacFilas) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(S.ref.cacFilas), 'Costo por canal');
@@ -15078,12 +15082,12 @@ const NH_TIPO = { solicitud:['Solicitud','file','c-blue'], comentario:['Comentar
   directo:['Seguimiento o alerta','clock','c-amber'], meta:['Meta del día','star','c-green'], aviso:['Aviso del administrador','megaphone','c-red'], prueba:['Prueba de notificaciones','bell','c-gray'] };
 const NH_FILTROS = [['todas','Todas'],['solicitud','Solicitudes'],['comentario','Comentarios'],['asignacion','Asignaciones'],['directo','Seguimientos y alertas'],['aviso','Avisos del administrador'],['meta','Meta del día']];
 const NH_PAG = 400;
-const nhFechaHora = d => new Date(d).toLocaleString('es-HN', { timeZone:TZ, weekday:'short', day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit' });
+const nhFechaHora = d => `${diaSemana(d, true)} ${fechaHoraDMY(d)}`;
 const nhYMD = d => new Date(d).toLocaleDateString('en-CA', { timeZone:TZ });
 function nhDia(ymd){
   const hoy = hoyHN(), ay = new Date(new Date(hoy + 'T12:00:00-06:00').getTime() - 864e5).toLocaleDateString('en-CA', { timeZone:TZ });
-  const largo = new Date(ymd + 'T12:00:00-06:00').toLocaleDateString('es-HN', { timeZone:TZ, weekday:'long', day:'numeric', month:'long', year:'numeric' });
-  return ymd === hoy ? 'Hoy · ' + largo : ymd === ay ? 'Ayer · ' + largo : largo;
+  const largo = fechaDiaDMY(ymd, false, false);
+  return ymd === hoy ? 'Hoy · ' + largo : ymd === ay ? 'Ayer · ' + largo : largo.charAt(0).toUpperCase() + largo.slice(1);
 }
 async function nhCargar(mas){
   if (NH.cargando) return; NH.cargando = true; NH.err = '';
@@ -16271,7 +16275,7 @@ function waHora(d){
   if (x.toDateString() === hoy.toDateString()) return x.toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
   const ay = new Date(hoy); ay.setDate(hoy.getDate() - 1);
   if (x.toDateString() === ay.toDateString()) return 'Ayer';
-  return x.toLocaleDateString('es-HN', { day:'numeric', month:'short' });
+  return fechaDMY(x);
 }
 async function waCargar(){
   if (!S.me || !waVe()) return;
@@ -16489,7 +16493,7 @@ function waDiaTxt(d){
   if (x.toDateString() === h.toDateString()) return 'Hoy';
   if (x.toDateString() === a.toDateString()) return 'Ayer';
   if (h - x < 6 * 864e5) return x.toLocaleDateString('es-HN', { weekday:'long' }).replace(/^./, l => l.toUpperCase());
-  return x.toLocaleDateString('es-HN', { day:'numeric', month:'long', ...(x.getFullYear() !== h.getFullYear() ? { year:'numeric' } : {}) });
+  return fechaDMY(x);
 }
 const waExt = m => { const t = String(m.media_mime || ''), e = String(m.media_path || '').split('.').pop().toLowerCase();
   return /pdf/.test(t) || e === 'pdf' ? 'PDF' : /word|msword/.test(t) || ['doc','docx'].includes(e) ? 'DOC' : /sheet|excel/.test(t) || ['xls','xlsx'].includes(e) ? 'XLS'
@@ -16515,7 +16519,7 @@ function waBurbuja(m, g){
   let media = '';
   if (m.tipo === 'image'){
     const u = m.media_path && WA.urls[m.media_path];
-    media = u ? `<a href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="wa" data-visor-nombre="Foto · ${esc(new Date(m.enviado_en).toLocaleString('es-HN', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }))}"><img class="wa-img" src="${esc(u)}" alt="Foto enviada por el cliente" loading="lazy"></a>`
+    media = u ? `<a href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="wa" data-visor-nombre="Foto · ${esc(fechaHoraDMY(m.enviado_en))}"><img class="wa-img" src="${esc(u)}" alt="Foto enviada por el cliente" loading="lazy"></a>`
       : `<div class="wa-file"><span class="wa-fi gr">IMG</span><div>Foto<small>${m.media_estado === 'error' ? 'No disponible' : 'Cargando…'}</small></div></div>`;
   } else if (m.tipo !== 'text'){
     const u = m.media_path && WA.urls[m.media_path], ext = waExt(m), nom = { document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[m.tipo] || 'Archivo';
@@ -16931,7 +16935,7 @@ async function botDialogo(){
     H[k] = e.target.checked ? [['08:30','16:30']] : []; pintarH(); };
   sb.from('bot_control_historial').select('*').order('en', { ascending:false }).limit(30).then(({ data }) => {
     const b = w.querySelector('#bhHist'); if (!b) return;
-    b.innerHTML = (data || []).map(h => `<div><b>${esc(h.accion)}</b> · ${esc(new Date(h.en).toLocaleString('es-HN', { timeZone:TZ, day:'2-digit', month:'short', year:'numeric', hour:'numeric', minute:'2-digit' }))}${h.por ? ' · ' + esc(nombre(h.por)) : ''}${h.detalle ? `<div class="muted">${esc(h.detalle)}</div>` : ''}</div>`).join('') || '<div class="muted">Todavía no hay cambios.</div>';
+    b.innerHTML = (data || []).map(h => `<div><b>${esc(h.accion)}</b> · ${esc(fechaHoraDMY(h.en))}${h.por ? ' · ' + esc(nombre(h.por)) : ''}${h.detalle ? `<div class="muted">${esc(h.detalle)}</div>` : ''}</div>`).join('') || '<div class="muted">Todavía no hay cambios.</div>';
   });
   w.querySelector('#bhG').onclick = e => run(e.currentTarget, async () => {
     leer();

@@ -234,7 +234,7 @@ const CBW_PLANT_DEF = {
 };
 function cbwPruebaDlg(){
   let telG = ''; try { telG = localStorage.getItem('cbwTelPrueba') || ''; } catch(e){}
-  const ej = { nombre:'Cliente de prueba', gestor:cbPrimerNombre(S.me?.nombre || '') || 'Gestor', fecha_cuota:new Date().toLocaleDateString('es-HN', { day:'numeric', month:'long' }), saldo:'1,250.00', atraso:'12' };
+  const ej = { nombre:'Cliente de prueba', gestor:cbPrimerNombre(S.me?.nombre || '') || 'Gestor', fecha_cuota:fechaDMY(new Date()), saldo:'1,250.00', atraso:'12' };
   const w = dialogo(`<h3 style="margin-top:0">Probar recordatorio de pago${ii(`Manda la plantilla de WhatsApp aprobada por Meta a un número de prueba, con los datos que escriba abajo. No se registra como gestión de ningún cliente.${CBW.num ? ` Sale del número <b>${esc(CBW.num)}</b>.` : ''}`, 'Probar recordatorio')}</h3>
     <div class="small muted">No se registra como gestión de ningún cliente.</div>
     <div class="grid2" style="margin-top:12px">

@@ -11,7 +11,7 @@ function pgN(frec){
   const P = (typeof S !== 'undefined' && S.params) || {};
   return frec === 'Mensual' ? (+P.pagos_revisar_mensual || 4) : (+P.pagos_revisar_quincenal || 8);
 }
-const pgTxtF = f => f ? f.split('-').reverse().join('/') : '';
+const pgTxtF = f => fechaDMY(f);
 const pgSinT = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 // Lee el reporte pegado (del sistema o de Excel). Si trae encabezados se usan; la fecha de cuota solo se toma
