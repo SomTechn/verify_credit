@@ -28,11 +28,14 @@ function pgParse(txt){
       const h = cells.map(pgSinT);
       if (h.some(c => /fecha/.test(c))){
         const idx = re => h.findIndex(c => re.test(c));
-        H = { cuota: idx(/cuota|venc/), fecha: h.findIndex(c => /fecha/.test(c) && !/cuota|venc/.test(c)),
-          valor: idx(/valor|monto|importe|pagado|total|abono/), doc: idx(/doc|recibo|numero|^no\.?$|^#$/), acc: idx(/accion|concepto|descrip|tipo|detalle/) };
+        // Tabla del plan de pagos (capital/interés y sin documento): son cuotas, no pagos; sus filas no se toman (22-dic-2026)
+        const plan = h.some(c => /capital|interes/.test(c)) && !h.some(c => /doc|recibo/.test(c));
+        H = { plan, cuota: idx(/cuota|venc/), fecha: h.findIndex(c => /fecha/.test(c) && !/cuota|venc/.test(c)),
+          valor: idx(/valor|monto|importe|pagado|total|abono/), doc: idx(/doc|recibo/) >= 0 ? idx(/doc|recibo/) : idx(/numero|^no\.?$|^#$/), acc: idx(/accion|concepto|descrip|tipo|detalle/) };
       }
       continue;   // encabezados / líneas sin fecha
     }
+    if (H && H.plan) continue;
     const esNum = c => /^\s*L?\s*-?[\d,]+(\.\d+)?\s*$/.test(c || '') && !parseFecha(c);
     const aNum = c => +String(c).replace(/[L,\s]/g, '');
     let fecha, cuota = null, valor = null, doc = '', accion = '';
@@ -120,23 +123,24 @@ const pgDifCls = (p, tol) => !p.cuota ? '' : p.dif >= 7 ? 'dif-b' : p.dif > tol 
 function pgFilaHTML(p, edit, tol){
   const dif = p.cuota ? `${p.dif > 0 ? '+' : ''}${p.dif} d` : '—';
   return `<tr class="${p.rev ? '' : 'apg-fuera'}">
+    ${edit ? `<td class="apg-del"><button class="x" data-pgdel="${p.i}" title="Quitar este pago" aria-label="Quitar este pago">×</button></td>` : ''}
     <td class="apg-fp">${pgTxtF(p.fecha)}</td>
     <td class="num">${p.valor != null ? L(p.valor) : ''}</td>
     <td class="small">${esc([p.doc, p.accion].filter(Boolean).join(' · '))}</td>
     <td>${edit ? `<input type="date" class="pg-cuota${!p.cuota && p.rev ? ' apg-falta' : ''}" data-pgc="${p.i}" value="${p.cuota || ''}">${p.auto ? '<span class="apg-auto" title="Llenada en secuencia: revísela">sugerida</span>' : ''}`
       : p.cuota ? pgTxtF(p.cuota) : '<span class="muted">—</span>'}</td>
-    <td class="num ${pgDifCls(p, tol)}">${dif}</td>
-    ${edit ? `<td style="width:30px"><button class="x" data-pgdel="${p.i}" title="Quitar este pago">×</button></td>` : ''}</tr>`;
+    <td class="num ${pgDifCls(p, tol)}">${dif}</td></tr>`;
 }
 // A = pgAnalizar(...); op.edit: el analista puede pegar y poner fechas
 function pgTablaHTML(A, op = {}){
   const edit = !!op.edit, tol = A.tol, rev = A.rev.slice().reverse(), fuera = A.todos.filter(p => !p.rev).reverse();   // en pantalla: antiguos arriba, recientes abajo
-  const th = `<thead><tr><th>Fecha de pago</th><th class="num">Valor</th><th>Documento</th><th>Fecha de la cuota</th><th class="num">Días</th>${edit ? '<th></th>' : ''}</tr></thead>`;
+  const th = `<thead><tr>${edit ? '<th></th>' : ''}<th>Fecha de pago</th><th class="num">Valor</th><th>Documento</th><th>Fecha de la cuota</th><th class="num">Días</th></tr></thead>`;
   const resumen = rev.length ? `<div class="apg-res">
       <span class="chip ${A.tard ? (A.tard >= 2 ? 'c-red' : 'c-amber') : 'c-green'}">${A.tard} tardío${A.tard === 1 ? '' : 's'} (más de ${tol} días)</span>
       <span class="chip ${A.tard7 ? 'c-red' : 'c-gray'}">${A.tard7} con 7 días o más</span>
       ${A.sinCuota ? `<span class="chip c-amber">Falta la fecha de cuota en ${A.sinCuota}</span>` : '<span class="chip c-green">Fechas de cuota completas</span>'}</div>` : '';
   return `<div class="apg-wrap">
+    ${edit && A.todos.length ? '<div class="apg-top"><button type="button" class="btn sm ghost pg-borrar">Borrar todos y volver a pegar</button></div>' : ''}
     <div class="small muted" style="margin-bottom:6px">Pagos ${A.frec === 'Mensual' ? 'mensuales' : 'quincenales'}: se revisan los últimos <b>${A.n}</b>. ${A.todos.length ? `Tiene <b>${A.todos.length}</b> pago${A.todos.length === 1 ? '' : 's'}${A.todos.length < A.n ? ': se analizan los que tiene' : ''}.` : ''}</div>
     ${resumen}
     ${fuera.length ? `<details class="apg-det" style="margin:0 0 8px"><summary class="small">${fuera.length} pago${fuera.length === 1 ? '' : 's'} anterior${fuera.length === 1 ? '' : 'es'} (no entran en el análisis)</summary>
@@ -144,7 +148,7 @@ function pgTablaHTML(A, op = {}){
     ${rev.length ? `<div style="overflow-x:auto"><table class="t apg-tabla">${th}<tbody>${rev.map(p => pgFilaHTML(p, edit, tol)).join('')}</tbody></table></div>` : '<div class="small muted">Sin pagos todavía.</div>'}
     ${edit ? `${rev.length ? '<div class="small muted" style="margin-top:6px">Ponga la fecha de cuota de un pago y las demás se llenan en secuencia (marcadas como «sugerida»). Corrija la que no cuadre.</div>' : ''}
       <textarea class="pg-pegar" rows="3" placeholder="Pegue aquí el reporte de pagos del cliente (copiado del sistema o de Excel)" style="margin-top:8px"></textarea>
-      <div class="btns" style="margin-top:6px"><button type="button" class="btn sm pri pg-agregar">Agregar pagos pegados</button>${A.todos.length ? '<button type="button" class="btn sm ghost pg-borrar">Borrar todos los pagos</button>' : ''}</div>` : ''}
+      <div class="btns" style="margin-top:6px"><button type="button" class="btn sm pri pg-agregar">Agregar pagos pegados</button></div>` : ''}
   </div>`;
 }
 // Conecta la tabla. op.pagos() = lista actual, op.frec() = frecuencia, op.guardar(lista, msg) = Promise
@@ -161,8 +165,7 @@ function pgEnlazar(root, op){
   if (agregar) agregar.onclick = procesar;
   // Al pegar el reporte se procesa solo
   if (pegar) pegar.addEventListener('paste', () => setTimeout(() => { if (pegar.value.trim()) procesar(); }, 30));
-  const borrar = root.querySelector('.pg-borrar');
-  if (borrar) borrar.onclick = () => { if (confirm('¿Borrar todos los pagos de este análisis?')) op.guardar([], 'Pagos borrados'); };
+  root.querySelectorAll('.pg-borrar').forEach(b => b.onclick = () => { if (confirm('¿Borrar todos los pagos de este análisis? Después puede pegar el reporte otra vez.')) op.guardar([], 'Pagos borrados'); });
   root.querySelectorAll('[data-pgdel]').forEach(b => b.onclick = () => {
     const arr = pgOrdenar(op.pagos()); arr.splice(+b.dataset.pgdel, 1); op.guardar(arr, 'Pago quitado');
   });

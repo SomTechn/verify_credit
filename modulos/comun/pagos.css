@@ -27,3 +27,6 @@
 .rfd-res .bx.big .v{font-size:calc(21px + var(--fs,0px));color:var(--brand)}
 .rfd-res .bx.bad{background:var(--red-bg)}
 .rfd-auto{border:1.5px solid var(--red);background:var(--red-bg);color:var(--red);border-radius:10px;padding:10px 12px;font-weight:650;margin-top:10px}
+.apg-top{display:flex;justify-content:flex-end;margin-bottom:6px}
+.apg-top .pg-borrar{color:var(--red);border-color:var(--red)}
+.apg-tabla td.apg-del{width:30px;padding-left:2px;padding-right:2px}
