@@ -765,6 +765,9 @@ function clPagosYitHTML(p){
     </tbody></table></div>` : '<div class="empty">Sin pagos en YIT.</div>'}
   </section>`;
 }
+// Pagos que se pasan solos desde el reporte de YIT (préstamos que están en YIT y en VerifyCredit)
+const clAbonoYit = a => a.banco === 'YIT' && !a.comprobante_path;
+const CL_YIT_INFO = '<p>Este préstamo también está en YIT. Al subir el reporte de cuotas de YIT, los pagos que se detectan se registran aquí solos.</p><p>No entran a Caja y bancos, porque el dinero se recibió en YIT. La fecha es la del reporte. Si YIT anula el pago, anúlelo aquí.</p>';
 function clPagosHTML(st){
   const p = st.f.prestamos[st.sel]; if (!p) return '';
   if (p.yit_plan_completo) return clPagosYitHTML(p);
@@ -779,17 +782,18 @@ function clPagosHTML(st){
       </div></div>
     ${exc > 0 ? `<div class="cl-aviso am">${CL_SVG.alerta}<span><b>Saldo a favor: ${clL2(exc)}</b></span></div>` : ''}
     ${ab.length ? `<div class="cl-tabla"><table><thead><tr><th>Fecha</th><th>Cuotas</th><th>Descripción</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Mora</th><th class="n">Total</th><th>Días tarde</th><th>Banco</th><th></th></tr></thead><tbody>
-      ${ab.map(a => { const puede = !a.anulado && ed && (!a.conciliado || ger);
+      ${ab.map(a => { const yit = clAbonoYit(a), puede = !a.anulado && ed && (!a.conciliado || ger) && !yit;
         return `<tr class="cl-fila" data-a="abono-detalle" data-v="${a.id}" title="Ver detalle del pago" style="${a.anulado ? 'opacity:.55;text-decoration:line-through' : ''}">
         <td>${clFc(a.fecha)}</td><td class="muted">${clCuotasTxt(a)}</td>
-        <td class="muted" style="white-space:normal;min-width:120px">${st.ex?.abonos?.[a.id]?.cancelacion ? '<span class="cl-chip ve" style="margin-bottom:3px">Cancelación total</span><br>' : ''}${esc(a.descripcion || '—')}${a.anulado ? `<div class="small" style="color:var(--red)">Anulado${a.motivo_anulacion ? ': ' + esc(a.motivo_anulacion) : ''}</div>` : ''}${+a.abono_capital ? `<div class="small" style="color:var(--brand-dk)">Abono a capital: ${clL2(a.abono_capital)}</div>` : ''}${+a.excedente ? `<div class="small" style="color:var(--amber)">A favor: ${clL2(a.excedente)}</div>` : ''}</td>
+        <td class="muted" style="white-space:normal;min-width:120px">${st.ex?.abonos?.[a.id]?.cancelacion ? '<span class="cl-chip ve" style="margin-bottom:3px">Cancelación total</span><br>' : ''}${yit ? `<span class="cl-chip az">Desde YIT</span>${ii(CL_YIT_INFO, 'Pago desde YIT')}` : esc(a.descripcion || '—')}${a.anulado ? `<div class="small" style="color:var(--red)">Anulado${a.motivo_anulacion ? ': ' + esc(a.motivo_anulacion) : ''}</div>` : ''}${+a.abono_capital ? `<div class="small" style="color:var(--brand-dk)">Abono a capital: ${clL2(a.abono_capital)}</div>` : ''}${+a.excedente ? `<div class="small" style="color:var(--amber)">A favor: ${clL2(a.excedente)}</div>` : ''}</td>
         <td class="n">${clL2(a.capital)}</td><td class="n">${clL2(a.interes)}</td><td class="n">${+a.mora ? clL2(a.mora) : '—'}</td><td class="n fuerte">${clL2(a.monto)}</td>
         <td>${a.anulado ? '' : +a.dias_tarde > 0 ? `<span class="cl-chip ${+a.dias_tarde > 3 ? 'am' : 'gr'}">${a.dias_tarde} ${+a.dias_tarde === 1 ? 'día' : 'días'}</span>` : '<span class="cl-chip ve">A tiempo</span>'}</td>
         <td>${esc(a.banco || '—')}</td>
         <td><div class="cl-acc-ico">
           ${a.comprobante_path ? `<button data-a="abono-ver" data-v="${a.id}" aria-label="Ver comprobante" title="Ver comprobante">${ico('file')}</button>` : ''}
           ${puede ? `<button data-a="abono-editar" data-v="${a.id}" aria-label="Editar pago" title="Editar pago">${ico('edit')}</button><button class="rojo" data-a="abono-anular" data-v="${a.id}" aria-label="Anular pago" title="Anular pago">${CL_SVG.basura}</button>` : ''}
-          ${!a.anulado && ger ? `<button data-a="abono-conciliar" data-v="${a.id}" aria-label="${a.conciliado ? 'Quitar marca de conciliado' : 'Marcar como conciliado'}" title="${a.conciliado ? 'Quitar marca de conciliado' : 'Marcar como conciliado'}">${ico(a.conciliado ? 'checksq' : 'check')}</button>` : ''}
+          ${yit && !a.anulado && ger ? `<button class="rojo" data-a="abono-anular" data-v="${a.id}" aria-label="Anular pago" title="Anular pago">${CL_SVG.basura}</button>` : ''}
+          ${!a.anulado && ger && !yit ? `<button data-a="abono-conciliar" data-v="${a.id}" aria-label="${a.conciliado ? 'Quitar marca de conciliado' : 'Marcar como conciliado'}" title="${a.conciliado ? 'Quitar marca de conciliado' : 'Marcar como conciliado'}">${ico(a.conciliado ? 'checksq' : 'check')}</button>` : ''}
         </div></td></tr>`; }).join('')}
     </tbody></table></div>`
     : `<div class="empty">${p.origen === 'importado_yit' ? 'Pagos registrados en YIT.' : 'Sin pagos.'}</div>`}
@@ -1636,13 +1640,14 @@ function dlgDetalleAbono(st, id){
   const ex = (st.ex && st.ex.abonos && st.ex.abonos[String(id)]) || {}, det = ex.detalle || [];
   const fila = (l, x) => `<div><div class="cl-lbl">${l}</div><div class="cl-val">${x}</div></div>`;
   const aud = [
-    ['Posteado por', `${esc(ex.por || 'Carga inicial del sistema')} · ${clFH(ex.creado_en)}`],
-    a.editado_en ? ['Editado por', `${esc(ex.editado_por || '—')} · ${clFH(a.editado_en)}`] : null,
-    a.conciliado ? ['Conciliado por', `${esc(ex.conciliado_por || '—')} · ${clFH(ex.conciliado_en)}`] : null,
+    ['Posteado por', `${esc(clAbonoYit(a) ? 'Reporte de YIT' : ex.por || 'Carga inicial del sistema')} · ${clFH(ex.creado_en)}`],
+    a.editado_en && !clAbonoYit(a) ? ['Editado por', `${esc(ex.editado_por || '—')} · ${clFH(a.editado_en)}`] : null,
+    a.conciliado && !clAbonoYit(a) ? ['Conciliado por', `${esc(ex.conciliado_por || '—')} · ${clFH(ex.conciliado_en)}`] : null,
     a.anulado ? ['Anulado por', `${esc(ex.anulado_por || '—')} · ${clFH(a.anulado_en)}${a.motivo_anulacion ? ' · ' + esc(a.motivo_anulacion) : ''}`] : null,
     st.ubic?.['pago:' + a.id] ? ['Ubicación al registrarlo', ubicMomentoHTML(st.ubic['pago:' + a.id])] : null
   ].filter(Boolean);
-  const est = a.anulado ? '<span class="cl-chip ro">Anulado</span>' : a.conciliado ? '<span class="cl-chip ve">Conciliado</span>' : '<span class="cl-chip gr">Sin conciliar</span>';
+  const yit = clAbonoYit(a);
+  const est = a.anulado ? '<span class="cl-chip ro">Anulado</span>' : yit ? `<span class="cl-chip az">Desde YIT</span>${ii(CL_YIT_INFO, 'Pago desde YIT')}` : a.conciliado ? '<span class="cl-chip ve">Conciliado</span>' : '<span class="cl-chip gr">Sin conciliar</span>';
   const w = dialogo(`<h3>Detalle del pago · ${clCodigo(p)}</h3>
     <div class="cl-dp-tot"><b>${clL2(a.monto)}</b>${est}</div>
     <div class="cl-2" style="margin-top:10px">${fila('Fecha del pago', clF(a.fecha))}${fila('Banco o caja', esc(a.banco || '—'))}</div>

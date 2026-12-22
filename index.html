@@ -1734,7 +1734,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/refi-detalle.js?v=29"></script>
 <script src="modulos/reingresos.js?v=3"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=36"></script>
+<script src="modulos/clientes.js?v=37"></script>
 <script src="modulos/caja.js?v=8"></script>
 <script src="modulos/reportes.js?v=5"></script>
 <script src="modulos/incobrables.js?v=4"></script>
@@ -1752,7 +1752,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.0900';
+const APP_VER = '2026-12-22.1000';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1763,6 +1763,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-22.1000', f:'22 de diciembre de 2026', items:[
+    { i:'•', t:'Los pagos de YIT pasan a los préstamos de VerifyCredit', r:['gestor','analista','admin'],
+      d:'Algunos préstamos están en YIT y en VerifyCredit a la vez. Al subir el reporte de cuotas de YIT, los pagos que se detectan de esos préstamos se registran solos en VerifyCredit, marcados «Desde YIT» y sin entrar a Caja y bancos. En Cobro, esos préstamos se ven una sola vez, con las cuotas y la mora de YIT, mientras sigan en YIT.' } ] },
   { v:'2026-12-22.0900', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'El límite toma el ingreso hasta L 30,000', r:['asesor','analista','admin'],
       d:'Para calcular el límite (análisis de solicitudes y análisis de Oportunidad de colocación) solo cuenta el ingreso hasta L 30,000; lo que gane de más no suma. Ejemplo: un cliente que gana L 60,000 y le toca el 80% queda en L 24,000, no en L 30,000. La cuota sigue midiéndose contra el ingreso completo (25%). Los límites ya guardados no cambian.' } ] },
@@ -7852,7 +7855,7 @@ function cbCargaDlg(){
     await cerrarDialogo(w); await cbCargar(true); if (S.tab === 'cobro') pintarCobro();
     // Refinanciar toma el corte de esta carga
     rpc('refi_corte_sync').then(x => { if (x?.creado && RF.cargado) rfCargar(true).then(() => { if (S.tab === 'refi') rfPintar(); }); }).catch(() => {});
-    toast(`Cargado el ${rfFd(r.fecha)}: ${r.clientes} clientes con cuotas pendientes${r.pagos ? `, ${r.pagos} pago(s) detectado(s)` : ''}${r.ajuste_hora ? `. ${r.ajuste_hora} cuota(s) de solo interés pagadas de noche se tomaron como pagadas (YIT les dejaba un sobrante por la hora)` : ''}${r.fuera_prestamos ? `. ${r.fuera_prestamos} préstamo(s) de otras carteras pasaron a Incobrables` : ''}`);
+    toast(`Cargado el ${rfFd(r.fecha)}: ${r.clientes} clientes con cuotas pendientes${r.pagos ? `, ${r.pagos} pago(s) detectado(s)` : ''}${r.ajuste_hora ? `. ${r.ajuste_hora} cuota(s) de solo interés pagadas de noche se tomaron como pagadas (YIT les dejaba un sobrante por la hora)` : ''}${r.fuera_prestamos ? `. ${r.fuera_prestamos} préstamo(s) de otras carteras pasaron a Incobrables` : ''}${r.yit_vc?.pasados ? `. ${r.yit_vc.pasados} pago(s) pasaron a préstamos de VerifyCredit` : ''}${r.yit_vc?.cancelados_yit?.length ? `. ${r.yit_vc.cancelados_yit.length} préstamo(s) ya no están en YIT y siguen activos en VerifyCredit: revíselos` : ''}${r.yit_vc?.abonos_capital?.length ? `. ${r.yit_vc.abonos_capital.length} abono(s) a capital en YIT no se pasaron solos: revíselos` : ''}`);
     if (typeof INC !== 'undefined') INC.d = null;
   });
 }
