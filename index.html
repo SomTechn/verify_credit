@@ -1766,7 +1766,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.1100';
+const APP_VER = '2026-12-22.1200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1777,6 +1777,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-22.1200', f:'22 de diciembre de 2026', items:[
+    { i:'•', t:'Visitas de cobro: el cliente siempre con sus datos', r:['verificador','gestor','admin'], pop:false,
+      d:'Si a un gestor presencial le programan una visita después de abrir la app, la pestaña Visitas ahora trae también los datos del cliente. Antes la visita salía con «No está en el último reporte» y no dejaba registrarla hasta tocar Actualizar.' } ] },
   { v:'2026-12-22.1100', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'Cámbiate a nivelado: plazo sugerido, resumen y fechas de pago', r:['gestor','asesor','analista','admin'],
       d:'El plazo sale marcado según el monto del nuevo préstamo (hasta L 7,000, 8 meses; menos de L 10,000, 10 meses; L 10,000 o más, 12 meses) y se puede tocar otra cuota. Debajo de la tabla sale la tarjeta «Nuevo préstamo por cambio de modalidad» con el nombre del cliente, su identidad, el monto, el plazo, la cuota y la tasa, lista para compartir: el botón «Descargar imagen» la guarda como foto. Antes de generar la solicitud, el gestor pone las fechas de pago y marca que el cliente las confirmó; si el cliente pide fechas distintas a las de su préstamo actual, hay que subir sus comprobantes de pago. El analista ve las fechas y los comprobantes en la solicitud.' } ] },
@@ -7111,6 +7114,8 @@ async function vsCargar(forzar){
   return VS.cargando;
 }
 const vsMias = () => (VS.d?.visitas || []).filter(v => v.g === S.me?.id);
+// Visitas pendientes cuyo cliente no está en la lista de Cobro cargada en este equipo
+const vsSinCliente = () => (VS.d?.visitas || []).filter(v => v.estado === 'pendiente' && !(CB.d?.clientes || []).some(c => c.k === v.k));
 // Pendientes de hoy o atrasadas del gestor presencial (contador del menú)
 const vsParaHoy = () => vsMias().filter(v => v.estado === 'pendiente' && v.fecha <= hoyHN());
 const vsPresenciales = () => CB.d?.presenciales || [];
@@ -7182,7 +7187,10 @@ function vsProgramarDlg(c, actual, despues){
 async function pintarVisitas(){
   const m = $('#main');
   if (!VS.d || !CB.cargado){ m.innerHTML = '<div class="empty">Cargando las visitas…</div>'; await Promise.all([vsCargar(true), CB.cargado ? null : cbCargar(true)]); if (S.tab !== 'visitas') return; }
-  else if (Date.now() - VS.at > 60000) vsCargar(true).then(() => { if (S.tab === 'visitas' && !(S.dlgs || []).some(w => w.isConnected)) pintarVisitas(); });
+  // 22-dic-2026: al refrescar las visitas también se refresca la lista de clientes de Cobro si tiene más de 1 minuto o si
+  // llegó una visita cuyo cliente no está en ella (caso Heyde: la visita se programó después de que el gestor abrió la app).
+  else if (Date.now() - VS.at > 60000 || (Date.now() - CB.at > 60000 && vsSinCliente().length)) Promise.all([vsCargar(true), Date.now() - CB.at > 60000 ? cbCargar(true) : null])
+    .then(() => { if (S.tab === 'visitas' && !(S.dlgs || []).some(w => w.isConnected)) pintarVisitas(); });
   if (!VS.d){ m.innerHTML = `<div class="alert err">No se pudieron cargar las visitas${VS.err ? ': ' + esc(VS.err) : ''}.</div>`; return; }
   const hoy = hoyHN(), pres = soloPresencial() || !!VS.d.presencial, todas = VS.d.visitas || [];
   const cli = k => (CB.d?.clientes || []).find(c => c.k === k);
@@ -7215,7 +7223,10 @@ async function pintarVisitas(){
     <div id="vsL">${cuerpo}</div>`;
   m.querySelectorAll('[data-vsf]').forEach(b => b.onclick = () => { VS.f = b.dataset.vsf; pintarVisitas(); });
   m.querySelectorAll('[data-stop]').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
-  const abrirFicha = kk => { if (!cli(kk)) return toast('El cliente ya no aparece en el último reporte de cobro', true); if (pres) (CB.det[kk] = CB.det[kk] || { canal:'visita', res:null, fecha:cbMas(hoyHN(), 1), hora:'', monto:'', com:'' }).canal = 'visita'; cbDetalle(kk); };
+  const abrirFicha = async kk => {
+    // Si el cliente no está en la lista guardada, se pide la lista otra vez antes de avisar (la visita pudo llegar después)
+    if (!cli(kk)){ toast('Actualizando los datos del cliente…'); await cbCargar(true); if (S.tab !== 'visitas') return; if (cli(kk)) pintarVisitas(); }
+    if (!cli(kk)) return toast('El cliente ya no aparece en el último reporte de cobro', true); if (pres) (CB.det[kk] = CB.det[kk] || { canal:'visita', res:null, fecha:cbMas(hoyHN(), 1), hora:'', monto:'', com:'' }).canal = 'visita'; cbDetalle(kk); };
   m.querySelectorAll('[data-vsk]').forEach(c => c.onclick = () => abrirFicha(c.dataset.vsk));
   m.querySelectorAll('[data-vsk2]').forEach(b => b.onclick = () => abrirFicha(b.dataset.vsk2));
   const aRuta = async (ks, btn) => run(btn, async () => {
