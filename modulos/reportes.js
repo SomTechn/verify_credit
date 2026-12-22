@@ -62,7 +62,7 @@ async function pintarReportes(){
     <div class="cb-hf">${v === 'cuotas' ? `<div><label>Desde</label><input type="date" id="rpD" value="${RP.desde}"></div><div><label>Hasta</label><input type="date" id="rpH" value="${RP.hasta}"></div>` : ''}
       <div><label>Cartera</label><select id="rpK"><option value="">Todas</option></select></div>
       ${estOps ? `<div><label>${v === 'cuotas' ? 'Estado de la cuota' : 'Estado'}</label><select id="rpE">${estOps.map(([k, t]) => `<option value="${k}" ${RP.est === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
-      <div style="flex:1;min-width:200px"><label>Buscar</label><input id="rpQ" placeholder="${v === 'referencias' ? 'Cliente, código, referencia o celular' : v === 'clientes' ? 'Nombre, código, DNI o teléfono' : 'Cliente, código o número de préstamo'}" value="${esc(RP.q)}"></div></div>
+      <div style="flex:1;min-width:200px"><label>Buscar</label><input id="rpQ" data-busca placeholder="${v === 'referencias' ? 'Cliente, código, referencia o celular' : v === 'clientes' ? 'Nombre, código, DNI o teléfono' : 'Cliente, código o número de préstamo'}" value="${esc(RP.q)}"></div></div>
     <div id="rpOut"><div class="empty">Cargando…</div></div>`;
   bdFlechas(m.querySelector('.rp-segw'));
   m.querySelectorAll('[data-rpv]').forEach(b => b.onclick = () => { if (RP.vista === b.dataset.rpv) return; RP.vista = b.dataset.rpv; RP.est = ''; pintarReportes(); });

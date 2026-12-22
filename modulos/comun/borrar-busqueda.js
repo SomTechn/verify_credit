@@ -1,7 +1,8 @@
 // Buscadores: una x a la derecha para borrar el texto (pedido de Somar, 22-dic-2026).
-// Se aplica sola a todo campo de búsqueda (placeholder que empieza con "Buscar" o type="search"), también a los que se pintan después.
+// Se aplica sola a todo campo de búsqueda (placeholder o etiqueta que empieza con "Buscar", type="search" o data-busca), también a los que se pintan después.
 (function(){
-  const SEL = 'input[placeholder^="Buscar" i]:not([type=date]):not([type=number]), input[type=search]';
+  const SEL = ['input[placeholder^="Buscar" i]', 'input[aria-label^="Buscar" i]', 'input[type=search]', 'input[data-busca]']
+    .map(x => x + ':not([type=date]):not([type=number]):not([data-cbi])').join(', ');
   const css = document.createElement('style');
   css.textContent = `.qx-w{position:relative;display:flex;align-items:center;flex:1 1 auto;min-width:0}
 .qx-w>input{flex:1 1 auto;min-width:0;width:100%;padding-right:32px !important}

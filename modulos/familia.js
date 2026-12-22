@@ -105,7 +105,7 @@ function famDlg(ctx, l, sug){
       <div><label class="f">Celular</label><input id="famTel" inputmode="tel" value="${esc(!l?.cliente_id ? l?.telefono || '' : '')}"></div></div>`; return; }
     if (elegido){ box.innerHTML = `<label class="f">Cliente</label><div class="fam-elegido"><b>${esc(elegido.nombre)}</b><span class="small muted">${esc(elegido.telefono || '')}</span>${sug || ed ? '' : '<button type="button" class="cl-link" id="famCamb">Cambiar</button>'}</div>`;
       const cb = q('#famCamb'); if (cb) cb.onclick = () => { elegido = null; pintarCli(); }; return; }
-    box.innerHTML = `<label class="f">Buscar cliente</label><input id="famQ" placeholder="Nombre, celular o DNI" autocomplete="off"><div id="famRes" class="fam-res"></div>`;
+    box.innerHTML = `<label class="f">Buscar cliente</label><input id="famQ" data-busca placeholder="Nombre, celular o DNI" autocomplete="off"><div id="famRes" class="fam-res"></div>`;
     let t = 0;
     q('#famQ').oninput = e => { clearTimeout(t); const v = e.target.value.trim(); t = setTimeout(async () => {
       const r = v.length < 3 ? [] : await rpc('cliente_buscar_familia', { p_cliente_id:ctx.clienteId, p_q:v }).catch(() => []);
