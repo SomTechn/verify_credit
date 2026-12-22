@@ -1732,7 +1732,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/visor.js?v=3"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
 <script src="modulos/refi-detalle.js?v=28"></script>
-<script src="modulos/reingresos.js?v=2"></script>
+<script src="modulos/reingresos.js?v=3"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=35"></script>
 <script src="modulos/caja.js?v=8"></script>
@@ -1752,7 +1752,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.0600';
+const APP_VER = '2026-12-22.0700';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1763,6 +1763,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-22.0700', f:'22 de diciembre de 2026', items:[
+    { i:'•', t:'Estadísticas de Oportunidad de colocación con capital nuevo y por mes contable', r:['asesor','analista','admin'],
+      d:'Las cifras y los porcentajes de la pestaña Estadísticas cuentan solo el capital nuevo colocado (en refinanciamiento se resta el saldo de capital del préstamo anterior). Los períodos son los últimos 6 meses contables, del 9 al 8.' } ] },
   { v:'2026-12-22.0600', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'Oportunidad de colocación: solo carteras telefónicas y últimos 6 meses', r:['asesor','analista','admin'],
       d:'Refinanciar y Reingresar muestran solo clientes de Gestión Telefónica y Telefónica #2. En Reingresar, el filtro «Últimos 6 meses» junta a los que cancelaron desde junio. Desde el 28/11 la fecha en que canceló es exacta; antes es aproximada (la última cuota de su plan en el reporte de cuotas de YIT) y sale como «Canceló aprox.».' } ] },

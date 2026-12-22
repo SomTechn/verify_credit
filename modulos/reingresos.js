@@ -9,7 +9,7 @@
 // RF se declara en index.html después de cargar este archivo: no tocarlo al cargar.
 
 const RG = { d:null, cargado:false, cargando:false, cargadoAt:0, q:'', gf:'listos', etapa:'pendiente', orden:'reciente' };
-const OC = { pest:'refi', est:{ rango:'mes', d:null, n:0 } };
+const OC = { pest:'refi', est:{ rango:null, d:null, n:0 } };
 // Carteras que no se ofrecen de nuevo sin revisar: cobro presencial, mora, incobrables, recuperación, investigación, zonas
 const RG_CART_MAL = /presencial|mora|incobr|recuper|investig|zona|tipo b/i;
 const RG_TARD = () => +(S.params?.refi_tardios_no_aplica) || 2;
@@ -251,21 +251,26 @@ function rgTrabajoMontar(){
 }
 
 // ---------- Estadísticas ----------
+// Estadísticas siempre por mes contable (del 9 al 8), pedido de Somar 22/12/2026. La clave es 'YYYY-MM' del día 9.
+const ocP2 = n => String(n).padStart(2, '0');
+function ocMesActual(){ const [y, m, d] = hoyHN().split('-').map(Number), x = new Date(y, m - 1 - (d < 9 ? 1 : 0), 1, 12); return `${x.getFullYear()}-${ocP2(x.getMonth() + 1)}`; }
+function ocMeses(n = 6){ const [y, m] = ocMesActual().split('-').map(Number); return Array.from({ length:n }, (_, i) => { const x = new Date(y, m - 1 - (n - 1 - i), 1, 12); return `${x.getFullYear()}-${ocP2(x.getMonth() + 1)}`; }); }
 function ocRango(k){
-  const h = hoyHN(), [y, m] = h.split('-').map(Number), p = n => String(n).padStart(2, '0');
-  if (k === 'mes') return [`${y}-${p(m)}-01`, h];
-  if (k === 'pasado'){ const d = new Date(y, m - 2, 1), f = new Date(y, m - 1, 0); return [`${d.getFullYear()}-${p(d.getMonth() + 1)}-01`, `${f.getFullYear()}-${p(f.getMonth() + 1)}-${p(f.getDate())}`]; }
-  const d = new Date(h + 'T12:00'); d.setDate(d.getDate() - 89); return [d.toLocaleDateString('en-CA'), h];
+  const [y, m] = k.split('-').map(Number), f = new Date(y, m, 8, 12), fin = `${f.getFullYear()}-${ocP2(f.getMonth() + 1)}-08`, h = hoyHN();
+  return [`${y}-${ocP2(m)}-09`, fin < h ? fin : h];
 }
 async function ocEstPintarPantalla(){
   const E = OC.est;
+  if (!E.rango || !ocMeses().includes(E.rango)) E.rango = ocMesActual();
   if (!E.desde){ [E.desde, E.hasta] = ocRango(E.rango); }
   $('#main').innerHTML = `${ocTabsHTML()}
-    <div class="row" style="flex-wrap:wrap;margin-bottom:10px"><div style="flex:1;min-width:200px"><div style="font:700 calc(17px + var(--fs,0px)) Poppins,Inter,sans-serif">Colocación por esta gestión${ii(`<p>Refinanciamientos y reingresos <b>desembolsados</b> en el período. Cuentan como «por esta gestión» si el cliente se marcó <b>Aplica</b>, se marcó <b>contactado</b> o se le creó la solicitud desde Oportunidad de colocación en los 60 días antes de crear la solicitud.</p><p>Las marcas hechas antes del 22/12/2026 se tomaron de la fecha guardada de «Aplica» y de contacto.</p>`, 'Colocación por esta gestión')}</div>
+    <div class="row" style="flex-wrap:wrap;margin-bottom:10px"><div style="flex:1;min-width:200px"><div style="font:700 calc(17px + var(--fs,0px)) Poppins,Inter,sans-serif">Colocación por esta gestión${ii(`<p>Capital nuevo colocado en refinanciamientos y reingresos <b>desembolsados</b> en el mes contable (del 9 al 8). En refinanciamiento se resta el saldo de capital del préstamo anterior.</p><p> Cuentan como «por esta gestión» si el cliente se marcó <b>Aplica</b>, se marcó <b>contactado</b> o se le creó la solicitud desde Oportunidad de colocación en los 60 días antes de crear la solicitud.</p><p>Las marcas hechas antes del 22/12/2026 se tomaron de la fecha guardada de «Aplica» y de contacto.</p>`, 'Colocación por esta gestión')}</div>
       <div class="small muted" id="ocEstSub"></div></div></div>
-    ${rgFila3('ocRg', [['mes','Este mes'],['pasado','Mes pasado'],['90','Últimos 90 días']].map(([k, t]) => `<button type="button" data-r="${k}" class="${E.rango === k ? 'on' : ''}">${t}</button>`).join(''))}
+    ${rgFila3('ocRg', ocMeses().map(k => `<button type="button" data-r="${k}" class="${E.rango === k ? 'on' : ''}">${cicloDMY(+k.slice(0, 4), +k.slice(5, 7))}</button>`).join(''))}
     <div id="ocEstOut"><div class="empty">Cargando…</div></div>`;
   ocTabsEnlazar();
+  { const ch = $('#ocRg'), on = ch?.querySelector('.on');   // el mes elegido a la vista (el actual queda a la derecha)
+    if (on && on.offsetLeft + on.offsetWidth > ch.clientWidth) ch.scrollLeft = on.offsetLeft + on.offsetWidth - ch.clientWidth + 8; }
   if (typeof bdFlechas === 'function') bdFlechas($('#ocRgW'));
   $('#ocRg').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { E.rango = b.dataset.r; [E.desde, E.hasta] = ocRango(E.rango); E.d = null; ocEstPintarPantalla(); });
   const n = ++E.n;
@@ -277,30 +282,30 @@ function ocEstPintar(){
   const E = OC.est, out = $('#ocEstOut'); if (!out) return;
   if (E.err){ out.innerHTML = `<div class="alert err">No se pudo cargar la estadística: ${esc(E.err)}</div>`; return; }
   const d = E.d || {}, t = d.total || {}, g = d.gestion || {}, pt = d.por_tipo || {}, ac = d.acciones || {};
-  $('#ocEstSub').textContent = `Del ${rfFd(d.desde)} al ${rfFd(d.hasta)}`;
+  $('#ocEstSub').textContent = `Mes contable del ${rfFd(d.desde)} al ${rfFd(d.hasta)}`;
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
   const tipo = (k, nom) => { const x = pt[k] || {}, con = (ac[(k === 'reingreso' ? 'reing' : 'refi') + ':contactado'] || 0);
     return `<div class="card"><h4 class="rfd-sec" style="margin-top:0">${nom}</h4>
       <div class="mt-kpis">
-        <div class="mt-kpi"><span>Por esta gestión</span><b>${x.gn || 0}</b><span class="small">${rfL0(x.gmonto || 0)}</span></div>
-        <div class="mt-kpi"><span>Total desembolsados</span><b>${x.n || 0}</b><span class="small">${rfL0(x.monto || 0)}</span></div>
-        <div class="mt-kpi"><span>Parte que viene de la gestión</span><b>${pct(x.gn || 0, x.n || 0)}</b></div>
+        <div class="mt-kpi"><span>Capital nuevo por esta gestión</span><b>${rfL0(x.gcapital || 0)}</b><span class="small">${x.gn || 0} desembolsos</span></div>
+        <div class="mt-kpi"><span>Capital nuevo en total</span><b>${rfL0(x.capital || 0)}</b><span class="small">${x.n || 0} desembolsos</span></div>
+        <div class="mt-kpi"><span>Parte que viene de la gestión</span><b>${pct(x.gcapital || 0, x.capital || 0)}</b><span class="small">del capital nuevo</span></div>
         <div class="mt-kpi"><span>Clientes contactados en el período</span><b>${con}</b><span class="small">${(ac[(k === 'reingreso' ? 'reing' : 'refi') + ':aplica'] || 0)} marcados Aplica</span></div>
       </div></div>`; };
   const ases = (d.por_asesor || []).filter(a => a.gn > 0 || a.n > 0);
   const lista = d.lista || [];
   out.innerHTML = `<div class="kpis">
-      <div class="kpi" style="border-top:3px solid var(--green)"><div class="l" style="color:var(--green)">Colocado por esta gestión</div><div class="v" style="font-size:calc(21px + var(--fs,0px))">${rfL0(g.monto || 0)}</div><div class="s">${g.n || 0} desembolsos · capital nuevo ${rfL0(g.capital || 0)}</div></div>
-      <div class="kpi" style="border-top:3px solid var(--brand)"><div class="l" style="color:var(--brand)">Refinanciamientos y reingresos</div><div class="v" style="font-size:calc(21px + var(--fs,0px))">${rfL0(t.monto || 0)}</div><div class="s">${t.n || 0} desembolsos en total</div></div>
-      <div class="kpi" style="border-top:3px solid var(--teal)"><div class="l" style="color:var(--teal)">Parte que viene de la gestión</div><div class="v">${pct(g.n || 0, t.n || 0)}</div><div class="s">${pct(g.monto || 0, t.monto || 0)} del monto</div></div>
+      <div class="kpi" style="border-top:3px solid var(--green)"><div class="l" style="color:var(--green)">Capital nuevo por esta gestión</div><div class="v" style="font-size:calc(21px + var(--fs,0px))">${rfL0(g.capital || 0)}</div><div class="s">${g.n || 0} desembolsos</div></div>
+      <div class="kpi" style="border-top:3px solid var(--brand)"><div class="l" style="color:var(--brand)">Capital nuevo en refi. y reingresos</div><div class="v" style="font-size:calc(21px + var(--fs,0px))">${rfL0(t.capital || 0)}</div><div class="s">${t.n || 0} desembolsos en total</div></div>
+      <div class="kpi" style="border-top:3px solid var(--teal)"><div class="l" style="color:var(--teal)">Parte que viene de la gestión</div><div class="v">${pct(g.capital || 0, t.capital || 0)}</div><div class="s">del capital nuevo · ${g.n || 0} de ${t.n || 0} desembolsos</div></div>
     </div>
     ${tipo('refinanciamiento', 'Refinanciamientos')}
     ${tipo('reingreso', 'Reingresos')}
-    ${ases.length ? `<div class="card"><h4 class="rfd-sec" style="margin-top:0">Por asesor</h4><table class="t small"><thead><tr><th>Asesor</th><th class="num">Por esta gestión</th><th class="num">Monto</th><th class="num">Total refi. y reingresos</th></tr></thead>
-      <tbody>${ases.map(a => `<tr><td>${esc(a.a ? nombre(a.a) : 'Sin asesor')}</td><td class="num"><b>${a.gn}</b></td><td class="num">${rfL0(a.gmonto)}</td><td class="num">${a.n}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${ases.length ? `<div class="card"><h4 class="rfd-sec" style="margin-top:0">Por asesor</h4><table class="t small"><thead><tr><th>Asesor</th><th class="num">Por esta gestión</th><th class="num">Capital nuevo</th><th class="num">Total refi. y reingresos</th></tr></thead>
+      <tbody>${ases.map(a => `<tr><td>${esc(a.a ? nombre(a.a) : 'Sin asesor')}</td><td class="num"><b>${a.gn}</b></td><td class="num">${rfL0(a.gcapital || 0)}</td><td class="num">${a.n}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="card"><h4 class="rfd-sec" style="margin-top:0">Clientes que salieron de esta gestión <small class="muted">${lista.length}</small></h4>
-      ${lista.length ? `<table class="t small"><thead><tr><th>Cliente</th><th>Tipo</th><th>Desembolso</th><th class="num">Monto</th><th>Gestión desde</th></tr></thead><tbody>
-        ${lista.map(s => `<tr data-sid="${s.id}" style="cursor:pointer"><td><b>${esc(s.nombre)}</b><div class="muted">${esc(s.codigo || '')}${s.asesor ? ' · ' + esc(nombre(s.asesor)) : ''}</div></td><td>${s.tipo === 'reingreso' ? 'Reingreso' : 'Refinanciamiento'}</td><td>${rfFd(s.dia)}</td><td class="num">${rfL0(s.monto)}</td><td>${rfFdT(s.gestion_en)}</td></tr>`).join('')}
+      ${lista.length ? `<table class="t small"><thead><tr><th>Cliente</th><th>Tipo</th><th>Desembolso</th><th class="num">Capital nuevo</th><th>Gestión desde</th></tr></thead><tbody>
+        ${lista.map(s => `<tr data-sid="${s.id}" style="cursor:pointer"><td><b>${esc(s.nombre)}</b><div class="muted">${esc(s.codigo || '')}${s.asesor ? ' · ' + esc(nombre(s.asesor)) : ''}</div></td><td>${s.tipo === 'reingreso' ? 'Reingreso' : 'Refinanciamiento'}</td><td>${rfFd(s.dia)}</td><td class="num">${rfL0(s.capital || 0)}</td><td>${rfFdT(s.gestion_en)}</td></tr>`).join('')}
       </tbody></table>` : '<div class="empty">Todavía no hay desembolsos que salgan de esta gestión en el período.</div>'}</div>`;
   out.querySelectorAll('tr[data-sid]').forEach(tr => tr.onclick = () => abrirDetalle(+tr.dataset.sid));
 }
