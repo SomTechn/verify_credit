@@ -116,3 +116,5 @@ begin
   return jsonb_build_object('id', v_id, 'codigo', (select codigo from solicitudes where id = v_id), 'copiados', to_jsonb(c));
 end $$;
 grant execute on function niv_crear_solicitud(bigint, text, text, numeric, integer, text, numeric, text, numeric, numeric, text, text, integer[], boolean, text[]) to authenticated;
+revoke execute on function niv_crear_solicitud(bigint, text, text, numeric, integer, text, numeric, text, numeric, numeric, text, text, integer[], boolean, text[]) from public;
+grant execute on function niv_crear_solicitud(bigint, text, text, numeric, integer, text, numeric, text, numeric, numeric, text, text, integer[], boolean, text[]) to service_role;
