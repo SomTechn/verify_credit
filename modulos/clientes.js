@@ -283,7 +283,8 @@ async function clRefiDe(c){
 async function clRefrescar(st){ await clCargar(st); CL.lista = null; }
 function clPintar(st){
   if (!st.w.isConnected) return;
-  const t = st.w.querySelector('.dlg-top b'); if (t) t.textContent = st.f.cliente.nombre;
+  const t = st.w.querySelector('.dlg-top b'); if (t) t.textContent = st.f.cliente.nombre + ' · ' + clCodCli(st.f.cliente);
+  st.w.classList.toggle('cl-bloq', clBloq(st.f.cliente));
   st.w.querySelector('.dlg-in').innerHTML = clFichaHTML(st);
   clMapas(st);
   clGestionCargar(st);
@@ -467,6 +468,9 @@ function clRepartir(pr, fecha, monto){
   return { filas:out, sobra:resto };
 }
 const clCodigo = pr => 'PR-' + String(pr.id).padStart(5, '0');
+// Código del cliente (22-dic-2026, Somar: "el código de cliente puede aparecer junto al nombre"): el de YIT (4 dígitos) o CL- y su número en VerifyCredit
+const clCodCli = c => c.yit_id != null ? String(c.yit_id).padStart(4, '0') : 'CL-' + String(c.id).padStart(5, '0');
+const clBloq = c => /bloqueado|vetado/i.test(c?.estado_credito || '');
 const clTipoPr = pr => ({ nivelado:'Nivelado', insoluto:'Insoluto', solo_interes:'Solo interés' }[pr.modalidad] || pr.modalidad) + ' ' + pr.frecuencia;
 // Solicitud de la que nació el préstamo (fase 1: se crea al desembolsar)
 const clSolDe = pr => pr.solicitud_id ? ((typeof S !== 'undefined' && S.sols || []).find(s => s.id === pr.solicitud_id)?.codigo || 'S-' + pr.solicitud_id) : '';
@@ -478,7 +482,9 @@ function clSelInicial(st){ const ps = st.f.prestamos, i = ps.findIndex(p => !clC
 
 // ---- HTML de la ficha
 function clFichaHTML(st){
-  return `<div class="cl-grid">
+  const c = st.f.cliente, b = clBloq(c);
+  // franja roja arriba de la ficha cuando el crédito está bloqueado o vetado
+  return `${b ? `<div class="cl-veto" role="alert">${ico('alert', 'sm')}<b>Crédito ${/vetado/i.test(c.estado_credito) ? 'vetado' : 'bloqueado'}</b>${c.nota_credito ? `<span>${esc(c.nota_credito)}</span>` : ''}</div>` : ''}<div class="cl-grid">
     <div class="cl-izq">${clPerfilHTML(st)}${clDatosHTML(st)}${typeof famFichaHTML === 'function' ? famFichaHTML(st) : clRefsHTML(st)}${clDocsHTML(st)}</div>
     <div class="cl-centro">${clCreditoHTML(st)}${clPrestamosHTML(st)}<div id="clPlan">${clPlanHTML(st)}</div><div id="clPagos">${clPagosHTML(st)}</div></div>
     <div class="cl-der">${clDomHTML(st, 'casa')}${clDomHTML(st, 'trabajo')}</div>
@@ -502,8 +508,7 @@ function clPerfilHTML(st){
       <button class="ver" data-a="ver-perfil" aria-label="Ver foto de perfil">${u ? `<img src="${esc(u)}" alt="Foto de ${esc(c.nombre)}">` : `<span>${esc(clIni(c.nombre))}</span>`}</button>
       ${ed ? `<button class="cam" data-a="subir" data-v="foto_perfil" aria-label="Cambiar foto de perfil">${ico('camera')}</button>` : ''}
     </div>
-    <h2 class="cl-nombre">${esc(c.nombre)}</h2>
-    ${c.cod_yit ? `<div class="small muted">Código YIT · ${esc(c.cod_yit)}</div>` : ''}
+    <h2 class="cl-nombre">${esc(c.nombre)} <span class="cl-cod" title="${c.yit_id != null ? 'Código del cliente en YIT' : 'Código del cliente en VerifyCredit'}">${esc(clCodCli(c))}</span></h2>
     ${(() => { const pr1 = clPrimerPrestamo(st);   // (21-dic-2026, Somar) la antigüedad cuenta desde el primer préstamo
       const desde = pr1 || (c.yit_registrado_en && (!c.creado_en || c.yit_registrado_en < c.creado_en) ? c.yit_registrado_en : c.creado_en);
       return `<div class="cl-antig"><span>${pr1 ? 'Cliente desde' : 'Registrado'} ${clF(desde)}</span>${desde ? `<span class="cl-chip az">${clAntiguedad(desde)} de antigüedad</span>` : ''}${pr1 ? ii('Cuenta desde el desembolso de su primer préstamo.', 'Antigüedad') : ''}</div>`; })()}

@@ -1649,9 +1649,10 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=2">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=4">
-<link rel="stylesheet" href="modulos/clientes.css?v=22">
+<link rel="stylesheet" href="modulos/clientes.css?v=23">
 <link rel="stylesheet" href="modulos/recorte.css?v=2">
 <link rel="stylesheet" href="modulos/caja.css?v=5">
+<link rel="stylesheet" href="modulos/reportes.css?v=1">
 <link rel="stylesheet" href="modulos/incobrables.css?v=2">
 <link rel="stylesheet" href="modulos/calidad.css?v=4">
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=3">
@@ -1729,8 +1730,9 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/insoluto.js?v=4"></script>
 <script src="modulos/refi-detalle.js?v=26"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=33"></script>
+<script src="modulos/clientes.js?v=34"></script>
 <script src="modulos/caja.js?v=7"></script>
+<script src="modulos/reportes.js?v=1"></script>
 <script src="modulos/incobrables.js?v=3"></script>
 <script src="modulos/calidad.js?v=12"></script>
 <script src="modulos/ruta-zonas.js?v=4"></script>
@@ -3896,14 +3898,14 @@ function tabsRol(){
     tutoriales:['tutoriales','Tutoriales'],
     recver:['recver','Recorrido verificadores'], historicos:['historicos','Históricos'],
     stats:['stats','Estadísticas'], referidos:['referidos','Referidos'], usuarios:['usuarios','Usuarios'], params:['params','Parámetros'], pagos:['pagos','Pago verificadores'], vercomo:['vercomo','Vista verificador'], notifs:['notifs','Notificaciones'],
-    clientes:['clientes','Clientes'], caja:['caja','Caja y bancos'], incobrables:['incobrables','Incobrables']
+    clientes:['clientes','Clientes'], reportes:['reportes','Reportes'], caja:['caja','Caja y bancos'], incobrables:['incobrables','Incobrables']
   };
   const m = { asesor:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','proceso','verificar',...(asesorDesembolsa() ? ['desembolsos'] : []),'todas','refi','nivelado','historial','stats'],
     analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','nivelado','incobrables','referidos','historial','stats'],
     verificador:['trabajo','verificar','tablero','verificadas','historial','stats'],
     asistente:['whatsapp','tablero','prospectos','posteo','historial','stats'],
     gestor:['cobro','cobrohoy','visitas','ruta','cobrohist','cobrorep','gestor','nivelado'],
-    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','nivelado','incobrables','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
+    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','reportes','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','nivelado','incobrables','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
   let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : (m[rol()] || []);
   if (soloPresencial()) lista = [...lista, ...['visitas','ruta'].filter(x => !lista.includes(x))];
   // Supervisor de cobros: todo Cobro (todas las carteras). Supervisor de créditos: todo el proceso de crédito y las estadísticas
@@ -4024,14 +4026,14 @@ const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hi
 // Ícono de cada pestaña
 const TAB_ICO = { trabajo:'home', tablero:'board', todas:'list', refi:'refresh', desembolsos:'bank', posteo:'receipt', verificar:'pin', verificadas:'checksq',
   historial:'clock', stats:'bars', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
-  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrorep:'chart', cobrosup:'eye', ruta:'route', visitas:'pin', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell', clientes:'idcard', caja:'cash', incobrables:'alert' };
+  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrorep:'chart', cobrosup:'eye', ruta:'route', visitas:'pin', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell', clientes:'idcard', reportes:'chart', caja:'cash', incobrables:'alert' };
 // Accesos principales por rol (el resto queda en "Más")
 const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','todas','refi'],
   verificador:['trabajo','verificar','verificadas','historial'], admin:['trabajo','tablero','whatsapp','todas'],
   gerente:['trabajo','tablero','todas','referidos'], gestor:['cobro','cobrohoy','ruta','gestor'], presencial:['trabajo','verificar','visitas','ruta'] };
 // Grupos del menú (en PC y en "Más opciones" del celular), en el orden en que se muestran
 const NAV_GRUPOS = [
-  ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','clientes','caja','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','posteo','todas','refi','referidos','historial','stats']],
+  ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','clientes','reportes','caja','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','posteo','todas','refi','referidos','historial','stats']],
   ['cobro', 'Cobro', ['cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','gestor','nivelado','incobrables']],
   ['admin', 'Administración', ['recver','historicos','usuarios','params','notifs','pagos','vercomo']],
   ['ayuda', 'Ayuda', ['tutoriales']] ];
@@ -9485,7 +9487,7 @@ function pintarSuave(){
   const escribe = a && a.id !== 'q' && a.id !== 'mtQ' && (a.tagName === 'TEXTAREA' || a.isContentEditable || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color)$/i.test(a.type)));
   if (escribe) return void (S.pendPintar = true);   // está escribiendo: se repinta al salir del campo
   S.pendPintar = false;
-  if (['stats','pagos','params','usuarios','refi','referidos','vercomo','gestor','nivelado','tutoriales','notifs','clientes','caja','incobrables'].includes(S.tab)) return;   // pantallas pesadas: se actualizan al entrar
+  if (['stats','pagos','params','usuarios','refi','referidos','vercomo','gestor','nivelado','tutoriales','notifs','clientes','reportes','caja','incobrables'].includes(S.tab)) return;   // pantallas pesadas: se actualizan al entrar
   // El buscador de Mi trabajo y los filtros (listas, casillas) se conservan: texto, cursor y resultados
   const id = a && a !== document.body && a.id && $('#main').contains(a) ? a.id : null;
   const mt = id === 'mtQ' ? { v: a.value, i: a.selectionStart, f: a.selectionEnd } : null;
@@ -9514,7 +9516,7 @@ function pintar(){
   // Si la pestaña actual ya no está disponible para este usuario (p. ej. cambió un permiso), vuelve a la primera
   if (!tabsRol().some(t => t[0] === S.tab) && !['tutoriales'].includes(S.tab)){ S.tab = tabsRol()[0][0]; pintarTabs(); }
   const tab = tabsRol().find(t => t[0] === S.tab);
-  $('#main').classList.toggle('wide', ['tablero','historial','referidos','whatsapp','caja','incobrables'].includes(S.tab));
+  $('#main').classList.toggle('wide', ['tablero','historial','referidos','whatsapp','caja','incobrables','reportes'].includes(S.tab));
   $('#main').classList.toggle('board-wide', S.tab === 'tablero' || S.tab === 'recver');
   if (S.tab !== 'whatsapp'){ $('#main').classList.remove('wa-full'); document.body.classList.remove('wa-en-chat'); }
   if (S.tab === 'gestor') return pintarGestor();
@@ -9544,6 +9546,7 @@ function pintar(){
   if (S.tab === 'historicos') return pintarHistoricos();
   if (S.tab === 'clientes') return pintarClientes();
   if (S.tab === 'caja') return pintarCaja();
+  if (S.tab === 'reportes') return pintarReportes();
   if (S.tab === 'incobrables') return pintarIncobrables();
   if (S.tab === 'vercomo') return pintarVerComo();
   let lista = S.sols.filter(tab[2]);

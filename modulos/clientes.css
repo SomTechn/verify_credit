@@ -323,3 +323,9 @@
 /* Historial de cambios del perfil de crédito (21-dic-2026) */
 .cl-phist{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:360px;overflow:auto}
 .cl-phit{border-left:3px solid var(--blue,#1a73e8);padding:4px 0 4px 10px;display:flex;flex-direction:column;gap:2px}
+
+/* Código del cliente junto al nombre y franja roja si el crédito está bloqueado o vetado (22-dic-2026) */
+.cl-cod{display:inline-block;font:600 calc(12.5px + var(--fs,0px))/1 Inter,sans-serif;color:var(--ink2);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:4px 7px;vertical-align:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cl-veto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--red);color:#fff;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:calc(14px + var(--fs,0px))}
+.cl-veto b{font-weight:700}.cl-veto span{opacity:.92;font-weight:500}.cl-veto .ic{width:18px;height:18px}
+.cl-ficha.cl-bloq .dlg-top{box-shadow:inset 0 -4px 0 var(--red)}

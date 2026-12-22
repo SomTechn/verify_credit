@@ -1,0 +1,12 @@
+/* VerifyCredit · Reportes (22-dic-2026) */
+.rp-segw{margin:14px 0 4px}
+.rp-segs{padding-bottom:6px}
+.rp-segs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:8px;padding:7px 12px;font:600 calc(13px + var(--fs,0px)) Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.rp-segs button b{font-weight:800;margin-left:3px}
+.rp-segs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.rp-t tbody tr{cursor:pointer}
+.rp-t tbody tr:hover{background:var(--bg)}
+.rp-pr{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rp-cc{display:inline-block;font:600 calc(11px + var(--fs,0px))/1 Inter,sans-serif;color:var(--ink2);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 5px;vertical-align:1px;white-space:nowrap}
+.rp-t tr.rp-bloq td:first-child{box-shadow:inset 4px 0 0 var(--red)}
+.rp-t tr.rp-bloq{background:color-mix(in srgb,var(--red-bg) 55%,transparent)}
