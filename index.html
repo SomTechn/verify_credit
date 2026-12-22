@@ -1664,7 +1664,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=2">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=5">
-<link rel="stylesheet" href="modulos/clientes.css?v=24">
+<link rel="stylesheet" href="modulos/clientes.css?v=25">
 <link rel="stylesheet" href="modulos/recorte.css?v=2">
 <link rel="stylesheet" href="modulos/caja.css?v=5">
 <link rel="stylesheet" href="modulos/reportes.css?v=2">
@@ -1748,7 +1748,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/refi-detalle.js?v=29"></script>
 <script src="modulos/reingresos.js?v=3"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=37"></script>
+<script src="modulos/clientes.js?v=38"></script>
 <script src="modulos/caja.js?v=8"></script>
 <script src="modulos/reportes.js?v=5"></script>
 <script src="modulos/incobrables.js?v=4"></script>
@@ -1766,7 +1766,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.1200';
+const APP_VER = '2026-12-22.1300';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1777,6 +1777,11 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-22.1300', f:'22 de diciembre de 2026', items:[
+    { i:'•', t:'Pagos tardíos en una sola tarjeta', r:['admin'], pop:false,
+      d:'En el perfil de crédito, los pagos tardíos de los últimos 4 meses ahora son una tarjeta junto al límite y la tasa: cuántos tiene y el mayor atraso en días.' },
+    { i:'•', t:'Editar perfil de crédito trae la tasa y las fechas actuales', r:['asesor','analista','admin'], pop:false,
+      d:'Al tocar «Editar perfil», la tasa y las fechas de pago ya vienen llenas con las que muestra el perfil (las del último préstamo, si tiene).' } ] },
   { v:'2026-12-22.1200', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'Visitas de cobro: el cliente siempre con sus datos', r:['verificador','gestor','admin'], pop:false,
       d:'Si a un gestor presencial le programan una visita después de abrir la app, la pestaña Visitas ahora trae también los datos del cliente. Antes la visita salía con «No está en el último reporte» y no dejaba registrarla hasta tocar Actualizar.' } ] },

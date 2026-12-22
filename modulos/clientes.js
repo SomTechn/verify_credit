@@ -305,17 +305,13 @@ function clTardios(st){
   const inicio = [st.tardCobro?.pagos_desde, ...todos.map(x => x.pago)].filter(Boolean).sort()[0] || null;
   return { tol, desde, todos, tard:todos.filter(x => x.dias > tol), inicio: inicio && inicio > desde ? inicio : null };
 }
-function clTardHTML(st){
-  const t = clTardios(st), n = t.tard.length, rojo = +(S.params?.refi_tardios_no_aplica) || 2;
-  const info = ii(`<p>Pagos hechos más de ${t.tol} días después de la fecha de su cuota, desde el ${fechaDMY(t.desde)}.</p><p>Salen del reporte de cuotas de Cobro, de los préstamos de VerifyCredit y de los pagos pegados en el análisis de Refinanciar.</p><p>Los pagos de antes del 30/11/2026 solo aparecen si se pegó el reporte de pagos en el análisis.</p>`, 'Pagos tardíos');
-  return `<div class="cl-tard">
-    <div class="cl-tard-hd"><span class="cl-lbl">Pagos tardíos · últimos ${CL_TARD_MESES} meses${info}</span>
-      ${n ? `<span class="cl-chip ${n >= rojo ? 'ro' : 'am'}">${n} ${n === 1 ? 'pago tardío' : 'pagos tardíos'}</span>` : t.todos.length ? '<span class="cl-chip ve">Sin pagos tardíos</span>' : '<span class="cl-chip gr">Sin pagos registrados</span>'}
-      <span class="small muted">${t.todos.length} ${t.todos.length === 1 ? 'pago revisado' : 'pagos revisados'}${t.inicio ? ` · datos desde ${fechaDMY(t.inicio)}` : ''}</span></div>
-    ${n ? `<div class="cl-tabla compacta"><table><thead><tr><th>Cuota</th><th>Pagada</th><th>Atraso</th><th class="n">Monto</th><th>Fuente</th></tr></thead><tbody>
-      ${t.tard.map(x => `<tr><td>${fechaDMY(x.cuota)}</td><td>${fechaDMY(x.pago)}</td><td><span class="cl-chip ${x.dias >= 7 ? 'ro' : 'am'}">${x.dias} días</span></td><td class="n">${x.monto != null ? clL2(x.monto) : '—'}</td><td class="small muted">${esc(x.de)}</td></tr>`).join('')}
-    </tbody></table></div>` : ''}
-  </div>`;
+// (22-dic-2026, Somar) "solo era mostrar cuántos tiene y de cuántos días ha sido el mayor atraso, en una sola tarjeta"
+function clTardKpiHTML(st){
+  const t = clTardios(st), n = t.tard.length, rojo = +(S.params?.refi_tardios_no_aplica) || 2, max = t.todos.reduce((m, x) => Math.max(m, x.dias), 0);
+  const info = ii(`<p>Pagos hechos más de ${t.tol} días después de la fecha de su cuota, desde el ${fechaDMY(t.desde)}: ${t.todos.length} ${t.todos.length === 1 ? 'pago revisado' : 'pagos revisados'}${t.inicio ? `, con datos desde el ${fechaDMY(t.inicio)}` : ''}.</p><p>Salen del reporte de cuotas de Cobro, de los préstamos de VerifyCredit y de los pagos pegados en el análisis de Refinanciar. Los pagos de antes del 30/11/2026 solo aparecen si se pegó el reporte de pagos en el análisis.</p>`, 'Pagos tardíos');
+  const col = !t.todos.length ? '' : n >= rojo ? 'color:var(--red)' : n ? 'color:var(--amber)' : 'color:var(--green)';
+  return `<div class="cl-kpi"><div class="cl-lbl">Tardíos · ${CL_TARD_MESES} meses${info}</div><div class="v" style="${col}">${t.todos.length ? n : '—'}</div>
+    <div class="s">${!t.todos.length ? 'Sin pagos registrados' : max > 0 ? `Mayor atraso ${max} ${max === 1 ? 'día' : 'días'}` : 'Sin atrasos'}</div></div>`;
 }
 async function clRefrescar(st){ await clCargar(st); CL.lista = null; }
 function clPintar(st){
@@ -680,8 +676,8 @@ function clCreditoHTML(st){
         const de = u ? ii(`Del último préstamo (${clCodigo(u)}, desembolsado ${clF(u.fecha_desembolso)}).`, 'Tasa y fechas') : '';
         return `<div class="cl-kpi"><div class="cl-lbl">Tasa aprobada${u && +u.tasa > 0 ? de : ''}</div><div class="v">${tasa != null ? tasa.toLocaleString('es-HN') + '%' : '—'}</div><div class="s">Por cuota</div></div>
       <div class="cl-kpi"><div class="cl-lbl">Fechas de pago${fu ? de : ''}</div><div class="v" style="font-size:${ft.length > 10 ? 15 : 21}px">${esc(ft || '—')}</div><div class="s">${clFechasSub(fu ? { fechas_pago:ft, frecuencia_pago:fu.frecuencia_pago } : c)}</div></div>`; })()}
+      ${clTardKpiHTML(st)}
     </div>
-    ${clTardHTML(st)}
     ${c.nota_credito ? `<div class="cl-notas"><div class="cl-lbl" style="margin-bottom:3px">Nota de crédito</div>${esc(c.nota_credito)}</div>` : ''}
     ${c.notas ? `<div class="cl-notas"><div class="cl-lbl" style="margin-bottom:3px">Notas</div>${esc(c.notas)}</div>` : ''}
     ${clPerfilHistHTML(st)}
@@ -1270,13 +1266,17 @@ function dlgDatosCliente(st){
   });
 }
 function dlgPerfilCredito(st){
-  const c = st.f.cliente, fp = clFechasLeer(c);
+  // (22-dic-2026, Somar) "¿aquí no debería aparecer cargado el dato que tiene actualmente el cliente?": la tasa y las fechas
+  // vienen llenas con lo mismo que muestra el perfil (las del último préstamo, si tiene; si no, las guardadas en el cliente)
+  const c = st.f.cliente, u = clUltimoPrestamo(st), uf = u && (u.dias_pago || []).length;
+  const fp = clFechasLeer(uf ? { fechas_pago:u.dias_pago.join(' y '), frecuencia_pago:u.frecuencia || '' } : c);
+  const tasa0 = u && +u.tasa > 0 ? +u.tasa : c.tasa_aprobada ?? '';
   const w = dialogo(`<h3>Perfil de crédito</h3>
     <div class="grid2">
       <div><label class="f">Estado del cliente</label><select id="pActivo"><option value="true" ${c.activo !== false ? 'selected' : ''}>Activo</option><option value="false" ${c.activo === false ? 'selected' : ''}>Inactivo</option></select></div>
       <div><label class="f">Aprobación</label><select id="pAprob"><option value="">Sin definir</option>${['Precalificando', 'Aprobado', 'Bloqueado', 'Vetado'].map(x => `<option ${c.estado_credito === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
     </div>
-    <label class="f">Tasa aprobada por cuota (%)</label><input id="pTasa" type="number" step="0.01" min="0" value="${c.tasa_aprobada ?? ''}">
+    <label class="f">Tasa aprobada por cuota (%)</label><input id="pTasa" type="number" step="0.01" min="0" value="${tasa0}">
     <div class="cl-fpago">
       <div class="cl-lbl" style="margin-bottom:2px">Fechas de pago</div>
       <label class="f">Frecuencia de pago</label><select id="pFrec"><option value="">Sin definir</option>${CL_FRECS.map(([k, t]) => `<option value="${k}" ${fp.frec === k ? 'selected' : ''}>${t}</option>`).join('')}</select>

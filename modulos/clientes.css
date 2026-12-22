@@ -329,8 +329,5 @@
 .cl-veto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--red);color:#fff;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:calc(14px + var(--fs,0px))}
 .cl-veto b{font-weight:700}.cl-veto span{opacity:.92;font-weight:500}.cl-veto .ic{width:18px;height:18px}
 .cl-ficha.cl-bloq .dlg-top{box-shadow:inset 0 -4px 0 var(--red)}
-/* (22-dic-2026) pagos tardíos de los últimos 4 meses en el perfil de crédito */
-.cl-tard{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
-.cl-tard-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
-.cl-tard-hd .cl-lbl{margin:0;display:inline-flex;align-items:center;gap:4px}
-.cl-tard .cl-tabla{margin-top:4px}
+/* (22-dic-2026) pagos tardíos de los últimos 4 meses: una tarjeta en el perfil de crédito */
+.cl-kpi .cl-lbl .ii,.cl-kpi .cl-lbl button{vertical-align:middle}
