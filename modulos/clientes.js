@@ -262,7 +262,7 @@ async function clCargar(st){
     st.ex = ex || { abonos:{} }; st.ev = ev || []; st.ph = ph || [];
     st.tels = clTelsLista(f.cliente, tels);
     await clFirmar([f.cliente.foto_path, ...f.archivos.map(a => a.path), ...f.prestamos.flatMap(p => [p.desembolso_comprobante_path, ...(p.abonos || []).map(a => a.comprobante_path)])]).catch(() => {});
-    [st.ubic, st.refi] = await Promise.all([clUbicaciones(f), clRefiDe(f.cliente)]);
+    [st.ubic, st.refi, st.tardCobro] = await Promise.all([clUbicaciones(f), clRefiDe(f.cliente), clTardCobro(f.cliente)]);
     await famP;
     st.f = f; if (st.sel < 0 || st.sel >= f.prestamos.length || (!st.hist && clCerrado(f.prestamos[st.sel]))) st.sel = clSelInicial(st);
     clPintar(st);
@@ -279,6 +279,43 @@ async function clUbicaciones(f){
 async function clRefiDe(c){
   if (!c || typeof rfKey !== 'function') return null;
   try { const r = await sb.from('refi_clientes').select('nivel,limite,analisis').eq('clave', rfKey(c.nombre)).maybeSingle(); return r?.data || null; } catch(e){ return null; }
+}
+// (22-dic-2026, Somar) Pagos tardíos de los últimos 4 meses en el perfil de crédito. Fuentes: reporte de cuotas de Cobro
+// (desde el 30/11/2026), cuotas de los préstamos de VerifyCredit y pagos pegados en el análisis de Refinanciar. Un mismo
+// pago que sale en dos fuentes (misma cuota, pago con 1 día o menos de diferencia) se cuenta una vez.
+const CL_TARD_MESES = 4;
+function clTardDesde(){ const d = new Date(hoyHN() + 'T12:00'); d.setMonth(d.getMonth() - CL_TARD_MESES); return d.toLocaleDateString('en-CA'); }
+async function clTardCobro(c){
+  if (!c || typeof rfKey !== 'function') return null;
+  try { return await rpc('refi_revision_cobro', { p_clave:String(c.cod_yit || '').trim() || rfKey(c.nombre), p_desde:clTardDesde() }); } catch(e){ return null; }
+}
+function clTardios(st){
+  const tol = typeof reglasCredito === 'function' ? reglasCredito().tard : 3, desde = clTardDesde(), hoy = hoyHN(), xs = [];
+  const dif = (a, b) => Math.abs(Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5));
+  const add = (cuota, pago, dias, monto, de) => {
+    cuota = clDia(cuota); pago = clDia(pago); if (!cuota || !pago || pago < desde || pago > hoy) return;
+    if (xs.some(x => x.cuota === cuota && dif(x.pago, pago) <= 1)) return;
+    xs.push({ cuota, pago, dias:+dias || 0, monto: monto == null || monto === '' ? null : +monto, de });
+  };
+  (st.tardCobro?.pagos || []).forEach(p => add(p.fecha_cuota, p.fecha_pago, p.dias, p.monto, 'Cobro'));
+  ((st.f && st.f.prestamos) || []).filter(p => p.origen !== 'importado_yit' && p.estado !== 'anulado')
+    .forEach(p => (p.cuotas || []).forEach(q => { if (q.pagada_en) add(q.fecha, q.pagada_en, clD360(q.fecha, q.pagada_en), q.cuota, 'Préstamo ' + clCodigo(p)); }));
+  (st.refi?.analisis?.pagos || []).forEach(p => { if (p.cuota && p.fecha) add(p.cuota, p.fecha, diasEntre(p.cuota, p.fecha), p.valor, 'Análisis de Refinanciar'); });
+  const todos = xs.sort((a, b) => b.pago.localeCompare(a.pago) || b.cuota.localeCompare(a.cuota));
+  const inicio = [st.tardCobro?.pagos_desde, ...todos.map(x => x.pago)].filter(Boolean).sort()[0] || null;
+  return { tol, desde, todos, tard:todos.filter(x => x.dias > tol), inicio: inicio && inicio > desde ? inicio : null };
+}
+function clTardHTML(st){
+  const t = clTardios(st), n = t.tard.length, rojo = +(S.params?.refi_tardios_no_aplica) || 2;
+  const info = ii(`<p>Pagos hechos más de ${t.tol} días después de la fecha de su cuota, desde el ${fechaDMY(t.desde)}.</p><p>Salen del reporte de cuotas de Cobro, de los préstamos de VerifyCredit y de los pagos pegados en el análisis de Refinanciar.</p><p>Los pagos de antes del 30/11/2026 solo aparecen si se pegó el reporte de pagos en el análisis.</p>`, 'Pagos tardíos');
+  return `<div class="cl-tard">
+    <div class="cl-tard-hd"><span class="cl-lbl">Pagos tardíos · últimos ${CL_TARD_MESES} meses${info}</span>
+      ${n ? `<span class="cl-chip ${n >= rojo ? 'ro' : 'am'}">${n} ${n === 1 ? 'pago tardío' : 'pagos tardíos'}</span>` : t.todos.length ? '<span class="cl-chip ve">Sin pagos tardíos</span>' : '<span class="cl-chip gr">Sin pagos registrados</span>'}
+      <span class="small muted">${t.todos.length} ${t.todos.length === 1 ? 'pago revisado' : 'pagos revisados'}${t.inicio ? ` · datos desde ${fechaDMY(t.inicio)}` : ''}</span></div>
+    ${n ? `<div class="cl-tabla compacta"><table><thead><tr><th>Cuota</th><th>Pagada</th><th>Atraso</th><th class="n">Monto</th><th>Fuente</th></tr></thead><tbody>
+      ${t.tard.map(x => `<tr><td>${fechaDMY(x.cuota)}</td><td>${fechaDMY(x.pago)}</td><td><span class="cl-chip ${x.dias >= 7 ? 'ro' : 'am'}">${x.dias} días</span></td><td class="n">${x.monto != null ? clL2(x.monto) : '—'}</td><td class="small muted">${esc(x.de)}</td></tr>`).join('')}
+    </tbody></table></div>` : ''}
+  </div>`;
 }
 async function clRefrescar(st){ await clCargar(st); CL.lista = null; }
 function clPintar(st){
@@ -644,6 +681,7 @@ function clCreditoHTML(st){
         return `<div class="cl-kpi"><div class="cl-lbl">Tasa aprobada${u && +u.tasa > 0 ? de : ''}</div><div class="v">${tasa != null ? tasa.toLocaleString('es-HN') + '%' : '—'}</div><div class="s">Por cuota</div></div>
       <div class="cl-kpi"><div class="cl-lbl">Fechas de pago${fu ? de : ''}</div><div class="v" style="font-size:${ft.length > 10 ? 15 : 21}px">${esc(ft || '—')}</div><div class="s">${clFechasSub(fu ? { fechas_pago:ft, frecuencia_pago:fu.frecuencia_pago } : c)}</div></div>`; })()}
     </div>
+    ${clTardHTML(st)}
     ${c.nota_credito ? `<div class="cl-notas"><div class="cl-lbl" style="margin-bottom:3px">Nota de crédito</div>${esc(c.nota_credito)}</div>` : ''}
     ${c.notas ? `<div class="cl-notas"><div class="cl-lbl" style="margin-bottom:3px">Notas</div>${esc(c.notas)}</div>` : ''}
     ${clPerfilHistHTML(st)}

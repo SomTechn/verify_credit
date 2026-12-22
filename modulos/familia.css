@@ -56,3 +56,8 @@
 .fam-pie .cl-link{padding:4px 0}
 @media (max-width:640px){.fam-p{grid-template-columns:1fr}.fam-pa{flex-wrap:wrap}}
 .fam-hor{display:flex;align-items:center;gap:6px;font-size:calc(12.5px + var(--fs,0px));color:var(--amber);font-weight:600;margin:0 0 8px}
+/* (22-dic-2026) aval y referente en el árbol */
+.fam-nd text.r{font-size:calc(11.5px + var(--fs,0px));font-weight:600;fill:var(--violet)}
+.fam-nd.rel rect{stroke:color-mix(in srgb,var(--violet) 55%,var(--line))}
+.fam-ln.rel{stroke:color-mix(in srgb,var(--violet) 60%,var(--line))}
+.fam-ley i.rl{border-radius:3px;border:1.5px solid var(--violet);width:14px;height:9px;background:var(--violet-bg)}
