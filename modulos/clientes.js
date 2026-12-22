@@ -250,6 +250,7 @@ function dlgNuevoCliente(){
 async function abrirFichaCliente(id){
   const w = dialogo(clSkFicha(), { pantalla:'Cliente' });
   w.classList.add('cl-ficha');
+  if (typeof navSobreFicha === 'function') navSobreFicha();   // el menú lateral queda visible sobre la ficha
   const st = { id, w, sel:-1, hist:false };
   w.querySelector('.dlg-in').addEventListener('click', e => clAccion(st, e));
   w.querySelector('.dlg-in').addEventListener('change', e => clCambio(st, e));

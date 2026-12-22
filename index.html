@@ -926,9 +926,12 @@ header.top .iconbtn svg.ic{width:18px;height:18px;vertical-align:-4px}
 .mas-l .nv{display:flex;gap:12px;align-items:center;background:none;border:0;border-radius:6px;padding:11px 8px;font:600 calc(14.5px + var(--fs,0px)) Inter,sans-serif;color:var(--ink);text-align:left}
 .mas-l .nv.on{background:var(--brand2);color:var(--brand)}
 @media (min-width:1024px){
-  .sidenav{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:236px;z-index:21;background:linear-gradient(180deg,#0A2A66,#0D3480);color:#C9D6EE;padding:16px 12px;overflow-y:auto}
+  .sidenav{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:236px;z-index:21;background:linear-gradient(180deg,#0A2A66,#0D3480);color:#C9D6EE;padding:16px 12px;overflow-y:auto;overflow-x:hidden;transition:width .18s ease,box-shadow .18s ease}
+  .sidenav.sn-abierto{z-index:46;box-shadow:8px 0 28px rgba(6,18,44,.35)}
+  .sidenav .nv span, .sn-grp span, .sn-new span{white-space:nowrap}
+  .sidenav.sn-ya .nv span{white-space:normal}
   .botnav{display:none}
-  #vApp{padding-left:236px}
+  #vApp{padding-left:68px}
   header.top{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);padding:8px 24px}
   header.top .row > img, header.top h1, header.top .who, header.top .iconbtn{display:none}
   header.top .row{justify-content:flex-end;min-height:0}
@@ -939,27 +942,30 @@ header.top .iconbtn svg.ic{width:18px;height:18px;vertical-align:-4px}
   body:has(#fab:not(.hidden)) main{padding-bottom:110px}
   main{padding:20px 28px 60px;max-width:1320px}
   main.board-wide{max-width:none}
-  .sheet{left:236px}
+  .sheet{left:68px}
+  /* (22-dic-2026, Somar) la ficha del cliente deja ver el menú lateral */
+  .dlg-wrap.full.cl-ficha{left:68px}
+  body.nav-ficha .sidenav, body.nav-ficha .sidenav.sn-abierto{z-index:61}
 }
 .sn-logo{display:flex;gap:10px;align-items:center;color:#fff;margin:2px 2px 18px 4px}.sn-logo img{width:38px;height:38px;border-radius:9px;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .sn-tx{flex:1;min-width:0}.sn-logo b{display:block;font:800 calc(17px + var(--fs,0px)) Poppins,Inter,sans-serif;white-space:nowrap}.sn-logo b span{color:#9fe0ff}.sn-logo small{display:block;font-size:calc(9.5px + var(--fs,0px));letter-spacing:.12em;text-transform:uppercase;opacity:.7;white-space:nowrap}
-.sn-tog{flex:none;width:28px;height:28px;border-radius:7px;border:0;background:rgba(255,255,255,.08);color:#C9D6EE;display:grid;place-items:center;cursor:pointer}.sn-tog:hover{background:rgba(255,255,255,.16);color:#fff}.sn-tog svg.ic{width:17px;height:17px}
 @media (min-width:1024px){
-  body.nav-min .sidenav{width:68px;padding:14px 10px;overflow-x:hidden}
-  body.nav-min #vApp{padding-left:68px} body.nav-min .sheet{left:68px}
-  body.nav-min .sn-logo{flex-direction:column;gap:10px;margin:2px 0 14px}
-  body.nav-min .sn-tx, body.nav-min .sn-beta, body.nav-min .sidenav .nv span:not(.nb), body.nav-min .sn-new span, body.nav-min .sn-grp span, body.nav-min .sn-who .t, body.nav-min .sn-ib span{display:none}
-  body.nav-min .sidenav .nv{justify-content:center;padding:10px 0;position:relative}
-  body.nav-min .sidenav .nv .nb{position:absolute;top:3px;right:3px;margin:0;min-width:16px;height:16px;font-size:calc(10px + var(--fs,0px));padding:0 4px}
-  body.nav-min .sn-new{padding:10px 0}
-  body.nav-min .sn-grp{margin:10px 6px;padding:0;width:auto;height:0;border-top:1px solid rgba(255,255,255,.14);border-radius:0;pointer-events:none}
-  body.nav-min .sn-grp .ic, body.nav-min .sn-dot{display:none}
-  body.nav-min .sn-who{justify-content:center}
-  body.nav-min .sn-ibs{flex-direction:column}
+  /* (22-dic-2026, Somar) el menú lateral queda compacto (solo íconos) en todas las vistas y se abre encima al pasar el mouse */
+  .sidenav:not(.sn-abierto){width:68px;padding:14px 10px;overflow-x:hidden}
+  .sidenav:not(.sn-abierto) .sn-logo{justify-content:center;margin:2px 0 14px}
+  .sidenav:not(.sn-abierto) .sn-tx, .sidenav:not(.sn-abierto) .sn-beta, .sidenav:not(.sn-abierto) .nv span:not(.nb), .sidenav:not(.sn-abierto) .sn-new span, .sidenav:not(.sn-abierto) .sn-grp span, .sidenav:not(.sn-abierto) .sn-who .t, .sidenav:not(.sn-abierto) .sn-ib span{display:none}
+  .sidenav:not(.sn-abierto) .nv{justify-content:center;padding:10px 0;position:relative}
+  .sidenav:not(.sn-abierto) .nv .nb{position:absolute;top:3px;right:3px;margin:0;min-width:16px;height:16px;font-size:calc(10px + var(--fs,0px));padding:0 4px}
+  .sidenav:not(.sn-abierto) .sn-new{padding:10px 0}
+  .sidenav:not(.sn-abierto) .sn-grp{margin:10px 6px;padding:0;width:auto;height:0;border-top:1px solid rgba(255,255,255,.14);border-radius:0;pointer-events:none}
+  .sidenav:not(.sn-abierto) .sn-grp .ic, .sidenav:not(.sn-abierto) .sn-dot{display:none}
+  .sidenav:not(.sn-abierto) .sn-who{justify-content:center}
+  .sidenav:not(.sn-abierto) .sn-ibs{flex-direction:column}
+  .sidenav.sn-abierto .sn-oc{display:none}
 }
 .sn-vt{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;margin:auto 0 10px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:9px;font:700 calc(13px + var(--fs,0px)) Inter,sans-serif;cursor:pointer}
 .sn-vt:hover{background:rgba(255,255,255,.2)} .sn-vt.on{background:#fff;color:#1877F2;border-color:#fff} .sn-vt .ic{width:17px;height:17px}
-body.nav-min .sn-vt span{display:none}
+@media (min-width:1024px){ .sidenav:not(.sn-abierto) .sn-vt span{display:none} }
 .sn-vt + .sn-me{margin-top:0}
 .sn-new{display:flex;gap:8px;align-items:center;justify-content:center;background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:11px;font:800 calc(14px + var(--fs,0px)) Inter,sans-serif;margin-bottom:14px;cursor:pointer}
 .sidenav .nv{display:flex;gap:11px;align-items:center;width:100%;background:none;border:0;color:inherit;border-radius:7px;padding:9px 11px;font:600 calc(14px + var(--fs,0px)) Inter,sans-serif;text-align:left;cursor:pointer;margin-bottom:1px}
@@ -1748,7 +1754,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/refi-detalle.js?v=29"></script>
 <script src="modulos/reingresos.js?v=3"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=38"></script>
+<script src="modulos/clientes.js?v=39"></script>
 <script src="modulos/caja.js?v=8"></script>
 <script src="modulos/reportes.js?v=5"></script>
 <script src="modulos/incobrables.js?v=4"></script>
@@ -1766,7 +1772,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.1300';
+const APP_VER = '2026-12-22.1400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1777,6 +1783,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-22.1400', f:'22 de diciembre de 2026', items:[
+    { i:'•', t:'Menú lateral compacto que se abre al pasar el mouse', r:['asesor','analista','verificador','gestor','admin'],
+      d:'En computadora, el menú de la izquierda queda solo con los íconos para dejar más espacio. Al pasar el mouse encima se abre con los nombres, y al quitarlo se vuelve a encoger. En la ficha del cliente el menú también se ve, y al tocar una opción se cierra la ficha y se abre esa vista. En el celular el menú sigue igual.' } ] },
   { v:'2026-12-22.1300', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'Pagos tardíos en una sola tarjeta', r:['admin'], pop:false,
       d:'En el perfil de crédito, los pagos tardíos de los últimos 4 meses ahora son una tarjeta junto al límite y la tasa: cuántos tiene y el mayor atraso en días.' },
@@ -4181,33 +4190,44 @@ function navBadge(k, f){
   else if (f && !['todas','verificadas'].includes(k)) n = S.sols.filter(f).filter(s => k !== 'desembolsos' || s.estado === 'desembolso_pendiente').filter(s => k !== 'proceso' || s.estado !== 'desembolsada').length;
   return n ? `<span class="nb">${n}</span>` : '';
 }
-const navMin = () => { try { return localStorage.getItem('vc_nav_min') === '1'; } catch(e){ return false; } };
+// (22-dic-2026, Somar) "el menu lateral automaticamente se debe encoger en cualquiera de las vistas y al pasar el mouse entonces que se expanda".
+// En PC queda solo con íconos; con el mouse encima se abre por encima del contenido (no lo empuja). Con teclado se abre al llegar con Tab.
+function navHoverIni(){
+  const n = $('#sideNav'); if (!n || n._hov) return; n._hov = 1; let t;
+  const abrir = (ms = 120) => { clearTimeout(t); t = setTimeout(() => { n.classList.add('sn-abierto'); t = setTimeout(() => n.classList.add('sn-ya'), 200); }, ms); };
+  const cerrar = () => { clearTimeout(t); t = setTimeout(() => { let kb = false; try { kb = !!n.querySelector(':focus-visible'); } catch(e){} if (!n.matches(':hover') && !kb) n.classList.remove('sn-abierto', 'sn-ya'); }, 180); };
+  n.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') abrir(); });
+  n.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') cerrar(); });
+  n.addEventListener('focusin', e => { try { if (e.target.matches(':focus-visible')) abrir(0); } catch(_){} });
+  n.addEventListener('focusout', () => cerrar());
+}
+// El menú pasa por encima de la ficha del cliente solo cuando la ficha es lo que está arriba (no tapa diálogos abiertos encima de ella).
+function navSobreFicha(){ const top = (S.dlgs || []).filter(x => x.isConnected).pop(); document.body.classList.toggle('nav-ficha', !!top && top.classList.contains('cl-ficha')); }
+// Al tocar una opción del menú con la ficha abierta, se cierran las pantallas abiertas y se va a esa vista.
+async function navCerrarPantallas(){ for (const w of (S.dlgs || []).filter(x => x.isConnected).reverse()) await cerrarDialogo(w); }
 function pintarNav(){
   const tabs = tabsRol().filter(t => !NAV_OCULTAS.includes(t[0]) || S.tab === t[0]), prin = ((rol() === 'analista' && esGerente() ? NAV_PRIN.gerente : soloPresencial() ? NAV_PRIN.presencial : NAV_PRIN[rol()]) || []).filter(k => tabs.some(t => t[0] === k));
   const resto = tabs.filter(t => !prin.includes(t[0]));
   const item = ([k, t, f], cls = 'nv') => `<button class="${cls}${S.tab === k ? ' on' : ''}" data-nk="${k}" title="${esc(NAV_TXT[k] || t)}">${ico(TAB_ICO[k] || 'file')}<span>${esc((cls === 'bn' ? NAV_CORTO[k] : null) || NAV_TXT[k] || t)}</span>${navBadge(k, f)}</button>`;
   const yo = S.me ? nombre(S.me.id) : '';
   const beta = /beta|rediseno|localhost|^file/.test(location.hostname + location.protocol);
-  const min = navMin();
-  document.body.classList.toggle('nav-min', min);
-  $('#sideNav').innerHTML = `<div class="sn-logo"><img src="icon-192.png" alt="VerifyCredit"><div class="sn-tx"><b>Verify<span>Credit</span></b><small>Análisis de créditos</small></div>
-      <button class="sn-tog" data-sntog title="${min ? 'Mostrar menú' : 'Ocultar menú'}" aria-label="${min ? 'Mostrar menú' : 'Ocultar menú'}">${ico(min ? 'chevR' : 'chevL')}</button></div>
+  navHoverIni();
+  $('#sideNav').innerHTML = `<div class="sn-logo"><img src="icon-192.png" alt="VerifyCredit"><div class="sn-tx"><b>Verify<span>Credit</span></b><small>Análisis de créditos</small></div></div>
     ${beta ? '<div class="sn-beta"><span class="beta-tag">VERSIÓN DE PRUEBA</span></div>' : ''}
     ${puedeCrear() ? `<button class="sn-new" data-nueva title="Nueva solicitud">${ico('plus')}<span>Nueva solicitud</span></button>` : ''}
-    ${navAgrupar(tabs).map((g, i, gs) => { const cerr = !min && gs.length > 1 && navGrpCerrado(g.k) && !g.tabs.some(t => t[0] === S.tab);
+    ${navAgrupar(tabs).map((g, i, gs) => { const cerr = gs.length > 1 && navGrpCerrado(g.k) && !g.tabs.some(t => t[0] === S.tab);
       return `<button class="sn-grp${i ? '' : ' pri'}${cerr ? ' cerr' : ''}" data-grp="${g.k}" aria-expanded="${!cerr}" title="${cerr ? 'Mostrar' : 'Ocultar'} ${esc(g.t)}"><span>${esc(g.t)}</span>${gs.length > 1 ? ico(cerr ? 'chevD' : 'chevU', 'sm') : ''}${cerr && g.tabs.some(t => navBadge(t[0], t[2])) ? '<i class="sn-dot"></i>' : ''}</button>`
-        + (cerr ? '' : g.tabs.map(t => item(t)).join('') + (g.panel ? navPanelBtn() : '')); }).join('')}
+        + `<div class="sn-gi${cerr ? ' sn-oc' : ''}">${g.tabs.map(t => item(t)).join('') + (g.panel ? navPanelBtn() : '')}</div>`; }).join('')}
     ${typeof vtDisponible === 'function' && vtDisponible() && !esGestor() ? `<button class="sn-vt${VT && VT.win ? ' on' : ''}" data-vttog title="${VT && VT.win ? 'Cerrar ventanita' : 'Abrir ventanita de Mi trabajo (queda encima de cualquier programa)'}">${ico('ventana')}<span>${VT && VT.win ? 'Cerrar ventanita' : 'Abrir ventanita'}</span></button>` : ''}
     <div class="sn-me"><div class="sn-who"><div class="av" style="background:${avColor(S.me?.id || '')}">${esc(iniciales(yo))}</div><div class="t"><b>${esc(yo)}</b><small>${esc(rolTxt())}</small></div></div>
       <div class="sn-ibs"><button class="sn-ib" data-hb="btnNov" title="Novedades">${ico('star')}<span>Novedades</span></button><button class="sn-ib" data-hb="btnBell" title="Notificaciones">${ico(typeof PUSH !== 'undefined' && PUSH.on ? 'bell' : 'bellOff')}<span>Avisos</span></button><button class="sn-ib" data-hb="btnClave" title="Cambiar contraseña">${ico('lock')}<span>Clave</span></button><button class="sn-ib" data-hb="btnOut" title="Salir">${ico('out')}<span>Salir</span></button></div></div>`;
   $('#botNav').innerHTML = prin.map(k => item(tabs.find(t => t[0] === k), 'bn')).join('')
     + `<button class="bn${resto.some(t => t[0] === S.tab) ? ' on' : ''}" data-mas>${ico('menu')}<span>Más</span>${resto.some(t => navBadge(t[0], t[2])) ? '<span class="nb dot"></span>' : ''}</button>`;
-  const ir = k => { S.tab = k; S.q = ''; pintarTabs(); pintar(); window.scrollTo(0, 0); };
+  const ir = async k => { if ((S.dlgs || []).some(x => x.isConnected)) await navCerrarPantallas(); S.tab = k; S.q = ''; pintarTabs(); pintar(); window.scrollTo(0, 0); };
   document.querySelectorAll('#sideNav [data-nk], #botNav [data-nk]').forEach(b => b.onclick = () => ir(b.dataset.nk));
   document.querySelectorAll('#sideNav [data-hb]').forEach(b => b.onclick = () => $('#' + b.dataset.hb)?.click());
   const vtb = $('#sideNav [data-vttog]'); if (vtb) vtb.onclick = () => vtAlternar();
   document.querySelectorAll('#sideNav [data-grp]').forEach(b => b.onclick = () => { try { localStorage.setItem('vc_nav_g_' + b.dataset.grp, b.getAttribute('aria-expanded') === 'true' ? '1' : '0'); } catch(e){} pintarNav(); });
-  const tg = $('#sideNav [data-sntog]'); if (tg) tg.onclick = () => { try { localStorage.setItem('vc_nav_min', navMin() ? '0' : '1'); } catch(e){} pintarNav(); };
   document.querySelectorAll('[data-nueva]').forEach(b => b.onclick = () => nuevaSolicitudDlg());
   const mas = $('#botNav [data-mas]');
   if (mas) mas.onclick = () => {
@@ -10181,13 +10201,13 @@ function dialogo(html, opt = {}){
     ? `<div class="dlg"><div class="dlg-top"><button type="button" class="dlg-x" data-close aria-label="Cerrar">${ico('chevL')}</button><b>${esc(opt.pantalla)}</b></div><div class="dlg-in">${html}</div></div>`
     : `<div class="dlg">${html}</div>`;
   w.onclick = e => { if ((!opt.pantalla && e.target === w) || e.target.closest('[data-close]')) cerrarDialogo(w); };
-  document.body.appendChild(w); history.pushState({ dlg:1 }, ''); w._hist = true; S.dlgs = (S.dlgs||[]).concat(w);
+  document.body.appendChild(w); history.pushState({ dlg:1 }, ''); w._hist = true; S.dlgs = (S.dlgs||[]).concat(w); navSobreFicha();
   try { iconizar(w); } catch(e){}
   return w;
 }
 let popIgnore = 0;
 function histBack(){ return new Promise(r => { popIgnore++; const h = () => { window.removeEventListener('popstate', h); r(); }; window.addEventListener('popstate', h); history.back(); setTimeout(r, 400); }); }
-function cerrarDialogo(w, fromPop){ if (!w.isConnected) return Promise.resolve(); w.remove(); S.dlgs = (S.dlgs||[]).filter(x => x !== w); if (!S.dlgs.some(x => x.isConnected)) reintentarPintar(); return fromPop ? Promise.resolve() : histBack(); }
+function cerrarDialogo(w, fromPop){ if (!w.isConnected) return Promise.resolve(); w.remove(); S.dlgs = (S.dlgs||[]).filter(x => x !== w); navSobreFicha(); if (!S.dlgs.some(x => x.isConnected)) reintentarPintar(); return fromPop ? Promise.resolve() : histBack(); }
 function pedirTexto(titulo, placeholder, okTxt, cls='pri'){
   return new Promise(res => {
     const w = dialogo(`<h3>${esc(titulo)}</h3><textarea id="ptT" rows="3" placeholder="${esc(placeholder)}"></textarea>
