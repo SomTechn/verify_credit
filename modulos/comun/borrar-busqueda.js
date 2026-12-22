@@ -17,8 +17,13 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
   function poner(i){
     if (i.dataset.qx || !i.parentElement) return;
     i.dataset.qx = '1';
+    // Mover el campo dentro del contenedor le quita el foco. Muchas pantallas vuelven a pintar el buscador en cada tecla
+    // y le devuelven el foco; si aquí no se devuelve otra vez, el cursor se pierde tras la primera letra (arreglo 22-dic-2026).
+    const foco = document.activeElement === i; let a = null, z = null, dir;
+    if (foco){ try { a = i.selectionStart; z = i.selectionEnd; dir = i.selectionDirection; } catch(e){} }
     const w = document.createElement('span'); w.className = 'qx-w';
     i.parentElement.insertBefore(w, i); w.appendChild(i);
+    if (foco && document.activeElement !== i){ try { i.focus({ preventScroll:true }); if (a != null) i.setSelectionRange(a, z, dir || 'none'); } catch(e){} }
     const b = document.createElement('button'); b.type = 'button'; b.className = 'qx'; b.tabIndex = -1;
     b.setAttribute('aria-label', 'Borrar búsqueda'); b.title = 'Borrar'; b.innerHTML = '<span>×</span>';
     b.addEventListener('pointerdown', e => e.preventDefault());
