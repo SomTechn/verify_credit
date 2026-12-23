@@ -1,6 +1,6 @@
 // VerifiCrédito · service worker: permite abrir la app sin señal.
 // Los datos (Supabase) NO pasan por aquí: la app los guarda en el teléfono y envía los cambios al volver la conexión.
-const V = 'verificredito-v7';
+const V = 'verificredito-v8';
 const CDN = /^(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com)$/;
 
 self.addEventListener('install', e => {
@@ -20,11 +20,24 @@ self.addEventListener('fetch', e => {
   if (u.pathname.endsWith('/panel.html')) return;   // Panel de gestión (archivo aparte): no se guarda como si fuera la app
   if (u.searchParams.has('vc')) return;   // revisión de versión nueva: siempre directo a la red
   if (u.pathname.includes('/tutoriales/')) return;   // videos: directo a la red (se piden por partes y no se guardan)
-  // La app (index.html y archivos propios): red primero, con límite de 5 s; si falla, la copia guardada
+  // Rendimiento etapa 1 (23-dic-2026): archivos propios con número de versión (?v=, los módulos): se usan de la copia
+  // guardada sin esperar a la red y se revisan por detrás; si cambiaron, la próxima vez ya sale el nuevo.
+  if (r.mode !== 'navigate' && u.origin === location.origin && u.searchParams.has('v')){
+    e.respondWith(caches.open(V).then(c => c.match(r).then(hit => {
+      const red = fetch(r).then(res => {
+        if (res.ok){ c.put(r, res.clone());
+          c.keys().then(ks => ks.forEach(k => { const x = new URL(k.url); if (x.pathname === u.pathname && x.search !== u.search) c.delete(k); })); }   // borra versiones viejas
+        return res; }).catch(() => hit || Response.error());
+      if (hit){ e.waitUntil(red.catch(() => {})); return hit; }
+      return red;
+    })));
+    return;
+  }
+  // La app (index.html y archivos propios): red primero, con límite de 3 s; si falla, la copia guardada
   if (r.mode === 'navigate' || u.origin === location.origin){
     // la app siempre se revalida con el servidor (no usa la copia vieja del navegador)
     const req = r.mode === 'navigate' ? new Request(r.url, { cache: 'no-cache', credentials: 'same-origin' }) : r;
-    e.respondWith(conLimite(fetch(req), 5000).then(res => {
+    e.respondWith(conLimite(fetch(req), 3000).then(res => {
       if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r.mode === 'navigate' ? './index.html' : r, cp)); }
       return res;
     }).catch(() => caches.match(r.mode === 'navigate' ? './index.html' : r).then(x => x || caches.match('./index.html'))));

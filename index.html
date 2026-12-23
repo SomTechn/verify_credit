@@ -1776,7 +1776,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-23.0200';
+const APP_VER = '2026-12-23.0300';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1787,6 +1787,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-23.0300', f:'23 de diciembre de 2026', items:[
+    { i:'•', t:'La app abre más rápido', r:['asesor','analista','verificador','asistente','cajero','admin'], pop:false,
+      d:'Al abrir, VerifyCredit muestra de una vez las solicitudes guardadas en el teléfono y trae solo lo que cambió, en lugar de bajar todo cada vez. La lista completa se revisa una vez al día, por detrás. Los módulos de la app también se guardan en el teléfono. La bandeja de WhatsApp, la búsqueda en el historial al crear una solicitud y la búsqueda de clientes por teléfono responden más rápido.' }]},
   { v:'2026-12-23.0200', f:'23 de diciembre de 2026', items:[
     { i:'•', t:'Gestión de cobro más fácil y rápida', r:['gestor','admin'],
       d:'La pantalla del cliente en Cobro usa todo el ancho. Arriba va la tarjeta del cliente con su foto, código, antigüedad, lo que debe para ponerse al día y la cancelación total; si el crédito está bloqueado o vetado, la tarjeta sale en rojo. Debajo, una fila con la promesa, el último pago, la cuota, los pagos tardíos, el trabajo y el disponible. Los 4 resultados más usados son botones grandes y los demás están en «Otros resultados». El historial, las cuotas, los préstamos, la ubicación y la familia quedan en pestañas. En la lista de la izquierda, los clientes con más de 25 días de atraso salen en rojo.' } ] },
@@ -3155,6 +3158,35 @@ async function guardarCache(){
   KV.set(ck('sols'), S.sols.filter(x => !x._tmp)); KV.set(ck('evs'), S.evs); KV.set(ck('com'), S.com);
   KV.set(ck('det'), S.detCache); KV.set(ck('cm'), S.cmCache);
 }
+// Rendimiento etapa 1 (23-dic-2026): al abrir, toma de la copia del teléfono lo que la pantalla necesita.
+// Si falta algo (primera vez en este teléfono o se borraron los datos), devuelve false y se carga todo de la red como antes.
+async function baseDesdeCopia(){
+  try {
+    const [pf, pr, rx, emp, sols, evs, com, full, sync] = await Promise.all(['perfiles','params','reglas_extra','empleados','sols','evs','com','solFull','syncAt'].map(k => KV.get(ck(k))));
+    if (!pf || !Object.keys(pf).length || !pr || !Array.isArray(pr.p) || !Array.isArray(sols) || !sols.length || !full) return false;
+    if (Date.now() - full > 7 * 864e5) return false;   // copia de hace más de una semana: mejor todo de la red
+    S.perfiles = pf; S.empleados = emp || S.empleados;
+    S.params = Object.fromEntries(pr.p.map(p => [p.clave, +p.valor])); S.reglasExtra = rx || [];
+    S.paramsRows = pr.p; S.feriadosRows = pr.f || []; S.feriados = new Set(S.feriadosRows.map(f => f.fecha));
+    try { S.carteras = JSON.parse(localStorage.getItem('vc_carteras') || 'null') || CARTERAS_DEF; } catch(e){ S.carteras = CARTERAS_DEF; }
+    S.sols = sols; S.evs = evs || {}; S.com = com || {}; S.solFull = full; S.syncAt = sync || S.syncAt || null;
+    aplicarPendientes();
+    return true;
+  } catch(e){ return false; }
+}
+// Después de mostrar la copia: trae lo nuevo de la red sin detener la pantalla
+async function actualizarTrasCopia(){
+  try { await Promise.all([cargarPerfiles(), cargarParams(), cargarCarteras(), cargarAlmuerzos()]); await cargarSolicitudes(); } catch(e){ console.error(e); }
+  pintarTabs(); if ($('#sheet').classList.contains('hidden')) pintarSuave();
+}
+// Medición: segundos desde que se abrió la app hasta la primera pantalla (tabla app_tiempos, solo la ve el administrador)
+function tiempoApertura(copia){
+  try {
+    if (S.tApertura || !navigator.onLine || S.verComo) return; S.tApertura = true;
+    const ms = Math.round(performance.now());
+    sb.from('app_tiempos').insert({ version:APP_VER, ms, desde_copia:!!copia, red:navigator.connection?.effectiveType || null }).then(() => {}, () => {});
+  } catch(e){}
+}
 // Re-aplica sobre los datos cargados los cambios que siguen en cola
 function aplicarPendientes(){ outbox().forEach(op => { try { aplicarOp(op, false); } catch(e){} }); }
 async function recargarTodo(){
@@ -3259,14 +3291,17 @@ async function init(){
   setTimeout(vtBoton, 0);
   lkPrevio();
   if (me.rol === 'gestor'){ lkIniciar(); return initGestor(); }
-  await Promise.all([cargarPerfiles(), cargarParams(), cargarCarteras(), cargarAlmuerzos()]);
+  // Rendimiento etapa 1: con copia guardada en el teléfono se muestra de una vez y los datos nuevos llegan por detrás
+  const copia = !S.offline && await baseDesdeCopia();
+  if (!copia) await Promise.all([cargarPerfiles(), cargarParams(), cargarCarteras(), cargarAlmuerzos()]);
   lkIniciar();
-  await cargarSolicitudes(true);
+  if (!copia) await cargarSolicitudes(true);
   S.tab = tabsRol()[0][0];
   // Si la app se recargó por una actualización, vuelve a donde estaba el usuario
   let vuelta = null; try { vuelta = JSON.parse(sessionStorage.getItem('vc_vuelta') || 'null'); sessionStorage.removeItem('vc_vuelta'); } catch(e){}
   if (vuelta && tabsRol().some(t => t[0] === vuelta.tab)) S.tab = vuelta.tab;
-  pintarTabs(); pintar(); suscribir(); indicadorRed(); pbCargar();
+  pintarTabs(); pintar(); tiempoApertura(copia); suscribir(); indicadorRed(); pbCargar();
+  if (copia) setTimeout(actualizarTrasCopia, 0);
   if (vuelta){ window.scrollTo(0, vuelta.y || 0); if (vuelta.det != null && S.sols.some(x => x.id === vuelta.det)) abrirDetalle(vuelta.det); if (vuelta.wa && S.tab === 'whatsapp' && typeof waAbrir === 'function') waAbrir(vuelta.wa); }
   if (outbox().length) programarEnvio(1500);
   const nov = () => (LK.on || $('#vDia')) ? setTimeout(nov, 2500) : mostrarNovedades(); setTimeout(nov, vuelta ? 1200 : 700);
@@ -3907,30 +3942,43 @@ async function cargarParams(){
   S.paramsRows = r1.data || [];
   S.feriadosRows = r2.data || []; S.feriados = new Set(S.feriadosRows.map(f => f.fecha));
 }
-// Para gastar poco tráfico: la lista completa (unos 4 MB) se baja al abrir la app y cada 15 minutos; el resto del tiempo
-// solo se piden las solicitudes que cambiaron (actualizado_en lo pone un trigger en cada UPDATE) y sus eventos.
-const SOL_COMPLETA_MS = 15 * 60000;
+// Para gastar poco tráfico (rendimiento etapa 1, 23-dic-2026): la lista completa (unos 5 MB) se baja una sola vez al día,
+// en segundo plano. Al abrir, la app muestra la copia guardada en el teléfono y solo pide las solicitudes que cambiaron
+// (actualizado_en lo pone un trigger en cada UPDATE), sus eventos y las que se eliminaron.
+const SOL_COMPLETA_MS = 24 * 3600000;
+const SOL_PAG = 500, SOL_PAG_MAX = 4;   // hasta 2,000 cambios por ronda; si hay más, se baja la lista completa
 async function cargarSolicitudesCambios(conComentarios){
   try {
     if (!navigator.onLine || outbox().length || !(S.sols || []).length) return false;
     const mx = Math.max(...S.sols.map(x => +new Date(x.actualizado_en || 0)));
     if (!(mx > 0)) return false;
     const desde = new Date(mx - 120000).toISOString();   // 2 min de traslape por si una transacción confirma tarde
-    const { data, error } = await sb.from('solicitudes').select('*').gt('actualizado_en', desde).order('creado_en', { ascending:false }).limit(300);
-    if (error || !data || data.length >= 300) return false;
-    if (data.length){
-      const ids = data.map(x => x.id), desdeEv = new Date(Math.floor((Date.now() - 120 * 864e5) / 864e5) * 864e5).toISOString();
-      const { data: evr, error: e2 } = await sb.from('eventos').select('solicitud_id,de_estado,duracion_seg,duracion_habil_seg,almuerzo_seg,creado_en').in('solicitud_id', ids).gte('creado_en', desdeEv).order('creado_en');
-      if (e2) return false;
-      const mapa = new Map(S.sols.map(x => [x.id, x])); data.forEach(x => mapa.set(x.id, x));
+    const data = [];
+    for (let pg = 0; ; pg++){
+      const { data: d, error } = await sb.from('solicitudes').select('*').gt('actualizado_en', desde).order('actualizado_en').order('id').range(pg * SOL_PAG, pg * SOL_PAG + SOL_PAG - 1);
+      if (error || !d) return false;
+      data.push(...d);
+      if (d.length < SOL_PAG) break;
+      if (pg + 1 >= SOL_PAG_MAX) return false;   // demasiados cambios: mejor la lista completa
+    }
+    let borradas = [];
+    try { const r = await sb.rpc('solicitudes_borradas_desde', { p_desde: desde }); if (!r.error && Array.isArray(r.data)) borradas = r.data.map(Number); } catch(e){}
+    if (data.length || borradas.length){
+      const ids = data.map(x => x.id), desdeEv = new Date(Math.floor((Date.now() - 120 * 864e5) / 864e5) * 864e5).toISOString(), evr = [];
+      for (let i = 0; i < ids.length; i += 150){   // por partes, para no pasar el largo máximo de la dirección
+        const { data: ev, error: e2 } = await sb.from('eventos').select('solicitud_id,de_estado,duracion_seg,duracion_habil_seg,almuerzo_seg,creado_en').in('solicitud_id', ids.slice(i, i + 150)).gte('creado_en', desdeEv).order('creado_en');
+        if (e2) return false;
+        evr.push(...(ev || []));
+      }
+      const mapa = new Map(S.sols.map(x => [x.id, x])); data.forEach(x => mapa.set(x.id, x)); borradas.forEach(id => mapa.delete(id));
       S.sols = [...mapa.values()].sort((a, b) => String(b.creado_en).localeCompare(String(a.creado_en)));
-      S.evs = S.evs || {}; ids.forEach(id => { delete S.evs[id]; });
-      (evr || []).forEach(e => { if (e.de_estado) (S.evs[e.solicitud_id] = S.evs[e.solicitud_id] || []).push(e); });
+      S.evs = S.evs || {}; ids.concat(borradas).forEach(id => { delete S.evs[id]; });
+      evr.forEach(e => { if (e.de_estado) (S.evs[e.solicitud_id] = S.evs[e.solicitud_id] || []).push(e); });
     }
     if (conComentarios) await cargarComentariosMeta();
     if (['admin','asistente'].includes(rol()) && Date.now() - (S.posAt || 0) > 300000){ await cargarPosteos(); S.posAt = Date.now(); }
     marcarConexion(true); KV.set(ck('syncAt'), S.syncAt);
-    aplicarPendientes(); if (data.length){ guardarCache(); precargarDetalles(); } indicadorRed();
+    aplicarPendientes(); if (data.length || borradas.length){ guardarCache(); precargarDetalles(); } indicadorRed();
     return true;
   } catch(e){ return false; }
 }
@@ -3947,7 +3995,7 @@ async function cargarSolicitudes(completa, conComentarios){
     S.syncAt = S.syncAt || (await KV.get(ck('syncAt'))) || null;
     aplicarPendientes(); indicadorRed(); return;
   }
-  S.sols = data || []; S.solFull = Date.now();
+  S.sols = data || []; S.solFull = Date.now(); KV.set(ck('solFull'), S.solFull);
   const desdeEv = new Date(Math.floor((Date.now() - 120 * 864e5) / 864e5) * 864e5).toISOString();
   const { data: evr } = await sb.from('eventos').select('solicitud_id,de_estado,duracion_seg,duracion_habil_seg,almuerzo_seg,creado_en').gte('creado_en', desdeEv).order('creado_en');
   S.evs = {}; (evr || []).forEach(e => { if (e.de_estado) (S.evs[e.solicitud_id] = S.evs[e.solicitud_id] || []).push(e); });
