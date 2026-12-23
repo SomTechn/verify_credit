@@ -1683,7 +1683,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=3">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
-<link rel="stylesheet" href="modulos/cobro-wa.css?v=5">
+<link rel="stylesheet" href="modulos/cobro-wa.css?v=6">
 <link rel="stylesheet" href="modulos/cobro-gestion.css?v=1">
 <link rel="stylesheet" href="modulos/familia.css?v=4">
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
@@ -1767,7 +1767,8 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/ruta-zonas.js?v=4"></script>
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
-<script src="modulos/cobro-wa.js?v=13"></script>
+<script src="modulos/cobro-wa.js?v=14"></script>
+<script src="modulos/cobro-bandeja.js?v=1"></script>
 <script src="modulos/familia.js?v=5"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
 <script src="modulos/wa-seguimiento.js?v=7"></script>
@@ -4034,6 +4035,7 @@ function tabsRol(){
     gestor:['gestor','Mi cartera'],
     nivelado:['nivelado','Cámbiate a nivelado'],
     cobro:['cobro','Cobro'],
+    cobrowa:['cobrowa','WhatsApp de cobro'],
     cobrosup:['cobrosup','Supervisión de cobro'],
     cobrohoy:['cobrohoy','Gestiones de hoy'],
     cobrohist:['cobrohist','Historial de gestiones'],
@@ -4049,14 +4051,16 @@ function tabsRol(){
     analista:['trabajo','tablero','alertas','prospectos','analisis','desembolsos','todas','refi','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','nivelado','incobrables','referidos','historial','stats'],
     verificador:['trabajo','verificar','tablero','verificadas','historial','stats'],
     asistente:['whatsapp','tablero','prospectos','posteo','historial','stats'],
-    gestor:['cobro','cobrohoy','visitas','ruta','cobrohist','cobrorep','gestor','nivelado'],
-    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','reportes','cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','nivelado','incobrables','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
+    gestor:['cobro','cobrowa','cobrohoy','visitas','ruta','cobrohist','cobrorep','gestor','nivelado'],
+    admin:['trabajo','tablero','alertas','prospectos','solicitudes','revisadas','analisis','verificar','desembolsos','posteo','todas','refi','clientes','reportes','cobro','cobrowa','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','nivelado','incobrables','referidos','historial','stats','recver','historicos','pagos','vercomo','usuarios','notifs','params','caja'] };
   let lista = gerenteAct() ? [...new Set([...m[rol()], ...m.asesor, ...m.analista])] : (m[rol()] || []);
   if (soloPresencial()) lista = [...lista, ...['visitas','ruta'].filter(x => !lista.includes(x))];
   // Supervisor de cobros: todo Cobro (todas las carteras). Supervisor de créditos: todo el proceso de crédito y las estadísticas
   if (esSupCob()) lista = [...lista, ...['cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','nivelado','incobrables'].filter(x => !lista.includes(x))];
   if (esSupCred()) lista = [...lista, ...['tablero','todas','historial','stats'].filter(x => !lista.includes(x))];   // gestor presencial (verificador que también visita clientes de cobro)
-  if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
+  if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];
+  // Bandeja de WhatsApp de cobro: solo quien tiene número de cobro asignado (y admin)
+  if (typeof cbbVe === 'function' && !cbbVe()) lista = lista.filter(x => x !== 'cobrowa');   // CRM de WhatsApp: solo con permiso
   if (['asesor','analista','gestor','admin'].includes(rol()) && !lista.includes('tutoriales')) lista = [...lista, 'tutoriales'];   // videos de entrenamiento
   return lista.map(k => T[k]);
 }
@@ -4066,6 +4070,7 @@ function pintarTabs(){
     let n = '';
     if (k === 'prospectos'){ const c = PB.lista.filter(p => p.estado === 'nuevo').length; if (c) n = `<span class="n">${c}</span>`; }
     if (k === 'whatsapp'){ const c = waSinLeer(); if (c) n = `<span class="n">${c}</span>`; }
+    if (k === 'cobrowa' && typeof cbbNoLeidos === 'function'){ const c = cbbNoLeidos(); if (c) n = `<span class="n">${c}</span>`; }
     if (f && k !== 'todas' && k !== 'verificadas'){
       const c = S.sols.filter(f).filter(s => k !== 'desembolsos' || s.estado === 'desembolso_pendiente').filter(s => k !== 'proceso' || s.estado !== 'desembolsada').length;
       if (c) n = `<span class="n">${c}</span>`;
@@ -4171,7 +4176,7 @@ const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hi
 // Ícono de cada pestaña
 const TAB_ICO = { trabajo:'home', tablero:'board', todas:'list', refi:'refresh', desembolsos:'bank', posteo:'receipt', verificar:'pin', verificadas:'checksq',
   historial:'clock', stats:'bars', alertas:'alert', prospectos:'inbox', whatsapp:'msg', solicitudes:'file', revisadas:'checksq', proceso:'loader', analisis:'search',
-  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrohoy:'cal', cobrohist:'clock', cobrorep:'chart', cobrosup:'eye', ruta:'route', visitas:'pin', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell', clientes:'idcard', reportes:'chart', caja:'cash', incobrables:'alert' };
+  referidos:'users', gestor:'briefcase', nivelado:'nivel', cobro:'hand', cobrowa:'msg', cobrohoy:'cal', cobrohist:'clock', cobrorep:'chart', cobrosup:'eye', ruta:'route', visitas:'pin', recver:'route', historicos:'layers', pagos:'cash', vercomo:'eye', usuarios:'user', params:'sliders', tutoriales:'play', notifs:'bell', clientes:'idcard', reportes:'chart', caja:'cash', incobrables:'alert' };
 // Accesos principales por rol (el resto queda en "Más")
 const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['trabajo','tablero','todas','refi'],
   verificador:['trabajo','verificar','verificadas','historial'], admin:['trabajo','tablero','whatsapp','todas'],
@@ -4179,7 +4184,7 @@ const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['traba
 // Grupos del menú (en PC y en "Más opciones" del celular), en el orden en que se muestran
 const NAV_GRUPOS = [
   ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','clientes','reportes','caja','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','posteo','todas','refi','referidos','historial','stats']],
-  ['cobro', 'Cobro', ['cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','gestor','nivelado','incobrables']],
+  ['cobro', 'Cobro', ['cobro','cobrowa','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','gestor','nivelado','incobrables']],
   ['admin', 'Administración', ['recver','historicos','usuarios','params','notifs','pagos','vercomo']],
   ['ayuda', 'Ayuda', ['tutoriales']] ];
 // Listas que ya se ven en Tablero y Mi trabajo: no salen en el menú (siguen funcionando si se llega a ellas por un aviso)
@@ -4194,7 +4199,7 @@ function navAgrupar(tabs){
 const navPanelBtn = () => `<button class="nv" data-hb="btnPanel" title="Abrir el Panel de gestión en otra pestaña">${ico('panel')}<span>Panel de gestión</span></button>`;
 const navGrpCerrado = k => { try { return localStorage.getItem('vc_nav_g_' + k) === '1'; } catch(e){ return false; } };
 const NAV_TXT = { todas:'Todas las solicitudes', verificar:'Por verificar', verificadas:'Mis verificaciones' };
-const NAV_CORTO = { cobro:'Cobro', cobrohoy:'Hoy', cobrohist:'Historial', cobrorep:'Reportes', cobrosup:'Supervisión', visitas:'Visitas', ruta:'Mi ruta', gestor:'Mi cartera', nivelado:'Nivelado', todas:'Todas', verificar:'Por verificar', verificadas:'Hechas', trabajo:'Mi trabajo', desembolsos:'Desembolsos' };
+const NAV_CORTO = { cobro:'Cobro', cobrowa:'WhatsApp', cobrohoy:'Hoy', cobrohist:'Historial', cobrorep:'Reportes', cobrosup:'Supervisión', visitas:'Visitas', ruta:'Mi ruta', gestor:'Mi cartera', nivelado:'Nivelado', todas:'Todas', verificar:'Por verificar', verificadas:'Hechas', trabajo:'Mi trabajo', desembolsos:'Desembolsos' };
 
 // ---------- Comentarios no leídos ----------
 const COM_DESDE = '2026-11-21T20:00:00Z';   // lo anterior al rediseño se toma como leído
@@ -9901,12 +9906,13 @@ function pintar(){
   // Si la pestaña actual ya no está disponible para este usuario (p. ej. cambió un permiso), vuelve a la primera
   if (!tabsRol().some(t => t[0] === S.tab) && !['tutoriales'].includes(S.tab)){ S.tab = tabsRol()[0][0]; pintarTabs(); }
   const tab = tabsRol().find(t => t[0] === S.tab);
-  $('#main').classList.toggle('wide', ['tablero','historial','referidos','whatsapp','caja','incobrables','reportes'].includes(S.tab));
+  $('#main').classList.toggle('wide', ['tablero','historial','referidos','whatsapp','caja','incobrables','reportes','cobrowa'].includes(S.tab));
   $('#main').classList.toggle('board-wide', S.tab === 'tablero' || S.tab === 'recver');
   if (S.tab !== 'whatsapp'){ $('#main').classList.remove('wa-full'); document.body.classList.remove('wa-en-chat'); }
   if (S.tab === 'gestor') return pintarGestor();
   if (S.tab === 'nivelado') return pintarNivelado();
   if (S.tab === 'cobro') return pintarCobro();
+  if (S.tab === 'cobrowa') return pintarCobroWa();
   if (S.tab === 'cobrosup') return pintarCobroSup();
   if (S.tab === 'cobrohoy') return pintarCobroHoy();
   if (S.tab === 'cobrohist') return pintarCobroHist();
