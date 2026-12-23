@@ -32,3 +32,8 @@ grant execute on function wa_numero_asignar(uuid, smallint) to authenticated;
 drop trigger if exists wa_avisos_mensaje on wa_mensajes;
 create trigger wa_avisos_mensaje after insert on wa_mensajes for each row
   when (new.canal = 'creditos') execute function private.wa_avisos_mensaje();
+
+-- Bot de cobro 1 (BuilderBot "Cobro 1 - Más Pisto"): el número se pone cuando Somar lo conecte
+insert into wa_numeros (uso, proyecto, numero)
+select 'cobro', '7d4ae74e-a8c3-49a7-9224-ebe89f5c8bc0', null
+ where not exists (select 1 from wa_numeros where proyecto = '7d4ae74e-a8c3-49a7-9224-ebe89f5c8bc0');
