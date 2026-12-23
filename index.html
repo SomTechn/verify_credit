@@ -4066,9 +4066,9 @@ function tabsRol(){
   // Supervisor de cobros: todo Cobro (todas las carteras). Supervisor de créditos: todo el proceso de crédito y las estadísticas
   if (esSupCob()) lista = [...lista, ...['cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','nivelado','incobrables'].filter(x => !lista.includes(x))];
   if (esSupCred()) lista = [...lista, ...['tablero','todas','historial','stats'].filter(x => !lista.includes(x))];   // gestor presencial (verificador que también visita clientes de cobro)
-  if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];
+  if (waVe() && !lista.includes('whatsapp')) lista = [...lista, 'whatsapp'];   // CRM de WhatsApp: solo con permiso
   // Bandeja de WhatsApp de cobro: solo quien tiene número de cobro asignado (y admin)
-  if (typeof cbbVe === 'function' && !cbbVe()) lista = lista.filter(x => x !== 'cobrowa');   // CRM de WhatsApp: solo con permiso
+  if (typeof cbbVe === 'function' && !cbbVe()) lista = lista.filter(x => x !== 'cobrowa');
   if (['asesor','analista','gestor','admin'].includes(rol()) && !lista.includes('tutoriales')) lista = [...lista, 'tutoriales'];   // videos de entrenamiento
   return lista.map(k => T[k]);
 }
