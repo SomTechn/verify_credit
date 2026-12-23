@@ -1,7 +1,9 @@
 /* Gestión de cobro más fácil y rápida (23-dic-2026, Somar): tarjeta del cliente, datos clave, resultados grandes y pestañas */
 .cb-vista .body{max-width:none!important}
 @media (min-width:1100px){.cb-vista .body{padding:14px 20px 40px}}
-@media (min-width:1200px){.cb-vx{grid-template-columns:290px minmax(0,1fr)!important}}
+@media (min-width:1200px){.cb-vx{grid-template-columns:var(--cbLista,290px) 10px minmax(0,1fr)!important;column-gap:4px!important}
+  .cb-vx:has(.cbw-lista:empty){grid-template-columns:minmax(0,1fr)!important}.cb-vx:has(.cbw-lista:empty)>.pn-div{display:none}}
+@media (max-width:1199px){.cb-vx>.pn-div{display:none}}
 .cbg-head{display:flex;gap:18px;align-items:center;padding:16px 18px;margin:0}
 .cbg-head.bloq{background:var(--red-bg);border-color:#f3a59d;box-shadow:inset 5px 0 0 var(--red)}
 .cbg-foto .cbw-av.xl{width:96px;height:96px;font-size:calc(30px + var(--fs,0px));border:3px solid var(--card);box-shadow:0 0 0 2px var(--line)}
@@ -36,7 +38,7 @@
 .cbg-prb{display:flex;gap:4px;margin-top:5px}
 .cbg-prb button{border:0;border-radius:6px;font:600 calc(11.5px + var(--fs,0px)) Inter,sans-serif;padding:3px 8px;cursor:pointer}
 .cbg-prb .ok{background:var(--green-bg);color:var(--green)}.cbg-prb .bad{background:var(--red-bg);color:var(--red)}
-.cbg-g2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);gap:14px;align-items:start}
+.cbg-g2{display:grid;grid-template-columns:minmax(0,1fr) 10px var(--cbForm,minmax(360px,.8fr));column-gap:4px;row-gap:14px;align-items:start}
 .cbg-g2 .cbw{margin-top:0;height:calc(100dvh - 445px);min-height:380px;max-height:none}
 .cbg-fh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .cbg-fh .cb-canal{margin:0}.cbg-fh .cb-canal button{padding:5px 10px;font-size:calc(12.5px + var(--fs,0px))}
@@ -70,7 +72,7 @@
 .cbw-atr{font-style:normal;font-weight:600}
 @media (max-width:1399px){.cbg-datos{grid-template-columns:repeat(3,minmax(0,1fr))}.cbg-montos>div{min-width:140px}.cbg-montos b{font-size:calc(22px + var(--fs,0px))}}
 @media (max-width:1099px){.cbg-head{flex-wrap:wrap}.cbg-montos{width:100%}.cbg-montos>div{flex:1;text-align:left;border-left:0;margin:0;padding:8px 0 0}
-  .cbg-g2{grid-template-columns:minmax(0,1fr)}.cbg-der{order:-1}.cbg-g2 .cbw{height:460px;min-height:0}}
+  .cbg-g2{grid-template-columns:minmax(0,1fr)}.cbg-g2>.pn-div{display:none}.cbg-der{order:-1}.cbg-g2 .cbw{height:460px;min-height:0}}
 @media (max-width:640px){.cbg-head{padding:12px;gap:12px}.cbg-foto .cbw-av.xl{width:64px;height:64px;font-size:calc(22px + var(--fs,0px))}.cbg-hn h1{font-size:calc(18px + var(--fs,0px))}
   .cbg-datos{grid-template-columns:repeat(2,minmax(0,1fr))}.cbg-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.cbg-tabs button{flex:none}}
 @media (max-width:640px){
@@ -80,3 +82,12 @@
   .cbg-veto,.cbg-sub,.cbg-head .cb-chips,.cbg-acts,.cbg-montos{grid-column:1/-1}
   .cbg-acts .mt-b{padding:7px 10px}
 }
+/* «Siguiente» fijo en la barra de arriba (23-dic-2026, Somar) */
+.cb-vista .bar .cbg-nav{flex:none;display:flex;align-items:center;gap:10px;min-width:40px;justify-content:flex-end}
+.cbg-pos{color:var(--ink2);font-size:calc(13.5px + var(--fs,0px));white-space:nowrap}
+.cb-vista .bar .cbg-sig{padding:9px 18px;font-size:calc(15px + var(--fs,0px));font-weight:700;box-shadow:0 2px 6px rgba(10,42,102,.15)}
+@media (max-width:640px){.cbg-pos{display:none}.cb-vista .bar .cbg-sig{padding:8px 12px}}
+/* Historial de gestiones siempre visible debajo de Registrar gestión (23-dic-2026, Somar) */
+.cbg-hist{margin-top:12px}
+.cbg-hist #cbHist{max-height:max(240px,calc(100dvh - 760px));overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+@media (max-width:1099px){.cbg-hist #cbHist{max-height:none}}

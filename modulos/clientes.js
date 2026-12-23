@@ -320,6 +320,10 @@ function clPintar(st){
   const t = st.w.querySelector('.dlg-top b'); if (t) t.textContent = st.f.cliente.nombre + ' · ' + clCodCli(st.f.cliente);
   st.w.classList.toggle('cl-bloq', clBloq(st.f.cliente));
   st.w.querySelector('.dlg-in').innerHTML = clFichaHTML(st);
+  // (23-dic-2026, Somar) paneles de la ficha que se ajustan con el mouse
+  if (typeof Paneles === 'object'){ const g = st.w.querySelector('.cl-grid'), q = s => st.w.querySelector(s);
+    if (g){ Paneles.enlazar(q('[data-pn="cl-izq"]'), { cont:g, v:'--clIzq', panel:q('.cl-izq'), lado:'izq', min:260, max:() => g.getBoundingClientRect().width * .4 });
+      Paneles.enlazar(q('[data-pn="cl-der"]'), { cont:g, v:'--clDer', panel:q('.cl-der'), lado:'der', min:260, max:() => g.getBoundingClientRect().width * .4 }); } }
   clMapas(st);
   clGestionCargar(st);
 }
@@ -519,8 +523,8 @@ function clFichaHTML(st){
   const c = st.f.cliente, b = clBloq(c);
   // franja roja arriba de la ficha cuando el crédito está bloqueado o vetado
   return `${b ? `<div class="cl-veto" role="alert">${ico('alert', 'sm')}<b>Crédito ${/vetado/i.test(c.estado_credito) ? 'vetado' : 'bloqueado'}</b>${c.nota_credito ? `<span>${esc(c.nota_credito)}</span>` : ''}</div>` : ''}<div class="cl-grid">
-    <div class="cl-izq">${clPerfilHTML(st)}${clDatosHTML(st)}${typeof famFichaHTML === 'function' ? famFichaHTML(st) : clRefsHTML(st)}${clDocsHTML(st)}</div>
-    <div class="cl-centro">${clCreditoHTML(st)}${clPrestamosHTML(st)}<div id="clPlan">${clPlanHTML(st)}</div><div id="clPagos">${clPagosHTML(st)}</div></div>
+    <div class="cl-izq">${clPerfilHTML(st)}${clDatosHTML(st)}${typeof famFichaHTML === 'function' ? famFichaHTML(st) : clRefsHTML(st)}${clDocsHTML(st)}</div>${typeof Paneles === 'object' ? Paneles.div('cl-izq') : ''}
+    <div class="cl-centro">${clCreditoHTML(st)}${clPrestamosHTML(st)}<div id="clPlan">${clPlanHTML(st)}</div><div id="clPagos">${clPagosHTML(st)}</div></div>${typeof Paneles === 'object' ? Paneles.div('cl-der') : ''}
     <div class="cl-der">${clDomHTML(st, 'casa')}${clDomHTML(st, 'trabajo')}</div>
   </div>`;
 }

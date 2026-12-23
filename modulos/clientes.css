@@ -331,3 +331,12 @@
 .cl-ficha.cl-bloq .dlg-top{box-shadow:inset 0 -4px 0 var(--red)}
 /* (22-dic-2026) pagos tardíos de los últimos 4 meses: una tarjeta en el perfil de crédito */
 .cl-kpi .cl-lbl .ii,.cl-kpi .cl-lbl button{vertical-align:middle}
+
+/* Paneles de la ficha que se ajustan con el mouse (23-dic-2026, Somar): solo con las 3 columnas lado a lado */
+.cl-grid>.pn-div{display:none}
+@media (min-width:1321px){
+  .cl-grid{flex-wrap:nowrap}
+  .cl-grid>.pn-div{display:block;margin:0 -9px;flex:0 0 10px}
+  .cl-grid[style*="--clIzq"]>.cl-izq{flex:0 0 var(--clIzq);max-width:none}
+  .cl-grid[style*="--clDer"]>.cl-der{flex:0 0 var(--clDer);max-width:none}
+}

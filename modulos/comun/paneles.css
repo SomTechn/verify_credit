@@ -1,0 +1,11 @@
+/* Divisor para ajustar paneles con el mouse (modulos/comun/paneles.js) */
+.pn-div{position:relative;align-self:stretch;width:10px;margin:0 -2px;cursor:col-resize;touch-action:none;z-index:1}
+.pn-div i{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;border-radius:2px;background:transparent;transition:background .15s}
+.pn-div::after{content:'';position:absolute;top:50%;left:50%;width:6px;height:36px;margin:-18px 0 0 -3px;border-radius:4px;background:var(--line);opacity:.0;transition:opacity .15s}
+.pn-div:hover i,.pn-div.on i,.pn-div:focus-visible i{background:var(--brand)}
+.pn-div:hover::after,.pn-div.on::after,.pn-div:focus-visible::after{opacity:1;background:var(--brand)}
+.pn-div:focus-visible{outline:none}
+body.pn-arrastrando{cursor:col-resize;user-select:none}
+body.pn-arrastrando iframe{pointer-events:none}
+/* En pantallas táctiles no se arrastra, pero el divisor conserva su lugar en la cuadrícula */
+@media (hover:none),(pointer:coarse){.pn-div{visibility:hidden;pointer-events:none}}

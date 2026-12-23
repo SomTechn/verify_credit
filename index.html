@@ -1673,8 +1673,9 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 .rc-cerrar .rc-tx{flex:1;min-width:0}
 </style>
 <link rel="stylesheet" href="modulos/comun/telefono.css?v=2">
+<link rel="stylesheet" href="modulos/comun/paneles.css?v=1">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=5">
-<link rel="stylesheet" href="modulos/clientes.css?v=25">
+<link rel="stylesheet" href="modulos/clientes.css?v=26">
 <link rel="stylesheet" href="modulos/recorte.css?v=2">
 <link rel="stylesheet" href="modulos/caja.css?v=5">
 <link rel="stylesheet" href="modulos/reportes.css?v=2">
@@ -1684,7 +1685,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
 <link rel="stylesheet" href="modulos/cobro-wa.css?v=5">
-<link rel="stylesheet" href="modulos/cobro-gestion.css?v=1">
+<link rel="stylesheet" href="modulos/cobro-gestion.css?v=2">
 <link rel="stylesheet" href="modulos/familia.css?v=4">
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
 <link rel="stylesheet" href="modulos/wa-avisos.css?v=1">
@@ -1751,6 +1752,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/info.js?v=1"></script>
 <script src="modulos/comun/borrar-busqueda.js?v=3"></script>
 <script src="modulos/comun/telefono.js?v=1"></script>
+<script src="modulos/comun/paneles.js?v=1"></script>
 <script src="modulos/comun/tabla-orden.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=2"></script>
 <script src="modulos/comun/pagos.js?v=6"></script>
@@ -1759,7 +1761,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/refi-detalle.js?v=29"></script>
 <script src="modulos/reingresos.js?v=3"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=39"></script>
+<script src="modulos/clientes.js?v=40"></script>
 <script src="modulos/caja.js?v=8"></script>
 <script src="modulos/reportes.js?v=5"></script>
 <script src="modulos/incobrables.js?v=4"></script>
@@ -1777,7 +1779,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-23.0400';
+const APP_VER = '2026-12-23.0500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1788,6 +1790,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-23.0500', f:'23 de diciembre de 2026', items:[
+    { i:'•', t:'Gestión de cobro: «Siguiente» fijo arriba, historial a la vista y paneles ajustables', r:['gestor','admin'],
+      d:'En la pantalla del cliente en Cobro, el botón Siguiente ahora está en la barra de arriba, a la derecha, junto a la posición en la lista (por ejemplo, 12 de 80). Siempre se ve aunque baje en la pantalla. El historial de gestiones ya no está en una pestaña: se ve siempre debajo de Registrar gestión. En PC, los paneles se pueden ajustar con el mouse arrastrando la línea que los separa (doble clic la regresa a su tamaño), aquí y en la ficha del cliente; el tamaño queda guardado en esa computadora.' } ] },
   { v:'2026-12-23.0400', f:'23 de diciembre de 2026', items:[
     { i:'•', t:'Cámbiate a nivelado: elegir la forma de pago del préstamo nuevo', r:['gestor','admin'],
       d:'Arriba de las fechas de pago hay un selector Quincenal o Mensual para el préstamo nuevo, aunque el cliente hoy pague semanal. Las fechas de pago y la tabla de cuotas cambian según lo que elija. La pantalla usa todo el ancho.' } ] },
@@ -6999,7 +7004,7 @@ function cbDetalle(k){
   const viejo = (S.dlgs || []).find(x => x.classList?.contains('cb-vista'));
   if (viejo){ cbVistaPintar(viejo, k); viejo.scrollTop = 0; return; }
   const w = document.createElement('div'); w.className = 'sheet cb-vista';
-  w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2 data-t></h2><span></span></div><div class="body" data-b></div>`;
+  w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2 data-t></h2><span class="cbg-nav" data-nav></span></div><div class="body" data-b></div>`;
   document.body.appendChild(w); history.pushState({ cb:1 }, ''); S.dlgs = (S.dlgs || []).concat(w);
   const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
   const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); document.body.style.overflow = ov; if (S.tab === 'cobro') pintarCobro(); else if (S.tab === 'cobrosup') pintarCobroSup(); else if (S.tab === 'cobrohoy') pintarCobroHoy(); else if (S.tab === 'cobrohist') pintarCobroHist(); else if (S.tab === 'cobrorep') cbrPintarOut(); else if (S.tab === 'ruta') pintarRuta(true); else if (S.tab === 'visitas') pintarVisitas(); } }); obs.observe(document.body, { childList:true });
@@ -7046,9 +7051,9 @@ function cbVistaPintar(w, k){
   const montoN = cbMonto(st.monto);
   const ult = c.cuotas.slice().sort((a, b) => String(b.f).localeCompare(String(a.f)))[0];
   const tile = (t, v, s, cls = '', id = '') => `<div class="cbg-dato ${cls}"${id ? ` id="${id}"` : ''}><span>${t}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
-  const vtab = CB.vtab || 'hist', tabs = [['hist', 'Historial'], ['cuotas', `Cuotas (${c.cuotas.length})`], ['prest', `Préstamos (${c.prest.length})`], ['ubic', 'Ubicación'], ['fam', 'Familia y referencias']];
+  if (CB.vtab === 'hist') CB.vtab = 'cuotas';
+  const vtab = CB.vtab || 'cuotas', tabs = [['cuotas', `Cuotas (${c.cuotas.length})`], ['prest', `Préstamos (${c.prest.length})`], ['ubic', 'Ubicación'], ['fam', 'Familia y referencias']];
   const panelTabs = `<div class="cbg-tabs" role="tablist">${tabs.map(([v, t]) => `<button type="button" role="tab" data-cbtab="${v}" aria-selected="${vtab === v}" class="${vtab === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-    <div class="cbg-pane${vtab === 'hist' ? ' on' : ''}" data-pane="hist"><div class="card"><div id="cbHist"><div class="small muted">Cargando…</div></div></div></div>
     <div class="cbg-pane${vtab === 'cuotas' ? ' on' : ''}" data-pane="cuotas"><div class="mt-sec">Cuotas pendientes${ii(`<p><b>Nivelado:</b> interés pendiente = Balance total − Capital (si da menos de cero, 0).</p><p><b>Solo interés:</b> todo el Balance total es interés.</p>${c.prest.some(p => p.resid) ? `<p>Las cuotas de un préstamo viejo con saldo de capital menor a ${rfL0(CB_RES_CAP())} no cuentan en los días de atraso cuando el cliente tiene otro préstamo activo.</p>` : ''}`, 'Interés pendiente')} <small>reporte del ${rfFd(CB.d.fecha_cuotas)}</small></div>
       <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Fecha cuota</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Balance total</th><th class="num">Interés pend.</th><th class="num">Capital pend.</th><th class="num">Atraso</th></tr></thead>
         <tbody>${c.cuotas.map(filaQ).join('')}</tbody></table></div>
@@ -7059,7 +7064,7 @@ function cbVistaPintar(w, k){
       <div class="mt-kpis" style="margin-top:12px">${k2('Pagos registrados', pg.n || 0)}${k2('Pagos tardíos', pg.tardios || 0, `más de ${P.dias_tardio ?? 3} días después de la cuota`, pg.tardios ? '' : 'g')}${k2('Mayor atraso al pagar', pg.max != null ? pg.max + ' días' : '—')}</div></div>
     <div class="cbg-pane${vtab === 'ubic' ? ' on' : ''}" data-pane="ubic"><div class="card" id="cbUbic"><div class="mt-sec" style="margin:0 0 8px">Ubicación</div><div class="small muted">Cargando…</div></div></div>
     <div class="cbg-pane${vtab === 'fam' ? ' on' : ''}" data-pane="fam"><div id="cbFamBox"></div></div>`;
-  w.querySelector('[data-b]').innerHTML = `<div class="cb-vx"><aside class="cbw-lista" aria-label="Clientes de la lista">${cbwListaHTML(k)}</aside><div class="cb-vmain">
+  w.querySelector('[data-b]').innerHTML = `<div class="cb-vx"><aside class="cbw-lista" aria-label="Clientes de la lista">${cbwListaHTML(k)}</aside>${Paneles.div('cb-lista')}<div class="cb-vmain">
     <div id="cbgHead">${cbgHeadHTML(c, st, sig, tel, mods)}</div>
     <div class="cbg-datos">
       <div id="cbPrBox">${cbgPromTile(c.pr && c.pr.estado !== 'cumplida' ? c.pr : null)}</div>
@@ -7069,7 +7074,7 @@ function cbVistaPintar(w, k){
       <div id="cbgTrab">${cbgTrabTile(k)}</div>
       ${tile('Disponible refi.', rfL0(c.disp || 0), c.prest.length ? `${c.prest.length} préstamo${c.prest.length === 1 ? '' : 's'}` : '')}
     </div>
-    <div class="cbg-g2${cbwOn() ? '' : ' sinchat'}"><div class="cbg-izq">${cbwOn() ? '<div id="cbwBox"></div>' : panelTabs}</div><div class="cbg-der">
+    <div class="cbg-g2${cbwOn() ? '' : ' sinchat'}"><div class="cbg-izq">${cbwOn() ? '<div id="cbwBox"></div>' : panelTabs}</div>${Paneles.div('cb-form')}<div class="cbg-der">
       <div class="card cb-form"><div class="cbg-fh"><div class="mt-sec" style="margin:0">Registrar gestión</div>
         <div class="seg cb-canal">${Object.entries(CB_CANAL).map(([v, [t, i]]) => `<button type="button" data-cbc="${v}" class="${st.canal === v ? 'on' : ''}">${ico(i, 'sm')}${t}</button>`).join('')}</div></div>
         <div class="cbg-res">${resBtns}</div>
@@ -7089,10 +7094,15 @@ function cbVistaPintar(w, k){
         <label class="sr" for="cbCom">Nota</label><textarea id="cbCom" class="cbg-nota" rows="1" placeholder="Nota (opcional): qué dijo el cliente">${esc(st.com)}</textarea>
         <div class="cbg-gs">${sig ? `<button class="btn pri" id="cbGuardarSig" ${st.res ? '' : 'disabled'}>Guardar y siguiente ${ico('chevR', 'sm')}</button>` : ''}<button class="btn ${sig ? 'ghost' : 'pri'}" id="cbGuardar" ${st.res ? '' : 'disabled'}>${ico('check', 'sm')} ${sig ? 'Solo guardar' : 'Guardar'}</button></div></div>
       <div id="cbVisBox"></div>
+      <div class="card cbg-hist"><div class="mt-sec" style="margin:0 0 8px">Historial de gestiones${ii('Gestiones de cobro, promesas, pagos, visitas y cambios a nivelado del cliente, lo más nuevo primero.', 'Historial de gestiones')}</div><div id="cbHist"><div class="small muted">Cargando…</div></div></div>
     </div></div>
     ${cbwOn() ? `<div class="cbg-abajo">${panelTabs}</div>` : ''}
   </div></div>`;
   const q = s => w.querySelector(s);
+  // (23-dic-2026, Somar) paneles que se ajustan con el mouse: lista de clientes y chat | registrar gestión
+  { const vx = q('.cb-vx'), g2 = q('.cbg-g2');
+    Paneles.enlazar(q('[data-pn="cb-lista"]'), { cont:vx, v:'--cbLista', panel:q('.cbw-lista'), lado:'izq', min:200, max:520 });
+    Paneles.enlazar(q('[data-pn="cb-form"]'), { cont:g2, v:'--cbForm', panel:q('.cbg-der'), lado:'der', min:340, max:() => g2.getBoundingClientRect().width - 380 }); }
   const guardarSt = () => { if (q('#cbCom')) st.com = q('#cbCom').value; if (q('#cbPf')) st.fecha = q('#cbPf').value; if (q('#cbPh')) st.hora = q('#cbPh').value; if (q('#cbPm')) st.monto = q('#cbPm').value; if (q('#cbYm')) st.pago = q('#cbYm').value; if (q('#cbYf')) st.pagoF = q('#cbYf').value; if (q('#cbYb')) st.pagoB = q('#cbYb').value; if (q('#cbYp')) st.pagoP = q('#cbYp').value; if (q('#cbYrf')) st.restoF = q('#cbYrf').value; if (q('#cbYrm')) st.restoM = q('#cbYrm').value; };
   w._guardarSt = guardarSt;
   if (q('#cbYrp')) q('#cbYrp').onchange = e => { guardarSt(); st.resto = e.target.checked; const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; };
@@ -7106,13 +7116,17 @@ function cbVistaPintar(w, k){
     st.pagoC = f; if (q('#cbYcn')) q('#cbYcn').textContent = f.name; };
   if (q('#cbPm')) q('#cbPm').oninput = e => { const n = cbMonto(e.target.value); st.monto = e.target.value; const v = q('#cbPmv'); v.textContent = !e.target.value ? 'Puede escribir operaciones: 1500+300' : n == null ? 'Monto no válido' : '= ' + cbL(n); v.className = 'small ' + (n == null && e.target.value ? 'cb-err' : 'muted'); };
   const enlazarHead = () => {
-    if (q('[data-cbsig]')) q('[data-cbsig]').onclick = () => { guardarSt(); cbVistaPintar(w, sig.k); w.scrollTop = 0; };
     if (q('[data-cbwa]')) q('[data-cbwa]').onclick = () => { guardarSt(); cbWhatsApp(c, st, () => { const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; }); };
     // Si la gestión se abrió desde la ficha de este mismo cliente, "Ficha" vuelve a esa ficha
     if (q('[data-cbficha]')) q('[data-cbficha]').onclick = () => { guardarSt(); if (w._fichaCid && w._fichaCid === c.cid) return cerrarDialogo(w); abrirFichaCliente(c.cid); };
     if (q('[data-cbrefi]')) q('[data-cbrefi]').onclick = e => { guardarSt(); cbRefiDlg(c, st, w, e.currentTarget); };
   };
   enlazarHead();
+  // (23-dic-2026, Somar) «Siguiente» fijo en la barra de arriba: siempre a la vista aunque se baje en la pantalla
+  const nav = w.querySelector('[data-nav]');
+  if (nav){ const ls = CB.ls || [], pos = ls.findIndex(x => x.k === k) + 1;
+    nav.innerHTML = `${pos ? `<span class="cbg-pos">${pos} de ${ls.length}</span>` : ''}${sig ? `<button class="mt-b cbg-sig" data-cbsig title="Siguiente cliente: ${esc(cbTitulo(sig.nombre))}">Siguiente ${ico('chevR')}</button>` : ''}`;
+    const b = nav.querySelector('[data-cbsig]'); if (b) b.onclick = () => { guardarSt(); cbVistaPintar(w, sig.k); w.scrollTop = 0; }; }
   // Cuando llegan los datos del perfil (código, foto, bloqueado, antigüedad, trabajo) se repinta solo la tarjeta
   w._fichaLista = () => { if (w._k !== k) return; const h = q('#cbgHead'); if (h){ h.innerHTML = cbgHeadHTML(c, st, sig, tel, mods); enlazarHead(); }
     const t = q('#cbgTrab'); if (t) t.innerHTML = cbgTrabTile(k);
@@ -7225,7 +7239,7 @@ function cbgHeadHTML(c, st, sig, tel, mods){
       <div class="row cb-chips">${chips}</div>
       <div class="cbg-acts">${tel ? `<a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>` : '<span class="small muted">Sin teléfono en VerifyCredit ni en YIT.</span>'}
         ${cbTelsSec(c).map(x => `<a class="mt-b gh" href="tel:${telLimpio(x[0])}" title="Secundario${x[1] ? ' · ' + esc(rfFd(x[1])) : ''}${x[2] ? ' · ' + esc(x[2]) : ''}">${ico('phone')}${esc(telFmt(x[0]))}<span class="small muted" style="margin-left:4px">sec.</span></a>`).join('')}
-        ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}${c.cid && es('admin') && typeof abrirFichaCliente === 'function' ? `<button class="mt-b gh" data-cbficha title="Ficha del cliente en VerifyCredit">${ico('user')}Ficha</button>` : ''}${soloPresencial() ? '' : `<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Refinanciamiento</button>`}${sig ? `<button class="mt-b cbg-sig" data-cbsig>Siguiente ${ico('chevR')}</button>` : ''}</div>
+        ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}${c.cid && es('admin') && typeof abrirFichaCliente === 'function' ? `<button class="mt-b gh" data-cbficha title="Ficha del cliente en VerifyCredit">${ico('user')}Ficha</button>` : ''}${soloPresencial() ? '' : `<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Refinanciamiento</button>`}</div>
     </div>
     <div class="cbg-montos">
       <div><span>Para ponerse al día${ii('Capital, intereses y mora de las cuotas atrasadas.', 'Para ponerse al día')}</span><b>${alDia}</b>${c.aldia ? '' : `<small>interés ${rfL0(c.ip)} · capital ${rfL0(c.cp)}</small>`}</div>
