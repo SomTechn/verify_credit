@@ -81,7 +81,7 @@ function cbbChatHTML(){
   const cab = `<div class="cbw-h1"><button class="cbb-atras" id="cbbAtras" aria-label="Volver a la lista">${ico('chevL')}</button>
     ${cbbAvatar(x)}
     <div class="cbw-ht"><b>${esc(cbbNombre(x))}</b><small>${esc(telFmt(cbbTel8(x.tel)))}${x.nombre && x.nombre_wa ? ' · en WhatsApp: ' + esc(x.nombre_wa) : ''}${x.numero ? ' · a su número ' + esc(x.numero) : ''}${CBB.nums > 1 && x.gestor ? ' · ' + esc(x.gestor.split(' ')[0]) : ''}</small></div>
-    ${x.clave ? `<button class="mt-b" id="cbbGestion">${ico('hand', 'sm')}Abrir gestión</button>` : ''}</div>`;
+    ${x.clave ? `<button class="mt-b" id="cbbGestion">${ico('hand', 'sm')}Abrir gestión</button>` : `<button class="mt-b gh" id="cbbAsignar" title="Guardar este número como teléfono de un cliente de su lista">${ico('user', 'sm')}Es de un cliente</button>`}</div>`;
   if (!d) return `<div class="card cbw cbb-chat">${cab}<div class="cbw-ms"><div class="cbw-vacio">Cargando el chat…</div></div></div>`;
   if (d.error) return `<div class="card cbw cbb-chat">${cab}<div class="cbw-ms"><div class="cbw-vacio cb-err">${esc(d.error)}</div></div></div>`;
   let dia = '', prev = '', cuerpo = '';
@@ -178,6 +178,7 @@ function cbbEnlazarChat(){
   const at = $('#cbbAtras'); if (at) at.onclick = () => { CBB.sel = null; cbbRepintarChat(); document.querySelectorAll('[data-cbb]').forEach(b => b.classList.remove('on')); };
   const g = $('#cbbGestion'); if (g && x) g.onclick = () => run(g, async () => { if (!CB.cargado) await cbCargar(); cbDetalle(x.clave); });
   const pp = $('#cbbPP'); if (pp) pp.onclick = () => cbIrTab('cobro');
+  const as = $('#cbbAsignar'); if (as && x) as.onclick = () => run(as, () => cbbAsignarDlg(x));
   const tx = $('#cbbTx'); if (!tx || !x) return;
   const alto = () => { tx.style.height = 'auto'; tx.style.height = Math.min(120, tx.scrollHeight) + 'px'; }; alto();
   tx.oninput = () => { CBB.bor[CBB.sel] = tx.value; alto(); };
@@ -191,6 +192,34 @@ function cbbEnlazarChat(){
   $('#cbbEnv').onclick = enviar;
   tx.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && (matchMedia('(any-pointer:fine)').matches || !matchMedia('(hover:none)').matches)){ e.preventDefault(); enviar(); } };
   const ms = $('#cbbMs'); if (ms && !ms.dataset.ini){ ms.dataset.ini = 1; ms.scrollTop = ms.scrollHeight; }
+}
+// Número nuevo → teléfono de un cliente de su lista (pedido de Somar 23-dic-2026). Se guarda en los teléfonos del cliente (hist_telefonos).
+async function cbbAsignarDlg(x){
+  if (!CB.cargado) await cbCargar();
+  const ids = cbAlcance(), cls = (CB.d?.clientes || []).filter(c => !ids || ids.includes(c.cartera_id));
+  const w = dialogo(`<h3 style="margin-top:0">¿De qué cliente es este número?${ii('El número queda guardado como teléfono del cliente: el chat sale con su nombre y se puede abrir su gestión desde aquí.', 'Guardar número')}</h3>
+    <div class="small muted">${esc(telFmt(cbbTel8(x.tel)))}${x.nombre_wa ? ' · en WhatsApp: ' + esc(x.nombre_wa) : ''}</div>
+    <div class="search" style="margin-top:10px"><input id="cbbAq" type="search" placeholder="Buscar cliente de su lista…" autocomplete="off" aria-label="Buscar cliente"></div>
+    <div id="cbbAl" class="cbb-al"></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button></div>`);
+  const lista = () => {
+    const q = cbwSinTilde(w.querySelector('#cbbAq').value).trim(), dq = w.querySelector('#cbbAq').value.replace(/\D/g, '');
+    const ls = cls.filter(c => !q || cbwSinTilde(c.nombre).includes(q) || (dq.length >= 3 && String(c.tel || '').replace(/\D/g, '').includes(dq))).slice(0, 30);
+    w.querySelector('#cbbAl').innerHTML = ls.length ? ls.map(c => `<button class="cbw-li" data-cbba="${esc(c.k)}"><span class="cbw-av sm" style="background:${avColor(c.k)}">${esc(iniciales(cbTitulo(c.nombre)))}</span>
+        <span class="cbw-lt"><b>${esc(cbTitulo(c.nombre))}</b><span>${c.tel ? esc(c.tel) + ' · ' : ''}${esc(cbCN(c.cartera_id) || '')}</span></span></button>`).join('')
+      : `<div class="small muted" style="padding:10px 4px">${cls.length ? 'No hay clientes con esa búsqueda.' : 'No tiene clientes en su lista de Cobro.'}</div>`;
+    w.querySelectorAll('[data-cbba]').forEach(b => b.onclick = () => run(b, async () => {
+      const c = cls.find(y => y.k === b.dataset.cbba);
+      await rpc('cobro_wa_tel_asignar', { p_tel:x.tel, p_proyecto:x.proyecto, p_clave:c.k });
+      Object.assign(x, { clave:c.k, nombre:c.nombre });
+      await cerrarDialogo(w);
+      toast(`Número guardado como teléfono de ${cbTitulo(c.nombre)}`);
+      cbbRepintarLista(); cbbRepintarChat();
+      cbbCargar().then(() => { if (S.tab === 'cobrowa') cbbRepintarLista(); });
+    }));
+  };
+  w.querySelector('#cbbAq').oninput = lista; lista();
+  setTimeout(() => w.querySelector('#cbbAq')?.focus(), 50);
 }
 // Contador de chats sin leer en la pestaña: se revisa cada 60 s mientras la app esté abierta (solo quien tiene número de cobro)
 setInterval(() => { if (S?.me && cbbVe() && !document.hidden && S.tab !== 'cobrowa') cbbCargar(); }, 60000);

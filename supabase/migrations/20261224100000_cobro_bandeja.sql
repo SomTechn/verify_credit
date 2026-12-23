@@ -143,3 +143,21 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function cobro_wa_bandeja_ok(text, text) from public, anon;
 grant execute on function cobro_wa_bandeja_ok(text, text) to authenticated;
+
+-- Número nuevo que escribe a la bandeja: el gestor lo guarda como teléfono de un cliente de su lista (pedido de Somar 23-dic-2026)
+-- Queda en hist_telefonos (fuente 'actual', rol 'cliente'), de donde Cobro toma los teléfonos del cliente.
+create or replace function cobro_wa_tel_asignar(p_tel text, p_proyecto text, p_clave text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare v_tel text := right(regexp_replace(coalesce(p_tel, ''), '\D', '', 'g'), 8);
+begin
+  if not cobro_wa_bandeja_ok(p_tel, p_proyecto) then raise exception 'Este chat no es de su número de cobro'; end if;
+  if length(v_tel) <> 8 then raise exception 'Teléfono no válido'; end if;
+  if coalesce(trim(p_clave), '') = '' or not _cobro_puede_cliente(p_clave) then raise exception 'Ese cliente no es de su cartera'; end if;
+  insert into hist_telefonos (fuente, cliente_cod, tel, rol, quien, fecha, nota)
+  values ('actual', p_clave, v_tel, 'cliente', (select nombre from perfiles where id = auth.uid()),
+          (now() at time zone 'America/Tegucigalpa')::date, 'Escribió al WhatsApp de cobro')
+  on conflict (fuente, cliente_cod, tel, rol) do update set fecha = excluded.fecha, quien = excluded.quien, nota = excluded.nota;
+  return true;
+end $$;
+revoke all on function cobro_wa_tel_asignar(text, text, text) from public, anon;
+grant execute on function cobro_wa_tel_asignar(text, text, text) to authenticated;
