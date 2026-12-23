@@ -1121,11 +1121,12 @@ header.top .iconbtn svg.ic{width:18px;height:18px;vertical-align:-4px}
 .nvc-bd{padding:16px 18px 6px}.nvc-cli span,.nvc-g span,.nvc-cuota span,.nvc-fp span{display:block;font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;color:#5B6B82;font-weight:600}
 .nvc-cli b{display:block;font:700 18px/1.3 Poppins,Inter,sans-serif;margin-top:2px}.nvc-cli small{display:block;font-size:13.5px;color:#3d4f6e;margin-top:2px}
 .nvc-cuota{margin:14px 0;padding:14px 16px;border-radius:0 12px 12px 0;background:#EAF3FF;border-left:5px solid #FFD400}.nvc-cuota b{display:block;font:800 30px/1.15 Poppins,Inter,sans-serif;color:#0B5AD6;margin-top:2px}.nvc-cuota small{display:block;font-size:13px;color:#3d4f6e;margin-top:2px}
-.nvc-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding-bottom:10px}.nvc-g div{background:#F7FAFF;border:1px solid #E6EEF9;border-radius:10px;padding:9px 11px}.nvc-g b{display:block;font:700 16px/1.25 Poppins,Inter,sans-serif;margin-top:3px}
+.nvc-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:10px}.nvc-g div{background:#F7FAFF;border:1px solid #E6EEF9;border-radius:10px;padding:9px 11px}.nvc-g b{display:block;font:700 16px/1.25 Poppins,Inter,sans-serif;margin-top:3px}
 .nvc-fp{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;background:#F7FAFF;border:1px solid #E6EEF9;border-radius:10px;padding:10px 12px;margin-bottom:14px}.nvc-fp b{font:700 16px/1.25 Poppins,Inter,sans-serif}.nvc-fp small{font-size:12px}
 .nvc-ft{padding:10px 18px;border-top:1px solid #E6EEF9;background:#FAFCFF;font-size:12.5px;color:#3d4f6e;text-align:center;font-weight:500}
 .nvc-f{color:#D93025;font-weight:700}.nvc-acc{display:flex;justify-content:flex-end;margin-top:8px}
-@media (max-width:520px){.nvc-g{grid-template-columns:1fr 1fr}.nvc-g div:last-child{grid-column:span 2}.nvc-t{font-size:15.5px}.nvc-cuota b{font-size:26px}}
+@media (max-width:520px){.nvc-t{font-size:15.5px}.nvc-cuota b{font-size:26px}}
+.nv-res-col .nvc-w{margin-top:0;margin-bottom:12px}
 .nv-fp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.nv-fp-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.nv-fp-r input{width:64px;text-align:center}.nv-fp-ok{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:calc(13.5px + var(--fs,0px));cursor:pointer}.nv-fp-ok input{width:18px;height:18px}
 .nv-fp-c{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.nv-cps{display:flex;gap:8px;flex-wrap:wrap}.nv-cp{position:relative;width:64px;height:64px;border-radius:8px;border:1px solid var(--line);overflow:hidden;background:var(--gray-bg);display:flex;align-items:center;justify-content:center}.nv-cp img{width:100%;height:100%;object-fit:cover}.nv-cp-pdf{font:700 12px Inter,sans-serif;color:var(--red)}.nv-cp-x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:20px;padding:0;cursor:pointer}
 .nv-proy tr.nv-sug td:first-child{font-weight:600}.nv-proy tr.nv-sug .chip{margin-left:4px}.ng-fp{margin-top:10px}
@@ -1773,7 +1774,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.1500';
+const APP_VER = '2026-12-22.1600';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1784,6 +1785,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-22.1600', f:'22 de diciembre de 2026', items:[
+    { i:'•', t:'Cámbiate a nivelado: cuota con saldos insolutos al 20%', r:['gestor','analista','admin'],
+      d:'La cuota del nuevo préstamo ahora se calcula con saldos insolutos y la tasa de entrada es 20% mensual. Al cliente se le sigue presentando como préstamo nivelado, y la tarjeta que se le comparte ya no muestra la tasa. La tarjeta de resumen ahora está en la columna derecha. El analista ve la misma cuota en la solicitud.' } ] },
   { v:'2026-12-22.1500', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'Cámbiate a nivelado: la tarjeta para el cliente trae las fechas de pago', r:['gestor','asesor','analista','admin'], pop:false,
       d:'La tarjeta «Nuevo préstamo por cambio de modalidad» ahora muestra las fechas de pago que confirmó el cliente y dice que la oferta es válida por los próximos 3 días. El logo va en blanco sobre el fondo azul. La imagen se descarga cuando el cliente ya confirmó las fechas.' } ] },
@@ -5838,6 +5842,8 @@ function nvVistaPintar(w, id){
   const sel = NV.sel[id] = NV.sel[id] || { monto: abajo100(tot), cond: redondeo, condNota: redondeo > 0 ? NV_NOTA_REDONDEO : '', plazo: null, frec: null, dni: r.dni || '', tel: '', tasa: 0.14 };
   // Plazo preseleccionado según el monto y la forma de pago del préstamo actual; si el gestor toca otra cuota, se respeta la suya
   if (sel.plazoAuto == null){ sel.plazoAuto = true; sel.plazo = nvPlazoSug(sel.monto); sel.frec = nvFrecSug(r); }
+  // La cuota se calcula con saldos insolutos (tasa 20% de entrada); al cliente se le presenta como nivelado (pedido de Somar 22-dic-2026)
+  if (!sel.ins){ sel.ins = true; sel.tasa = NV_TASA_INS; }
   if (!sel.fp){ const an = nvDiasAntes(r); sel.fp = { d1: an.dias ? an.dias[0] : null, ok: false, comps: [] }; }
   w.querySelector('[data-t]').textContent = r.nombre;
   w.querySelector('[data-c]').innerHTML = res ? `<span class="chip ${res[1]}">${res[0]}</span>` : '<span class="chip c-gray">Sin gestionar</span>';
@@ -5867,16 +5873,16 @@ function nvVistaPintar(w, id){
             <div><label class="f">Qué se condona</label><input id="nvCondT" placeholder="Ej. la mora" value="${esc(sel.condNota || '')}"></div></div>
           <div id="nvCondA" class="small muted" style="margin-top:3px"></div>
           <div class="nv-mt"><div><label class="f">Monto del nuevo préstamo</label><input id="nvMontoN" inputmode="decimal" value="${(+sel.monto || 0).toFixed(2)}"></div>
-            <div><label class="f">Tasa mensual</label><select id="nvTasaN">${TASAS_NIV.map(t => `<option value="${t}" ${Math.abs(t - sel.tasa) < 1e-9 ? 'selected' : ''}>${pctT(t)}</option>`).join('')}</select></div></div>
+            <div><label class="f">Tasa mensual</label><select id="nvTasaN">${TASAS_SI.map(t => `<option value="${t}" ${Math.abs(t - sel.tasa) < 1e-9 ? 'selected' : ''}>${pctT(t)}</option>`).join('')}</select></div></div>
           <div id="nvMontoA" class="small" style="margin-top:3px"></div>
           <label class="f">Cuota según plazo y forma de pago · toque la cuota que elija el cliente${ii(NV_SUG_INFO, 'Plazo sugerido')}</label><div id="nvProy" style="overflow-x:auto"></div>
-          <div id="nvRes"></div>
           <div id="nvFp"></div>
           <div id="nvSelTxt" class="small" style="margin-top:6px"></div>
           <div class="nv-acc"><button class="btn ghost" id="nvCtB">${ico('file', 'sm')} Ver contrato</button><button class="btn pri" id="nvGenB">Generar solicitud</button></div>
         </div>` : ''}
       </div>
       <div class="nv-vc">
+        ${puede ? '<div id="nvRes" class="nv-res-col"></div>' : ''}
         ${puede ? `<div class="card"><h4 class="sec" style="margin-top:0">Respuesta del cliente</h4>
           <div class="nv-rb">${NV_BTN.map(k => `<button type="button" class="btn ghost sm" data-nvr="${k}">${NV_RES[k][0]}</button>`).join('')}</div>
           <div id="nvForm" class="hidden">
@@ -5904,7 +5910,7 @@ function nvVistaPintar(w, id){
       q('#nvCtB').disabled = !okC; q('#nvGenB').disabled = !okS;
       const falta = [!dniOk() ? 'la identidad' : '', !(sel.monto > 0) ? 'el monto' : '', sel.cond && !String(sel.condNota || '').trim() ? 'qué se condona' : '', !(sel.plazo && sel.frec) ? 'la cuota (plazo y forma de pago)' : '',
         !fpDias() ? 'las fechas de pago' : !sel.fp.ok ? 'confirmar las fechas de pago con el cliente' : fpCambio() && !sel.fp.comps.length ? 'subir los comprobantes de pago (pide cambiar las fechas)' : ''].filter(Boolean);
-      const c = sel.plazo && sel.frec && sel.monto > 0 ? nvCuota(sel.monto, sel.plazo, sel.frec, sel.tasa) : null;
+      const c = sel.plazo && sel.frec && sel.monto > 0 ? nvCuota(sel.monto, sel.plazo, sel.frec, sel.tasa, sel.ins) : null;
       q('#nvRes').innerHTML = nvResumenHTML(r, sel, c, dniOk(), fpDias(), sel.fp.ok);
       q('#nvCardDl').onclick = ev => run(ev.currentTarget, () => nvResumenDescargar(r));
       q('#nvSelTxt').innerHTML = bloqueo ? '' : falta.length ? `<div class="muted">Falta ${falta.join(', ')}${!dniOk() ? ' (para ver el contrato y generar la solicitud)' : ''}.</div>` : '';
@@ -5952,7 +5958,7 @@ function nvVistaPintar(w, id){
     };
     const pintarProy = () => {
       if (sel.plazoAuto) sel.plazo = nvPlazoSug(sel.monto);
-      q('#nvProy').innerHTML = nvProyeccionHTML(sel.monto, sel.plazo, sel.frec, sel.tasa, false, nvPlazoSug(sel.monto));
+      q('#nvProy').innerHTML = nvProyeccionHTML(sel.monto, sel.plazo, sel.frec, sel.tasa, false, nvPlazoSug(sel.monto), sel.ins);
       q('#nvProy').querySelectorAll('[data-pl]').forEach(td => td.onclick = () => { sel.plazo = +td.dataset.pl; sel.frec = td.dataset.fr; sel.plazoAuto = false; pintarProy(); });
       pintarFp();
       const base = abajo100(tot - (sel.cond || 0)), dif = Math.round((sel.monto - base) * 100) / 100;
@@ -6054,7 +6060,6 @@ function nvResumenHTML(r, sel, c, dniOk, dias, fpOk){
         <div class="nvc-g">
           <div><span>Monto del préstamo</span><b>${sel.monto > 0 ? nvL2(sel.monto) : falta}</b></div>
           <div><span>Plazo</span><b>${sel.plazo ? `${sel.plazo} meses` : falta}</b></div>
-          <div><span>Tasa</span><b>${pctT(sel.tasa)} mensual</b></div>
         </div>
         <div class="nvc-fp"><span>Fechas de pago</span><b>${dias ? `Los días ${dias.length === 2 ? `${dias[0]} y ${dias[1]}` : dias[0]} de cada mes` : falta}</b>${dias && !fpOk ? '<small class="nvc-f">Falta que el cliente las confirme</small>' : ''}</div>
       </div>
@@ -6074,26 +6079,29 @@ async function nvResumenDescargar(r){
 const abajo100 = v => Math.max(0, Math.floor((+v || 0) / 100 + 1e-9) * 100);
 const NV_NOTA_REDONDEO = 'Redondeo a cientos del monto';
 // Cuota nivelada: mensual = monto ÷ plazo + monto × tasa mensual; por pago = mensual ÷ frecuencia (igual que el análisis)
-function nvCuota(monto, plazo, tipoPago, tasa = tasasSol(null, false, null).n){
+// ins: saldos insolutos (sistema francés, modulos/comun/insoluto.js); si no, nivelado (interés plano sobre el monto)
+const NV_TASA_INS = 0.20;
+function nvCuota(monto, plazo, tipoPago, tasa = tasasSol(null, false, null).n, ins){
+  if (ins){ const x = insoluto(monto, tasa, plazo, tipoPago); if (x) return { mes: x.mes, cuota: x.cuota, pagos: x.n, total: x.total, tasa, f: x.f, ins: true }; }
   const f = FREC[tipoPago] || 1, mes = monto / plazo + monto * tasa, pagos = Math.round(plazo * f), cuota = mes / f;
   return { mes, cuota, pagos, total: cuota * pagos, tasa, f };
 }
 const NV_FREC_TXT = { Semanal:'semanal', Quincenal:'quincenal', Mensual:'mensual' };
 // Cuotas por plazo en las dos formas de pago (quincenal y mensual); se elige tocando la cuota
 // soloVer: para el analista; la tabla no se toca, solo marca la cuota que se eligió
-function nvProyeccionHTML(monto, plazo, frec, tasa, soloVer, sug){
+function nvProyeccionHTML(monto, plazo, frec, tasa, soloVer, sug, ins){
   if (!(monto > 0)) return '<div class="small muted">Escriba el monto para ver las cuotas.</div>';
   const t = tasa || tasasSol(null, false, null).n;
-  const celda = (n, fr) => { const c = nvCuota(monto, n, fr, t), on = plazo === n && frec === fr;
+  const celda = (n, fr) => { const c = nvCuota(monto, n, fr, t, ins), on = plazo === n && frec === fr;
     return `<td class="num nv-cel${on ? ' on' : ''}"${soloVer ? ' style="cursor:default"' : ` data-pl="${n}" data-fr="${fr}"`}><span class="nv-rd"></span><b>${L(c.cuota.toFixed(2))}</b><small>${c.pagos} pagos</small></td>`; };
   return `<table class="t nv-proy"><thead><tr><th>Plazo</th><th class="num">Quincenal</th><th class="num">Mensual</th></tr></thead><tbody>
     ${NV_PLAZOS.map(n => `<tr${n === sug ? ' class="nv-sug"' : ''}><td>${n} meses${n === sug ? ' <span class="chip c-teal">Sugerido</span>' : ''}</td>${celda(n, 'Quincenal')}${celda(n, 'Mensual')}</tr>`).join('')}
-  </tbody></table><div class="small muted" style="margin-top:4px">Tasa nivelada ${pctT(t)} mensual${Math.abs(t - 0.14) < 1e-9 ? ' (normal)' : ''}${soloVer ? '' : '; el analista la confirma'}. Cuota quincenal = cuota mensual ÷ 2.</div>`;
+  </tbody></table><div class="small muted" style="margin-top:4px">${ins ? `Saldos insolutos, tasa ${pctT(t)} mensual${ii(`Cuota fija con interés sobre el saldo (sistema francés): ${pctT(t)} mensual, ${pctT(t / 2)} por quincena. La última cuota puede variar unos centavos. Al cliente se le presenta como préstamo nivelado.${soloVer ? '' : ' El analista confirma la tasa.'}`, 'Cálculo de la cuota')}` : `Tasa nivelada ${pctT(t)} mensual${Math.abs(t - 0.14) < 1e-9 ? ' (normal)' : ''}${soloVer ? '' : '; el analista la confirma'}. Cuota quincenal = cuota mensual ÷ 2.`}</div>`;
 }
 // Generar la solicitud con lo definido en la vista (identidad, monto, plazo y forma de pago): solo pide teléfono y nota
 // op (asesor desde Nueva solicitud): { titulo, ruta: () => path del contrato, crear: ({ path, tel, nota }) => res, despues: res => {} }
 function nvSolicitudDlg(r, sel, vista, op = {}){
-  const c = nvCuota(sel.monto, sel.plazo, sel.frec, sel.tasa), fx = NV_FREC_TXT[sel.frec], tot = nvTotal(r);
+  const c = nvCuota(sel.monto, sel.plazo, sel.frec, sel.tasa, sel.ins), fx = NV_FREC_TXT[sel.frec], tot = nvTotal(r);
   const cf = { blob: null, n: 0, url: null };
   // Fechas de pago confirmadas (solo desde la vista del gestor)
   const fpD = sel.fp ? nvDiasDe(sel.fp.d1, sel.frec) : null, fpC = fpD ? nvFechasCambian(nvDiasAntes(r), sel.frec, fpD) : false, comps = fpD ? sel.fp.comps : [];
@@ -6137,11 +6145,11 @@ function nvSolicitudDlg(r, sel, vista, op = {}){
         if (e2) throw e2; compPaths.push(cp);
       }
     }
-    const nota = [q('#nsNota').value.trim(), `Cuota ${fx} estimada ${L(c.cuota.toFixed(2))} (${c.pagos} pagos, tasa ${pctT(c.tasa)}).`].filter(Boolean).join(' ');
+    const nota = [q('#nsNota').value.trim(), `Cuota ${fx} estimada ${L(c.cuota.toFixed(2))} (${c.pagos} pagos, tasa ${pctT(c.tasa)}${c.ins ? ', saldos insolutos' : ''}).`].filter(Boolean).join(' ');
     if (op.crear){ const res = await op.crear({ path, tel: q('#nsTel').value, nota }); await cerrarDialogo(w); await op.despues?.(res); return; }
     const res = await rpc('niv_crear_solicitud', { p_id: r.id, p_dni: dni, p_telefono: q('#nsTel').value, p_monto: sel.monto, p_plazo: sel.plazo, p_tipo_pago: sel.frec, p_tasa: sel.tasa, p_nota: nota,
       p_condonacion: sel.cond || null, p_condonacion_nota: sel.cond ? (sel.condNota || '').trim() : null, p_contrato: path,
-      ...(fpD ? { p_dias: fpD, p_dias_cambio: fpC, p_comprobantes: compPaths } : {}) });
+      ...(fpD ? { p_dias: fpD, p_dias_cambio: fpC, p_comprobantes: compPaths } : {}), ...(sel.ins ? { p_insoluto: true } : {}) });
     await cerrarDialogo(w);
     if (vista && vista.isConnected) await nvRefrescarVista(vista, r.id); else { await nvCargar(true); if (S.tab === 'nivelado') pintarNivelado(); }
     toast(`Solicitud ${res?.codigo || ''} enviada a análisis`);
@@ -12900,25 +12908,26 @@ function negDatos(s){
   const k = +s.saldo_capital || 0, i = +s.saldo_intereses || 0, cd = +s.condonacion_monto || 0;
   const calc = s.tipo === 'cambio_modalidad' ? abajo100(k + i - cd) : Math.max(0, +(k + i - cd).toFixed(2));
   const monto = s.monto_solicitado != null && s.monto_solicitado !== '' ? +s.monto_solicitado : calc;
-  const tasa = s.tasa_nivelado != null && s.tasa_nivelado !== '' ? +s.tasa_nivelado : (s.tipo === 'cambio_modalidad' ? 0.14 : null);
+  const ins = s.tipo === 'cambio_modalidad' && s.plan_pago === 'insoluto';
+  const tasa = s.tasa_nivelado != null && s.tasa_nivelado !== '' ? +s.tasa_nivelado : (s.tipo === 'cambio_modalidad' ? (ins ? NV_TASA_INS : 0.14) : null);
   const n = +s.plazo_meses || 0;
-  const cuota = monto && n && tasa != null ? monto / n + monto * tasa : null;
+  const cuota = monto && n && tasa != null ? (ins ? insoluto(monto, tasa, n, s.tipo_pago || 'Quincenal')?.mes ?? null : monto / n + monto * tasa) : null;
   const faltan = [];
   if (!n) faltan.push('plazo'); if (tasa == null) faltan.push('tasa');
   if (s.saldo_capital == null || s.saldo_capital === '') faltan.push('capital');
   if (s.saldo_intereses == null || s.saldo_intereses === '') faltan.push('intereses');
-  return { k, i, cd, calc, monto, tasa, n, cuota, faltan };
+  return { k, i, cd, calc, monto, tasa, n, cuota, faltan, ins };
 }
 // Desglose de cuotas por plazo y forma de pago para el analista, con la cuota que se eligió marcada (solo lectura)
 function negProyHTML(s){
   if (s.tipo !== 'cambio_modalidad') return '';
   const d = negDatos(s); if (!(d.monto > 0) || d.tasa == null) return '';
   const fr = ['Quincenal', 'Mensual', 'Semanal'].includes(s.tipo_pago) ? s.tipo_pago : null;
-  const c = d.n && fr ? nvCuota(d.monto, d.n, fr, d.tasa) : null;
+  const c = d.n && fr ? nvCuota(d.monto, d.n, fr, d.tasa, d.ins) : null;
   const quien = S.perfiles?.[s.creado_por]?.nombre ? esc(S.perfiles[s.creado_por].nombre) : s.campana === 'nivelado' ? 'el gestor' : 'el asesor';
   return `<label class="f">Cuota según plazo y forma de pago</label>
     ${c ? `<div class="small" style="margin:2px 0 6px"><b>Eligió ${quien}: ${d.n} meses, pago ${NV_FREC_TXT[fr]} de ${L(c.cuota.toFixed(2))}</b> (${c.pagos} pagos, tasa ${pctT(d.tasa)}).</div>` : '<div class="small muted" style="margin:2px 0 6px">Todavía no se ha elegido el plazo y la forma de pago.</div>'}
-    <div style="overflow-x:auto">${nvProyeccionHTML(d.monto, d.n, fr, d.tasa, true)}</div>`;
+    <div style="overflow-x:auto">${nvProyeccionHTML(d.monto, d.n, fr, d.tasa, true, null, d.ins)}</div>`;
 }
 // Fechas de pago que el gestor confirmó con el cliente y, si pidió cambiarlas, sus comprobantes de pago
 function negFechasHTML(s){
