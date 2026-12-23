@@ -1683,6 +1683,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
 <link rel="stylesheet" href="modulos/cobro-wa.css?v=5">
+<link rel="stylesheet" href="modulos/cobro-gestion.css?v=1">
 <link rel="stylesheet" href="modulos/familia.css?v=4">
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
 <link rel="stylesheet" href="modulos/wa-avisos.css?v=1">
@@ -1765,7 +1766,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/ruta-zonas.js?v=4"></script>
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
-<script src="modulos/cobro-wa.js?v=12"></script>
+<script src="modulos/cobro-wa.js?v=13"></script>
 <script src="modulos/familia.js?v=5"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
 <script src="modulos/wa-seguimiento.js?v=7"></script>
@@ -1775,7 +1776,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-23.0100';
+const APP_VER = '2026-12-23.0200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1786,6 +1787,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-23.0200', f:'23 de diciembre de 2026', items:[
+    { i:'•', t:'Gestión de cobro más fácil y rápida', r:['gestor','admin'],
+      d:'La pantalla del cliente en Cobro usa todo el ancho. Arriba va la tarjeta del cliente con su foto, código, antigüedad, lo que debe para ponerse al día y la cancelación total; si el crédito está bloqueado o vetado, la tarjeta sale en rojo. Debajo, una fila con la promesa, el último pago, la cuota, los pagos tardíos, el trabajo y el disponible. Los 4 resultados más usados son botones grandes y los demás están en «Otros resultados». El historial, las cuotas, los préstamos, la ubicación y la familia quedan en pestañas. En la lista de la izquierda, los clientes con más de 25 días de atraso salen en rojo.' } ] },
   { v:'2026-12-22.1700', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'Cámbiate a nivelado: la pantalla se ajusta al celular', r:['gestor','admin'],
       d:'En el celular, la tarjeta para el cliente ya no se sale por la derecha. La tabla de cuotas se desliza de lado dentro de su espacio.' } ] },
@@ -6977,26 +6981,45 @@ function cbVistaPintar(w, k){
   const pg = c.pg || {}, sig = cbSiguiente(k);
   const mods = [...new Set(c.cuotas.map(x => cbMod(x.m)).concat(c.prest.map(x => cbMod(x.t))).filter(Boolean))];
   if (!CB_CANAL[st.canal]) st.canal = 'whatsapp';
-  const resBtns = cbResActivos().map(r => `<button type="button" data-cbr="${r}" class="${st.res === r ? 'on' : ''}">${esc(CB_RES[r]?.[0] || r)}</button>`).join('');
+  // (23-dic-2026, Somar) Gestión más fácil y rápida: tarjeta del cliente con foto, montos y datos clave arriba;
+  // chat y registrar gestión al lado; historial, cuotas, préstamos, ubicación y familia en pestañas.
+  const activos = cbResActivos(), PRINC = { contactado:'check', no_contesta:'x', promesa:'cal', ya_pago:'cash' };
+  const princ = activos.filter(r => PRINC[r]), otros = activos.filter(r => !PRINC[r]);
+  if (st.res && otros.includes(st.res)) st.mas = true;
+  const rb = r => `<button type="button" data-cbr="${r}" class="${st.res === r ? 'on' : ''}">${PRINC[r] ? `<i class="cbg-ri ${r}">${ico(PRINC[r], 'sm')}</i>` : ''}${esc(PRINC[r] && r === 'promesa' ? 'Promesa' : CB_RES[r]?.[0] || r)}</button>`;
+  const resBtns = `<div class="cbg-rp">${princ.map(rb).join('')}</div>${otros.length ? `<button type="button" class="cbg-mas" data-cbmas aria-expanded="${st.mas ? 'true' : 'false'}">Otros resultados ${ico(st.mas ? 'chevU' : 'chevD', 'sm')}${st.mas ? '' : `<span>${esc(otros.map(r => CB_RES[r]?.[0] || r).join(', '))}</span>`}</button>${st.mas ? `<div class="cbg-ro">${otros.map(rb).join('')}</div>` : ''}` : ''}`;
   const montoN = cbMonto(st.monto);
-  w.querySelector('[data-b]').innerHTML = `<div class="cb-vx"><aside class="cbw-lista" aria-label="Clientes de la lista">${cbwListaHTML(k)}</aside><div class="cb-vmain"><div class="cb-vh">
-      <div class="row cb-chips">${mods.map(x => `<span class="chip c-blue">${esc(x)}</span>`).join('')}${c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias === 0 ? 'Vence hoy' : c.dias + ' días de atraso'}</span>`}${c.aldia ? '' : `<span class="chip c-gray">${c.nq} cuota${c.nq === 1 ? '' : 's'}</span>`}${c.hq ? c.hq.pag ? '<span class="chip c-green">Cuota de hoy pagada</span>' : `<span class="chip c-amber">Cuota hoy${c.hq.est ? ' (según día de pago)' : ''}</span>` : ''}${c.prHoy && c.prHoy.estado !== 'cumplida' ? '<span class="chip c-amber">Promesa para hoy</span>' : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : ''}${cbPresChip(c, true)}</div>
-      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${tel ? `<a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>` : '<span class="small muted">Sin teléfono en VerifyCredit ni en YIT.</span>'}
-        ${cbTelsSec(c).map(x => `<a class="mt-b gh" href="tel:${telLimpio(x[0])}" title="Secundario${x[1] ? ' · ' + esc(rfFd(x[1])) : ''}${x[2] ? ' · ' + esc(x[2]) : ''}">${ico('phone')}${esc(telFmt(x[0]))}<span class="small muted" style="margin-left:4px">sec.</span></a>`).join('')}
-        ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}${c.cid && es('admin') && typeof abrirFichaCliente === 'function' ? `<button class="mt-b gh" data-cbficha title="Ficha del cliente en VerifiCrédito">${ico('user')}Abrir ficha</button>` : ''}${soloPresencial() ? '' : `<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Solicitud de refinanciamiento</button>`}${sig ? `<button class="mt-b gh" data-cbsig>Saltar al siguiente ${ico('chevR')}</button>` : ''}</div></div>
-    <div class="cb-vg"><div class="cb-vl">
-      <div id="cbwBox"></div>
-      <div class="mt-kpis" style="margin-top:12px">${k2('Interés pendiente', cbL(c.ip), 'suma a la meta')}${k2('Capital pendiente', cbL(c.cp), c.niv ? (c.ins ? 'cuotas insolutas' : 'cuotas niveladas') : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div>
-      <div class="card" id="cbUbic"><div class="mt-sec" style="margin:0 0 8px">Ubicación</div><div class="small muted">Cargando…</div></div>
-      <div class="mt-sec">Pagos</div>
-      <div class="mt-kpis">${k2('Pagos registrados', pg.n || 0)}${k2('Pagos tardíos', pg.tardios || 0, `más de ${P.dias_tardio ?? 3} días después de la cuota`, pg.tardios ? '' : 'g')}${k2('Mayor atraso al pagar', pg.max != null ? pg.max + ' días' : '—')}</div>
-      <div class="card"><div class="mt-sec" style="margin:0 0 8px">Historial del cliente <small>cobro, promesas, pagos y nivelado</small></div><div id="cbHist"><div class="small muted">Cargando…</div></div></div>
-    </div><div class="cb-vr">
-      <div class="card cb-form"><div class="mt-sec" style="margin:0 0 8px">Registrar gestión</div>
-        <div class="seg cb-canal">${Object.entries(CB_CANAL).map(([v, [t, i]]) => `<button type="button" data-cbc="${v}" class="${st.canal === v ? 'on' : ''}">${ico(i, 'sm')}${t}</button>`).join('')}</div>
-        <label class="f">Resultado</label><div class="cb-rb">${resBtns}</div>
+  const ult = c.cuotas.slice().sort((a, b) => String(b.f).localeCompare(String(a.f)))[0];
+  const tile = (t, v, s, cls = '', id = '') => `<div class="cbg-dato ${cls}"${id ? ` id="${id}"` : ''}><span>${t}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
+  const vtab = CB.vtab || 'hist', tabs = [['hist', 'Historial'], ['cuotas', `Cuotas (${c.cuotas.length})`], ['prest', `Préstamos (${c.prest.length})`], ['ubic', 'Ubicación'], ['fam', 'Familia y referencias']];
+  const panelTabs = `<div class="cbg-tabs" role="tablist">${tabs.map(([v, t]) => `<button type="button" role="tab" data-cbtab="${v}" aria-selected="${vtab === v}" class="${vtab === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="cbg-pane${vtab === 'hist' ? ' on' : ''}" data-pane="hist"><div class="card"><div id="cbHist"><div class="small muted">Cargando…</div></div></div></div>
+    <div class="cbg-pane${vtab === 'cuotas' ? ' on' : ''}" data-pane="cuotas"><div class="mt-sec">Cuotas pendientes${ii(`<p><b>Nivelado:</b> interés pendiente = Balance total − Capital (si da menos de cero, 0).</p><p><b>Solo interés:</b> todo el Balance total es interés.</p>${c.prest.some(p => p.resid) ? `<p>Las cuotas de un préstamo viejo con saldo de capital menor a ${rfL0(CB_RES_CAP())} no cuentan en los días de atraso cuando el cliente tiene otro préstamo activo.</p>` : ''}`, 'Interés pendiente')} <small>reporte del ${rfFd(CB.d.fecha_cuotas)}</small></div>
+      <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Fecha cuota</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Balance total</th><th class="num">Interés pend.</th><th class="num">Capital pend.</th><th class="num">Atraso</th></tr></thead>
+        <tbody>${c.cuotas.map(filaQ).join('')}</tbody></table></div>
+      <div class="mt-kpis" style="margin-top:12px">${k2('Interés pendiente', cbL(c.ip), 'suma a la meta')}${k2('Capital pendiente', cbL(c.cp), c.niv ? (c.ins ? 'cuotas insolutas' : 'cuotas niveladas') : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div></div>
+    <div class="cbg-pane${vtab === 'prest' ? ' on' : ''}" data-pane="prest"><div class="mt-sec">Préstamos${c.prest.length ? ii('Disponible para refinanciamiento = capital inicial − saldo de capital.', 'Disponible') : ''} <small>${c.prest.length ? `lista del ${rfFd(CB.d.fecha_prestamos)} · disponible total ${rfL0(c.disp)}` : ''}</small></div>
+      ${c.prest.length ? `<div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Desembolso</th><th class="num">Capital inicial</th><th class="num">Saldo capital</th><th class="num">Disponible</th><th class="num">Balance total</th><th>Día de pago</th></tr></thead>
+        <tbody>${c.prest.map(filaP).join('')}</tbody></table></div>` : '<div class="card small muted">El cliente no aparece en la última lista de préstamos cargada.</div>'}
+      <div class="mt-kpis" style="margin-top:12px">${k2('Pagos registrados', pg.n || 0)}${k2('Pagos tardíos', pg.tardios || 0, `más de ${P.dias_tardio ?? 3} días después de la cuota`, pg.tardios ? '' : 'g')}${k2('Mayor atraso al pagar', pg.max != null ? pg.max + ' días' : '—')}</div></div>
+    <div class="cbg-pane${vtab === 'ubic' ? ' on' : ''}" data-pane="ubic"><div class="card" id="cbUbic"><div class="mt-sec" style="margin:0 0 8px">Ubicación</div><div class="small muted">Cargando…</div></div></div>
+    <div class="cbg-pane${vtab === 'fam' ? ' on' : ''}" data-pane="fam"><div id="cbFamBox"></div></div>`;
+  w.querySelector('[data-b]').innerHTML = `<div class="cb-vx"><aside class="cbw-lista" aria-label="Clientes de la lista">${cbwListaHTML(k)}</aside><div class="cb-vmain">
+    <div id="cbgHead">${cbgHeadHTML(c, st, sig, tel, mods)}</div>
+    <div class="cbg-datos">
+      <div id="cbPrBox">${cbgPromTile(c.pr && c.pr.estado !== 'cumplida' ? c.pr : null)}</div>
+      ${tile('Último pago', '…', '', '', 'cbUltPago')}
+      ${tile('Cuota', ult ? rfL0((+ult.cap || 0) + (+ult.i || 0)) : '—', c.prest[0]?.dia ? 'paga ' + esc(c.prest[0].dia) : '')}
+      ${tile('Pagos tardíos', `${pg.tardios || 0} de ${pg.n || 0}`, pg.max != null ? `mayor atraso ${pg.max} d` : 'sin atrasos al pagar', pg.tardios ? 'rojo' : '')}
+      <div id="cbgTrab">${cbgTrabTile(k)}</div>
+      ${tile('Disponible refi.', rfL0(c.disp || 0), c.prest.length ? `${c.prest.length} préstamo${c.prest.length === 1 ? '' : 's'}` : '')}
+    </div>
+    <div class="cbg-g2${cbwOn() ? '' : ' sinchat'}"><div class="cbg-izq">${cbwOn() ? '<div id="cbwBox"></div>' : panelTabs}</div><div class="cbg-der">
+      <div class="card cb-form"><div class="cbg-fh"><div class="mt-sec" style="margin:0">Registrar gestión</div>
+        <div class="seg cb-canal">${Object.entries(CB_CANAL).map(([v, [t, i]]) => `<button type="button" data-cbc="${v}" class="${st.canal === v ? 'on' : ''}">${ico(i, 'sm')}${t}</button>`).join('')}</div></div>
+        <div class="cbg-res">${resBtns}</div>
         ${st.res === 'promesa' ? `<div class="cb-prf"><div><label class="f">Fecha de la promesa</label><input type="date" id="cbPf" min="${hoyHN()}" max="${cbMas(hoyHN(), 45)}" value="${esc(st.fecha)}"></div>
-          <div><label class="f">Hora (opcional)</label><input type="time" id="cbPh" value="${esc(st.hora)}"><div class="small muted">Se le avisa a esa hora. Sin hora, el aviso llega a las 8:30 a. m.</div></div>
+          <div><label class="f">Hora (opcional)${ii('Se le avisa a esa hora. Sin hora, el aviso llega a las 8:30 a. m.', 'Hora de la promesa')}</label><input type="time" id="cbPh" value="${esc(st.hora)}"></div>
           <div><label class="f">Monto</label><input id="cbPm" inputmode="decimal" placeholder="Ej. 1500+300" value="${esc(st.monto)}"><div class="small ${montoN == null && st.monto ? 'cb-err' : 'muted'}" id="cbPmv">${st.monto ? montoN == null ? 'Monto no válido' : '= ' + cbL(montoN) : 'Puede escribir operaciones: 1500+300'}</div></div></div>` : ''}
         ${st.res === 'ya_pago' ? (() => { const pm = cbMonto(st.pago), r = cbReparto(c, pm || 0), vc = c.vc || [];
           if (vc.length && !vc.some(p => String(p.pid) === String(st.pagoP))) st.pagoP = vc[0].pid;
@@ -7008,22 +7031,12 @@ function cbVistaPintar(w, k){
           <div class="cb-rep" id="cbYr"><span class="chip c-teal">VerifiCrédito</span> Se registra en el préstamo${ii('El pago cubre primero mora, luego intereses y el resto a capital, empezando por la cuota más vieja. Entra a caja sin conciliar hasta que administración lo revise.', 'Cómo se aplica el pago')}</div>`
           : `<div class="cb-rep" id="cbYr">${cbRepHTML(r, pm, st.pago)}</div>`}</div>`; })() : ''}
         ${st.res === 'ya_pago' ? cbwRestoHTML(c, st) : ''}
-        <label class="f">Comentario</label><textarea id="cbCom" rows="3" placeholder="Qué dijo el cliente">${esc(st.com)}</textarea>
-        <div class="btns"><button class="btn ok" id="cbGuardar" ${st.res ? '' : 'disabled'}>${ico('check', 'sm')} Guardar</button>${sig ? `<button class="btn pri" id="cbGuardarSig" ${st.res ? '' : 'disabled'}>Guardar y siguiente</button>` : ''}</div></div>
+        <label class="sr" for="cbCom">Nota</label><textarea id="cbCom" class="cbg-nota" rows="1" placeholder="Nota (opcional): qué dijo el cliente">${esc(st.com)}</textarea>
+        <div class="cbg-gs">${sig ? `<button class="btn pri" id="cbGuardarSig" ${st.res ? '' : 'disabled'}>Guardar y siguiente ${ico('chevR', 'sm')}</button>` : ''}<button class="btn ${sig ? 'ghost' : 'pri'}" id="cbGuardar" ${st.res ? '' : 'disabled'}>${ico('check', 'sm')} ${sig ? 'Solo guardar' : 'Guardar'}</button></div></div>
       <div id="cbVisBox"></div>
-      <div id="cbFamBox"></div>
-      <div id="cbPrBox"></div>
     </div></div>
-    <div class="cb-tablas">
-      <div class="mt-sec">Cuotas pendientes${ii(`<p><b>Nivelado:</b> interés pendiente = Balance total − Capital (si da menos de cero, 0).</p><p><b>Solo interés:</b> todo el Balance total es interés.</p>${c.prest.some(p => p.resid) ? `<p>Las cuotas de un préstamo viejo con saldo de capital menor a ${rfL0(CB_RES_CAP())} no cuentan en los días de atraso cuando el cliente tiene otro préstamo activo.</p>` : ''}`, 'Interés pendiente')} <small>reporte del ${rfFd(CB.d.fecha_cuotas)}</small></div>
-      <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Fecha cuota</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Balance total</th><th class="num">Interés pend.</th><th class="num">Capital pend.</th><th class="num">Atraso</th></tr></thead>
-        <tbody>${c.cuotas.map(filaQ).join('')}</tbody></table>
-</div>
-      <div class="mt-sec">Préstamos${c.prest.length ? ii('Disponible para refinanciamiento = capital inicial − saldo de capital.', 'Disponible') : ''} <small>${c.prest.length ? `lista del ${rfFd(CB.d.fecha_prestamos)} · disponible total ${rfL0(c.disp)}` : ''}</small></div>
-      ${c.prest.length ? `<div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Desembolso</th><th class="num">Capital inicial</th><th class="num">Saldo capital</th><th class="num">Disponible</th><th class="num">Balance total</th><th>Día de pago</th></tr></thead>
-        <tbody>${c.prest.map(filaP).join('')}</tbody></table></div>`
-        : '<div class="card small muted">El cliente no aparece en la última lista de préstamos cargada.</div>'}
-    </div></div></div>`;
+    ${cbwOn() ? `<div class="cbg-abajo">${panelTabs}</div>` : ''}
+  </div></div>`;
   const q = s => w.querySelector(s);
   const guardarSt = () => { if (q('#cbCom')) st.com = q('#cbCom').value; if (q('#cbPf')) st.fecha = q('#cbPf').value; if (q('#cbPh')) st.hora = q('#cbPh').value; if (q('#cbPm')) st.monto = q('#cbPm').value; if (q('#cbYm')) st.pago = q('#cbYm').value; if (q('#cbYf')) st.pagoF = q('#cbYf').value; if (q('#cbYb')) st.pagoB = q('#cbYb').value; if (q('#cbYp')) st.pagoP = q('#cbYp').value; if (q('#cbYrf')) st.restoF = q('#cbYrf').value; if (q('#cbYrm')) st.restoM = q('#cbYrm').value; };
   w._guardarSt = guardarSt;
@@ -7037,11 +7050,22 @@ function cbVistaPintar(w, k){
     if (typeof docPreparar === 'function'){ f = await docPreparar(f, { titulo:'Comprobante del pago' }); if (!f) return; }   // foto: recortar y girar
     st.pagoC = f; if (q('#cbYcn')) q('#cbYcn').textContent = f.name; };
   if (q('#cbPm')) q('#cbPm').oninput = e => { const n = cbMonto(e.target.value); st.monto = e.target.value; const v = q('#cbPmv'); v.textContent = !e.target.value ? 'Puede escribir operaciones: 1500+300' : n == null ? 'Monto no válido' : '= ' + cbL(n); v.className = 'small ' + (n == null && e.target.value ? 'cb-err' : 'muted'); };
-  if (q('[data-cbsig]')) q('[data-cbsig]').onclick = () => { guardarSt(); cbVistaPintar(w, sig.k); w.scrollTop = 0; };
-  if (q('[data-cbwa]')) q('[data-cbwa]').onclick = () => { guardarSt(); cbWhatsApp(c, st, () => { const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; }); };
-  // Si la gestión se abrió desde la ficha de este mismo cliente, "Abrir ficha" vuelve a esa ficha
-  if (q('[data-cbficha]')) q('[data-cbficha]').onclick = () => { guardarSt(); if (w._fichaCid && w._fichaCid === c.cid) return cerrarDialogo(w); abrirFichaCliente(c.cid); };
-  if (q('[data-cbrefi]')) q('[data-cbrefi]').onclick = e => { guardarSt(); cbRefiDlg(c, st, w, e.currentTarget); };
+  const enlazarHead = () => {
+    if (q('[data-cbsig]')) q('[data-cbsig]').onclick = () => { guardarSt(); cbVistaPintar(w, sig.k); w.scrollTop = 0; };
+    if (q('[data-cbwa]')) q('[data-cbwa]').onclick = () => { guardarSt(); cbWhatsApp(c, st, () => { const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; }); };
+    // Si la gestión se abrió desde la ficha de este mismo cliente, "Ficha" vuelve a esa ficha
+    if (q('[data-cbficha]')) q('[data-cbficha]').onclick = () => { guardarSt(); if (w._fichaCid && w._fichaCid === c.cid) return cerrarDialogo(w); abrirFichaCliente(c.cid); };
+    if (q('[data-cbrefi]')) q('[data-cbrefi]').onclick = e => { guardarSt(); cbRefiDlg(c, st, w, e.currentTarget); };
+  };
+  enlazarHead();
+  // Cuando llegan los datos del perfil (código, foto, bloqueado, antigüedad, trabajo) se repinta solo la tarjeta
+  w._fichaLista = () => { if (w._k !== k) return; const h = q('#cbgHead'); if (h){ h.innerHTML = cbgHeadHTML(c, st, sig, tel, mods); enlazarHead(); }
+    const t = q('#cbgTrab'); if (t) t.innerHTML = cbgTrabTile(k);
+    const li = w.querySelector(`[data-cbwli="${CSS.escape(k)}"] .cbw-av`); if (li && CBW.fotos[k]) li.outerHTML = cbwAvatar(c, 'sm'); };
+  if (q('[data-cbmas]')) q('[data-cbmas]').onclick = () => { guardarSt(); st.mas = !st.mas; const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; };
+  w.querySelectorAll('[data-cbtab]').forEach(b => b.onclick = () => { CB.vtab = b.dataset.cbtab;
+    w.querySelectorAll('[data-cbtab]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+    w.querySelectorAll('.cbg-pane').forEach(x => x.classList.toggle('on', x.dataset.pane === CB.vtab)); });
   const guardar = async (siguiente, btn) => run(btn, async () => {
     guardarSt();
     if (!st.res) throw new Error('Elija el resultado de la gestión');
@@ -7097,22 +7121,83 @@ function cbVistaPintar(w, k){
   q('#cbGuardar').onclick = e => guardar(false, e.target);
   if (q('#cbGuardarSig')) q('#cbGuardarSig').onclick = e => guardar(true, e.target);
   vsFicha(w, c, null);
+  cbgFicha(w, c);
   cbHistorial(w, c);
   rtUbicCard(w, c);
   cbwPintar(w, c);
   if (typeof famCobroPintar === 'function') famCobroPintar(w, c);
 }
+// ===== Gestión de cobro: tarjeta del cliente (23-dic-2026, Somar) =====
+// Datos del perfil (código, foto, bloqueado/vetado, antigüedad, trabajo y cancelación de préstamos de VerifyCredit), una vez por cliente
+const CBF = { d:{}, p:{} };
+function cbgFicha(w, c){
+  const k = c.k;
+  if (k in CBF.d){ if (w._fichaLista) w._fichaLista(); return; }
+  if (CBF.p[k]) return;
+  CBF.p[k] = rpc('cobro_cliente_ficha', { p_clave:k }).then(async r => {
+    CBF.d[k] = r || null;
+    if (r?.foto && !CBW.fotos[k]){ try { const { data:f } = await sb.storage.from('clientes').createSignedUrl(r.foto, 3600); if (f?.signedUrl) CBW.fotos[k] = f.signedUrl; } catch(e){} }
+  }, () => { CBF.d[k] = null; }).finally(() => { delete CBF.p[k]; if (w.isConnected && w._k === k && w._fichaLista) w._fichaLista(); });
+}
+const cbgBloq = fx => !!fx && /bloqueado|vetado/i.test(fx.estado || '');
+function cbgAntig(fx){
+  if (!fx?.desde || typeof clMeses !== 'function') return '';
+  const t = clTiempo(clMeses(fx.desde)), aprox = fx.desde_fuente === 'aprox', reg = fx.desde_fuente === 'registro';
+  return `<span class="cbg-antig">${reg ? 'Registrado' : 'Cliente desde'} ${fechaDMY(fx.desde)} · <b>${aprox ? 'aprox. ' : ''}${t}</b>${ii(reg ? 'No hay préstamos registrados: cuenta desde que se registró el cliente.' : aprox ? 'Cuenta desde el préstamo más viejo de la lista de YIT. El cliente puede tener préstamos anteriores que aún no están en VerifyCredit.' : 'Cuenta desde el desembolso de su primer préstamo.', 'Antigüedad como cliente')}</span>`;
+}
+// Cancelación total: préstamos de VerifyCredit con el cálculo exacto de la base; los de YIT = saldo de capital + intereses de cuotas pendientes + mora
+function cbgCancel(c){
+  const yit = c.prest.filter(p => !p.pid), vc = c.prest.filter(p => p.pid), fx = CBF.d[c.k];
+  let tot = yit.reduce((s, p) => s + (+p.bal || 0) + (+p.mora || 0), 0) + c.cuotas.filter(q => !q.pid).reduce((s, q) => s + (+q.ip || 0), 0);
+  if (vc.length){ if (!fx || fx.cancel_vc == null) return { tot:null, aprox:!!yit.length }; tot += +fx.cancel_vc || 0; }
+  if (!c.prest.length) tot = +c.bt || 0;
+  return { tot:Math.round(tot * 100) / 100, aprox:!!yit.length };
+}
+function cbgHeadHTML(c, st, sig, tel, mods){
+  const fx = CBF.d[c.k], bloq = cbgBloq(fx), cn = cbgCancel(c);
+  const atr = c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : `<span class="chip ${c.dias > 25 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias === 0 ? 'Vence hoy' : c.dias + ' días de atraso'}</span>`;
+  const chips = [atr, c.aldia ? '' : `<span class="chip c-gray">${c.nq} cuota${c.nq === 1 ? '' : 's'}</span>`,
+    c.hq ? c.hq.pag ? '<span class="chip c-green">Cuota de hoy pagada</span>' : `<span class="chip c-amber">Cuota hoy${c.hq.est ? ' (según día de pago)' : ''}</span>` : '',
+    c.prHoy && c.prHoy.estado !== 'cumplida' ? '<span class="chip c-amber">Promesa para hoy</span>' : '', c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : '',
+    c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : '', cbPresChip(c, true)].join('');
+  const alDia = c.aldia ? 'Al día' : cbL(c.residual ? c.res : c.bt);
+  return `<div class="card cbg-head${bloq ? ' bloq' : ''}">
+    <div class="cbg-foto">${cbwAvatar(c, 'xl')}</div>
+    <div class="cbg-hn">
+      <h1>${esc(cbTitulo(c.nombre))}${fx?.codigo ? ` <span class="cbg-cod">${esc(fx.codigo)}</span>` : ''}</h1>
+      ${bloq ? `<div class="cbg-veto" role="alert">${ico('alert', 'sm')}<b>Crédito ${/vetado/i.test(fx.estado) ? 'vetado' : 'bloqueado'}</b>${fx.nota ? `<span>${esc(fx.nota)}</span>` : ''}</div>` : ''}
+      <div class="cbg-sub">${[mods.join(', '), cbCN(c.cartera_id) || ''].filter(Boolean).map(esc).join(' · ')}${fx?.desde ? ' · ' + cbgAntig(fx) : ''}</div>
+      <div class="row cb-chips">${chips}</div>
+      <div class="cbg-acts">${tel ? `<a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>` : '<span class="small muted">Sin teléfono en VerifyCredit ni en YIT.</span>'}
+        ${cbTelsSec(c).map(x => `<a class="mt-b gh" href="tel:${telLimpio(x[0])}" title="Secundario${x[1] ? ' · ' + esc(rfFd(x[1])) : ''}${x[2] ? ' · ' + esc(x[2]) : ''}">${ico('phone')}${esc(telFmt(x[0]))}<span class="small muted" style="margin-left:4px">sec.</span></a>`).join('')}
+        ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}${c.cid && es('admin') && typeof abrirFichaCliente === 'function' ? `<button class="mt-b gh" data-cbficha title="Ficha del cliente en VerifyCredit">${ico('user')}Ficha</button>` : ''}${soloPresencial() ? '' : `<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Refinanciamiento</button>`}${sig ? `<button class="mt-b cbg-sig" data-cbsig>Siguiente ${ico('chevR')}</button>` : ''}</div>
+    </div>
+    <div class="cbg-montos">
+      <div><span>Para ponerse al día${ii('Capital, intereses y mora de las cuotas atrasadas.', 'Para ponerse al día')}</span><b>${alDia}</b>${c.aldia ? '' : `<small>interés ${rfL0(c.ip)} · capital ${rfL0(c.cp)}</small>`}</div>
+      <div class="cbg-canc"><span>Cancelación total${ii(cn.aprox ? 'Saldo de capital + intereses de las cuotas pendientes + mora. En préstamos de YIT no incluye el interés de los días corridos de la cuota en curso.' : 'Saldo de capital + intereses vencidos + mora + interés de los días corridos del período, a hoy.', 'Cancelación total')}</span><b>${cn.tot == null ? '…' : cbL(cn.tot)}</b><small>${cn.aprox ? 'aprox. a hoy' : 'a hoy'}</small></div>
+    </div></div>`;
+}
+function cbgTrabTile(k){
+  const fx = CBF.d[k];
+  return `<div class="cbg-dato"><span>Trabajo</span><b class="cbg-1l" title="${esc(fx?.empresa || '')}">${!(k in CBF.d) ? '…' : esc(fx?.empresa || '—')}</b>${fx?.ciudad ? `<small>${esc(fx.ciudad)}</small>` : ''}</div>`;
+}
+function cbgPromTile(p){
+  return p ? `<div class="cbg-dato pr"><span>Promesa${ii('Se cierra sola cuando el reporte de cuotas muestra el pago (cumplida) o cuando pasa la fecha sin pagar (incumplida).', 'Promesa pendiente')}</span><b>${rfL0(p.monto)} · ${fechaDMY(p.fecha).slice(0, 5)}${p.hora ? ' ' + String(p.hora).slice(0, 5) : ''}</b>
+      ${p.id ? `<div class="cbg-prb"><button class="ok" data-prc="cumplida">Cumplida</button><button class="bad" data-prc="incumplida">Incumplida</button></div>` : `<small>${vsFechaTxt(p.fecha, p.hora)}</small>`}</div>`
+    : '<div class="cbg-dato"><span>Promesa</span><b>Ninguna</b></div>';
+}
+// Lista de clientes a la izquierda: rojo con más de 25 días de atraso (23-dic-2026, Somar)
+const cbgRojo = c => !c.aldia && !c.residual && c.dias > 25;
 async function cbHistorial(w, c){
   let h;
   try { h = await rpc('cobro_cliente', { p_clave:c.k }); } catch(e){ const b = w.querySelector('#cbHist'); if (b) b.innerHTML = `<div class="small cb-err">${esc(errMsg(e))}</div>`; return; }
   if (!w.isConnected || w._k !== c.k) return;
   const pend = (h.promesas || []).find(p => p.estado === 'pendiente');
   const box = w.querySelector('#cbPrBox');
-  if (box) box.innerHTML = pend ? `<div class="card cb-prc"><div class="mt-sec" style="margin:0 0 6px">Promesa pendiente${ii('Se cierra sola cuando el reporte de cuotas muestra el pago (cumplida) o cuando pasa la fecha sin pagar (incumplida).', 'Promesa pendiente')}</div>
-      <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:calc(17px + var(--fs,0px))">${cbL(pend.monto)}</b> para el ${rfFd(pend.fecha)}${pend.hora ? ' a las ' + String(pend.hora).slice(0, 5) : ''}
-        <div class="small muted">Registrada ${hace(pend.en)}${pend.autor ? ' por ' + esc(pend.autor) : ''}${+pend.pagado > 0 ? ` · pagos detectados ${cbL(pend.pagado)}` : ''}</div></div>
-        <div class="row" style="gap:6px"><button class="btn sm ok" data-prc="cumplida">Cumplida</button><button class="btn sm bad" data-prc="incumplida">Incumplida</button></div></div>
-      </div>` : '';
+  if (box) box.innerHTML = cbgPromTile(pend || null);
+  const up = w.querySelector('#cbUltPago');
+  if (up){ const ps = (h.pagos || []).slice().sort((a, b) => String(b.f).localeCompare(String(a.f))), u = ps[0];
+    up.innerHTML = `<span>Último pago</span><b>${u ? rfL0(u.m) : 'Ninguno'}</b>${u ? `<small>${fechaDMY(u.f)}${ps.length > 1 ? ` · ${ps.length} pagos` : ''}</small>` : ''}`; }
   if (box) box.querySelectorAll('[data-prc]').forEach(b => b.onclick = () => run(b, async () => {
     const est = b.dataset.prc, nota = prompt(est === 'cumplida' ? 'Comentario (opcional): cómo pagó' : 'Comentario (opcional): qué dijo el cliente');
     if (nota === null) return;

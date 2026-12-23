@@ -200,14 +200,15 @@ function cbwEnlazarChat(w, c, pintar){
 }
 // Lista de clientes a la izquierda de la vista (en PC): los mismos de la lista de donde se abrió
 function cbwListaHTML(kAct){
-  if (!cbwOn()) return '';
+  // (23-dic-2026) la lista de la izquierda sale para todos en PC, tengan o no número de WhatsApp
   const ls = CB.ls || [], pag = cbPagina(ls, CB.pag || 1);
   if (!pag.length) return '';
   if (!pag.some(x => x.k === kAct)){ const c = (CB.d?.clientes || []).find(x => x.k === kAct); if (c) pag.unshift(c); }
   return `<div class="cbw-lh"><b>Clientes</b><span class="small muted">${ls.length} en la vista</span></div>` + pag.map(c => {
     const e = cbwEstado(c), atr = c.aldia ? 'Al día' : c.residual ? 'Residual' : c.dias === 0 ? 'Vence hoy' : `${c.dias} d`;
-    return `<button class="cbw-li${c.k === kAct ? ' on' : ''}${c.gHoy ? ' hecho' : ''}" data-cbwli="${esc(c.k)}">${cbwAvatar(c, 'sm')}
-      <span class="cbw-lt"><b>${esc(cbTitulo(c.nombre))}</b><span>${esc(atr)} · ${rfL0(c.residual ? c.res : c.ip)}${c.pr ? ' · promesa' : ''}${typeof famChip === 'function' ? famChip(c, true) : ''}</span></span>
+    const rojo = !c.aldia && !c.residual && c.dias > 25;   // (23-dic-2026, Somar) en rojo con más de 25 días de atraso
+    return `<button class="cbw-li${c.k === kAct ? ' on' : ''}${c.gHoy ? ' hecho' : ''}${rojo ? ' rojo' : ''}" data-cbwli="${esc(c.k)}">${cbwAvatar(c, 'sm')}
+      <span class="cbw-lt"><b>${esc(cbTitulo(c.nombre))}</b><span><em class="cbw-atr">${esc(atr)}</em> · ${rfL0(c.residual ? c.res : c.ip)}${c.pr ? ' · promesa' : ''}${typeof famChip === 'function' ? famChip(c, true) : ''}</span></span>
       ${e === 'respondio' ? '<i class="cbw-ld g" title="Respondió"></i>' : e === 'enviado' ? '<i class="cbw-ld t" title="Recordatorio enviado"></i>' : c.gHoy ? '<i class="cbw-ld" title="Gestionado hoy"></i>' : ''}</button>`;
   }).join('');
 }
