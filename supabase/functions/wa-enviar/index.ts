@@ -8,6 +8,7 @@
 //        a un número de empleado de la tabla wa_empleados (15-dic-2026)
 //   { accion: "recordatorio", telefono, clave, plantilla, vars } → manda la plantilla de cobro aprobada por Meta y
 //        registra la gestión "Recordatorio enviado" (botón Recordatorio del cobrador, 13-dic-2026)
+//   { accion: "enviar", telefono, texto, proyecto } → bandeja de cobro: contesta desde ese número de cobro a quien ya le escribió (23-dic-2026)
 //   { accion: "recordatorio_prueba", telefono, plantilla, vars, numero_id? } → solo admin: prueba de la plantilla a cualquier número
 // Usuarios con perfiles.ver_whatsapp (toda la bandeja) o gestores de cobro con el cliente (clave) en su cartera
 // y ese teléfono entre los del cliente (función cobro_wa_permiso). Desplegada con verify_jwt = true.
@@ -116,6 +117,20 @@ Deno.serve(async (req) => {
         return resp({ ok: false, error: `No se pudo enviar la prueba desde el ${n.numero}. Revise que Meta ya aprobó la plantilla para ese número.` }, 502);
       }
       return resp({ ok: true, numero: n.numero, texto: vals.reduce((t, x, i) => t.replace(`{{${i + 1}}}`, x), pl.texto) });
+    }
+    // Bandeja de cobro (23-dic-2026): contestar desde su número de cobro a quien ya le escribió, sea o no cliente de su lista
+    const bandeja = accion === "enviar" && !clave && typeof body.proyecto === "string" && body.proyecto ? String(body.proyecto) : "";
+    if (bandeja) {
+      const usr = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${jwt}` } } });
+      const { data: ok } = await usr.rpc("cobro_wa_bandeja_ok", { p_tel: tel, p_proyecto: bandeja });
+      if (ok !== true) return resp({ ok: false, error: "Este chat no es de su número de cobro" }, 403);
+      const texto = String(body.texto ?? "").trim();
+      if (!texto) return resp({ ok: false, error: "Escriba un mensaje" }, 400);
+      if (texto.length > 4000) return resp({ ok: false, error: "El mensaje es demasiado largo" }, 400);
+      await bb("POST", `/api/v2/${bandeja}/messages`, { messages: { content: texto }, number: tel, checkIfExists: false });
+      const { data: id, error } = await admin.rpc("wa_guardar_envio", { p_tel: tel, p_texto: texto, p_usuario: perfil.id, p_proyecto: bandeja });
+      if (error) console.error("wa_guardar_envio", error.message);
+      return resp({ ok: true, id });
     }
     // Gestor de cobro: solo clientes de su cartera y teléfonos de ese cliente (se revisa con la sesión del usuario)
     if (!perfil.ver_whatsapp || accion === "recordatorio") {
