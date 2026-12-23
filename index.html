@@ -1111,7 +1111,7 @@ header.top .iconbtn svg.ic{width:18px;height:18px;vertical-align:-4px}
 .nv-vs button b{font-weight:800;margin-left:3px}.nv-vs button.on{background:var(--brand);border-color:var(--brand);color:#fff}.nv-vs button.al:not(.on){border-color:var(--red);color:var(--red)}
 .nv-rb{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px}.nv-rb .btn{width:100%}
 .nv-hist .nv-h{border-top:1px solid var(--line);padding:8px 0}.nv-hist .nv-h:first-child{border-top:0}
-.nv-vista .body{max-width:1180px}.nv-vg{display:grid;grid-template-columns:1fr;gap:0 16px;margin-top:12px}@media(min-width:900px){.nv-vg{grid-template-columns:1.15fr .85fr}}
+.nv-vista .body{max-width:1180px}.nv-vg{display:grid;grid-template-columns:minmax(0,1fr);gap:0 16px;margin-top:12px}.nv-vg > .nv-vc{min-width:0}@media(min-width:900px){.nv-vg{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}}
 .nv-vc > .card{margin-bottom:12px}.nv-tot-c small{font-size:calc(11px + var(--fs,0px));color:var(--muted)}.nv-mt{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}.nv-mt select{width:100%}
 .nv-acc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .nv-fp-h{font:600 calc(13px + var(--fs,0px)) Poppins,Inter,sans-serif;color:var(--ink);margin-bottom:2px}
@@ -1127,6 +1127,7 @@ header.top .iconbtn svg.ic{width:18px;height:18px;vertical-align:-4px}
 .nvc-f{color:#D93025;font-weight:700}.nvc-acc{display:flex;justify-content:flex-end;margin-top:8px}
 @media (max-width:520px){.nvc-t{font-size:15.5px}.nvc-cuota b{font-size:26px}}
 .nv-res-col .nvc-w{margin-top:0;margin-bottom:12px}
+.nvc-fp b{min-width:0;overflow-wrap:anywhere}
 .nv-fp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.nv-fp-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.nv-fp-r input{width:64px;text-align:center}.nv-fp-ok{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:calc(13.5px + var(--fs,0px));cursor:pointer}.nv-fp-ok input{width:18px;height:18px}
 .nv-fp-c{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.nv-cps{display:flex;gap:8px;flex-wrap:wrap}.nv-cp{position:relative;width:64px;height:64px;border-radius:8px;border:1px solid var(--line);overflow:hidden;background:var(--gray-bg);display:flex;align-items:center;justify-content:center}.nv-cp img{width:100%;height:100%;object-fit:cover}.nv-cp-pdf{font:700 12px Inter,sans-serif;color:var(--red)}.nv-cp-x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:20px;padding:0;cursor:pointer}
 .nv-proy tr.nv-sug td:first-child{font-weight:600}.nv-proy tr.nv-sug .chip{margin-left:4px}.ng-fp{margin-top:10px}
@@ -1774,7 +1775,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.1600';
+const APP_VER = '2026-12-22.1700';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1785,6 +1786,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-22.1700', f:'22 de diciembre de 2026', items:[
+    { i:'•', t:'Cámbiate a nivelado: la pantalla se ajusta al celular', r:['gestor','admin'],
+      d:'En el celular, la tarjeta para el cliente ya no se sale por la derecha. La tabla de cuotas se desliza de lado dentro de su espacio.' } ] },
   { v:'2026-12-22.1600', f:'22 de diciembre de 2026', items:[
     { i:'•', t:'Cámbiate a nivelado: cuota con saldos insolutos al 20%', r:['gestor','analista','admin'],
       d:'La cuota del nuevo préstamo ahora se calcula con saldos insolutos y la tasa de entrada es 20% mensual. Al cliente se le sigue presentando como préstamo nivelado, y la tarjeta que se le comparte ya no muestra la tasa. La tarjeta de resumen ahora está en la columna derecha. El analista ve la misma cuota en la solicitud.' } ] },
