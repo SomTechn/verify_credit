@@ -11,6 +11,8 @@ const cbbKey = x => x.proyecto + '|' + x.tel;
 const cbbTel8 = t => String(t || '').replace(/\D/g, '').slice(-8);
 const cbbNoLeidos = () => (CBB.ls || []).reduce((s, x) => s + (x.no_leidos ? 1 : 0), 0);
 const cbbNombre = x => x.nombre ? cbTitulo(x.nombre) : x.nombre_wa || telFmt(cbbTel8(x.tel));
+// Sin nombre (solo el teléfono): ícono de teléfono en vez de iniciales
+const cbbAvatar = (x, cls = '') => `<span class="cbw-av ${cls}" style="background:${x.nombre || x.nombre_wa ? avColor(x.clave || x.tel) : '#98a2b3'}">${x.nombre || x.nombre_wa ? esc(iniciales(cbbNombre(x))) : ico('phone', 'sm')}</span>`;
 const cbbAbierta = en => en && Date.now() - new Date(en) < 24 * 3600e3;
 
 async function cbbCargar(){
@@ -52,7 +54,7 @@ function cbbHora(en){
 function cbbItem(x){
   const k = cbbKey(x), on = CBB.sel === k;
   const res = x.tipo !== 'text' && !x.texto ? ({ image:'Foto', document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[x.tipo] || 'Mensaje') : (x.texto || '');
-  const av = `<span class="cbw-av sm" style="background:${avColor(x.clave || x.tel)}">${esc(iniciales(cbbNombre(x)))}</span>`;
+  const av = cbbAvatar(x, 'sm');
   return `<button class="cbw-li cbb-li${on ? ' on' : ''}${x.no_leidos ? ' nl' : ''}" data-cbb="${esc(k)}">${av}
     <span class="cbw-lt"><span class="cbb-l1"><b>${esc(cbbNombre(x))}</b><small>${esc(cbbHora(x.en))}</small></span>
       <span class="cbb-l2">${x.autor !== 'cliente' ? ico('check', 'sm') : ''}${esc(res.length > 70 ? res.slice(0, 70) + '…' : res)}</span>
@@ -77,7 +79,7 @@ function cbbChatHTML(){
   if (!x) return `<div class="cbb-nada">${ico('msg')}<b>Elija un chat</b><span class="small muted">Aquí salen los mensajes que le llegan a su número de cobro.</span></div>`;
   const d = CBB.hilo[CBB.sel];
   const cab = `<div class="cbw-h1"><button class="cbb-atras" id="cbbAtras" aria-label="Volver a la lista">${ico('chevL')}</button>
-    <span class="cbw-av" style="background:${avColor(x.clave || x.tel)}">${esc(iniciales(cbbNombre(x)))}</span>
+    ${cbbAvatar(x)}
     <div class="cbw-ht"><b>${esc(cbbNombre(x))}</b><small>${esc(telFmt(cbbTel8(x.tel)))}${x.nombre && x.nombre_wa ? ' · en WhatsApp: ' + esc(x.nombre_wa) : ''}${x.numero ? ' · a su número ' + esc(x.numero) : ''}${CBB.nums > 1 && x.gestor ? ' · ' + esc(x.gestor.split(' ')[0]) : ''}</small></div>
     ${x.clave ? `<button class="mt-b" id="cbbGestion">${ico('hand', 'sm')}Abrir gestión</button>` : ''}</div>`;
   if (!d) return `<div class="card cbw cbb-chat">${cab}<div class="cbw-ms"><div class="cbw-vacio">Cargando el chat…</div></div></div>`;
