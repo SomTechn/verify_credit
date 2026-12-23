@@ -127,6 +127,10 @@ Deno.serve(async (req) => {
     const proyectoN = proyectoDe((numsAct ?? []) as Num[], perfil.id, !!clave, perfil.rol === "admin");
     if (!proyectoN) return resp({ ok: false, error: "Aún no tiene un número de WhatsApp asignado para cobro" }, 403);
     const proyecto: string = proyectoN;
+    // Número propio de cobro (18-dic-2026): proyecto distinto del de créditos. No tiene bot que conteste ni toma la
+    // conversación de créditos; el mensaje queda con canal 'cobro' (wa_guardar_envio lo decide por el proyecto).
+    const creditos = ((numsAct ?? []) as Num[]).find((x) => x.uso === "creditos" && !x.gestor_id)?.proyecto ?? PROYECTO;
+    const propio = !!clave && proyecto !== creditos;
 
     if (accion === "recordatorio") {
       const pl = PLANTILLAS[String(body.plantilla ?? "")];
@@ -145,9 +149,9 @@ Deno.serve(async (req) => {
       }
       const texto = vals.reduce((t, x, i) => t.replace(`{{${i + 1}}}`, x), pl.texto);
       // El chat queda a nombre del gestor: si el cliente contesta, el bot no responde encima
-      const { data: id, error } = await admin.rpc("wa_guardar_envio", { p_tel: tel, p_texto: texto, p_usuario: perfil.id });
+      const { data: id, error } = await admin.rpc("wa_guardar_envio", { p_tel: tel, p_texto: texto, p_usuario: perfil.id, p_proyecto: proyecto });
       if (error) console.error("wa_guardar_envio", error.message);
-      if (!conv?.atendido_por) await tomar(tel, perfil.id, proyecto).catch((e) => console.error("tomar", (e as Error).message));
+      if (!propio && !conv?.atendido_por) await tomar(tel, perfil.id, proyecto).catch((e) => console.error("tomar", (e as Error).message));
       const usr = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${jwt}` } } });
       const { data: g, error: eg } = await usr.rpc("cobro_gestion_guardar", { p_clave: clave, p_canal: "whatsapp", p_resultado: "recordatorio",
         p_comentario: `Recordatorio por WhatsApp (${body.plantilla === "pago_atrasado" ? "pago atrasado" : "recordatorio de cuota"})` });
@@ -191,10 +195,10 @@ Deno.serve(async (req) => {
       if (texto.length > 4000) return resp({ ok: false, error: "El mensaje es demasiado largo" }, 400);
       // Quien contesta toma la conversación, para que el bot no responda encima (al mismo tiempo que se envía)
       await Promise.all([
-        conv?.atendido_por ? null : tomar(tel, perfil.id, proyecto).catch((e) => console.error("tomar", (e as Error).message)),
+        propio || conv?.atendido_por ? null : tomar(tel, perfil.id, proyecto).catch((e) => console.error("tomar", (e as Error).message)),
         bb("POST", `/api/v2/${proyecto}/messages`, { messages: { content: texto }, number: tel, checkIfExists: false }),
       ]);
-      const { data: id, error } = await admin.rpc("wa_guardar_envio", { p_tel: tel, p_texto: texto, p_usuario: perfil.id });
+      const { data: id, error } = await admin.rpc("wa_guardar_envio", { p_tel: tel, p_texto: texto, p_usuario: perfil.id, p_proyecto: proyecto });
       if (error) console.error("wa_guardar_envio", error.message);
       return resp({ ok: true, id });
     }

@@ -8,6 +8,9 @@
 // 16-dic-2026: lo que WhatsApp Cloud no soporta (álbum de fotos, encuestas…: error 131051) llega de BuilderBot con el texto
 // de relleno «Mmm, entiendo. Continúa.»; se guarda como nota del sistema (autor 'sistema') y no como mensaje del cliente.
 // El nombre de WhatsApp solo se toma de mensajes del cliente (los del celular de la empresa llegan como «Unknown»).
+// 19-dic-2026: Pagos por postear. En los bots de cobro, BuilderBot lee con su IA cada foto o PDF del cliente y manda aquí
+// {"accion":"comprobante", telefono, banco, fecha, monto, depositante, referencia...}; queda en Cobro → Pagos por postear
+// (wa_comprobante_registrar). En el número de créditos no se configura (ahí el "comprobante" es el de planilla).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const sb = createClient(
@@ -101,6 +104,39 @@ async function guardarMedia(id: number, tel: string, d: any) {
   await sb.from("wa_mensajes").update({ media_estado: "error" }).eq("id", id);
 }
 
+// ----- Comprobantes de pago en los números de cobro (19-dic-2026) -----
+// BuilderBot lee la foto o el PDF (flujos EVENTS.MEDIA con "interpretar imagen" y EVENTS.DOCUMENT con "analizar documento",
+// paso de datos estructurados) y manda aquí, con el mismo token, un POST con accion "comprobante" y lo que leyó.
+// No se responde nada al cliente. Si no es comprobante, no se guarda.
+const txt = (v: unknown, n: number) => { const t = String(v ?? "").trim(); return !t || /^\{.*\}$/.test(t) ? "" : t.slice(0, n); };   // {var} sin llenar = vacío
+const siEs = (v: unknown) => v === true || /^(true|s[ií]|1|yes)$/i.test(String(v ?? "").trim());
+function fechaComp(v: unknown): string | null {
+  const t = String(v ?? "").trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
+  const m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);   // dd/mm/aaaa (así vienen en Honduras)
+  if (!m) return null;
+  const y = m[3].length === 2 ? "20" + m[3] : m[3];
+  return `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+}
+const montoComp = (v: unknown) => { const n = Number(String(v ?? "").replace(/[^\d.]/g, "")); return n > 0 && n < 10_000_000 ? n : null; };
+// deno-lint-ignore no-explicit-any
+async function comprobanteBuilderbot(p: any) {
+  if (!siEs(p.es_comprobante ?? true)) return { ok: true, guardado: false, motivo: "no es comprobante" };
+  const tel = digitos(p.telefono ?? p.from);
+  if (tel.length < 8) return { ok: false, error: "falta el teléfono" };
+  // El mensaje con la foto suele llegar primero por el webhook normal; se espera un poco para enlazarlo
+  await new Promise((r) => setTimeout(r, 5000));
+  const usd = /usd|d[óo]lar|\$/i.test(String(p.moneda ?? ""));
+  const notas = [usd ? "El monto parece estar en dólares." : "", txt(p.notas, 250)].filter(Boolean).join(" ");
+  const { data, error } = await sb.rpc("wa_comprobante_registrar", {
+    p_telefono: tel, p_proyecto: txt(p.projectId ?? p.proyecto, 80) || null,
+    p_banco: txt(p.banco, 60), p_fecha: fechaComp(p.fecha), p_monto: montoComp(p.monto),
+    p_depositante: txt(p.depositante, 120), p_referencia: txt(p.referencia, 60), p_notas: notas.slice(0, 300),
+  });
+  if (error) { console.error("wa_comprobante_registrar", error.message); return { ok: false, error: "no se pudo guardar" }; }
+  return { ok: true, guardado: !!data, id: data };
+}
+
 // deno-lint-ignore no-explicit-any
 async function procesar(eventoId: number, payload: any, recibido?: string) {
   const ev = payload?.eventName;
@@ -145,6 +181,8 @@ async function procesar(eventoId: number, payload: any, recibido?: string) {
     p_media_estado: esMedia ? "pendiente" : null,
     p_enviado_en: saliente ? (recibido ?? new Date().toISOString()) : fecha(d.timestamp ?? raw.timestamp),
     p_evento_id: eventoId,
+    // De qué proyecto de BuilderBot (número) llegó: el de cobro no entra a la bandeja de créditos (18-dic-2026)
+    p_proyecto: String(payload?.projectId ?? d.projectId ?? "") || null,
   };
   let id: unknown = null, error: { message: string } | null = null;
   for (const espera of [0, 2000, 6000]) {
@@ -171,6 +209,8 @@ Deno.serve(async (req) => {
   } catch {
     payload = { raw: texto };
   }
+
+  if (payload?.accion === "comprobante") return Response.json(await comprobanteBuilderbot(payload));
 
   if (payload?.reprocesar === true) {
     const { data: hechos } = await sb.from("wa_mensajes").select("evento_id").not("evento_id", "is", null);

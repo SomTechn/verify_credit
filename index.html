@@ -1682,7 +1682,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=3">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
-<link rel="stylesheet" href="modulos/cobro-wa.css?v=4">
+<link rel="stylesheet" href="modulos/cobro-wa.css?v=5">
 <link rel="stylesheet" href="modulos/familia.css?v=4">
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
 <link rel="stylesheet" href="modulos/wa-avisos.css?v=1">
@@ -1765,7 +1765,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/ruta-zonas.js?v=4"></script>
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
-<script src="modulos/cobro-wa.js?v=11"></script>
+<script src="modulos/cobro-wa.js?v=12"></script>
 <script src="modulos/familia.js?v=5"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
 <script src="modulos/wa-seguimiento.js?v=7"></script>
@@ -1775,7 +1775,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-22.1700';
+const APP_VER = '2026-12-23.0100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -6410,7 +6410,7 @@ function cbCargar(silencioso, reintento){
 }
 async function cbCargar1(silencioso, reintento){
   if (!reintento){ clearTimeout(cbRecT); cbRecT = null; }   // una recarga normal reemplaza la que estaba en espera
-  const [a, b, , md] = await Promise.allSettled([rpc('cobro_datos', {}), soloPresencial() ? Promise.resolve({}) : rpc('cobro_extra', {}), cbwNumero(), soloPresencial() ? Promise.resolve(null) : rpc('cobro_meta_diaria', {})]);
+  const [a, b, , md] = await Promise.allSettled([rpc('cobro_datos', {}), soloPresencial() ? Promise.resolve({}) : rpc('cobro_extra', {}), cbwNumero().then(() => typeof cbwComprobantes === 'function' ? cbwComprobantes() : null), soloPresencial() ? Promise.resolve(null) : rpc('cobro_meta_diaria', {})]);
   if (md.status === 'fulfilled') CB.md = md.value;
   if (a.status === 'fulfilled'){ CB.d = a.value; CB.x = b.status === 'fulfilled' ? b.value : (CB.x || {}); CB.err = b.status === 'fulfilled' ? null : 'Supervisión: ' + cbErrTxt(b.reason); CB.cargado = true; CB.at = Date.now(); cbEspera = 0; cbResSync(); cbPrep(); }
   else {
@@ -6903,6 +6903,7 @@ async function pintarCobro(){
     ${proms.filter(c => !c.gHoy).length ? `<div class="alert warn small">${proms.filter(c => !c.gHoy).length} promesa(s) de pago vencen hoy o ya vencieron sin gestión de hoy.${f.ord === 'prioridad' ? ' Están primero en la lista.' : ''}</div>` : ''}
     ${mias.length > 1 ? `<div class="gs-f">${mfHtml('id="cbCart"', d.todos ? 'Todas las carteras' : 'Todas mis carteras', mias.map(c => [c.id, c.nombre]), f.cart)}</div>` : ''}
     ${cbHero()}
+    ${typeof cbwPorPostearHTML === 'function' ? cbwPorPostearHTML() : ''}
     ${gestor ? kpisGestor : kpisMora}
     ${!gestor && mfL(f.cart).length !== 1 ? cbTablaCarteras() : ''}
     ${cbMetaDiaria()}
@@ -6932,6 +6933,7 @@ async function pintarCobro(){
   m.querySelectorAll('[data-cbv]').forEach(b => b.onclick = () => { f.v = b.dataset.cbv; CB.pag = 1; pintarCobro(); });
   const qi = $('#cbQ'); if (qi) qi.oninput = e => { f.q = e.target.value; CB.pag = 1; if ($('#cbL')){ $('#cbL').innerHTML = cbLista(cbFiltrar()); cbEnlazar(); } };
   cbEnlazar();
+  if (typeof cbwPorPostearEnlazar === 'function') cbwPorPostearEnlazar(m);
 }
 // ----- Vista completa del cliente: registrar gestión, promesa, WhatsApp, historial, cuotas, préstamos y pagos -----
 function cbDetalle(k){
@@ -7079,6 +7081,8 @@ function cbVistaPintar(w, k){
     if (pago){ const r = (CB.x.pagos_rep = CB.x.pagos_rep || []).find(x => x.a === CB.d.yo) || (CB.x.pagos_rep.push({ a:CB.d.yo, n:0, monto:0, mora:0, interes:0, capital:0 }), CB.x.pagos_rep[CB.x.pagos_rep.length - 1]);
       r.n++; r.monto += pago.monto; r.mora += +rr?.mora || 0; r.interes += +rr?.interes || 0; r.capital += +rr?.capital || 0; }
     delete CB.det[k];
+    // Venía de Pagos por postear (o del botón «Es comprobante de pago» del chat): el comprobante queda posteado
+    if (pago && st.compId && typeof cbwCompPosteado === 'function') cbwCompPosteado(st.compId);
     // Al momento en pantalla; luego se recargan los datos
     c.g = { n:(c.g?.n || 0) + 1, hoy:true, en:new Date().toISOString(), r:st.res, canal:st.canal, com:st.com, autor:S.me?.nombre };
     if (prom) c.pr = { fecha:prom.fecha, hora:prom.hora, monto:prom.monto, pagado:0 };
@@ -15459,11 +15463,19 @@ function pintarUsuarios(){
       <label class="f">Notificaciones</label><select id="eAv"><option value="rol"${u.avisos !== 'transferencias' ? ' selected' : ''}>Las de su rol</option><option value="transferencias"${u.avisos === 'transferencias' ? ' selected' : ''}>Solo transferencias por confirmar (gerente)</option></select>
       <label class="chk" id="eGpsF" style="margin-top:10px;align-items:flex-start${u.rol === 'admin' ? ';display:none' : ''}"><input type="checkbox" id="eGps" ${u.ver_gps?'checked':''}> <span><b>Ver horas y ubicación GPS</b>${ii('De cada paso del verificador (en camino, llegó, completada) y del lugar donde se registró cada pago y se confirmó cada desembolso. El administrador siempre lo ve.', 'Ver horas y ubicación GPS')}</span></label>
       <label class="chk" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="eWa" ${u.ver_whatsapp?'checked':''}> <span><b>Ver los chats de WhatsApp del bot</b>${ii('Sección WhatsApp: conversaciones, fotos y datos que mandan los clientes. Contiene información personal: désela solo a quien la necesite. También el administrador necesita este permiso.', 'Ver los chats de WhatsApp del bot')}<br><span class="small muted">Contiene información personal.</span></span></label>
+      <div id="eWaNumBox"></div>
       <label class="chk" style="margin-top:10px"><input type="checkbox" id="eA" ${u.activo?'checked':''}> Activo</label>
       <label class="f">Restablecer contraseña (opcional)</label><input id="eP" type="text" placeholder="Dejar vacío para no cambiar"><div class="small muted">Para cuando la olvidó: escriba una temporal y désela. Al entrar, deberá crear una propia.</div>
       <div class="row" style="margin-top:10px;gap:8px;align-items:center"><button class="btn sm ghost" id="ePin">${ico('lock', 'sm')} Restablecer PIN</button><span class="small muted">Al entrar creará un PIN nuevo.</span></div>
       <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="eOk">Guardar</button></div>`);
     w.querySelector('#ePin').onclick = e => run(e.target.closest('button'), async () => { if (!confirm(`¿Restablecer el PIN de ${u.nombre}? La próxima vez que abra la app tendrá que crear uno nuevo.`)) return; await rpc('pin_restablecer', { p_perfil: u.id }); toast('PIN restablecido'); });
+    // Número de WhatsApp de cobro (22-dic-2026): cada bot de cobro de BuilderBot es un número; aquí se elige de quién es
+    let waNumAntes = '';
+    rpc('wa_numeros_cobro', {}).then(ls => { const bx = w.querySelector('#eWaNumBox'); if (!bx) return;
+      const mio = (ls || []).find(n => n.gestor_id === u.id); waNumAntes = mio ? String(mio.id) : '';
+      bx.innerHTML = `<label class="f">Número de WhatsApp de cobro${ii('Desde ese número manda los recordatorios y ve su bandeja de WhatsApp y sus pagos por postear. Cada número es un bot de cobro en BuilderBot. Si el número era de otro usuario, pasa a este.', 'Número de WhatsApp de cobro')}</label>
+        ${ls?.length ? `<select id="eWaNum"><option value="">Sin número</option>${ls.map(n => `<option value="${n.id}"${n.gestor_id === u.id ? ' selected' : ''}>${esc(n.numero || 'Sin número')}${n.gestor_id && n.gestor_id !== u.id ? ' · de ' + esc((n.gestor || '').split(' ')[0]) : ''}${n.activo ? '' : ' · apagado'}</option>`).join('')}</select>`
+          : '<div class="small muted">Aún no hay números de cobro conectados.</div>'}`; }).catch(() => {});
     usrRolExtraEnlazar(w, 'e', 'eR');
     w.querySelector('#eR').addEventListener('change', () => { w.querySelector('#eGpsF').style.display = w.querySelector('#eR').value === 'admin' ? 'none' : ''; });
     w.querySelector('#eOk').onclick = e => run(e.target, async () => {
@@ -15480,6 +15492,8 @@ function pintarUsuarios(){
       if (rolN !== 'admin' && $('#eGps').checked !== !!u.ver_gps) await rpc('fijar_ver_gps', { p_id: u.id, p_valor: $('#eGps').checked });
       const verWa = rolN === 'asistente' || $('#eWa').checked;
       if (verWa !== !!u.ver_whatsapp) await rpc('fijar_ver_whatsapp', { p_id: u.id, p_valor: verWa });
+      const wn = w.querySelector('#eWaNum');
+      if (wn && wn.value !== waNumAntes) await rpc('wa_numero_asignar', { p_usuario: u.id, p_numero: wn.value ? +wn.value : null });
       if ($('#eP').value) await fnUsuarios({ accion:'password', user_id: u.id, password: $('#eP').value });
       cerrarDialogo(w); await cargarPerfiles(); pintarUsuarios(); toast('Guardado');
     });
@@ -16561,7 +16575,7 @@ async function waCargar(){
   if (WA.otraVez){ WA.otraVez = false; waCargar(); }
 }
 async function waCargarChat(tel){
-  const { data, error } = await sb.from('wa_mensajes').select('*').eq('telefono', tel).order('enviado_en').order('id').limit(800);
+  const { data, error } = await sb.from('wa_mensajes').select('*').eq('telefono', tel).eq('canal', 'creditos').order('enviado_en').order('id').limit(800);
   if (error) throw error;
   // Los que se están enviando se quedan al final (sin repetir el que ya guardó el servidor)
   const pend = (WA.pend[tel] || []).filter(p => !(data || []).some(x => x.autor === 'asesor' && x.texto === p.texto && new Date(x.enviado_en) >= new Date(p.enviado_en) - 60000));
@@ -16593,6 +16607,7 @@ function waCambio(p){
   if (!waVe()) return;
   if (p?.table === 'wa_conversaciones' && p.new) waRevisarPases([p.new]);
   const m = p?.table === 'wa_mensajes' ? p.new : null;
+  if (m?.canal === 'cobro') return;   // mensajes del número de cobro: solo en la ficha de Cobro (18-dic-2026)
   if (m && p.eventType === 'INSERT' && m.autor === 'cliente' && S.tab !== 'whatsapp' && !waEmpDe(m.telefono))
     toast('WhatsApp: mensaje de ' + waNomV(WA.convs.find(c => c.telefono === m.telefono) || { telefono:m.telefono }));
   if (p?.table === 'wa_conversaciones' && WA.cargado) waAplicarConv(p);
@@ -16875,7 +16890,7 @@ function waBuscarMsjs(){
   WA.qT = setTimeout(async () => {
     if (waNorm(WA.q.trim()) !== q) return;
     const pat = '%' + WA.q.trim().replace(/[\\%_]/g, m => '\\' + m) + '%';
-    const { data, error } = await sb.from('wa_mensajes').select('telefono').ilike('texto', pat).order('enviado_en', { ascending:false }).limit(2000);
+    const { data, error } = await sb.from('wa_mensajes').select('telefono').eq('canal', 'creditos').ilike('texto', pat).order('enviado_en', { ascending:false }).limit(2000);
     if (waNorm(WA.q.trim()) !== q) return;
     WA.qMsg = { q, tels: new Set(error ? [] : (data || []).map(m => String(m.telefono))) };
     if (S.tab !== 'whatsapp') return;

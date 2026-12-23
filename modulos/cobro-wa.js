@@ -117,7 +117,7 @@ function cbwChatHTML(c){
   const d = CBW.chat[c.k];
   const tels = d?.tels || [];
   const cab = `<div class="cbw-h1">${cbwAvatar(c)}<div class="cbw-ht"><b>${esc(cbTitulo(c.nombre))}</b>
-      <small>${d?.tel ? esc(telFmt(d.tel)) : c.tel ? esc(c.tel) : 'Sin teléfono'} · ${d ? d.atendido_por ? (d.atendido_por === S.me?.id ? 'a su cargo' : 'lo atiende ' + esc((d.atendido_nombre || '').split(' ')[0] || 'otro usuario')) : 'lo atiende el bot' : 'cargando…'}</small></div>
+      <small>${d?.tel ? esc(telFmt(d.tel)) : c.tel ? esc(c.tel) : 'Sin teléfono'} · ${d ? d.propio ? 'desde su número de cobro ' + esc(d.numero || '') : d.atendido_por ? (d.atendido_por === S.me?.id ? 'a su cargo' : 'lo atiende ' + esc((d.atendido_nombre || '').split(' ')[0] || 'otro usuario')) : 'lo atiende el bot' : 'cargando…'}</small></div>
       ${tels.length > 1 ? `<label class="sr" for="cbwTel">Teléfono del chat</label><select id="cbwTel" class="cbw-tel">${tels.map(t => `<option value="${t}"${t === d.tel ? ' selected' : ''}>${esc(telFmt(t))}</option>`).join('')}</select>` : ''}</div>`;
   if (!d) return `<div class="card cbw">${cab}<div class="cbw-ms"><div class="cbw-vacio">Cargando el chat…</div></div></div>`;
   if (d.error) return `<div class="card cbw">${cab}<div class="cbw-ms"><div class="cbw-vacio cb-err">${esc(d.error)}</div></div></div>`;
@@ -190,6 +190,8 @@ function cbwEnlazarChat(w, c, pintar){
     const st = CB.det[c.k] = CB.det[c.k] || {};
     st.pagoC = new File([bl], `comprobante-whatsapp-${m.id}.${ext}`, { type:bl.type || m.media_mime || 'image/jpeg' });
     st.res = 'ya_pago'; st.canal = 'whatsapp';
+    const cp = cbwCompDeMensaje(m.id);   // si la IA ya lo leyó, se llenan sus datos y al guardar sale de Pagos por postear
+    if (cp){ st.compId = cp.id; if (cp.monto && !st.pago) st.pago = String(cp.monto); const bb = cbwBancoLista(cp.banco); if (bb && !st.pagoB) st.pagoB = bb; }
     if (w._guardarSt) w._guardarSt();
     cbVistaPintar(w, c.k);
     setTimeout(() => w.querySelector('#cbYm')?.focus(), 50);
@@ -264,4 +266,91 @@ function cbwPruebaDlg(){
     await cerrarDialogo(w);
     toast(`Mensaje de prueba enviado al ${telFmt(tel.slice(-8))}${r?.numero ? ` desde el ${r.numero}` : ''}`);
   });
+}
+
+// ----- Pagos por postear (19-dic-2026, pedido de Somar) -----
+// En los números de cobro, BuilderBot lee con su IA cada foto o PDF que manda el cliente y manda los datos a wa-webhook. Si es un comprobante de pago,
+// queda aquí con cliente, fecha, banco, monto, depositante y referencia. "Postear" abre "Ya pagó" con todo lleno y la foto adjunta;
+// al guardar el pago queda como posteado. "No es pago" lo descarta. Reglas: supabase/migrations/20261219100000_cobro_comprobantes.sql.
+CBW.comp = []; CBW.compVer = false;
+async function cbwComprobantes(){
+  if (!cbwOn()) { CBW.comp = []; return; }
+  try {
+    CBW.comp = await rpc('cobro_comprobantes_lista', {}) || [];
+    const rutas = CBW.comp.filter(x => x.media_path && !CBW.urls[x.media_path]).map(x => x.media_path);
+    if (rutas.length){
+      const { data:u } = await sb.storage.from('wa-media').createSignedUrls(rutas, 3600);
+      (u || []).forEach(x => { if (x.signedUrl) CBW.urls[x.path] = x.signedUrl; });
+    }
+  } catch(e){ CBW.comp = []; }
+}
+const cbwSinTilde = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Banco leído del comprobante → el nombre de la lista de bancos de VerifyCredit (el más largo que coincida)
+function cbwBancoLista(b){
+  const t = cbwSinTilde(b); if (!t) return '';
+  return CB_BANCOS().filter(x => x !== 'Caja' && t.includes(cbwSinTilde(x))).sort((a, z) => z.length - a.length)[0] || '';
+}
+function cbwPorPostearHTML(){
+  if (!cbwOn() || !CBW.comp.length) return '';
+  const pend = CBW.comp.filter(x => x.estado === 'pendiente'), cerr = CBW.comp.filter(x => x.estado !== 'pendiente');
+  const fila = x => {
+    const u = x.media_path && CBW.urls[x.media_path], pdf = /pdf/i.test(x.media_mime || x.media_path || '');
+    const c = x.clave && (CB.d?.clientes || []).find(y => y.k === x.clave);
+    const dup = x.duplicado_de && CBW.comp.find(y => y.id === x.duplicado_de);
+    const datos = [x.fecha ? rfFd(x.fecha) : 'Sin fecha', x.banco || 'Banco sin leer', x.depositante ? 'Depositó ' + x.depositante : '', x.referencia ? 'Ref. ' + x.referencia : ''].filter(Boolean);
+    return `<div class="cbw-pp-f${x.estado !== 'pendiente' ? ' cerr' : ''}">
+      ${u ? `<a class="cbw-pp-img" href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="${pdf ? 'pdf' : 'img'}" data-visor-nombre="Comprobante">${pdf ? `${ico('file')}<span>PDF</span>` : `<img src="${esc(u)}" alt="Comprobante" loading="lazy">`}</a>` : `<span class="cbw-pp-img">${ico('file')}</span>`}
+      <div class="cbw-pp-t"><b>${esc(x.nombre ? cbTitulo(x.nombre) : 'Teléfono ' + telFmt(x.tel))}</b>${x.monto ? ` <b class="cbw-pp-m">${cbL(x.monto)}</b>` : ' <span class="chip c-amber">Monto sin leer</span>'}
+        <div class="small">${esc(datos.join(' · '))}</div>
+        <div class="small muted">Recibido ${esc(waDiaTxt(x.recibido).toLowerCase())}, ${new Date(x.recibido).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' })}${x.clave ? '' : ' · no es un cliente en mora de Cobro'}</div>
+        ${dup ? `<div class="small cb-err">Parece repetido: misma referencia y monto que otro comprobante${dup.estado === 'posteado' ? ' ya posteado' : ''}.</div>` : ''}
+        ${x.notas ? `<div class="small muted">${esc(x.notas)}</div>` : ''}
+        ${x.estado !== 'pendiente' ? `<div class="small muted">${x.estado === 'posteado' ? 'Posteado' : 'Descartado'}${x.cerrado_nombre ? ' por ' + esc(x.cerrado_nombre.split(' ')[0]) : ''}${x.motivo ? ' · ' + esc(x.motivo) : ''}</div>` : ''}</div>
+      <div class="cbw-pp-b">${x.estado === 'pendiente'
+        ? `${c ? `<button class="mt-b" data-cbwpost="${x.id}">${ico('check', 'sm')}Postear</button>` : ''}<button class="mt-b gh" data-cbwdesc="${x.id}">No es pago</button>`
+        : `<button class="mt-b gh" data-cbwreab="${x.id}">Volver a pendiente</button>`}</div></div>`;
+  };
+  return `<div class="card cbw-pp"><div class="cbw-pp-h"><div class="mt-sec" style="margin:0">Pagos por postear <small>comprobantes que mandaron los clientes a su WhatsApp de cobro</small></div>
+      <span class="chip ${pend.length ? 'c-amber' : 'c-green'}">${pend.length ? pend.length + ' por postear' : 'Al día'}</span></div>
+    ${pend.length ? pend.map(fila).join('') : '<div class="small muted">No hay comprobantes pendientes.</div>'}
+    ${cerr.length ? `<button class="cb-lk" data-cbwver>${CBW.compVer ? 'Ocultar' : 'Ver'} los cerrados en los últimos 7 días (${cerr.length})</button>${CBW.compVer ? cerr.map(fila).join('') : ''}` : ''}</div>`;
+}
+async function cbwCompCerrar(id, estado, motivo){
+  await rpc('cobro_comprobante_cerrar', { p_id:id, p_estado:estado, p_motivo:motivo || null });
+  const x = CBW.comp.find(y => y.id === id);
+  if (x) Object.assign(x, { estado, motivo:motivo || null, cerrado_en:estado === 'pendiente' ? null : new Date().toISOString(), cerrado_nombre:estado === 'pendiente' ? null : S.me?.nombre });
+}
+// Después de guardar "Ya pagó" con un comprobante de la lista
+async function cbwCompPosteado(id){
+  try { await cbwCompCerrar(id, 'posteado'); } catch(e){ toast('El pago quedó guardado, pero el comprobante sigue en Pagos por postear: ' + errMsg(e), true); }
+}
+// Comprobante del chat (botón "Es comprobante de pago") que también está en la lista
+const cbwCompDeMensaje = mid => CBW.comp.find(x => String(x.mensaje_id) === String(mid) && x.estado === 'pendiente');
+async function cbwPostear(id){
+  const x = CBW.comp.find(y => y.id === id); if (!x) return;
+  const st = CB.det[x.clave] = CB.det[x.clave] || {};
+  Object.assign(st, { res:'ya_pago', canal:'whatsapp', compId:x.id });
+  // La foto del chat se adjunta sola; si no se encontró, el gestor la sube
+  const u = x.media_path && CBW.urls[x.media_path];
+  if (u){
+    const r = await fetch(u); if (!r.ok) throw new Error('No se pudo descargar el comprobante');
+    const bl = await r.blob(), ext = (x.media_path.split('.').pop() || 'jpg').toLowerCase();
+    st.pagoC = new File([bl], `comprobante-whatsapp-${x.mensaje_id}.${ext}`, { type:bl.type || x.media_mime || 'image/jpeg' });
+  }
+  if (x.monto) st.pago = String(x.monto);
+  const b = cbwBancoLista(x.banco); if (b) st.pagoB = b;
+  if (x.fecha && x.fecha <= hoyHN() && x.fecha >= cbMas(hoyHN(), -15)) st.pagoF = x.fecha;
+  const com = ['Comprobante por WhatsApp', x.depositante ? 'depositó ' + x.depositante : '', x.referencia ? 'ref. ' + x.referencia : ''].filter(Boolean).join(' · ');
+  if (!st.com) st.com = com;
+  cbDetalle(x.clave);
+  toast(!u ? 'Suba la foto del comprobante y guarde' : b && x.monto ? 'Revise los datos del comprobante y guarde' : 'Complete lo que falta del comprobante y guarde');
+}
+function cbwPorPostearEnlazar(m){
+  m.querySelectorAll('[data-cbwpost]').forEach(b => b.onclick = () => run(b, () => cbwPostear(+b.dataset.cbwpost)));
+  m.querySelectorAll('[data-cbwdesc]').forEach(b => b.onclick = () => run(b, async () => {
+    const mo = prompt('¿Por qué no es un pago? (opcional)', ''); if (mo === null) return;
+    await cbwCompCerrar(+b.dataset.cbwdesc, 'descartado', mo); pintarCobro(); toast('Comprobante descartado');
+  }));
+  m.querySelectorAll('[data-cbwreab]').forEach(b => b.onclick = () => run(b, async () => { await cbwCompCerrar(+b.dataset.cbwreab, 'pendiente'); pintarCobro(); }));
+  m.querySelectorAll('[data-cbwver]').forEach(b => b.onclick = () => { CBW.compVer = !CBW.compVer; pintarCobro(); });
 }
