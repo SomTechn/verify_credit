@@ -10,7 +10,13 @@
 const CBW = { chat:{}, urls:{}, fotos:{}, bor:{}, envio:{}, t:null, num:null };
 // Número de WhatsApp del usuario (el suyo o, si es admin, el de admin). Sin número no se muestra nada de esto.
 const cbwOn = () => !!CBW.num;
-async function cbwNumero(){ try { CBW.num = await rpc('cobro_wa_numero', {}) || null; } catch(e){ CBW.num = null; } }
+async function cbwNumero(){
+  const antes = CBW.num;
+  try { CBW.num = await rpc('cobro_wa_numero', {}) || null; } catch(e){ CBW.num = null; }
+  // Con número de cobro aparece la pestaña WhatsApp de cobro (modulos/cobro-bandeja.js) con sus chats sin leer
+  if (!!antes !== !!CBW.num && typeof pintarTabs === 'function') pintarTabs();
+  if (CBW.num && typeof cbbCargar === 'function' && !CBB.ls) cbbCargar();
+}
 // Plantillas de Meta: hasta 7 días de atraso, recordatorio de la cuota; después, pago atrasado
 const cbwPlantilla = c => (c.dias || 0) > 7 ? 'pago_atrasado' : 'recordatorio_pago';
 const CBW_PLANT_TXT = { recordatorio_pago:'Recordatorio de cuota', pago_atrasado:'Pago atrasado' };
