@@ -1779,7 +1779,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-23.0500';
+const APP_VER = '2026-12-23.0600';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1790,6 +1790,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-23.0600', f:'23 de diciembre de 2026', items:[
+    { i:'•', t:'Menú: sección nueva Generales', r:['asistente','admin'], pop:false,
+      d:'En el menú lateral hay una sección Generales con Clientes, Caja y bancos, Posteo y Reportes. La sección va arriba de Crédito. Antes estaban dentro de Crédito.' } ] },
   { v:'2026-12-23.0500', f:'23 de diciembre de 2026', items:[
     { i:'•', t:'Gestión de cobro: «Siguiente» fijo arriba, historial a la vista y paneles ajustables', r:['gestor','admin'],
       d:'En la pantalla del cliente en Cobro, el botón Siguiente ahora está en la barra de arriba, a la derecha, junto a la posición en la lista (por ejemplo, 12 de 80). Siempre se ve aunque baje en la pantalla. El historial de gestiones ya no está en una pestaña: se ve siempre debajo de Registrar gestión. En PC, los paneles se pueden ajustar con el mouse arrastrando la línea que los separa (doble clic la regresa a su tamaño), aquí y en la ficha del cliente; el tamaño queda guardado en esa computadora.' } ] },
@@ -4183,17 +4186,18 @@ const NAV_PRIN = { asesor:['trabajo','tablero','todas','refi'], analista:['traba
   gerente:['trabajo','tablero','todas','referidos'], gestor:['cobro','cobrohoy','ruta','gestor'], presencial:['trabajo','verificar','visitas','ruta'] };
 // Grupos del menú (en PC y en "Más opciones" del celular), en el orden en que se muestran
 const NAV_GRUPOS = [
-  ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','clientes','reportes','caja','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','posteo','todas','refi','referidos','historial','stats']],
+  ['generales', 'Generales', ['clientes','caja','posteo','reportes']],
+  ['credito', 'Crédito', ['trabajo','tablero','alertas','prospectos','whatsapp','solicitudes','revisadas','proceso','analisis','verificar','verificadas','desembolsos','todas','refi','referidos','historial','stats']],
   ['cobro', 'Cobro', ['cobro','cobrohoy','cobrosup','visitas','ruta','cobrohist','cobrorep','gestor','nivelado','incobrables']],
   ['admin', 'Administración', ['recver','historicos','usuarios','params','notifs','pagos','vercomo']],
   ['ayuda', 'Ayuda', ['tutoriales']] ];
 // Listas que ya se ven en Tablero y Mi trabajo: no salen en el menú (siguen funcionando si se llega a ellas por un aviso)
 const NAV_OCULTAS = ['solicitudes','revisadas','analisis','desembolsos'];
 const puedePanel = () => rol() === 'admin' || (S.me?.roles_extra || []).includes('gerente');
-// Agrupa las pestañas dadas; lo que no esté en ningún grupo va al final de Crédito. "Panel de gestión" va en Administración.
+// Agrupa las pestañas dadas; lo que no esté en ningún grupo va al final de Crédito (aunque Generales vaya primero). "Panel de gestión" va en Administración.
 function navAgrupar(tabs){
   const out = NAV_GRUPOS.map(([k, t, ks]) => ({ k, t, tabs:ks.map(x => tabs.find(y => y[0] === x)).filter(Boolean), panel:k === 'admin' && puedePanel() }));
-  const todos = NAV_GRUPOS.flatMap(g => g[2]); out[0].tabs.push(...tabs.filter(t => !todos.includes(t[0])));
+  const todos = NAV_GRUPOS.flatMap(g => g[2]); out.find(g => g.k === 'credito').tabs.push(...tabs.filter(t => !todos.includes(t[0])));
   return out.filter(g => g.tabs.length || g.panel);
 }
 const navPanelBtn = () => `<button class="nv" data-hb="btnPanel" title="Abrir el Panel de gestión en otra pestaña">${ico('panel')}<span>Panel de gestión</span></button>`;
