@@ -1111,7 +1111,7 @@ header.top .iconbtn svg.ic{width:18px;height:18px;vertical-align:-4px}
 .nv-vs button b{font-weight:800;margin-left:3px}.nv-vs button.on{background:var(--brand);border-color:var(--brand);color:#fff}.nv-vs button.al:not(.on){border-color:var(--red);color:var(--red)}
 .nv-rb{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px}.nv-rb .btn{width:100%}
 .nv-hist .nv-h{border-top:1px solid var(--line);padding:8px 0}.nv-hist .nv-h:first-child{border-top:0}
-.nv-vista .body{max-width:1180px}.nv-vg{display:grid;grid-template-columns:minmax(0,1fr);gap:0 16px;margin-top:12px}.nv-vg > .nv-vc{min-width:0}@media(min-width:900px){.nv-vg{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}}
+.nv-vista .body{max-width:none}.nv-vg{display:grid;grid-template-columns:minmax(0,1fr);gap:0 16px;margin-top:12px}.nv-vg > .nv-vc{min-width:0}@media(min-width:900px){.nv-vg{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}}
 .nv-vc > .card{margin-bottom:12px}.nv-tot-c small{font-size:calc(11px + var(--fs,0px));color:var(--muted)}.nv-mt{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}.nv-mt select{width:100%}
 .nv-acc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .nv-fp-h{font:600 calc(13px + var(--fs,0px)) Poppins,Inter,sans-serif;color:var(--ink);margin-bottom:2px}
@@ -1127,6 +1127,7 @@ header.top .iconbtn svg.ic{width:18px;height:18px;vertical-align:-4px}
 .nvc-f{color:#D93025;font-weight:700}.nvc-acc{display:flex;justify-content:flex-end;margin-top:8px}
 @media (max-width:520px){.nvc-t{font-size:15.5px}.nvc-cuota b{font-size:26px}}
 .nv-res-col .nvc-w{margin-top:0;margin-bottom:12px}
+.nv-frec{max-width:320px}
 .nvc-fp b{min-width:0;overflow-wrap:anywhere}
 .nv-fp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.nv-fp-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.nv-fp-r input{width:64px;text-align:center}.nv-fp-ok{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:calc(13.5px + var(--fs,0px));cursor:pointer}.nv-fp-ok input{width:18px;height:18px}
 .nv-fp-c{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.nv-cps{display:flex;gap:8px;flex-wrap:wrap}.nv-cp{position:relative;width:64px;height:64px;border-radius:8px;border:1px solid var(--line);overflow:hidden;background:var(--gray-bg);display:flex;align-items:center;justify-content:center}.nv-cp img{width:100%;height:100%;object-fit:cover}.nv-cp-pdf{font:700 12px Inter,sans-serif;color:var(--red)}.nv-cp-x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:20px;padding:0;cursor:pointer}
@@ -1776,7 +1777,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-23.0300';
+const APP_VER = '2026-12-23.0400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1787,6 +1788,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-23.0400', f:'23 de diciembre de 2026', items:[
+    { i:'•', t:'Cámbiate a nivelado: elegir la forma de pago del préstamo nuevo', r:['gestor','admin'],
+      d:'Arriba de las fechas de pago hay un selector Quincenal o Mensual para el préstamo nuevo, aunque el cliente hoy pague semanal. Las fechas de pago y la tabla de cuotas cambian según lo que elija. La pantalla usa todo el ancho.' } ] },
   { v:'2026-12-23.0300', f:'23 de diciembre de 2026', items:[
     { i:'•', t:'La app abre más rápido', r:['asesor','analista','verificador','asistente','cajero','admin'], pop:false,
       d:'Al abrir, VerifyCredit muestra de una vez las solicitudes guardadas en el teléfono y trae solo lo que cambió, en lugar de bajar todo cada vez. La lista completa se revisa una vez al día, por detrás. Los módulos de la app también se guardan en el teléfono. La bandeja de WhatsApp, la búsqueda en el historial al crear una solicitud y la búsqueda de clientes por teléfono responden más rápido.' }]},
@@ -5931,8 +5935,10 @@ function nvVistaPintar(w, id){
           <div class="nv-mt"><div><label class="f">Monto del nuevo préstamo</label><input id="nvMontoN" inputmode="decimal" value="${(+sel.monto || 0).toFixed(2)}"></div>
             <div><label class="f">Tasa mensual</label><select id="nvTasaN">${TASAS_SI.map(t => `<option value="${t}" ${Math.abs(t - sel.tasa) < 1e-9 ? 'selected' : ''}>${pctT(t)}</option>`).join('')}</select></div></div>
           <div id="nvMontoA" class="small" style="margin-top:3px"></div>
-          <label class="f">Cuota según plazo y forma de pago · toque la cuota que elija el cliente${ii(NV_SUG_INFO, 'Plazo sugerido')}</label><div id="nvProy" style="overflow-x:auto"></div>
+          <label class="f">Forma de pago del préstamo nuevo${ii('Elija cómo pagará el cliente el préstamo nuevo, aunque hoy pague de otra forma (por ejemplo, de semanal a quincenal). Las fechas de pago y la tabla de cuotas cambian según lo que elija.', 'Forma de pago')}</label>
+          <div class="seg nv-frec" id="nvFrecS">${['Quincenal', 'Mensual'].map(f => `<button type="button" data-fq="${f}" class="${sel.frec === f ? 'on' : ''}">${f}</button>`).join('')}</div>
           <div id="nvFp"></div>
+          <label class="f">Cuota según plazo · toque la cuota que elija el cliente${ii(NV_SUG_INFO, 'Plazo sugerido')}</label><div id="nvProy" style="overflow-x:auto"></div>
           <div id="nvSelTxt" class="small" style="margin-top:6px"></div>
           <div class="nv-acc"><button class="btn ghost" id="nvCtB">${ico('file', 'sm')} Ver contrato</button><button class="btn pri" id="nvGenB">Generar solicitud</button></div>
         </div>` : ''}
@@ -6014,8 +6020,9 @@ function nvVistaPintar(w, id){
     };
     const pintarProy = () => {
       if (sel.plazoAuto) sel.plazo = nvPlazoSug(sel.monto);
-      q('#nvProy').innerHTML = nvProyeccionHTML(sel.monto, sel.plazo, sel.frec, sel.tasa, false, nvPlazoSug(sel.monto), sel.ins);
+      q('#nvProy').innerHTML = nvProyeccionHTML(sel.monto, sel.plazo, sel.frec, sel.tasa, false, nvPlazoSug(sel.monto), sel.ins, [sel.frec]);
       q('#nvProy').querySelectorAll('[data-pl]').forEach(td => td.onclick = () => { sel.plazo = +td.dataset.pl; sel.frec = td.dataset.fr; sel.plazoAuto = false; pintarProy(); });
+      q('#nvFrecS').querySelectorAll('[data-fq]').forEach(bt => { bt.classList.toggle('on', bt.dataset.fq === sel.frec); bt.onclick = () => { if (sel.frec === bt.dataset.fq) return; sel.frec = bt.dataset.fq; pintarProy(); }; });
       pintarFp();
       const base = abajo100(tot - (sel.cond || 0)), dif = Math.round((sel.monto - base) * 100) / 100;
       q('#nvCondA').innerHTML = !(redondeo > 0) ? '' : Math.abs((sel.cond || 0) - redondeo) < 0.005 ? `Condonación automática: ${L(redondeo)}, lo que se redondea para dejar el monto en cientos. Puede escribir otro monto.`
@@ -6145,13 +6152,13 @@ function nvCuota(monto, plazo, tipoPago, tasa = tasasSol(null, false, null).n, i
 const NV_FREC_TXT = { Semanal:'semanal', Quincenal:'quincenal', Mensual:'mensual' };
 // Cuotas por plazo en las dos formas de pago (quincenal y mensual); se elige tocando la cuota
 // soloVer: para el analista; la tabla no se toca, solo marca la cuota que se eligió
-function nvProyeccionHTML(monto, plazo, frec, tasa, soloVer, sug, ins){
+function nvProyeccionHTML(monto, plazo, frec, tasa, soloVer, sug, ins, frecs = ['Quincenal', 'Mensual']){
   if (!(monto > 0)) return '<div class="small muted">Escriba el monto para ver las cuotas.</div>';
   const t = tasa || tasasSol(null, false, null).n;
   const celda = (n, fr) => { const c = nvCuota(monto, n, fr, t, ins), on = plazo === n && frec === fr;
     return `<td class="num nv-cel${on ? ' on' : ''}"${soloVer ? ' style="cursor:default"' : ` data-pl="${n}" data-fr="${fr}"`}><span class="nv-rd"></span><b>${L(c.cuota.toFixed(2))}</b><small>${c.pagos} pagos</small></td>`; };
-  return `<table class="t nv-proy"><thead><tr><th>Plazo</th><th class="num">Quincenal</th><th class="num">Mensual</th></tr></thead><tbody>
-    ${NV_PLAZOS.map(n => `<tr${n === sug ? ' class="nv-sug"' : ''}><td>${n} meses${n === sug ? ' <span class="chip c-teal">Sugerido</span>' : ''}</td>${celda(n, 'Quincenal')}${celda(n, 'Mensual')}</tr>`).join('')}
+  return `<table class="t nv-proy"><thead><tr><th>Plazo</th>${frecs.map(f => `<th class="num">${f}</th>`).join('')}</tr></thead><tbody>
+    ${NV_PLAZOS.map(n => `<tr${n === sug ? ' class="nv-sug"' : ''}><td>${n} meses${n === sug ? ' <span class="chip c-teal">Sugerido</span>' : ''}</td>${frecs.map(f => celda(n, f)).join('')}</tr>`).join('')}
   </tbody></table><div class="small muted" style="margin-top:4px">${ins ? `Saldos insolutos, tasa ${pctT(t)} mensual${ii(`Cuota fija con interés sobre el saldo (sistema francés): ${pctT(t)} mensual, ${pctT(t / 2)} por quincena. La última cuota puede variar unos centavos. Al cliente se le presenta como préstamo nivelado.${soloVer ? '' : ' El analista confirma la tasa.'}`, 'Cálculo de la cuota')}` : `Tasa nivelada ${pctT(t)} mensual${Math.abs(t - 0.14) < 1e-9 ? ' (normal)' : ''}${soloVer ? '' : '; el analista la confirma'}. Cuota quincenal = cuota mensual ÷ 2.`}</div>`;
 }
 // Generar la solicitud con lo definido en la vista (identidad, monto, plazo y forma de pago): solo pide teléfono y nota
