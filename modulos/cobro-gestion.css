@@ -91,3 +91,8 @@
 .cbg-hist{margin-top:12px}
 .cbg-hist #cbHist{max-height:max(240px,calc(100dvh - 760px));overflow-y:auto;padding-right:4px;scrollbar-width:thin}
 @media (max-width:1099px){.cbg-hist #cbHist{max-height:none}}
+/* (24-dic-2026, Somar) el nombre del cliente abre su ficha */
+.cbg-nom{all:unset;cursor:pointer;color:inherit;border-radius:4px;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px;text-decoration-thickness:2px;transition:color .15s,text-decoration-color .15s}
+.cbg-nom:hover{color:var(--brand-dk);text-decoration-color:currentColor}
+.cbg-nom:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media (hover:none){.cbg-nom{text-decoration-color:color-mix(in srgb,currentColor 35%,transparent)}}

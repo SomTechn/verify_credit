@@ -1685,7 +1685,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
 <link rel="stylesheet" href="modulos/cobro-wa.css?v=6">
-<link rel="stylesheet" href="modulos/cobro-gestion.css?v=2">
+<link rel="stylesheet" href="modulos/cobro-gestion.css?v=3">
 <link rel="stylesheet" href="modulos/familia.css?v=4">
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
 <link rel="stylesheet" href="modulos/wa-avisos.css?v=1">
@@ -7016,7 +7016,7 @@ function cbDetalle(k){
   const viejo = (S.dlgs || []).find(x => x.classList?.contains('cb-vista'));
   if (viejo){ cbVistaPintar(viejo, k); viejo.scrollTop = 0; return; }
   const w = document.createElement('div'); w.className = 'sheet cb-vista';
-  w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2 data-t></h2><span class="cbg-nav" data-nav></span></div><div class="body" data-b></div>`;
+  w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2 data-t>Gestión de cobro</h2><span class="cbg-nav" data-nav></span></div><div class="body" data-b></div>`;
   document.body.appendChild(w); history.pushState({ cb:1 }, ''); S.dlgs = (S.dlgs || []).concat(w);
   const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
   const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); document.body.style.overflow = ov; if (S.tab === 'cobro') pintarCobro(); else if (S.tab === 'cobrosup') pintarCobroSup(); else if (S.tab === 'cobrohoy') pintarCobroHoy(); else if (S.tab === 'cobrohist') pintarCobroHist(); else if (S.tab === 'cobrorep') cbrPintarOut(); else if (S.tab === 'ruta') pintarRuta(true); else if (S.tab === 'visitas') pintarVisitas(); } }); obs.observe(document.body, { childList:true });
@@ -7042,7 +7042,7 @@ function cbVars(c, prom){
 const cbLlenar = (t, v) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => k in v && v[k] !== '' ? v[k] : m);
 function cbVistaPintar(w, k){
   const c = (CB.d?.clientes || []).find(x => x.k === k); if (!c){ cerrarDialogo(w); return; }
-  w._k = k; w.querySelector('[data-t]').textContent = c.nombre;
+  w._k = k; w.querySelector('[data-t]').textContent = 'Gestión de cobro';   // (24-dic-2026, Somar) la barra dice solo «Gestión de cobro»; el nombre va en la tarjeta
   const P = CB.d.params || {}, hoy = cbHoy(), tel = c.tel ? { telefono:c.tel } : null;
   const st = CB.det[k] = CB.det[k] || { canal:c.vp && c.vp.g === S.me?.id ? 'visita' : 'whatsapp', res:null, fecha:cbMas(hoyHN(), 1), hora:'', monto:'', com:'' };
   const k2 = (t, v, s, cls = '') => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${v}</b>${s ? `<span class="small">${s}</span>` : ''}</div>`;
@@ -7132,6 +7132,7 @@ function cbVistaPintar(w, k){
     // Si la gestión se abrió desde la ficha de este mismo cliente, "Ficha" vuelve a esa ficha
     if (q('[data-cbficha]')) q('[data-cbficha]').onclick = () => { guardarSt(); if (w._fichaCid && w._fichaCid === c.cid) return cerrarDialogo(w); abrirFichaCliente(c.cid); };
     if (q('[data-cbrefi]')) q('[data-cbrefi]').onclick = e => { guardarSt(); cbRefiDlg(c, st, w, e.currentTarget); };
+    if (q('[data-cbnom]')) q('[data-cbnom]').onclick = () => { const id = cbgFichaId(c); if (!id) return; guardarSt(); if (w._fichaCid && w._fichaCid === id) return cerrarDialogo(w); abrirFichaCliente(id); };
   };
   enlazarHead();
   // (23-dic-2026, Somar) «Siguiente» fijo en la barra de arriba: siempre a la vista aunque se baje en la pantalla
@@ -7220,6 +7221,8 @@ function cbgFicha(w, c){
     if (r?.foto && !CBW.fotos[k]){ try { const { data:f } = await sb.storage.from('clientes').createSignedUrl(r.foto, 3600); if (f?.signedUrl) CBW.fotos[k] = f.signedUrl; } catch(e){} }
   }, () => { CBF.d[k] = null; }).finally(() => { delete CBF.p[k]; if (w.isConnected && w._k === k && w._fichaLista) w._fichaLista(); });
 }
+// Id del cliente para abrir su ficha: el del préstamo de VerifyCredit o, si solo tiene préstamos de YIT, el del perfil. Solo quien puede ver fichas.
+const cbgFichaId = c => (typeof abrirFichaCliente === 'function' && es('asesor', 'analista', 'admin') && (c.cid || CBF.d[c.k]?.id)) || null;
 const cbgBloq = fx => !!fx && /bloqueado|vetado/i.test(fx.estado || '');
 function cbgAntig(fx){
   if (!fx?.desde || typeof clMeses !== 'function') return '';
@@ -7236,6 +7239,7 @@ function cbgCancel(c){
 }
 function cbgHeadHTML(c, st, sig, tel, mods){
   const fx = CBF.d[c.k], bloq = cbgBloq(fx), cn = cbgCancel(c);
+  const fid = cbgFichaId(c);   // (24-dic-2026, Somar) tocar el nombre abre la ficha del cliente
   const atr = c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : `<span class="chip ${c.dias > 25 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias === 0 ? 'Vence hoy' : c.dias + ' días de atraso'}</span>`;
   const chips = [atr, c.aldia ? '' : `<span class="chip c-gray">${c.nq} cuota${c.nq === 1 ? '' : 's'}</span>`,
     c.hq ? c.hq.pag ? '<span class="chip c-green">Cuota de hoy pagada</span>' : `<span class="chip c-amber">Cuota hoy${c.hq.est ? ' (según día de pago)' : ''}</span>` : '',
@@ -7245,7 +7249,7 @@ function cbgHeadHTML(c, st, sig, tel, mods){
   return `<div class="card cbg-head${bloq ? ' bloq' : ''}">
     <div class="cbg-foto">${cbwAvatar(c, 'xl')}</div>
     <div class="cbg-hn">
-      <h1>${esc(cbTitulo(c.nombre))}${fx?.codigo ? ` <span class="cbg-cod">${esc(fx.codigo)}</span>` : ''}</h1>
+      <h1>${fid ? `<button type="button" class="cbg-nom" data-cbnom title="Abrir la ficha del cliente">${esc(cbTitulo(c.nombre))}</button>` : esc(cbTitulo(c.nombre))}${fx?.codigo ? ` <span class="cbg-cod">${esc(fx.codigo)}</span>` : ''}</h1>
       ${bloq ? `<div class="cbg-veto" role="alert">${ico('alert', 'sm')}<b>Crédito ${/vetado/i.test(fx.estado) ? 'vetado' : 'bloqueado'}</b>${fx.nota ? `<span>${esc(fx.nota)}</span>` : ''}</div>` : ''}
       <div class="cbg-sub">${[mods.join(', '), cbCN(c.cartera_id) || ''].filter(Boolean).map(esc).join(' · ')}${fx?.desde ? ' · ' + cbgAntig(fx) : ''}</div>
       <div class="row cb-chips">${chips}</div>
