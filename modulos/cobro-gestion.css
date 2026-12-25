@@ -96,3 +96,5 @@
 .cbg-nom:hover{color:var(--brand-dk);text-decoration-color:currentColor}
 .cbg-nom:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 @media (hover:none){.cbg-nom{text-decoration-color:color-mix(in srgb,currentColor 35%,transparent)}}
+/* (25-dic-2026, Somar) ícono para copiar el nombre, a la par del nombre */
+.cbg-hn h1 .cbg-cpy{padding:4px;margin:0 2px 0 4px;vertical-align:2px}.cbg-hn h1 .cbg-cpy svg{width:18px;height:18px}

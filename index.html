@@ -7256,7 +7256,7 @@ function cbgHeadHTML(c, st, sig, tel, mods){
   return `<div class="card cbg-head${bloq ? ' bloq' : ''}">
     <div class="cbg-foto">${cbwAvatar(c, 'xl')}</div>
     <div class="cbg-hn">
-      <h1>${fid ? `<button type="button" class="cbg-nom" data-cbnom title="Abrir la ficha del cliente">${esc(cbTitulo(c.nombre))}</button>` : esc(cbTitulo(c.nombre))}${fx?.codigo ? ` <span class="cbg-cod">${esc(fx.codigo)}</span>` : ''}</h1>
+      <h1>${fid ? `<button type="button" class="cbg-nom" data-cbnom title="Abrir la ficha del cliente">${esc(cbTitulo(c.nombre))}</button>` : esc(cbTitulo(c.nombre))}${cpyBtn(cbTitulo(c.nombre), 'cbg-cpy')}${fx?.codigo ? ` <span class="cbg-cod">${esc(fx.codigo)}</span>` : ''}</h1>
       ${bloq ? `<div class="cbg-veto" role="alert">${ico('alert', 'sm')}<b>Crédito ${/vetado/i.test(fx.estado) ? 'vetado' : 'bloqueado'}</b>${fx.nota ? `<span>${esc(fx.nota)}</span>` : ''}</div>` : ''}
       <div class="cbg-sub">${[mods.join(', '), cbCN(c.cartera_id) || ''].filter(Boolean).map(esc).join(' · ')}${fx?.desde ? ' · ' + cbgAntig(fx) : ''}</div>
       <div class="row cb-chips">${chips}</div>
