@@ -1685,7 +1685,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
 <link rel="stylesheet" href="modulos/cobro-wa.css?v=6">
-<link rel="stylesheet" href="modulos/cobro-gestion.css?v=3">
+<link rel="stylesheet" href="modulos/cobro-gestion.css?v=4">
 <link rel="stylesheet" href="modulos/familia.css?v=4">
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
 <link rel="stylesheet" href="modulos/wa-avisos.css?v=1">
@@ -1780,7 +1780,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-24.0200';
+const APP_VER = '2026-12-25.0100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1791,9 +1791,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
-  { v:'2026-12-24.0200', f:'24 de diciembre de 2026', items:[
+  { v:'2026-12-25.0100', f:'25 de diciembre de 2026', items:[
     { i:'•', t:'Gestión de cobro: dirección de la ficha del cliente', r:['gestor','analista','admin'], pop:false,
-      d:'En la tarjeta del cliente en Gestión de cobro se ve la dirección de casa y de trabajo que tiene la ficha del cliente (la vigente). Al tocarla se abre la pestaña Ubicación con la dirección completa, la referencia, «Ver en el mapa» y «Cómo llegar» cuando tiene coordenadas. Si el cliente aún no tiene ubicación para visitas, «Usar para visitas» copia la de la ficha.' } ] },
+      d:'En la pestaña Ubicación de Gestión de cobro, Domicilio y Trabajo muestran la dirección de la ficha del cliente cuando aún no tienen ubicación para visitas: dirección, colonia, sector, ciudad, referencia, «Ver en el mapa» y «Cómo llegar». «Usar para visitas» la guarda como ubicación de visitas, y «Agregar a mi ruta» la usa sola si tiene coordenadas.' } ] },
   { v:'2026-12-24.0100', f:'24 de diciembre de 2026', items:[
     { i:'•', t:'Gestión de cobro: el nombre del cliente abre su ficha', r:['gestor','analista','admin'], pop:false,
       d:'En la pantalla del cliente en Cobro, la barra de arriba dice solo «Gestión de cobro». Al tocar el nombre del cliente en su tarjeta se abre la ficha del cliente (para quien tiene permiso de ver fichas).' } ] },
@@ -7080,7 +7080,7 @@ function cbVistaPintar(w, k){
       ${c.prest.length ? `<div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Desembolso</th><th class="num">Capital inicial</th><th class="num">Saldo capital</th><th class="num">Disponible</th><th class="num">Balance total</th><th>Día de pago</th></tr></thead>
         <tbody>${c.prest.map(filaP).join('')}</tbody></table></div>` : '<div class="card small muted">El cliente no aparece en la última lista de préstamos cargada.</div>'}
       <div class="mt-kpis" style="margin-top:12px">${k2('Pagos registrados', pg.n || 0)}${k2('Pagos tardíos', pg.tardios || 0, `más de ${P.dias_tardio ?? 3} días después de la cuota`, pg.tardios ? '' : 'g')}${k2('Mayor atraso al pagar', pg.max != null ? pg.max + ' días' : '—')}</div></div>
-    <div class="cbg-pane${vtab === 'ubic' ? ' on' : ''}" data-pane="ubic"><div id="cbDomFicha">${cbgDomFichaHTML(k)}</div><div class="card" id="cbUbic"><div class="mt-sec" style="margin:0 0 8px">Ubicación</div><div class="small muted">Cargando…</div></div></div>
+    <div class="cbg-pane${vtab === 'ubic' ? ' on' : ''}" data-pane="ubic"><div class="card" id="cbUbic"><div class="mt-sec" style="margin:0 0 8px">Ubicación</div><div class="small muted">Cargando…</div></div></div>
     <div class="cbg-pane${vtab === 'fam' ? ' on' : ''}" data-pane="fam"><div id="cbFamBox"></div></div>`;
   w.querySelector('[data-b]').innerHTML = `<div class="cb-vx"><aside class="cbw-lista" aria-label="Clientes de la lista">${cbwListaHTML(k)}</aside>${Paneles.div('cb-lista')}<div class="cb-vmain">
     <div id="cbgHead">${cbgHeadHTML(c, st, sig, tel, mods)}</div>
@@ -7139,8 +7139,6 @@ function cbVistaPintar(w, k){
     if (q('[data-cbficha]')) q('[data-cbficha]').onclick = () => { guardarSt(); if (w._fichaCid && w._fichaCid === c.cid) return cerrarDialogo(w); abrirFichaCliente(c.cid); };
     if (q('[data-cbrefi]')) q('[data-cbrefi]').onclick = e => { guardarSt(); cbRefiDlg(c, st, w, e.currentTarget); };
     if (q('[data-cbnom]')) q('[data-cbnom]').onclick = () => { const id = cbgFichaId(c); if (!id) return; guardarSt(); if (w._fichaCid && w._fichaCid === id) return cerrarDialogo(w); abrirFichaCliente(id); };
-    // (24-dic-2026) la dirección de la tarjeta abre la pestaña Ubicación con el detalle y el mapa
-    w.querySelectorAll('[data-cbdir]').forEach(b => b.onclick = () => { const t = q('[data-cbtab="ubic"]'); if (!t) return; t.click(); q('[data-pane="ubic"]')?.scrollIntoView({ behavior:'smooth', block:'start' }); });
   };
   enlazarHead();
   // (23-dic-2026, Somar) «Siguiente» fijo en la barra de arriba: siempre a la vista aunque se baje en la pantalla
@@ -7151,7 +7149,7 @@ function cbVistaPintar(w, k){
   // Cuando llegan los datos del perfil (código, foto, bloqueado, antigüedad, trabajo) se repinta solo la tarjeta
   w._fichaLista = () => { if (w._k !== k) return; const h = q('#cbgHead'); if (h){ h.innerHTML = cbgHeadHTML(c, st, sig, tel, mods); enlazarHead(); }
     const t = q('#cbgTrab'); if (t) t.innerHTML = cbgTrabTile(k);
-    cbgDomFichaEnlazar(w, c);
+    if (q('#cbUbic') && RT.d) rtUbicCard(w, c);   // la dirección de la ficha llega después: se repinta Ubicación
     const li = w.querySelector(`[data-cbwli="${CSS.escape(k)}"] .cbw-av`); if (li && CBW.fotos[k]) li.outerHTML = cbwAvatar(c, 'sm'); };
   if (q('[data-cbmas]')) q('[data-cbmas]').onclick = () => { guardarSt(); st.mas = !st.mas; const y = w.scrollTop; cbVistaPintar(w, k); w.scrollTop = y; };
   w.querySelectorAll('[data-cbtab]').forEach(b => b.onclick = () => { CB.vtab = b.dataset.cbtab;
@@ -7262,7 +7260,6 @@ function cbgHeadHTML(c, st, sig, tel, mods){
       ${bloq ? `<div class="cbg-veto" role="alert">${ico('alert', 'sm')}<b>Crédito ${/vetado/i.test(fx.estado) ? 'vetado' : 'bloqueado'}</b>${fx.nota ? `<span>${esc(fx.nota)}</span>` : ''}</div>` : ''}
       <div class="cbg-sub">${[mods.join(', '), cbCN(c.cartera_id) || ''].filter(Boolean).map(esc).join(' · ')}${fx?.desde ? ' · ' + cbgAntig(fx) : ''}</div>
       <div class="row cb-chips">${chips}</div>
-      ${cbgDirsHTML(c.k)}
       <div class="cbg-acts">${tel ? `<a class="mt-b gh" href="tel:${telLimpio(c.tel)}">${ico('phone')}${esc(c.tel)}</a>` : '<span class="small muted">Sin teléfono en VerifyCredit ni en YIT.</span>'}
         ${cbTelsSec(c).map(x => `<a class="mt-b gh" href="tel:${telLimpio(x[0])}" title="Secundario${x[1] ? ' · ' + esc(rfFd(x[1])) : ''}${x[2] ? ' · ' + esc(x[2]) : ''}">${ico('phone')}${esc(telFmt(x[0]))}<span class="small muted" style="margin-left:4px">sec.</span></a>`).join('')}
         ${tel && waUrl(tel) ? `<button class="mt-b cb-wa" data-cbwa>${ico('msg')}WhatsApp</button>` : ''}${c.cid && es('admin') && typeof abrirFichaCliente === 'function' ? `<button class="mt-b gh" data-cbficha title="Ficha del cliente en VerifyCredit">${ico('user')}Ficha</button>` : ''}${soloPresencial() ? '' : `<button class="mt-b gh cb-refb" data-cbrefi title="Mandar solicitud de refinanciamiento al asesor">${ico('refresh')}Refinanciamiento</button>`}</div>
@@ -7282,40 +7279,12 @@ const CBG_DOM = { casa:['Casa', 'home', 'dom'], trabajo:['Trabajo', 'building', 
 const cbgDoms = k => { const d = CBF.d[k]?.domicilios; return Array.isArray(d) ? d : null; };   // null: la base aún no manda las direcciones
 const cbgDomLugar = (d, dep) => [d.colonia, d.sector, d.ciudad, dep ? d.departamento : ''].filter(Boolean).join(', ');
 const cbgDomMapa = d => d?.lat != null && d?.lng != null ? `https://www.google.com/maps?q=${+d.lat},${+d.lng}` : '';
-// Una línea por dirección en la tarjeta del cliente; al tocarla se abre la pestaña Ubicación
-function cbgDirsHTML(k){
-  const ds = cbgDoms(k); if (!ds) return '';
-  const fila = t => { const d = ds.find(x => x.tipo === t); if (!d) return '';
-    const [nom, ic] = CBG_DOM[t], lug = cbgDomLugar(d) || d.direccion || '', m = cbgDomMapa(d);
-    if (!lug) return '';
-    const todo = [d.direccion, cbgDomLugar(d, true), d.referencia ? 'Ref.: ' + d.referencia : ''].filter(Boolean).join(' · ');
-    return `<span class="cbg-dir"><button type="button" data-cbdir title="${esc(todo)}">${ico(ic, 'sm')}<b>${nom}</b><span>${esc(lug)}</span></button>${m ? `<a href="${m}" target="_blank" rel="noopener" title="Ver en el mapa" aria-label="Ver ${nom.toLowerCase()} en el mapa">${ico('map', 'sm')}</a>` : ''}</span>`; };
-  const h = fila('casa') + fila('trabajo');
-  return h ? `<div class="cbg-dirs">${h}</div>` : '';
+// Dirección de la ficha para la fila de Ubicación (dom = casa, trab = trabajo); null si no tiene nada escrito
+function cbgFichaDom(k, t){
+  const d = (cbgDoms(k) || []).find(x => x.tipo === (t === 'dom' ? 'casa' : 'trabajo'));
+  return d && (d.direccion || cbgDomLugar(d) || d.referencia || d.empresa || d.lat != null) ? d : null;
 }
-// Detalle en la pestaña Ubicación: dirección, colonia/sector/ciudad, referencia y mapa
-function cbgDomFichaHTML(k){
-  const tit = `<div class="mt-sec" style="margin:0 0 8px">Dirección en la ficha${ii('Casa y trabajo vigentes en la ficha del cliente (la marcada con estrella). Se cambian en la ficha. «Usar para visitas» la copia a la ubicación de visitas de abajo.', 'Dirección en la ficha')}</div>`;
-  if (!(k in CBF.d)) return `<div class="card cbg-domf">${tit}<div class="small muted">Cargando…</div></div>`;
-  const ds = cbgDoms(k); if (!ds) return '';
-  const fila = t => { const d = ds.find(x => x.tipo === t), [nom, ic, rt] = CBG_DOM[t];
-    if (!d || !(d.direccion || cbgDomLugar(d) || d.referencia || d.lat != null)) return `<div class="rt-u"><div class="rt-uh">${ico(ic, 'sm')}<b>${nom}</b><span class="chip c-gray">Sin dirección en la ficha</span></div></div>`;
-    const lug = cbgDomLugar(d, true), m = cbgDomMapa(d);
-    const usar = RT.d && !RT.ubi.get(k + '|' + rt)?.u ? `<button class="mt-b gh" data-cbdusar="${t}">${ico('check', 'sm')}Usar para visitas</button>` : '';
-    return `<div class="rt-u"><div class="rt-uh">${ico(ic, 'sm')}<b>${nom}</b>${t === 'trabajo' && d.empresa ? `<span class="small muted cbg-1l">${esc(d.empresa)}</span>` : ''}${m ? '<span class="chip c-green">Con coordenadas</span>' : '<span class="chip c-amber">Sin coordenadas</span>'}</div>
-      ${d.direccion ? `<div class="small">${esc(d.direccion)}</div>` : ''}${lug ? `<div class="small">${esc(lug)}</div>` : ''}${d.referencia ? `<div class="small muted">Ref.: ${esc(d.referencia)}</div>` : ''}
-      ${m || usar ? `<div class="rt-ub">${m ? `<a class="mt-b gh" href="${m}" target="_blank" rel="noopener">${ico('map', 'sm')}Ver en el mapa</a><a class="mt-b gh" href="${linkRuta(+d.lat, +d.lng)}" target="_blank" rel="noopener">${ico('nav', 'sm')}Cómo llegar</a>` : ''}${usar}</div>` : ''}</div>`; };
-  return `<div class="card cbg-domf">${tit}${fila('casa')}${fila('trabajo')}</div>`;
-}
-function cbgDomFichaEnlazar(w, c){
-  const box = w.querySelector('#cbDomFicha'); if (!box) return;
-  box.innerHTML = cbgDomFichaHTML(c.k);
-  box.querySelectorAll('[data-cbdusar]').forEach(b => b.onclick = () => run(b, async () => {
-    const d = (cbgDoms(c.k) || []).find(x => x.tipo === b.dataset.cbdusar); if (!d) return;
-    await rtGuardarUbic(c.k, CBG_DOM[d.tipo][2], { ciudad:d.ciudad, sector:d.sector, colonia:d.colonia, direccion:[d.direccion, d.referencia].filter(Boolean).join(' · '), lat:d.lat, lng:d.lng, fuente:'ficha' });
-    toast('Ubicación de visitas guardada'); rtUbicCard(w, c);
-  }));
-}
+const cbgFichaGuardar = (k, t, d) => rtGuardarUbic(k, t, { ciudad:d.ciudad, sector:d.sector, colonia:d.colonia, direccion:[t === 'trab' ? d.empresa : d.direccion, d.referencia].filter(Boolean).join(' · '), lat:d.lat, lng:d.lng, fuente:'ficha' });
 function cbgPromTile(p){
   return p ? `<div class="cbg-dato pr"><span>Promesa${ii('Se cierra sola cuando el reporte de cuotas muestra el pago (cumplida) o cuando pasa la fecha sin pagar (incumplida).', 'Promesa pendiente')}</span><b>${rfL0(p.monto)} · ${fechaDMY(p.fecha).slice(0, 5)}${p.hora ? ' ' + String(p.hora).slice(0, 5) : ''}</b>
       ${p.id ? `<div class="cbg-prb"><button class="ok" data-prc="cumplida">Cumplida</button><button class="bad" data-prc="incumplida">Incumplida</button></div>` : `<small>${vsFechaTxt(p.fecha, p.hora)}</small>`}</div>`
@@ -8520,28 +8489,36 @@ async function rtUbicCard(w, c){
     const u = RT.ubi.get(c.k + '|' + t) || {}, g = u.u, s = u.s, pt = rtPunto(c.k, t), en = paradas.find(p => p.k === c.k && p.tipo === t);
     const lugar = g ? [g.colonia, g.sector, g.ciudad].filter(Boolean).join(', ') : '';
     const sugL = s ? [s.sector, s.ciudad].filter(Boolean).join(', ') : '';
-    const estado = g?.lat != null ? '<span class="chip c-green">Con coordenadas</span>' : g ? '<span class="chip c-amber">Sin coordenadas</span>' : s?.lat != null ? '<span class="chip c-blue">Sugerida</span>' : '<span class="chip c-gray">Sin ubicación</span>';
+    // Sin ubicación de visitas: se muestra la dirección de la ficha del cliente (25-dic-2026, Somar)
+    const fd = !g ? cbgFichaDom(c.k, t) : null, fm = fd ? cbgDomMapa(fd) : '', fl = fd ? cbgDomLugar(fd, true) : '';
+    const estado = g?.lat != null ? '<span class="chip c-green">Con coordenadas</span>' : g ? '<span class="chip c-amber">Sin coordenadas</span>' : fd ? `<span class="chip ${fm ? 'c-green' : 'c-amber'}">De la ficha${fm ? '' : ', sin coordenadas'}</span>` : s?.lat != null ? '<span class="chip c-blue">Sugerida</span>' : '<span class="chip c-gray">Sin ubicación</span>';
     return `<div class="rt-u"><div class="rt-uh">${ico(RT_TIPO[t][1], 'sm')}<b>${RT_TIPO[t][0]}</b>${pt && rtZonaNombre(pt) ? `<span class="small muted">zona ${esc(rtZonaNombre(pt))}</span>` : ''}${estado}</div>
       ${g ? `<div class="small">${lugar ? esc(lugar) : '<span class="muted">Sin ciudad ni sector</span>'}</div>${g.dir ? `<div class="small muted">${esc(g.dir)}</div>` : ''}
         <div class="small muted">Guardada ${hace(g.en)}${g.fuente && RT_FUENTE[g.fuente] ? ' · ' + RT_FUENTE[g.fuente] : ''}</div>`
+      : fd ? `${t === 'trab' && fd.empresa ? `<div class="small"><b>${esc(fd.empresa)}</b></div>` : ''}${fd.direccion ? `<div class="small">${esc(fd.direccion)}</div>` : ''}${fl ? `<div class="small">${esc(fl)}</div>` : ''}${fd.referencia ? `<div class="small muted">Ref.: ${esc(fd.referencia)}</div>` : ''}`
       : s && (s.lat != null || sugL) ? `<div class="small">${RT_FUENTE[s.fuente] ? 'Sugerencia ' + RT_FUENTE[s.fuente] : 'Sugerencia de la solicitud'}: ${sugL ? esc(sugL) : 'solo coordenadas'}</div>${s.dir ? `<div class="small muted">${esc(s.dir)}</div>` : ''}`
       : '<div class="small muted">No hay datos en VerifyCredit. Puede copiarlos del otro sistema.</div>'}
-      <div class="rt-ub">${!g && s && (s.lat != null || sugL) ? `<button class="mt-b gh" data-rtusar="${t}">${ico('check', 'sm')}Usar sugerencia</button>` : ''}
+      <div class="rt-ub">${fd ? `<button class="mt-b gh" data-rtficha="${t}">${ico('check', 'sm')}Usar para visitas</button>${fm ? `<a class="mt-b gh" href="${fm}" target="_blank" rel="noopener">${ico('map', 'sm')}Ver en el mapa</a>` : ''}` : ''}${!g && !fd && s && (s.lat != null || sugL) ? `<button class="mt-b gh" data-rtusar="${t}">${ico('check', 'sm')}Usar sugerencia</button>` : ''}
         <button class="mt-b gh" data-rted="${t}">${ico('edit', 'sm')}${g ? 'Editar' : 'Agregar ubicación'}</button>
-        ${pt ? `<a class="mt-b gh" href="${linkRuta(pt.lat, pt.lng)}" target="_blank" rel="noopener">${ico('nav', 'sm')}Cómo llegar</a>` : ''}
+        ${pt || fm ? `<a class="mt-b gh" href="${pt ? linkRuta(pt.lat, pt.lng) : linkRuta(+fd.lat, +fd.lng)}" target="_blank" rel="noopener">${ico('nav', 'sm')}Cómo llegar</a>` : ''}
         ${en ? `<span class="chip c-violet">En mi ruta de hoy · parada ${paradas.indexOf(en) + 1}</span>` : `<button class="mt-b" data-rtadd="${t}">${ico('route', 'sm')}Agregar a mi ruta</button>`}</div></div>`;
   };
   box().innerHTML = `<div class="mt-sec" style="margin:0 0 8px">Ubicación <small>para las visitas</small></div>${fila('dom')}${fila('trab')}`;
-  cbgDomFichaEnlazar(w, c);   // ya se sabe si falta la ubicación de visitas: botón «Usar para visitas» de la dirección de la ficha
   const repintar = () => rtUbicCard(w, c);
   box().querySelectorAll('[data-rted]').forEach(b => b.onclick = () => rtUbicDlg(c.k, b.dataset.rted, c.nombre, repintar));
+  box().querySelectorAll('[data-rtficha]').forEach(b => b.onclick = () => run(b, async () => {
+    const t = b.dataset.rtficha, d = cbgFichaDom(c.k, t); if (!d) return;
+    await cbgFichaGuardar(c.k, t, d); toast('Ubicación de visitas guardada'); repintar();
+  }));
   box().querySelectorAll('[data-rtusar]').forEach(b => b.onclick = () => run(b, async () => {
     const t = b.dataset.rtusar, s = RT.ubi.get(c.k + '|' + t)?.s || {};
     await rtGuardarUbic(c.k, t, { ciudad:s.ciudad, sector:s.sector, direccion:s.dir, lat:s.lat, lng:s.lng, fuente:s.fuente || 'solicitud' });
     toast('Ubicación guardada'); repintar();
   }));
   box().querySelectorAll('[data-rtadd]').forEach(b => b.onclick = () => run(b, async () => {
-    const t = b.dataset.rtadd, antes = new Set((RT.d?.ruta?.paradas || []).map(p => p.id)), n = await rpc('cobro_ruta_agregar', { p_paradas:[{ k:c.k, tipo:t }] });
+    const t = b.dataset.rtadd, antes = new Set((RT.d?.ruta?.paradas || []).map(p => p.id)), fd = cbgFichaDom(c.k, t);
+    if (!RT.ubi.get(c.k + '|' + t)?.u && fd?.lat != null) await cbgFichaGuardar(c.k, t, fd);   // sin ubicación de visitas: usa la de la ficha
+    const n = await rpc('cobro_ruta_agregar', { p_paradas:[{ k:c.k, tipo:t }] });
     if (!rtPunto(c.k, t)) toast(n ? 'Agregado a su ruta. Falta la ubicación: agréguela para verlo en el mapa.' : 'Ya estaba en su ruta');
     else toast(n ? 'Agregado a su ruta de hoy, en el lugar más cercano del recorrido' : 'Ya estaba en su ruta');
     if (RT.gestor){ RT.gestor = null; await rtCargar(null); }

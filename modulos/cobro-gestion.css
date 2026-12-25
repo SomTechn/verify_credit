@@ -18,17 +18,6 @@
 .cbg-antig b{color:var(--ink)}
 .cbg-head .cb-chips .chip{font-size:calc(13px + var(--fs,0px));padding:3px 10px}
 .cbg-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-/* Dirección de la ficha del cliente en la tarjeta (24-dic-2026, Somar) */
-.cbg-dirs{display:flex;gap:4px 16px;flex-wrap:wrap;margin-top:8px;min-width:0}
-.cbg-dir{display:inline-flex;align-items:center;gap:2px;min-width:0;max-width:100%}
-.cbg-dir>button{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;background:none;border:0;padding:2px 0;font:inherit;font-size:calc(13.5px + var(--fs,0px));color:var(--ink2);cursor:pointer;text-align:left}
-.cbg-dir>button svg{flex:none;color:var(--brand)}
-.cbg-dir>button b{flex:none;color:var(--ink);font-weight:600}
-.cbg-dir>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cbg-dir>button:hover span{text-decoration:underline}
-.cbg-dir>a{flex:none;display:inline-flex;padding:4px;border-radius:6px;color:var(--brand)}
-.cbg-dir>a:hover{background:var(--brand2)}
-.cbg-domf{margin:0 0 12px}
 .cbg-sig{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .cbg-montos{flex:none;display:flex;gap:0;align-self:stretch}
 .cbg-montos>div{text-align:right;padding:4px 0 4px 20px;margin-left:20px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;min-width:170px}
@@ -90,7 +79,7 @@
   .cbg-head{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:12px;row-gap:4px;align-items:center}
   .cbg-hn{display:contents}.cbg-foto{grid-row:1/span 2}
   .cbg-hn>h1{grid-column:2;margin:0}.cbg-foto{grid-row:1}
-  .cbg-veto,.cbg-sub,.cbg-head .cb-chips,.cbg-dirs,.cbg-acts,.cbg-montos{grid-column:1/-1}
+  .cbg-veto,.cbg-sub,.cbg-head .cb-chips,.cbg-acts,.cbg-montos{grid-column:1/-1}
   .cbg-acts .mt-b{padding:7px 10px}
 }
 /* «Siguiente» fijo en la barra de arriba (23-dic-2026, Somar) */
