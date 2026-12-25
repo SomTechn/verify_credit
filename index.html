@@ -1780,7 +1780,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-25.0100';
+const APP_VER = '2026-12-25.0200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1791,6 +1791,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-25.0200', f:'25 de diciembre de 2026', items:[
+    { i:'•', t:'Gestión de cobro: copiar el nombre del cliente', r:['gestor','analista','admin'], pop:false,
+      d:'En la tarjeta del cliente, a la par del nombre hay un ícono para copiar el nombre.' } ] },
   { v:'2026-12-25.0100', f:'25 de diciembre de 2026', items:[
     { i:'•', t:'Gestión de cobro: dirección de la ficha del cliente', r:['gestor','analista','admin'], pop:false,
       d:'En la pestaña Ubicación de Gestión de cobro, Domicilio y Trabajo muestran la dirección de la ficha del cliente cuando aún no tienen ubicación para visitas: dirección, colonia, sector, ciudad, referencia, «Ver en el mapa» y «Cómo llegar». «Usar para visitas» la guarda como ubicación de visitas, y «Agregar a mi ruta» la usa sola si tiene coordenadas.' } ] },
