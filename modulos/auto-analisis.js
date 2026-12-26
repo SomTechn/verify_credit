@@ -139,9 +139,9 @@ function aaDomicilio(D){
   (D.ev || []).filter(e => e.tipo === 'casa' && /verificacion|version/.test(e.evento || '')).forEach(e => xs.push({ f:aaDiaHN(e.en), de:e.evento === 'verificacion' ? `verificación ${e.modo ? e.modo.toLowerCase() : ''}`.trim() + ' en YIT' : 'cambio de dirección en YIT' }));
   D.sols.filter(s => s.verificado_en && (s.tipo === 'nuevo' || s.actualizar_domicilio)).forEach(s => xs.push({ f:aaDiaHN(s.verificado_en), de:`verificación de la solicitud ${s.codigo || ''}`.trim() }));
   const dom = ((D.f?.domicilios) || []).find(d => d.tipo === 'casa');
-  if (dom && dom.ubicacion_en) xs.push({ f:aaDiaHN(dom.ubicacion_en), de:'ubicación tomada en una visita' });
+  if (dom && dom.ubicacion_en) xs.push({ f:aaDiaHN(dom.ubicacion_en), de:'ubicación tomada en una visita', ub:true });
   // "desde" no cuenta: en los domicilios copiados de YIT es la fecha de la copia, no de una actualización
-  const u = xs.filter(x => x.f).sort((a, b) => a.f.localeCompare(b.f)).pop() || null;
+  const u = xs.filter(x => x.f).sort((a, b) => a.f.localeCompare(b.f) || (a.ub ? -1 : b.ub ? 1 : 0)).pop() || null;   // mismo día: se nombra la verificación
   return u ? { ...u, vence:aaMas(u.f, AA_VIGENCIA_DIAS), vigente:aaMas(u.f, AA_VIGENCIA_DIAS) >= hoy } : null;
 }
 function aaCartera(D){
