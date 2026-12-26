@@ -12,8 +12,9 @@
 //   { accion: "recordatorio_prueba", telefono, plantilla, vars, numero_id? } → solo admin: prueba de la plantilla a cualquier número
 // Usuarios con perfiles.ver_whatsapp (toda la bandeja) o gestores de cobro con el cliente (clave) en su cartera
 // y ese teléfono entre los del cliente (función cobro_wa_permiso). Desplegada con verify_jwt = true.
-// Cobro (con clave): sale del número asignado al usuario en wa_numeros; los admin usan el número de admin (el de pruebas).
-// Sin número asignado no se puede mandar desde cobro. La bandeja de créditos usa su número de siempre.
+// Cobro (con clave): sale del número de cobro asignado al usuario (wa_numeros uso cobro); el admin sin número sale desde el
+// número del gestor de la cartera del cliente (rpc cobro_wa_proyecto_envio). Nunca desde el número de crédito (25-dic-2026).
+// Sin número de cobro no se puede mandar desde cobro. La bandeja de créditos usa su número de siempre.
 // Secreto necesario: BUILDERBOT_API_KEY (Supabase → Edge Functions → Secrets).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -62,13 +63,10 @@ async function bb(metodo: string, ruta: string, cuerpo: unknown) {
   return txt;
 }
 
-// Proyecto de BuilderBot (número) que usa ese usuario (cobro = la acción viene de la gestión de cobro):
-//   cobro → el número asignado a él; si es admin, el de admin; si no tiene, null (no puede mandar)
-//   bandeja de créditos → el de créditos o el de pruebas
+// Proyecto de BuilderBot (número) de la bandeja de créditos: el de créditos o el de pruebas.
+// Lo de cobro sale de la base (rpc cobro_wa_proyecto_envio), nunca de aquí.
 type Num = { proyecto: string; gestor_id: string | null; uso: string };
-function proyectoDe(ls: Num[], usuario: string, cobro: boolean, esAdmin: boolean): string | null {
-  if (cobro) return ls.find((x) => x.gestor_id === usuario)?.proyecto
-    ?? (esAdmin ? ls.find((x) => x.uso === "admin" && !x.gestor_id)?.proyecto : null) ?? null;
+function proyectoCreditos(ls: Num[]): string {
   return ls.find((x) => x.uso === "creditos" && !x.gestor_id)?.proyecto ?? PROYECTO;
 }
 
@@ -99,7 +97,7 @@ Deno.serve(async (req) => {
     if (!perfil || perfil.activo === false) return resp({ ok: false, error: "No tiene permiso para los chats de WhatsApp" }, 403);
     const clave = String(body.clave ?? "");
     // Prueba de las plantillas de cobro (solo admin, 14-dic-2026): manda la plantilla a cualquier número con datos de ejemplo.
-    // No registra gestión ni toma la conversación. Sale del número elegido (numero_id) o del número de admin.
+    // No registra gestión ni toma la conversación. Sale del número de cobro elegido (numero_id) o del primero de cobro.
     if (accion === "recordatorio_prueba") {
       if (perfil.rol !== "admin") return resp({ ok: false, error: "Solo un administrador puede enviar pruebas" }, 403);
       const pl = PLANTILLAS[String(body.plantilla ?? "")];
@@ -108,8 +106,9 @@ Deno.serve(async (req) => {
       const vals = pl.vars.map((k) => String(v[k] ?? "").replace(/\s+/g, " ").trim().slice(0, 60));
       if (vals.some((x) => !x)) return resp({ ok: false, error: "Llene todos los datos de la plantilla" }, 400);
       const { data: nums } = await admin.from("wa_numeros").select("id, proyecto, numero, gestor_id, uso").eq("activo", true);
-      const n = (nums ?? []).find((x) => body.numero_id ? String(x.id) === String(body.numero_id) : x.uso === "admin" && !x.gestor_id);
-      if (!n) return resp({ ok: false, error: "No hay un número de WhatsApp activo para enviar la prueba" }, 400);
+      // Solo números de cobro (25-dic-2026): las plantillas de cobro no existen en el número de crédito
+      const n = (nums ?? []).filter((x) => x.uso === "cobro").find((x) => body.numero_id ? String(x.id) === String(body.numero_id) : true);
+      if (!n) return resp({ ok: false, error: "No hay un número de WhatsApp de cobro activo para enviar la prueba" }, 400);
       try {
         await bb("POST", `/api/v2/${n.proyecto}/whatsapp-template`, {
           to: tel, templateName: String(body.plantilla), languageCode: "es",
@@ -142,13 +141,21 @@ Deno.serve(async (req) => {
       const { data: ok } = await usr.rpc("cobro_wa_permiso", { p_clave: clave, p_tel: tel });
       if (ok !== true) return resp({ ok: false, error: "Este cliente o teléfono no es de su cartera" }, 403);
     }
-    const proyectoN = proyectoDe((numsAct ?? []) as Num[], perfil.id, !!clave, perfil.rol === "admin");
-    if (!proyectoN) return resp({ ok: false, error: "Aún no tiene un número de WhatsApp asignado para cobro" }, 403);
-    const proyecto: string = proyectoN;
-    // Número propio de cobro (18-dic-2026): proyecto distinto del de créditos. No tiene bot que conteste ni toma la
-    // conversación de créditos; el mensaje queda con canal 'cobro' (wa_guardar_envio lo decide por el proyecto).
-    const creditos = ((numsAct ?? []) as Num[]).find((x) => x.uso === "creditos" && !x.gestor_id)?.proyecto ?? PROYECTO;
-    const propio = !!clave && proyecto !== creditos;
+    const creditos = proyectoCreditos((numsAct ?? []) as Num[]);
+    let proyecto: string = creditos;
+    if (clave) {
+      // Cobro (25-dic-2026): solo números de cobro. El número de crédito nunca manda ni toma chats desde la gestión de cobro.
+      const usr = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${jwt}` } } });
+      const { data: pc } = await usr.rpc("cobro_wa_proyecto_envio", { p_clave: clave });
+      const cobros = ((numsAct ?? []) as Num[]).filter((x) => x.uso === "cobro").map((x) => x.proyecto);
+      if (!pc || pc === creditos || !cobros.includes(String(pc))) {
+        return resp({ ok: false, error: perfil.rol === "admin"
+          ? "El gestor de este cliente aún no tiene número de WhatsApp de cobro" : "Aún no tiene un número de WhatsApp de cobro asignado" }, 403);
+      }
+      proyecto = String(pc);
+    }
+    // Número propio de cobro: no tiene bot que conteste ni toma la conversación de créditos; el mensaje queda con canal 'cobro'.
+    const propio = !!clave;
 
     if (accion === "recordatorio") {
       const pl = PLANTILLAS[String(body.plantilla ?? "")];
