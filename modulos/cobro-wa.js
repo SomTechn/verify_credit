@@ -310,7 +310,7 @@ function cbwPorPostearHTML(){
     const u = x.media_path && CBW.urls[x.media_path], pdf = /pdf/i.test(x.media_mime || x.media_path || '');
     const c = x.clave && (CB.d?.clientes || []).find(y => y.k === x.clave);
     const dup = x.duplicado_de && CBW.comp.find(y => y.id === x.duplicado_de);
-    const datos = [x.fecha ? rfFd(x.fecha) : 'Sin fecha', x.banco || 'Banco sin leer', x.depositante ? 'Depositó ' + x.depositante : '', x.referencia ? 'Ref. ' + x.referencia : ''].filter(Boolean);
+    const datos = [x.fecha ? rfFd(x.fecha) : 'Sin fecha', x.banco || 'Banco sin leer', x.cuenta ? 'Cta. …' + String(x.cuenta).slice(-4) : '', x.depositante ? 'Depositó ' + x.depositante : '', x.referencia ? 'Ref. ' + x.referencia : ''].filter(Boolean);
     return `<div class="cbw-pp-f${x.estado !== 'pendiente' ? ' cerr' : ''}">
       ${u ? `<a class="cbw-pp-img" href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="${pdf ? 'pdf' : 'img'}" data-visor-nombre="Comprobante">${pdf ? `${ico('file')}<span>PDF</span>` : `<img src="${esc(u)}" alt="Comprobante" loading="lazy">`}</a>` : `<span class="cbw-pp-img">${ico('file')}</span>`}
       <div class="cbw-pp-t"><b>${esc(x.nombre ? cbTitulo(x.nombre) : 'Teléfono ' + telFmt(x.tel))}</b>${x.monto ? ` <b class="cbw-pp-m">${cbL(x.monto)}</b>` : ' <span class="chip c-amber">Monto sin leer</span>'}

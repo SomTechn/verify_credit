@@ -9,7 +9,7 @@
 // de relleno «Mmm, entiendo. Continúa.»; se guarda como nota del sistema (autor 'sistema') y no como mensaje del cliente.
 // El nombre de WhatsApp solo se toma de mensajes del cliente (los del celular de la empresa llegan como «Unknown»).
 // 19-dic-2026: Pagos por postear. En los bots de cobro, BuilderBot lee con su IA cada foto o PDF del cliente y manda aquí
-// {"accion":"comprobante", telefono, banco, fecha, monto, depositante, referencia...}; queda en Cobro → Pagos por postear
+// {"accion":"comprobante", telefono, banco, fecha, monto, depositante, referencia, cuenta...}; queda en Cobro → Pagos por postear
 // (wa_comprobante_registrar). En el número de créditos no se configura (ahí el "comprobante" es el de planilla).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -132,6 +132,7 @@ async function comprobanteBuilderbot(p: any) {
     p_telefono: tel, p_proyecto: txt(p.projectId ?? p.proyecto, 80) || null,
     p_banco: txt(p.banco, 60), p_fecha: fechaComp(p.fecha), p_monto: montoComp(p.monto),
     p_depositante: txt(p.depositante, 120), p_referencia: txt(p.referencia, 60), p_notas: notas.slice(0, 300),
+    p_cuenta: txt(p.cuenta, 40) || null,   // (25-dic-2026) cuenta que recibió: con ella la base sabe el banco de la empresa
   });
   if (error) { console.error("wa_comprobante_registrar", error.message); return { ok: false, error: "no se pudo guardar" }; }
   return { ok: true, guardado: !!data, id: data };
