@@ -1,12 +1,13 @@
 // Bandeja de WhatsApp de cobro (23-dic-2026, pedido de Somar: "Armar la bandeja")
 // Pestaña Cobro → WhatsApp: todos los chats que llegan al número de cobro del gestor, sean o no clientes de su lista de Cobro.
-// El gestor ve los de su número; admin ve los de todos los números de cobro (con filtro por número).
+// El gestor ve los de su número; admin, gerencia y supervisor de cobros ven los de todos los números de cobro (con filtro por número).
 // Contestar: texto libre dentro de las 24 h desde el último mensaje del cliente (wa-enviar con proyecto). Pasadas las 24 h,
 // el recordatorio se manda desde la gestión del cliente (plantilla de Meta). Datos: rpc cobro_wa_bandeja y cobro_wa_hilo.
 // Reglas en supabase/migrations/20261224100000_cobro_bandeja.sql.
 
 const CBB = { ls:null, err:null, sel:null, q:'', f:'todos', num:'', hilo:{}, bor:{}, urls:{}, t:null, at:0 };
-const cbbVe = () => rol() === 'admin' || (typeof CBW !== 'undefined' && !!CBW.num);
+// (25-dic-2026, Somar) admin, gerencia y supervisor de cobros ven las bandejas de todos los gestores
+const cbbVe = () => rol() === 'admin' || esGerente() || esSupCob() || (typeof CBW !== 'undefined' && !!CBW.num);
 const cbbKey = x => x.proyecto + '|' + x.tel;
 const cbbTel8 = t => String(t || '').replace(/\D/g, '').slice(-8);
 const cbbNoLeidos = () => (CBB.ls || []).reduce((s, x) => s + (x.no_leidos ? 1 : 0), 0);
@@ -115,7 +116,7 @@ function cbbListaHTML(){
 }
 async function pintarCobroWa(){
   const m = $('#main');
-  if (typeof CBW !== 'undefined' && !CBW.num && rol() !== 'admin') await cbwNumero();
+  if (typeof CBW !== 'undefined' && !CBW.num) await cbwNumero();
   if (!CBB.ls){ m.innerHTML = '<div class="empty">Cargando los chats de WhatsApp…</div>'; await cbbCargar(); if (S.tab !== 'cobrowa') return; }
   CBB.nums = new Set((CBB.ls || []).map(x => x.proyecto)).size;
   m.innerHTML = `<div class="mt-hdr"><div><h2>WhatsApp de cobro</h2><div class="muted small">${CBW?.num ? 'Su número ' + esc(CBW.num) : 'Números de cobro'} · ${(CBB.ls || []).length} chat${(CBB.ls || []).length === 1 ? '' : 's'}${cbbNoLeidos() ? ` · ${cbbNoLeidos()} sin leer` : ''}${ii('Todos los chats que llegan a su número de cobro, sean o no clientes de su lista de Cobro. Los mensajes de créditos no salen aquí.', 'WhatsApp de cobro')}</div></div></div>
