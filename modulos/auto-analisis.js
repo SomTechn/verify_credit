@@ -140,8 +140,7 @@ function aaDomicilio(D){
   D.sols.filter(s => s.verificado_en && (s.tipo === 'nuevo' || s.actualizar_domicilio)).forEach(s => xs.push({ f:aaDiaHN(s.verificado_en), de:`verificación de la solicitud ${s.codigo || ''}`.trim() }));
   const dom = ((D.f?.domicilios) || []).find(d => d.tipo === 'casa');
   if (dom && dom.ubicacion_en) xs.push({ f:aaDiaHN(dom.ubicacion_en), de:'ubicación tomada en una visita' });
-  // "desde" vale solo si es anterior a cuando se copió el domicilio (si no, es la fecha de la copia)
-  if (dom && dom.desde && dom.creado_en && dom.desde < aaMas(aaDiaHN(dom.creado_en), -2)) xs.push({ f:dom.desde, de:'fecha del domicilio en YIT' });
+  // "desde" no cuenta: en los domicilios copiados de YIT es la fecha de la copia, no de una actualización
   const u = xs.filter(x => x.f).sort((a, b) => a.f.localeCompare(b.f)).pop() || null;
   return u ? { ...u, vence:aaMas(u.f, AA_VIGENCIA_DIAS), vigente:aaMas(u.f, AA_VIGENCIA_DIAS) >= hoy } : null;
 }
