@@ -92,6 +92,7 @@ function rfaResHTML(r, a, x){
       ${ed ? '<div style="margin-top:6px"><button type="button" class="btn sm ghost" id="rfaTardSi">Permitir de todas formas</button></div>' : ''}</div>` : ''}
     ${x.bloqTard && !x.noAplica ? `<div class="alert info small" style="margin-top:10px">Tiene ${x.pa.tard} pagos tardíos, pero el analista quitó el bloqueo${a.ignorar_tard_por ? ' (' + esc(nombre(a.ignorar_tard_por)) + (a.ignorar_tard_en ? ', ' + rfFdT(a.ignorar_tard_en) : '') + ')' : ''}: se evalúa como los demás.
       ${ed ? ' <button type="button" class="btn sm ghost" id="rfaTardNo" style="margin-left:6px">Volver a bloquear</button>' : ''}</div>` : ''}
+    ${typeof regla100HTML === 'function' ? regla100HTML(x) : ''}
     ${x.pa.sinCuota ? `<div class="alert warn small" style="margin-top:10px">Falta la fecha de cuota en ${x.pa.sinCuota} de los pagos revisados: el resultado es provisional y no se puede marcar «Aplica» hasta completarlas.</div>` : ''}
     <div class="rfd-res">
       <div class="bx"><div class="l">Pagos revisados</div><div class="v">${x.pa.rev.length} de ${x.pa.n}</div><div class="small muted">${a.frec === 'Mensual' ? 'Mensual' : 'Quincenal'}</div></div>

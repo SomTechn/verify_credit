@@ -1758,7 +1758,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/pagos.js?v=6"></script>
 <script src="modulos/comun/visor.js?v=3"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
-<script src="modulos/refi-detalle.js?v=29"></script>
+<script src="modulos/refi-detalle.js?v=30"></script>
 <script src="modulos/reingresos.js?v=3"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=40"></script>
@@ -1780,7 +1780,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-25.0600';
+const APP_VER = '2026-12-26.0100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1791,6 +1791,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-26.0100', f:'26 de diciembre de 2026', items:[
+    { i:'•', t:'Análisis de refinanciamiento: regla del 100%', r:['analista','admin'], pop:false,
+      d:'Con más de 2 pagos tardíos durante el límite actual (desde el último aumento) el cliente no pasa del 80% al 100% del límite. Si los pagos pegados no llegan hasta esa fecha, el análisis lo avisa y pide aprobación especial.' } ] },
   { v:'2026-12-25.0200', f:'25 de diciembre de 2026', items:[
     { i:'•', t:'Gestión de cobro: copiar el nombre del cliente', r:['gestor','analista','admin'], pop:false,
       d:'En la tarjeta del cliente, a la par del nombre hay un ícono para copiar el nombre.' } ] },
@@ -12627,7 +12630,7 @@ function reglasCredito(){
   return { tard:n('pago_tardio_dias', 3),
     prefMeses:n('pref_meses', 4), prefMaxT:n('pref_max_tardios', 2), prefMaxD:n('pref_max_dias', 15), prefAltT:n('pref_alt_tardios', 3), prefAltD:n('pref_alt_dias', 7),
     redMant:n('red_tardios_mantiene', 2), redDesde:n('red_tardios_reduce', 3), redPct:n('red_pct_tardio', 10),
-    aumDias:n('aum_dias_ultimo', 90), aumAntig:n('aum_antig_dias', 90), aumR1:n('aum_ratio_1', 40) / 100, aumF1:n('aum_factor_1', 50) / 100, aumR2:n('aum_ratio_2', 70) / 100, aumF2:n('aum_factor_2', 80) / 100 };
+    aumDias:n('aum_dias_ultimo', 90), aumAntig:n('aum_antig_dias', 90), aumR1:n('aum_ratio_1', 40) / 100, aumF1:n('aum_factor_1', 50) / 100, aumR2:n('aum_ratio_2', 70) / 100, aumF2:n('aum_factor_2', 80) / 100, aum100Max:n('aum100_max_tardios', 2) };
 }
 // Reglas adicionales creadas por el administrador en Parámetros (config_app 'reglas_extra'): si se cumplen todas las condiciones, se aplica la acción
 const RX_CAMPOS = {
@@ -12676,8 +12679,17 @@ function calcRefi(s, c){
   const topeIng = topeIngresoLim(), promL = Math.min(prom, topeIng), topado = prom > topeIng;   // ingreso que cuenta para el límite
   const techo = s.rubro_especial ? Math.min(P.techo_rubro_especial, P.techo_refi || 30000) : (P.techo_refi || 30000);
   const ratio = promL ? limAct / promL : 0;
-  const factor = (antig == null || antig < RG.aumAntig) ? RG.aumF1 : ratio < RG.aumR1 ? RG.aumF1 : ratio < RG.aumR2 ? RG.aumF2 : 1;
-  const sugerido = diasAum < RG.aumDias ? limAct : Math.min(techo, mround(promL * factor, 1000));
+  let factor = (antig == null || antig < RG.aumAntig) ? RG.aumF1 : ratio < RG.aumR1 ? RG.aumF1 : ratio < RG.aumR2 ? RG.aumF2 : 1;
+  let sugerido = diasAum < RG.aumDias ? limAct : Math.min(techo, mround(promL * factor, 1000));
+  // Regla del 100% (propuesta de Somar, 26-dic-2026): no pasa del 80% al 100% si con el límite que tiene hizo más de
+  // 2 pagos tardíos (después de los días de gracia). Se cuentan todos los pagos pegados desde el último aumento
+  // (o desde el ingreso si nunca tuvo aumento), no solo los últimos 4 u 8.
+  const R100 = regla100(s, RG);
+  R100.aplica = factor === 1 && diasAum >= RG.aumDias && sugerido > limAct;
+  if (R100.aplica && R100.frena){
+    const s80 = Math.max(limAct, Math.min(techo, mround(promL * RG.aumF2, 1000)));
+    sugerido = Math.min(sugerido, s80); factor = RG.aumF2;
+  }
   // Comportamiento de pago: solo los últimos 4 (mensual) u 8 (quincenal) pagos; los que no tienen fecha de cuota no cuentan como tardíos
   const PA = pgAnalizar(s.pagos_historial || [], pgFrec(s.tipo_pago)), pagos = PA.rev.map(p => p.cuota ? p : { ...p, dif:0 });
   const tard3 = pagos.filter(p => p.dif > RG.tard).length, tard7 = pagos.filter(p => p.dif >= 7).length;
@@ -12753,14 +12765,38 @@ function calcRefi(s, c){
   else if (tard3 >= RG.redMant){ dictamen = 'REQUIERE APROBACIÓN ESPECIAL'; motivos.push(`${tard3} pagos tardíos`); }
   else dictamen = 'APROBADO AUTOMÁTICO';
   if (dictamen === 'APROBADO AUTOMÁTICO' && XR.esp.length) dictamen = 'REQUIERE APROBACIÓN ESPECIAL';
+  // Sin el historial completo del límite actual no se puede confirmar el paso al 100%: lo decide el analista
+  if (R100.aplica && !R100.frena && R100.incompleto && dictamen === 'APROBADO AUTOMÁTICO'){ dictamen = 'REQUIERE APROBACIÓN ESPECIAL'; motivos.push('faltan pagos para confirmar el 100%'); }
   if (dictamen.startsWith('REQUIERE')) XR.esp.forEach(n => { if (!motivos.includes(n)) motivos.push(n); });
   const en3 = () => { const d = new Date(hoy + 'T12:00'); d.setMonth(d.getMonth() + 3); return fDate(d); };
   const proxAum = politicaB ? 'Según comportamiento en tipo B' : bloqueado ? 'Bloqueado por mora' : (pctAprob < 1 || tard3 >= RG.redMant) ? en3() : (promL && limAct / promL >= 0.68 ? 'Máximo alcanzado' : en3());
   const r2 = promL ? limAprob / promL : 0;
   const proxLim = bloqueado && !politicaB ? null : Math.min(P.techo_refi || 30000, mround(promL * (r2 < RG.aumR1 ? RG.aumF1 : r2 < RG.aumR2 ? RG.aumF2 : 1), 1000));
-  const peldano = (antig == null || antig < RG.aumAntig) ? `${Math.round(RG.aumF1 * 100)}% (menos de ${RG.aumAntig} días)` : diasAum < RG.aumDias ? `Se mantiene (último aumento hace menos de ${RG.aumDias} días)` : `${Math.round(factor * 100)}%`;
-  return { pa:PA, ins, elegido, limCalc, autorizado, prefCalc, yaPref, prefMotivo, prom, promLim:promL, topeIng, topado, antig, diasAum: diasAum === 99999 ? null : diasAum, limAct, factor, peldano, sugerido, pagos, tard3, tard7, total, manual, pctAprob, penTxt, basePen,
+  const peldano = (antig == null || antig < RG.aumAntig) ? `${Math.round(RG.aumF1 * 100)}% (menos de ${RG.aumAntig} días)` : diasAum < RG.aumDias ? `Se mantiene (último aumento hace menos de ${RG.aumDias} días)`
+    : R100.aplica && R100.frena ? `${Math.round(factor * 100)}% (${R100.tard} tardíos con el límite actual)` : `${Math.round(factor * 100)}%`;
+  return { r100:R100, pa:PA, ins, elegido, limCalc, autorizado, prefCalc, yaPref, prefMotivo, prom, promLim:promL, topeIng, topado, antig, diasAum: diasAum === 99999 ? null : diasAum, limAct, factor, peldano, sugerido, pagos, tard3, tard7, total, manual, pctAprob, penTxt, basePen,
     limAprob, disponible, pref, tasaNueva, reglasExtra:XR, tMan, cuotas, plazoMin, dictamen, politicaB, ingresoB, sugB, maxDif, B, limB, motivos, proxAum, proxLim, techo, sinFecha: !s.fecha_ingreso };
+}
+// Regla del 100%: pagos tardíos desde que el cliente tiene el límite actual.
+// desde = último aumento (o fecha de ingreso si nunca tuvo aumento). incompleto = los pagos pegados no llegan hasta
+// esa fecha (se deja un margen de una cuota) o a alguno le falta la fecha de cuota.
+function regla100(s, RG){
+  const desde = s.ultimo_aumento || s.fecha_ingreso || null, max = RG.aum100Max;
+  const pagos = pgOrdenar(s.pagos_historial || []).filter(p => p.fecha);
+  const enLim = desde ? pagos.filter(p => p.fecha >= desde) : [];
+  const tard = enLim.filter(p => p.cuota && diasEntre(p.cuota, p.fecha) > RG.tard).length, sinCuota = enLim.filter(p => !p.cuota).length;
+  const margen = pgFrec(s.tipo_pago) === 'Mensual' ? 35 : 20, viejo = pagos.length ? pagos[pagos.length - 1].fecha : null;
+  const falta = !desde || !viejo || diasEntre(desde, viejo) > margen;
+  return { desde, max, n:enLim.length, tard, sinCuota, falta, incompleto: falta || sinCuota > 0, frena: tard > max };
+}
+function regla100Txt(R){ return `Con más de ${R.max} pagos tardíos (después de los ${reglasCredito().tard} días de gracia) durante el límite actual, el cliente no pasa del 80% al 100%. Se cuentan los pagos desde el último aumento, o desde el ingreso si nunca tuvo aumento.`; }
+function regla100HTML(r){
+  const R = r && r.r100; if (!R || !R.aplica) return '';
+  const d = R.desde ? fechaDMY(R.desde) : '', info = ii(esc(regla100Txt(R)), 'Regla del 100%');
+  if (R.frena) return `<div class="alert warn small" style="margin-top:10px"><b>Se queda en 80%:</b> ${R.tard} pagos tardíos desde el ${d}.${info}</div>`;
+  if (!R.desde) return `<div class="alert warn small" style="margin-top:10px"><b>No se puede confirmar el 100%:</b> falta la fecha del último aumento o de ingreso.${info}</div>`;
+  if (R.incompleto) return `<div class="alert warn small" style="margin-top:10px"><b>Faltan pagos para el 100%:</b> pegue los pagos desde el ${d}${R.sinCuota ? ` y complete ${R.sinCuota} fecha${R.sinCuota > 1 ? 's' : ''} de cuota` : ''}${R.tard ? ` (lleva ${R.tard} tardío${R.tard > 1 ? 's' : ''})` : ''}.${info}</div>`;
+  return `<div class="small" style="margin-top:8px;font-weight:600;color:var(--green)">Pasa al 100%: ${R.tard} tardío${R.tard === 1 ? '' : 's'} desde el ${d}.${info}</div>`;
 }
 // Recuadro con la decisión del analista y su nota (aprobación o rechazo)
 function dictamenBoxHTML(s, full, sinNota){
@@ -13021,6 +13057,7 @@ function refiResHTML(s, r){
         <div class="small">Capital <b>${L(+s.saldo_capital || 0)}</b> · Intereses <b>${L(+s.saldo_intereses || 0)}</b></div></div>` : ''}
       ${dictamenBoxHTML(s, false, true)}
     </div>
+    ${regla100HTML(r)}
     ${politicaBHTML(s, r)}
     ${dictamenRefiHTML(r, s)}
     ${cuotasPlazoHTML(r.elegido ?? r.limAprob, r.pref, s.tipo_pago, r.prom, s.plan_pago, r.politicaB ? { tasa: r.B.tasa, plazo: r.B.plazo } : null, s)}`;
@@ -16179,13 +16216,14 @@ const PRM_CAT = [
     ['pref_alt_tardios','Regla alterna: pagos tardíos','n','También aplica con hasta esta cantidad de pagos tardíos si todos son cortos.'],
     ['pref_alt_dias','Regla alterna: atraso de cada pago','dias','En la regla alterna, cada pago tardío debe ser de menos de estos días.'] ] },
   { k:'aum', t:'Reglas de aumento de límite', ico:'chart', d:'Cómo sube el límite en un refinanciamiento.', resumen:() => { const R = reglasCredito();
-      return `Si el límite actual es menos del <b>${Math.round(R.aumR1 * 100)}%</b> del promedio, el nuevo límite es el <b>${Math.round(R.aumF1 * 100)}%</b>; si es menos del <b>${Math.round(R.aumR2 * 100)}%</b>, el <b>${Math.round(R.aumF2 * 100)}%</b>; si no, el <b>100%</b> del promedio. Con menos de ${R.aumAntig} días de antigüedad se usa el ${Math.round(R.aumF1 * 100)}%. Si el último aumento fue hace menos de ${R.aumDias} días, se mantiene el límite.`; }, ps:[
+      return `Si el límite actual es menos del <b>${Math.round(R.aumR1 * 100)}%</b> del promedio, el nuevo límite es el <b>${Math.round(R.aumF1 * 100)}%</b>; si es menos del <b>${Math.round(R.aumR2 * 100)}%</b>, el <b>${Math.round(R.aumF2 * 100)}%</b>; si no, el <b>100%</b> del promedio. Con menos de ${R.aumAntig} días de antigüedad se usa el ${Math.round(R.aumF1 * 100)}%. Si el último aumento fue hace menos de ${R.aumDias} días, se mantiene el límite. Con más de ${R.aum100Max} pagos tardíos durante el límite actual no pasa del ${Math.round(R.aumF2 * 100)}% al 100%.`; }, ps:[
     ['aum_ratio_1','Primer escalón: límite actual menor a','pct','Porcentaje del promedio.'],
     ['aum_factor_1','Primer escalón: nuevo límite','pct','Porcentaje del promedio que se da.'],
     ['aum_ratio_2','Segundo escalón: límite actual menor a','pct','Porcentaje del promedio.'],
     ['aum_factor_2','Segundo escalón: nuevo límite','pct','Porcentaje del promedio que se da. Arriba de este escalón se da el 100%.'],
     ['aum_antig_dias','Antigüedad para pasar del primer escalón','dias','Con menos días de antigüedad se da el primer escalón.'],
     ['aum_dias_ultimo','Días entre aumentos','dias','Días desde el último aumento para volver a aumentar.'],
+    ['aum100_max_tardios','Pagos tardíos permitidos para el 100%','n','Con más pagos tardíos que estos durante el límite actual (desde el último aumento) no pasa al 100%.'],
     ['refi_meses_aumento','Antigüedad del préstamo para aumento','meses','En Refinanciar, desde estos meses el cliente aparece como "Para aumento de límite".'] ] },
   { k:'red', t:'Reglas de reducción y bloqueo de límite', ico:'alert', d:'Qué pasa con el límite cuando el cliente pagó tarde.', resumen:() => { const R = reglasCredito(), P = S.params;
       return `Un pago es tardío si se hizo más de <b>${R.tard} días</b> después de la cuota. Con <b>${R.redMant}</b> pagos tardíos se mantiene el límite actual y pide aprobación especial; desde <b>${R.redDesde}</b> se reduce un <b>${R.redPct}%</b> por cada uno. Se bloquea si algún pago tuvo <b>${P.bloqueo_dias_atraso ?? 45} días</b> de atraso o más, o si la reducción deja el límite por debajo de <b>${L(P.limite_minimo_bloqueo ?? 5000)}</b>.`; }, ps:[
