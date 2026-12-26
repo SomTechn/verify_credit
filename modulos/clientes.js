@@ -403,7 +403,8 @@ function clPlan(pr){
   }
   return { yit:false, filas };
 }
-const clMora = (cuota, frecuencia) => Math.round(Math.min(cuota * 0.15, frecuencia === 'mensual' ? 400 : 200) * 100) / 100;
+// Igual que YIT: semanal 10% tope L 100; quincenal 15% tope L 200; mensual 15% tope L 400.
+const clMora = (cuota, frecuencia) => Math.round(Math.min(cuota * (frecuencia === 'semanal' ? 0.10 : 0.15), frecuencia === 'mensual' ? 400 : frecuencia === 'semanal' ? 100 : 200) * 100) / 100;
 function clResumen(pr, plan){
   const pagado = (pr.abonos || []).filter(a => !a.anulado).reduce((s, a) => s + +a.monto, 0);
   if (plan.completo) return { pagado: (pr.yit_pagos || []).filter(g => !g.es_desembolso).reduce((s, g) => s + +g.valor, 0),

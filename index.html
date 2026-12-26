@@ -1780,7 +1780,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-26.0100';
+const APP_VER = '2026-12-26.0200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1791,6 +1791,11 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-26.0200', f:'26 de diciembre de 2026', items:[
+    { i:'•', t:'Cobro: mora de YIT incluida', r:['gestor','analista','admin'], pop:false,
+      d:'Si el reporte de YIT trae una cuota vencida sin mora (YIT la carga hasta que se cobra), VerifyCredit la calcula: pasados 3 días de gracia, meses de 30 días, solo cuotas desde el 30/10/2026. El total en mora y los mensajes ya la incluyen.' },
+    { i:'•', t:'Préstamos propios: mora como en YIT', r:['analista','admin'], pop:false,
+      d:'Semanales: 10% de la cuota con tope de L 100. Quincenales: 15% con tope de L 200. Mensuales: 15% con tope de L 400.' } ] },
   { v:'2026-12-26.0100', f:'26 de diciembre de 2026', items:[
     { i:'•', t:'Análisis de refinanciamiento: regla del 100%', r:['analista','admin'], pop:false,
       d:'Con más de 2 pagos tardíos durante el límite actual (desde el último aumento) el cliente no pasa del 80% al 100% del límite. Si los pagos pegados no llegan hasta esa fecha, el análisis lo avisa y pide aprobación especial.' } ] },
@@ -2219,7 +2224,7 @@ const NOVEDADES = [
     { i:'•', t:'Cobro trabaja también con los préstamos de VerifiCrédito', r:['admin','analista','gestor'],
       d:'Los préstamos que nacen al desembolsar entran solos a una cartera y aparecen en Cobro, Gestiones de hoy, Visitas y Mi ruta junto con los de YIT, marcados como VerifiCrédito. Cuando el cliente ya pagó, el gestor registra el pago con banco y comprobante: se aplica primero a mora, luego a intereses y capital de la cuota más vieja, y entra a caja sin conciliar.' },
     { i:'•', t:'Mora automática cada mañana', r:['admin','analista','asesor','gestor'],
-      d:'Cada día se cobra la mora de las cuotas con más de 3 días de atraso (15% de la cuota, con tope de 400 en mensuales y 200 en las demás) y se actualizan los saldos del préstamo.' },
+      d:'Cada día se cobra la mora de las cuotas con más de 3 días de atraso (10% de la cuota con tope de 100 en semanales; 15% con tope de 200 en quincenales y de 400 en mensuales) y se actualizan los saldos del préstamo.' },
     { i:'•', t:'Reportes de cobro con Excel', r:['admin','analista','gestor'],
       d:'Nueva pantalla en Cobro con la mora por cliente, las estadísticas de mora por cartera y días de atraso, y las cuotas por rango de fechas con lo pagado y lo pendiente. Todo se puede bajar a Excel.' },
     { i:'•', t:'Cambiar la cartera desde la ficha del cliente', r:['admin','analista','asesor'],
