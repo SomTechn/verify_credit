@@ -1,0 +1,259 @@
+// ================== Análisis automático de disponible (solo versión de prueba) ==================
+// Pedido de Somar (25 y 26-dic-2026): que el sistema diga solo si el cliente tiene disponible y cuánto, sin que el analista
+// pegue pagos ni llene el análisis. Se muestra en la ficha del cliente y al poner la identidad en "Nueva solicitud".
+//  · Mismas reglas del análisis del analista (calcRefi y la regla del 100%), con los datos que ya hay en VerifyCredit.
+//  · NO usa los análisis ya hechos en Refinanciar (refi_clientes.analisis), por pedido de Somar.
+//  · Pago tardío = después de los días de gracia (pago_tardio_dias). Domicilio y comprobantes de ingreso valen un año.
+//  · Si falta un dato (pagos, comprobante, domicilio) lo dice en vez de inventarlo y el caso pasa al asesor de crédito.
+// Resultado: 'si' (todo en regla: podría ir directo a desembolso), 'revisar' (hay disponible pero falta algo: asesor)
+// o 'no' (no tiene disponible o no aplica). Por ahora solo corre en la versión de prueba (aaOn).
+
+const aaOn = () => /beta|rediseno|capturas|localhost|^file/.test(location.hostname + location.protocol);
+const AA_VIGENCIA_DIAS = 365, AA_MIN_PAGO = 50;
+const aaDiaHN = x => { if (!x) return null; const s = String(x); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s); return isNaN(d) ? null : d.toLocaleDateString('en-CA', { timeZone:'America/Tegucigalpa' }); };
+const aaMas = (iso, dias) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + dias); return d.toLocaleDateString('en-CA'); };
+const aaNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const aaMax = arr => arr.filter(Boolean).sort().pop() || null;
+
+// ---------- Carga de datos (lo que ya usa la ficha, más el historial de préstamos y todos los pagos de Cobro) ----------
+// x = { id, dni, nombre, f (cliente_ficha), ex (cliente_ficha_extra), ph (perfil), ev (eventos de domicilio) }
+async function aaCargar(x){
+  const D = { ...x };
+  const c = (x.f && x.f.cliente) || {}, nombre = c.nombre || x.nombre || '', dni = String(c.dni || x.dni || '').replace(/\D/g, '');
+  const clave = String(c.cod_yit || '').trim() || (nombre ? rfKey(nombre) : '');
+  const fmt = dni.length === 13 ? `${dni.slice(0, 4)}-${dni.slice(4, 8)}-${dni.slice(8)}` : null;
+  const [cobro, hist, sols] = await Promise.all([
+    clave ? rpc('refi_revision_cobro', { p_clave:clave, p_desde:'2020-01-01' }).catch(() => null) : null,
+    (dni || nombre) ? rpc('hist_buscar', { p_dni:dni, p_nombre:nombre, p_tels:[] }).catch(() => null) : null,
+    fmt ? sb.from('solicitudes').select('id,codigo,tipo,estado,creado_en,tipo_pago,rubro_especial,verificado_en,actualizar_domicilio').in('dni', [fmt, dni]).order('creado_en', { ascending:false }).then(r => r.data || []).catch(() => []) : []
+  ]);
+  D.cobro = cobro; D.sols = sols || [];
+  const hs = (hist && hist.clientes || []).filter(h => h.fuente === 'actual' && (h.por_dni || h.por_nombre));
+  D.hist = hs.find(h => h.por_dni) || hs[0] || null;
+  const ids = D.sols.map(s => s.id);
+  D.ingresos = ids.length ? await sb.from('ingresos').select('solicitud_id,fecha,monto,categoria').in('solicitud_id', ids).then(r => r.data || []).catch(() => []) : [];
+  return D;
+}
+// Nueva solicitud: busca al cliente por identidad. La ficha completa solo la puede leer administración; si no se puede,
+// el análisis sigue con lo que hay (Cobro, préstamos de YIT y solicitudes) y dice lo que no pudo revisar.
+async function aaPorDni(dni, nombre){
+  const d = String(dni || '').replace(/\D/g, ''); let id = null;
+  try { const r = await rpc('clientes_lista', { p_q:d, p_ciudades:[], p_sectores:[], p_colonias:[], p_montos:[] });
+    const ls = Array.isArray(r) ? r : (r && (r.clientes || r.lista || r.rows)) || [];
+    id = (ls.find(c => String(c.dni || '').replace(/\D/g, '') === d) || {}).id || null; } catch(e){}
+  if (!id) return aaCargar({ dni:d, nombre, parcial:true });
+  const [f, ex, ev, ph] = await Promise.all([rpc('cliente_ficha', { p_id:id }).catch(() => null), rpc('cliente_ficha_extra', { p_id:id }).catch(() => null),
+    rpc('cliente_domicilio_eventos', { p_cliente_id:id }).catch(() => []), rpc('cliente_perfil_historial', { p_cliente_id:id }).catch(() => [])]);
+  return aaCargar({ id, dni:d, nombre, f, ex, ev, ph, parcial:!f });
+}
+
+// ---------- Pagos con su fecha de cuota ----------
+// Préstamo de YIT copiado con plan completo: el dinero de cada pago se reparte a las cuotas en orden (como lo hace YIT)
+// y el pago cuenta para la cuota que recibió la mayor parte (si empata, la más vieja). Una cuota queda cubierta
+// cuando le faltan menos de la tolerancia (refi_tolerancia, L 150).
+function aaPagosPlan(pr, tol){
+  const qs = (pr.cuotas || []).filter(q => q.fecha && +q.cuota > 0).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.numero - b.numero);
+  const ps = (pr.yit_pagos || []).filter(p => !p.es_desembolso && p.fecha && +p.valor > 0).sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.yit_id || 0) - (b.yit_id || 0));
+  const out = []; let i = 0, rem = qs.length ? +qs[0].cuota : 0;
+  for (const p of ps){
+    if (i >= qs.length) break;
+    let amt = +p.valor, mejor = null, mx = 0;
+    while (amt > 0.005 && i < qs.length){
+      const t = Math.min(amt, rem); rem -= t; amt -= t;
+      if (t > mx + 0.005){ mx = t; mejor = qs[i].fecha; }
+      if (rem <= tol){ i++; rem = i < qs.length ? +qs[i].cuota : 0; }
+    }
+    if (mejor) out.push({ fecha:p.fecha, valor:+p.valor, cuota:mejor, doc:p.documento || '', accion:'YIT' });
+  }
+  return out;
+}
+function aaPagos(D){
+  const tol = +(S.params?.refi_tolerancia) || 150, desde = D.cobro?.pagos_desde || '2026-11-30', xs = [];
+  const add = (p, de) => { if (!p.fecha || !p.cuota) return;
+    if (xs.some(x => x.cuota === p.cuota && Math.abs(diasEntre(x.fecha, p.fecha)) <= 3)) return;   // el mismo pago en dos fuentes (las fechas pueden variar unos días)
+    xs.push({ ...p, de }); };
+  // 1) Reporte diario de YIT (Cobro): un pago por día; cuenta para la cuota que recibió la mayor parte (si empata, la más vieja).
+  //    Los ajustes de centavos (menos de L 50 en el día) no son pagos.
+  const porDia = {};
+  (D.cobro?.pagos || []).forEach(g => { const k = g.fecha_pago; if (!k || !g.fecha_cuota) return; const o = porDia[k] || (porDia[k] = { fecha:k, valor:0, q:{} });
+    o.valor += +g.monto || 0; o.q[g.fecha_cuota] = (o.q[g.fecha_cuota] || 0) + (+g.monto || 0); });
+  const cobroDias = [];
+  Object.values(porDia).filter(o => o.valor >= AA_MIN_PAGO).forEach(o => {
+    const cuota = Object.entries(o.q).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+    cobroDias.push(o.fecha); add({ fecha:o.fecha, valor:Math.round(o.valor * 100) / 100, cuota, doc:'', accion:'Cobro' }, 'Cobro'); });
+  // 2) Préstamos de YIT copiados con plan completo: los pagos de antes del reporte diario (y los que el reporte no trae)
+  const prs = (D.f?.prestamos || []);
+  prs.filter(p => p.origen === 'importado_yit' && p.yit_plan_completo).forEach(p => aaPagosPlan(p, tol)
+    .filter(x => x.valor >= AA_MIN_PAGO && (x.fecha < desde || !cobroDias.some(f => Math.abs(diasEntre(f, x.fecha)) <= 3))).forEach(x => add(x, 'Plan de YIT')));
+  // 3) Préstamos de VerifyCredit: abonos con la cuota que pagaron
+  prs.filter(p => p.origen !== 'importado_yit' && p.estado !== 'anulado').forEach(p => (p.abonos || []).filter(a => !a.anulado && (a.cuotas || []).length).forEach(a => {
+    const q = (p.cuotas || []).find(q => q.numero === Math.min(...a.cuotas)); if (q) add({ fecha:a.fecha, valor:+a.monto, cuota:q.fecha, doc:'', accion:'VerifyCredit' }, 'VerifyCredit'); }));
+  return pgOrdenar(xs);
+}
+
+// ---------- Límite, último aumento, ingreso y domicilio ----------
+function aaPrestamosHist(D){
+  const h = (D.hist?.prestamos || []).filter(p => p.fecha && +p.monto > 0 && !p.arreglo && !/arreglo/i.test(p.modalidad || '')).map(p => ({ fecha:p.fecha, monto:+p.monto, modalidad:p.modalidad || '', cancelado:!!p.cancelado }));
+  (D.f?.prestamos || []).filter(p => p.origen !== 'importado_yit' && p.estado !== 'anulado' && p.fecha_desembolso).forEach(p => { if (!h.some(x => x.fecha === p.fecha_desembolso && Math.abs(x.monto - +p.monto) < 1)) h.push({ fecha:p.fecha_desembolso, monto:+p.monto, modalidad:`${p.modalidad || ''} ${p.frecuencia || ''}` }); });
+  return h.sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+function aaLimite(D){
+  const c = D.f?.cliente || {}, per = (D.ph || []).filter(h => h.tipo === 'perfil' && h.datos && +h.datos.limite > 0).sort((a, b) => String(a.en).localeCompare(String(b.en)));
+  const prs = aaPrestamosHist(D), ult = prs[prs.length - 1];
+  const lim = +c.limite_credito > 0 ? { v:+c.limite_credito, de:'perfil de VerifyCredit' } : per.length ? { v:+per[per.length - 1].datos.limite, de:'perfil copiado de YIT' }
+    : +D.hist?.limite > 0 ? { v:+D.hist.limite, de:'YIT' } : ult ? { v:ult.monto, de:`último préstamo (${fechaDMY(ult.fecha)})` } : { v:0, de:'' };
+  // último aumento: el cambio de límite más reciente hacia arriba (perfil de YIT, cambios en VerifyCredit) o el préstamo que superó a los anteriores
+  const ups = [];
+  per.forEach((h, i) => { if (i && +h.datos.limite > +per[i - 1].datos.limite) ups.push({ f:aaDiaHN(h.en), de:'perfil de YIT' }); });
+  (D.f?.limite_historial || []).forEach(h => { if (+h.limite_nuevo > +h.limite_anterior) ups.push({ f:aaDiaHN(h.en), de:'cambio de límite en VerifyCredit' }); });
+  let mx = 0; prs.forEach(p => { if (mx > 0 && p.monto > mx + 1) ups.push({ f:p.fecha, de:'préstamo más alto que los anteriores' }); mx = Math.max(mx, p.monto); });
+  const ingreso = aaDiaHN(c.yit_primer_prestamo || (typeof clPrimerPrestamo === 'function' && D.st ? clPrimerPrestamo(D.st) : null) || (prs[0] && prs[0].fecha) || null);
+  // sin aumentos: el límite actual es el que se le dio en su primer préstamo (los 90 días cuentan desde ahí)
+  const aum = ups.filter(u => u.f).sort((a, b) => a.f.localeCompare(b.f)).pop() || (ingreso ? { f:ingreso, de:'primer préstamo, sin aumentos', primero:true } : null);
+  return { lim, aum, ingreso, prs };
+}
+// Ingreso que cuenta: el comprobante más reciente que siga vigente (un año). Fuentes: comprobantes del perfil, ingresos
+// comprobados del perfil copiado de YIT y los ingresos anotados en la última solicitud del cliente.
+function aaIngreso(D){
+  const hoy = hoyHN(), cands = [];
+  ((D.f?.archivos) || []).filter(a => a.tipo === 'comprobante' && +a.monto > 0).forEach(a => {
+    const f = aaDiaHN(a.subido_en); cands.push({ prom:+a.monto, f, vence:a.vence_en || (f ? aaMas(f, AA_VIGENCIA_DIAS) : null), de:'comprobante del perfil' }); });
+  const per = (D.ph || []).filter(h => h.tipo === 'perfil' && h.datos && h.datos.ingresos != null && h.datos.ingresos !== '').sort((a, b) => String(a.en).localeCompare(String(b.en)));
+  if (per.length && +per[per.length - 1].datos.ingresos > 0){
+    const v = +per[per.length - 1].datos.ingresos; let i = per.length - 1; while (i > 0 && +per[i - 1].datos.ingresos === v) i--;
+    const f = aaDiaHN(per[i].en); cands.push({ prom:v, f, vence:aaMas(f, AA_VIGENCIA_DIAS), de:'ingresos comprobados en YIT' });
+  }
+  const conIng = D.sols.find(s => D.ingresos.some(i => i.solicitud_id === s.id));
+  if (conIng){
+    const ing = D.ingresos.filter(i => i.solicitud_id === conIng.id), c = calcular(ing, conIng.tipo_pago, conIng.rubro_especial);
+    const f = aaMax(ing.map(i => i.fecha)) || aaDiaHN(conIng.creado_en);
+    if (c.promedio > 0) cands.push({ prom:c.promedio, f, vence:aaMas(f, AA_VIGENCIA_DIAS), de:`solicitud ${conIng.codigo || ''}`.trim(), rubro:!!conIng.rubro_especial });
+  }
+  cands.sort((a, b) => String(a.f || '').localeCompare(String(b.f || '')));
+  const vig = cands.filter(x => x.vence && x.vence >= hoy);
+  return { usa:vig[vig.length - 1] || null, ultimo:cands[cands.length - 1] || null };
+}
+function aaDomicilio(D){
+  const hoy = hoyHN(), xs = [];
+  (D.ev || []).filter(e => e.tipo === 'casa' && /verificacion|version/.test(e.evento || '')).forEach(e => xs.push({ f:aaDiaHN(e.en), de:e.evento === 'verificacion' ? `verificación ${e.modo ? e.modo.toLowerCase() : ''}`.trim() + ' en YIT' : 'cambio de dirección en YIT' }));
+  D.sols.filter(s => s.verificado_en && (s.tipo === 'nuevo' || s.actualizar_domicilio)).forEach(s => xs.push({ f:aaDiaHN(s.verificado_en), de:`verificación de la solicitud ${s.codigo || ''}`.trim() }));
+  const dom = ((D.f?.domicilios) || []).find(d => d.tipo === 'casa');
+  if (dom && dom.ubicacion_en) xs.push({ f:aaDiaHN(dom.ubicacion_en), de:'ubicación tomada en una visita' });
+  // "desde" vale solo si es anterior a cuando se copió el domicilio (si no, es la fecha de la copia)
+  if (dom && dom.desde && dom.creado_en && dom.desde < aaMas(aaDiaHN(dom.creado_en), -2)) xs.push({ f:dom.desde, de:'fecha del domicilio en YIT' });
+  const u = xs.filter(x => x.f).sort((a, b) => a.f.localeCompare(b.f)).pop() || null;
+  return u ? { ...u, vence:aaMas(u.f, AA_VIGENCIA_DIAS), vigente:aaMas(u.f, AA_VIGENCIA_DIAS) >= hoy } : null;
+}
+function aaCartera(D){
+  const k = D.ex && D.ex.cartera, cs = (S.carteras || []);
+  let c = k && k.id ? cs.find(x => x.id === +k.id) || k : null;
+  if (!c && D.hist && D.hist.zona){ const z = aaNorm(D.hist.zona); c = cs.find(x => aaNorm(x.nombre) === z) || { nombre:D.hist.zona }; }
+  return c || null;
+}
+
+// ---------- Análisis ----------
+function aaAnalizar(D){
+  const P = S.params || {}, RG = reglasCredito(), hoy = hoyHN(), c = D.f?.cliente || {};
+  const faltas = [], bloqueos = [], avisos = [];
+  const cart = aaCartera(D), sinRefi = !!(cart && cart.sin_refinanciamiento);
+  const bloq = /bloqueado|vetado/i.test(c.estado_credito || '') || !!(D.hist && (D.hist.bloqueado || D.hist.incobrable));
+  const L0 = aaLimite(D), ING = aaIngreso(D), DOM = aaDomicilio(D);
+  const saldo = +(D.cobro?.saldo_capital) || 0, intereses = +(D.cobro?.intereses) || 0, activo = saldo > 0;
+  const ultPr = L0.prs[L0.prs.length - 1];
+  const frec = pgFrec((ultPr && ultPr.modalidad) || c.frecuencia_pago || '');
+  const pagos = aaPagos(D);
+  const prom = ING.usa ? ING.usa.prom : 0;
+  const s = { tipo:activo ? 'refinanciamiento' : 'reingreso', fecha_ingreso:L0.ingreso, ultimo_aumento:prom ? (L0.aum ? L0.aum.f : null) : hoy,
+    limite_actual:L0.lim.v, saldo_capital:saldo, saldo_intereses:intereses, pagos_historial:pagos, tipo_pago:frec, plan_pago:'insoluto', rubro_especial:!!(ING.usa && ING.usa.rubro) };
+  const X = calcRefi(s, { promedio:prom });
+  const noAplicaDesde = +(P.refi_tardios_no_aplica) || 2;
+  // historial de pagos: cuántos de los últimos N hay. Si el préstamo es nuevo y están todos sus pagos, se analizan los que tenga.
+  const PA = X.pa, viejo = pagos.length ? pagos[pagos.length - 1].fecha : null;
+  const inicioPr = ultPr ? ultPr.fecha : null, cortos = PA.rev.length < PA.n;
+  const huecos = cortos && (!viejo || !inicioPr || diasEntre(inicioPr, viejo) > (frec === 'Mensual' ? 40 : 25));
+  // ---- bloqueos ----
+  if (sinRefi) bloqueos.push(`${cart.nombre}: cartera sin refinanciamiento`);
+  if (bloq) bloqueos.push('Crédito bloqueado o vetado');
+  if (!L0.lim.v) bloqueos.push('Sin límite de crédito');
+  const at = D.cobro?.atraso, diasAt = at && at.desde ? diasEntre(at.desde, D.cobro.carga_fecha || hoy) : 0;
+  if (at && diasAt >= (P.bloqueo_dias_atraso ?? 45)) bloqueos.push(`${diasAt} días de atraso en Cobro`);
+  if (PA.tard >= noAplicaDesde) bloqueos.push(`${PA.tard} pagos tardíos en los últimos ${PA.n}`);
+  if (X.dictamen === 'RECHAZADO') X.motivos.forEach(m => bloqueos.push(m.charAt(0).toUpperCase() + m.slice(1)));
+  // ---- faltas: pasa al asesor ----
+  if (!pagos.length) faltas.push('Sin pagos con fecha de cuota');
+  else if (huecos) faltas.push(`Solo hay ${PA.rev.length} de los últimos ${PA.n} pagos`);
+  if (!ING.usa) faltas.push(ING.ultimo ? `Comprobantes vencidos (${fechaDMY(ING.ultimo.vence)})` : 'Sin comprobantes de ingreso');
+  if (!DOM) faltas.push('Sin fecha de actualización del domicilio');
+  else if (!DOM.vigente) faltas.push(`Domicilio sin actualizar desde ${fechaDMY(DOM.f)}`);
+  if (at && diasAt < (P.bloqueo_dias_atraso ?? 45)) faltas.push(`${at.n} cuota${at.n > 1 ? 's' : ''} atrasada${at.n > 1 ? 's' : ''} en Cobro (${L(at.monto)})`);
+  if (X.dictamen.startsWith('REQUIERE')) X.motivos.forEach(m => faltas.push(m.charAt(0).toUpperCase() + m.slice(1)));
+  if (D.parcial) faltas.push('No se pudo leer el perfil completo del cliente');
+  if (!activo && !(D.cobro?.pagos || []).length && !pagos.length) avisos.push('Sin préstamo activo: se analiza como reingreso');
+  const disponible = Math.max(0, Math.round(X.disponible));
+  const estado = bloqueos.length ? 'no' : faltas.length ? 'revisar' : 'si';
+  return { estado, disponible, limite:X.limCalc, limAct:L0.lim.v, limDe:L0.lim.de, saldo, intereses, activo, tipo:s.tipo, frec, cart, X, PA, pagos, huecos,
+    aum:L0.aum, ingreso:L0.ingreso, ING, DOM, faltas:[...new Set(faltas)], bloqueos:[...new Set(bloqueos)], avisos, sinProm:!prom,
+    conComp: !prom && X.dictamen === 'RECHAZADO' && X.motivos.every(m => /disponible/.test(m)) };
+}
+
+// ---------- Pantalla ----------
+const AA_EST = { si:['ve', 'Disponible', 'Puede pasar directo a desembolso.'], revisar:['am', 'Disponible, revisar', 'Pasa al asesor de crédito para completar lo que falta.'], no:['ro', 'No disponible', ''] };
+function aaChecks(R){
+  const P = R.PA, RG = reglasCredito(), ck = [];
+  const tard = !R.pagos.length ? ['am', 'Sin pagos'] : P.tard >= (+(S.params?.refi_tardios_no_aplica) || 2) ? ['ro', `${P.tard} tardíos`] : P.tard ? ['am', `${P.tard} tardío`] : R.huecos ? ['am', `${P.rev.length} de ${P.n} pagos`] : ['ve', 'Sin tardíos'];
+  ck.push({ t:'Pagos', c:tard[0], v:tard[1], i:`Últimos ${P.n} pagos ${R.frec === 'Mensual' ? 'mensuales' : 'quincenales'}: ${P.rev.length} con fecha de cuota${P.tard ? `, ${P.tard} después de los ${RG.tard} días de gracia` : ''}${P.maxDif > 0 ? `, mayor atraso ${P.maxDif} días` : ''}. Salen del reporte diario de YIT (desde el 30/11/2026), del plan de pagos de los préstamos copiados de YIT y de los préstamos de VerifyCredit. No se usan los análisis de Refinanciar.` });
+  const D = R.DOM;
+  ck.push({ t:'Domicilio', c:!D ? 'am' : D.vigente ? 've' : 'am', v:!D ? 'Sin fecha' : D.vigente ? `Hasta ${fechaDMY(D.vence)}` : 'Vencido', i:D ? `Última actualización ${fechaDMY(D.f)} (${D.de}). Vale un año.` : 'No hay verificación ni cambio de domicilio con fecha. Vale un año desde la última actualización.' });
+  const I = R.ING.usa;
+  ck.push({ t:'Ingresos', c:I ? 've' : 'am', v:I ? L(I.prom) : R.ING.ultimo ? 'Vencidos' : 'Sin comprobante', i:I ? `De ${I.de}, del ${fechaDMY(I.f)}. Vale hasta ${fechaDMY(I.vence)}.` : `${R.ING.ultimo ? `El último (${R.ING.ultimo.de}, ${L(R.ING.ultimo.prom)}) venció el ${fechaDMY(R.ING.ultimo.vence)}. ` : ''}Sin comprobante vigente no se calcula aumento: se usa el límite actual.` });
+  const r100 = R.X.r100 && R.X.r100.aplica ? (R.X.r100.frena ? ` Se queda en 80%: ${R.X.r100.tard} tardíos desde el ${fechaDMY(R.X.r100.desde)}.` : R.X.r100.incompleto ? ' Faltan pagos para confirmar el 100%.' : ' Pasa al 100%.') : '';
+  ck.push({ t:'Límite', c:R.limite > R.limAct ? 've' : 'gr', v:R.limite > R.limAct ? `Sube a ${L(R.limite)}` : 'Se mantiene', i:`Límite actual ${L(R.limAct)} (${R.limDe}). ${R.sinProm ? 'Sin ingreso vigente no hay aumento.' : `Peldaño: ${R.X.peldano}.`}${R.aum ? (R.aum.primero ? ` Sin aumentos desde su primer préstamo (${fechaDMY(R.aum.f)}).` : ` Último aumento ${fechaDMY(R.aum.f)} (${R.aum.de}).`) : ''}${r100} ${R.X.penTxt ? `Pagos: ${R.X.penTxt}.` : ''}` });
+  const at = (R.faltas.find(f => /atrasada/.test(f)) || R.bloqueos.find(f => /atraso en Cobro/.test(f)));
+  ck.push({ t:'Cobro', c:at ? (R.bloqueos.includes(at) ? 'ro' : 'am') : 've', v:at ? 'Con atraso' : R.activo ? 'Al día' : 'Sin préstamo', i:at || (R.activo ? `Saldo ${L(R.saldo)}${R.intereses ? ` e intereses pendientes ${L(R.intereses)}` : ''} según el último reporte de YIT.` : 'No tiene préstamo activo en el último reporte de YIT.') });
+  return ck;
+}
+function aaHTML(R, op = {}){
+  if (!R) return '';
+  const [cls, tit, sub] = AA_EST[R.estado], ck = aaChecks(R);
+  const lista = R.estado === 'no' ? R.bloqueos : R.faltas;
+  const porque = lista.length ? `<div class="aa-por">${lista.slice(0, 3).map(x => `<span>${esc(x)}</span>`).join('')}${lista.length > 3 ? `<span>y ${lista.length - 3} más</span>` : ''}</div>` : '';
+  const nota = R.estado === 'no' && R.conComp ? 'Con comprobantes de ingreso nuevos se puede revisar un aumento.' : sub;
+  const info = ii(`<p>Lo calcula el sistema con las mismas reglas del análisis del analista: pagos tardíos (después de los días de gracia), escalones de límite y la regla del 100%. El domicilio y los comprobantes de ingreso valen un año.</p><p>Disponible = límite que le toca − saldo de capital − intereses pendientes. Si falta un dato, pasa al asesor de crédito.</p>`, 'Análisis automático');
+  return `<section class="cl-card aa-card aa-${cls}${op.compacto ? ' aa-comp' : ''}">
+    <div class="aa-top"><div class="aa-tit"><span class="cl-lbl">Análisis automático${info}</span><span class="beta-tag aa-beta">PRUEBA</span></div>
+      <div class="aa-est"><span class="cl-chip ${cls}">${tit}</span>${R.cart && R.cart.nombre ? `<span class="small muted">${esc(R.cart.nombre)} · ${R.tipo === 'reingreso' ? 'Reingreso' : 'Refinanciamiento'}</span>` : ''}</div></div>
+    <div class="aa-nums">
+      <div class="aa-n pri"><small>Disponible</small><b>${R.estado === 'no' ? L(0) : L(R.disponible)}</b></div>
+      <div class="aa-n"><small>Límite</small><b>${L(R.limite || R.limAct)}</b></div>
+      <div class="aa-n"><small>Saldo</small><b>${L(Math.round((R.saldo + R.intereses) * 100) / 100)}</b></div>
+    </div>
+    ${porque}${nota ? `<div class="small muted aa-nota">${esc(nota)}</div>` : ''}
+    <div class="aa-cks">${ck.map(k => `<div class="aa-ck ${k.c}"><small>${esc(k.t)}${ii(esc(k.i), k.t)}</small><b>${esc(k.v)}</b></div>`).join('')}</div>
+  </section>`;
+}
+// ---------- Ficha del cliente ----------
+async function aaFicha(st){
+  if (!aaOn() || !st || !st.f) return;
+  st.aa = { cargando:true }; aaPintarFicha(st);
+  try { const D = await aaCargar({ id:st.id, f:st.f, ex:st.ex, ph:st.ph, ev:st.ev, st }); st.aa = { R:aaAnalizar(D) }; }
+  catch(e){ console.error(e); st.aa = { error:errMsg(e) }; }
+  aaPintarFicha(st);
+}
+function aaFichaHTML(st){
+  if (!aaOn() || !st.aa) return '';
+  if (st.aa.cargando) return `<section class="cl-card aa-card"><span class="cl-lbl">Análisis automático</span><div class="small muted" style="margin-top:6px">${ico('loader', 'sm')} Calculando…</div></section>`;
+  if (st.aa.error) return `<section class="cl-card aa-card"><span class="cl-lbl">Análisis automático</span><div class="small" style="color:var(--red);margin-top:6px">${esc(st.aa.error)}</div></section>`;
+  return aaHTML(st.aa.R);
+}
+function aaPintarFicha(st){
+  const el = st.w && st.w.isConnected && st.w.querySelector('#clAuto'); if (el) el.innerHTML = aaFichaHTML(st);
+}
+// ---------- Nueva solicitud ----------
+async function aaNueva(box, dni, nombre){
+  if (!aaOn() || !box) return;
+  box.innerHTML = `<div class="small muted" style="margin-top:8px">${ico('loader', 'sm')} Análisis automático…</div>`;
+  try { const D = await aaPorDni(dni, nombre); if (!box.isConnected) return;
+    box.innerHTML = aaHTML(aaAnalizar(D), { compacto:true }); }
+  catch(e){ console.error(e); if (box.isConnected) box.innerHTML = `<div class="small" style="color:var(--red);margin-top:8px">Análisis automático: ${esc(errMsg(e))}</div>`; }
+}

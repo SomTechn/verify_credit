@@ -1676,6 +1676,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/comun/paneles.css?v=1">
 <link rel="stylesheet" href="modulos/comun/pagos.css?v=5">
 <link rel="stylesheet" href="modulos/clientes.css?v=26">
+<link rel="stylesheet" href="modulos/auto-analisis.css?v=1">
 <link rel="stylesheet" href="modulos/recorte.css?v=2">
 <link rel="stylesheet" href="modulos/caja.css?v=5">
 <link rel="stylesheet" href="modulos/reportes.css?v=2">
@@ -1761,7 +1762,8 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/refi-detalle.js?v=30"></script>
 <script src="modulos/reingresos.js?v=3"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=40"></script>
+<script src="modulos/clientes.js?v=41"></script>
+<script src="modulos/auto-analisis.js?v=1"></script>
 <script src="modulos/caja.js?v=8"></script>
 <script src="modulos/reportes.js?v=5"></script>
 <script src="modulos/incobrables.js?v=4"></script>
@@ -1780,7 +1782,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-26.0100';
+const APP_VER = '2026-12-26.0200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1791,6 +1793,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-26.0200', f:'26 de diciembre de 2026', items:[
+    { i:'•', t:'Versión de prueba: análisis automático de disponible', r:['analista','admin'], pop:false,
+      d:'Solo en la versión de prueba. La ficha del cliente y la nueva solicitud (al poner la identidad) muestran si el cliente tiene disponible y cuánto, con las mismas reglas del análisis del analista: pagos tardíos, escalones de límite, regla del 100%, domicilio y comprobantes de ingreso con un año de vigencia. Si falta un dato, pasa al asesor de crédito.' } ] },
   { v:'2026-12-26.0100', f:'26 de diciembre de 2026', items:[
     { i:'•', t:'Análisis de refinanciamiento: regla del 100%', r:['analista','admin'], pop:false,
       d:'Con más de 2 pagos tardíos durante el límite actual (desde el último aumento) el cliente no pasa del 80% al 100% del límite. Si los pagos pegados no llegan hasta esa fecha, el análisis lo avisa y pide aprobación especial.' } ] },
@@ -5410,6 +5415,7 @@ function nuevaSolicitudDlg(pre = {}){
     <div class="ns-dni"><input id="nDni" data-enter-skip inputmode="numeric" maxlength="15" placeholder="0501-1990-12345" autocomplete="off"><button type="button" class="btn" id="nBuscar">${ico('search', 'sm')}Buscar</button></div>
     <div class="small muted" id="nDniHelp">Escriba la identidad: si el cliente ya tuvo solicitudes, sus datos se llenan solos.</div>
     <div id="nEnc"></div>
+    <div id="nAuto"></div>
     <div id="nResto" class="hidden">
       <label class="f">Tipo</label>
       <div class="seg" id="nTipo">${tipos.map(([k, t], i) => `<button type="button" data-v="${k}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div>
@@ -5498,9 +5504,11 @@ function nuevaSolicitudDlg(pre = {}){
         if (!pre.tipo) tipo = gestor && tipos.some(t => t[0] === 'refinanciamiento') ? 'refinanciamiento' : '';
         if (enc.cartera_sugerida && (!gestor || (G.mias || []).includes(+enc.cartera_sugerida))){ elegirCart(enc.cartera_sugerida); q('#nCartHelp').textContent = 'Última cartera del cliente en YIT. Cámbiela si corresponde.'; }
         pintarTipo();
+        if (typeof aaNueva === 'function') aaNueva(q('#nAuto'), d, ac.nombre || q('#nNombre').value.trim());   // análisis automático (versión de prueba)
         q('#nEnc').innerHTML = `<div class="ns-enc si">${ico('user', 'sm')}<div><b>Sin solicitudes en VerifyCredit, pero ya es cliente en YIT</b><div class="small muted">${llenos.length ? 'Se llenó: ' + llenos.join(', ') + '. ' : ''}No puede ser préstamo nuevo.</div></div></div>${nsActualAsesor(ac)}`;
         q('#nNombre').focus(); coin(); return;
       }
+      q('#nAuto').innerHTML = '';
       q('#nEnc').innerHTML = `<div class="ns-enc no">${ico('user', 'sm')}<div><b>Cliente sin solicitudes anteriores</b><div class="small muted">Ingrese los datos del cliente.</div></div></div>`;
       if (!gestor && !pre.tipo){ tipo = 'nuevo'; pintarTipo(); }
       q('#nNombre').focus(); coin(); return;
@@ -5524,10 +5532,12 @@ function nuevaSolicitudDlg(pre = {}){
       ${ab ? `<div class="alert ${gestor ? 'err' : 'warn'} small" style="margin-top:8px">Este cliente ya tiene la solicitud <b>${esc(ab.codigo)}</b> en proceso (${esc(EST[ab.estado]?.t || ab.estado)}).
         ${gestor ? 'No se puede registrar otra mientras esa siga abierta.' : ab.id ? `<a href="#" data-verab="${ab.id}">Ver esa solicitud</a>` : ''}</div>` : ''}${gestor ? '' : nsActualAsesor(enc.actual)}`;
     q('#nOk').dataset.bloq = ab && gestor ? '1' : ''; q('#nOk').disabled = !tipo || !!(ab && gestor);
+    if (existe && typeof aaNueva === 'function') aaNueva(q('#nAuto'), d, enc.nombre || q('#nNombre').value.trim());   // análisis automático (versión de prueba)
+    else q('#nAuto').innerHTML = '';
     const va = q('[data-verab]'); if (va) va.onclick = async ev => { ev.preventDefault(); await cerrarDialogo(w); abrirDetalle(+va.dataset.verab); };
     coin();
   }
-  q('#nDni').oninput = () => { q('#nDni').value = RD.fmtId(q('#nDni').value); if (q('#nDni').value.replace(/\D/g, '').length === 13) buscar(); else { buscado = ''; if (existe){ existe = false; verDatos = false; if (!tipo) tipo = tipos[0][0]; if (!q('#nResto').classList.contains('hidden')) pintarTipo(); } coin(); } };
+  q('#nDni').oninput = () => { q('#nDni').value = RD.fmtId(q('#nDni').value); if (q('#nDni').value.replace(/\D/g, '').length === 13) buscar(); else { buscado = ''; q('#nAuto').innerHTML = ''; if (existe){ existe = false; verDatos = false; if (!tipo) tipo = tipos[0][0]; if (!q('#nResto').classList.contains('hidden')) pintarTipo(); } coin(); } };
   q('#nDni').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); buscar(); } };
   q('#nBuscar').onclick = () => { buscado = ''; buscar(); };
   q('#nDni').focus();

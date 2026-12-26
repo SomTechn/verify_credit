@@ -267,6 +267,7 @@ async function clCargar(st){
     await famP;
     st.f = f; if (st.sel < 0 || st.sel >= f.prestamos.length || (!st.hist && clCerrado(f.prestamos[st.sel]))) st.sel = clSelInicial(st);
     clPintar(st);
+    if (typeof aaFicha === 'function') aaFicha(st);   // análisis automático de disponible (solo versión de prueba)
   } catch(e){ if (st.w.isConnected) st.w.querySelector('.dlg-in').innerHTML = `<div class="cl-card"><div class="alert err">${esc(errMsg(e))}</div></div>`; }
 }
 // Ubicación del momento de cada pago y desembolso (solo admin y quien tiene permiso de ver GPS)
@@ -524,7 +525,7 @@ function clFichaHTML(st){
   // franja roja arriba de la ficha cuando el crédito está bloqueado o vetado
   return `${b ? `<div class="cl-veto" role="alert">${ico('alert', 'sm')}<b>Crédito ${/vetado/i.test(c.estado_credito) ? 'vetado' : 'bloqueado'}</b>${c.nota_credito ? `<span>${esc(c.nota_credito)}</span>` : ''}</div>` : ''}<div class="cl-grid">
     <div class="cl-izq">${clPerfilHTML(st)}${clDatosHTML(st)}${typeof famFichaHTML === 'function' ? famFichaHTML(st) : clRefsHTML(st)}${clDocsHTML(st)}</div>${typeof Paneles === 'object' ? Paneles.div('cl-izq') : ''}
-    <div class="cl-centro">${clCreditoHTML(st)}${clPrestamosHTML(st)}<div id="clPlan">${clPlanHTML(st)}</div><div id="clPagos">${clPagosHTML(st)}</div></div>${typeof Paneles === 'object' ? Paneles.div('cl-der') : ''}
+    <div class="cl-centro"><div id="clAuto">${typeof aaFichaHTML === 'function' ? aaFichaHTML(st) : ''}</div>${clCreditoHTML(st)}${clPrestamosHTML(st)}<div id="clPlan">${clPlanHTML(st)}</div><div id="clPagos">${clPagosHTML(st)}</div></div>${typeof Paneles === 'object' ? Paneles.div('cl-der') : ''}
     <div class="cl-der">${clDomHTML(st, 'casa')}${clDomHTML(st, 'trabajo')}</div>
   </div>`;
 }
