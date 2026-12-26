@@ -17,9 +17,12 @@ async function cbwNumero(){
   if (!!antes !== !!CBW.num && typeof pintarTabs === 'function') pintarTabs();
   if (CBW.num && typeof cbbCargar === 'function' && !CBB.ls) cbbCargar();
 }
-// Plantillas de Meta: hasta 7 días de atraso, recordatorio de la cuota; después, pago atrasado
-const cbwPlantilla = c => (c.dias || 0) > 7 ? 'pago_atrasado' : 'recordatorio_pago';
-const CBW_PLANT_TXT = { recordatorio_pago:'Recordatorio de cuota', pago_atrasado:'Pago atrasado' };
+// Plantillas de Meta (25-dic-2026, Somar): el día que vence, en los 3 días de gracia y en mora (desde el día 4).
+// Cuota que aún no vence: no hay plantilla, no sale el botón.
+const CBW_GRACIA = 3;
+const cbwPlantilla = c => { if (!c.vieja || c.vieja > hoyHN()) return null; const d = c.dias || 0;
+  return d === 0 ? 'recordatorio_vence_hoy' : d <= CBW_GRACIA ? 'recordatorio_dias_gracia' : 'recordatorio_en_mora'; };
+const CBW_PLANT_TXT = { recordatorio_vence_hoy:'Vence hoy', recordatorio_dias_gracia:'Días de gracia', recordatorio_en_mora:'En mora' };
 const cbwTel8 = t => String(t || '').replace(/\D/g, '').slice(-8);
 // Estado de WhatsApp del día para la tarjeta: recordatorio enviado, respondió
 function cbwEstado(c){
@@ -38,7 +41,7 @@ function cbwChip(c){
 }
 function cbwBoton(c){
   if (!cbwOn()) return '';
-  if (!c.tel || c.aldia) return '';
+  if (!c.tel || c.aldia || !cbwPlantilla(c)) return '';
   const e = cbwEstado(c);
   if (e === 'esperando') return `<button class="mt-b cbw-rec des" data-cbwundo="${esc(c.k)}" data-stop title="Cancelar el envío">${ico('undo', 'sm')}Deshacer <b data-cbwseg>5</b></button>`;
   if (e === 'enviando') return `<button class="mt-b cbw-rec" disabled data-stop>${ico('loader', 'sm')}Enviando…</button>`;
@@ -47,7 +50,8 @@ function cbwBoton(c){
 // Variables de la plantilla (las mismas de las plantillas de cobro)
 function cbwVars(c){
   const v = cbVars(c, null);
-  return { nombre:v.nombre || cbTitulo(c.nombre), gestor:v.gestor, fecha_cuota:v.fecha_cuota, saldo:v.saldo, atraso:v.atraso || '0' };
+  return { nombre:v.nombre || cbTitulo(c.nombre), gestor:v.gestor, fecha_cuota:v.fecha_cuota, saldo:v.saldo, atraso:v.atraso || '0',
+    fecha_limite:c.vieja ? fechaDMY(cbMas(c.vieja, CBW_GRACIA)) : '' };
 }
 // Enviar recordatorio: 5 segundos para deshacer y luego se manda
 function cbwRecordatorio(k, repintar){
@@ -138,7 +142,7 @@ function cbwChatHTML(c){
   const pie = !d.tel ? '<div class="cbw-pie"><div class="cbw-v no">El cliente no tiene teléfono en VerifiCrédito ni en YIT.</div></div>'
     : v.abierta ? `<div class="cbw-pie"><div class="cbw-v">${esc(v.txt)}</div><div class="cbw-comp-w"><label for="cbwTx" class="sr">Mensaje</label>
         <textarea id="cbwTx" rows="1" maxlength="4000" placeholder="Escriba un mensaje">${esc(CBW.bor[c.k] || '')}</textarea><button class="cbw-env" id="cbwEnv" aria-label="Enviar">${ico('send')}</button></div>${cbwBoton(c) ? `<div class="row" style="gap:8px;margin-top:6px">${cbwBoton(c)}<span class="small muted">Plantilla «${CBW_PLANT_TXT[cbwPlantilla(c)]}»${e === 'enviado' ? ' · ya se envió hoy' : ''}</span></div>` : ''}</div>`
-    : `<div class="cbw-pie"><div class="cbw-v no">${esc(v.txt)}</div><div class="row" style="gap:8px;margin-top:6px">${cbwBoton(c)}<span class="small muted">Plantilla «${CBW_PLANT_TXT[cbwPlantilla(c)]}»${e === 'enviado' ? ' · ya se envió hoy' : ''}</span></div></div>`;
+    : `<div class="cbw-pie"><div class="cbw-v no">${esc(v.txt)}</div>${cbwBoton(c) ? `<div class="row" style="gap:8px;margin-top:6px">${cbwBoton(c)}<span class="small muted">Plantilla «${CBW_PLANT_TXT[cbwPlantilla(c)]}»${e === 'enviado' ? ' · ya se envió hoy' : ''}</span></div>` : ''}</div>`;
   return `<div class="card cbw">${cab}<div class="cbw-ms" id="cbwMs">${cuerpo || '<div class="cbw-vacio">Todavía no hay mensajes con este cliente.</div>'}</div>${pie}</div>`;
 }
 // Pinta el chat dentro de la vista y lo recarga cada 10 s mientras siga abierta
@@ -236,14 +240,16 @@ function cbwRestoHTML(c, st){
 // ----- Prueba de recordatorios (solo admin, 14-dic-2026) -----
 // Manda la plantilla de cobro a un número de prueba con datos de ejemplo. No registra gestión ni toma la conversación.
 const CBW_PLANT_DEF = {
-  recordatorio_pago:{ vars:[['nombre','Nombre del cliente'],['gestor','Gestor'],['fecha_cuota','Fecha de la cuota'],['saldo','Saldo (L)']],
-    texto:'Hola {{1}}, le saluda {{2}} de Más Pisto. Le recordamos que su cuota del {{3}} está pendiente, con un saldo de L {{4}}. ¿Nos confirma cuándo realizará su pago? Muchas gracias.' },
-  pago_atrasado:{ vars:[['nombre','Nombre del cliente'],['gestor','Gestor'],['atraso','Días de atraso'],['saldo','Saldo (L)']],
-    texto:'Buen día {{1}}, le saluda {{2}} de Más Pisto. Su préstamo tiene {{3}} días de atraso y un saldo pendiente de L {{4}}. Queremos ayudarle a ponerse al día: ¿podemos acordar una fecha de pago?' },
+  recordatorio_vence_hoy:{ vars:[['nombre','Primer nombre del cliente'],['gestor','Gestor (apodo)'],['fecha_cuota','Fecha de la cuota'],['saldo','Monto (L)']],
+    texto:'Hola {{1}}, le saluda {{2}} de Más Pisto. Le recordamos que hoy {{3}} vence su cuota por L {{4}}. Si ya realizó su pago, puede enviarnos el comprobante por este medio. ¡Muchas gracias!' },
+  recordatorio_dias_gracia:{ vars:[['nombre','Primer nombre del cliente'],['gestor','Gestor (apodo)'],['fecha_cuota','Fecha de la cuota'],['saldo','Monto (L)'],['fecha_limite','Pagar a más tardar']],
+    texto:'Hola {{1}}, le saluda {{2}} de Más Pisto. Su cuota del {{3}} por L {{4}} aún está pendiente. Todavía está dentro de sus días de gracia: le recomendamos pagar a más tardar el {{5}} para evitar cargos moratorios. Si ya pagó, envíenos el comprobante por aquí.' },
+  recordatorio_en_mora:{ vars:[['nombre','Primer nombre del cliente'],['gestor','Gestor (apodo)'],['atraso','Días de atraso'],['saldo','Saldo (L)']],
+    texto:'Buen día {{1}}, le saluda {{2}} de Más Pisto. Le informamos que su préstamo se encuentra en mora, con {{3}} días de atraso y un saldo pendiente de L {{4}}. Queremos ayudarle a ponerse al día: ¿podemos acordar una fecha de pago?' },
 };
 function cbwPruebaDlg(){
   let telG = ''; try { telG = localStorage.getItem('cbwTelPrueba') || ''; } catch(e){}
-  const ej = { nombre:'Cliente de prueba', gestor:cbPrimerNombre(S.me?.nombre || '') || 'Gestor', fecha_cuota:fechaDMY(new Date()), saldo:'1,250.00', atraso:'12' };
+  const ej = { nombre:'María', gestor:(S.me?.nombre_wa || '').trim() || cbPrimerNombre(S.me?.nombre || '') || 'Gestor', fecha_cuota:fechaDMY(new Date()), saldo:'1,250.00', atraso:'5', fecha_limite:fechaDMY(cbMas(hoyHN(), CBW_GRACIA)) };
   const w = dialogo(`<h3 style="margin-top:0">Probar recordatorio de pago${ii(`Manda la plantilla de WhatsApp aprobada por Meta a un número de prueba, con los datos que escriba abajo. No se registra como gestión de ningún cliente.${CBW.num ? ` Sale del número <b>${esc(CBW.num)}</b>.` : ''}`, 'Probar recordatorio')}</h3>
     <div class="small muted">No se registra como gestión de ningún cliente.</div>
     <div class="grid2" style="margin-top:12px">

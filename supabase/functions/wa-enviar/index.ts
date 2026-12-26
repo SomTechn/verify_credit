@@ -18,12 +18,15 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const PROYECTO = "177187f4-8b19-457d-8675-1eed9b3f09ff";   // número de pruebas 9243-1739 (créditos)
-// Plantillas de cobro aprobadas por Meta: nombre → variables {{1}}..{{4}} en orden y texto para guardar en el chat
-const PLANTILLAS: Record<string, { vars: string[]; texto: string }> = {
-  recordatorio_pago: { vars: ["nombre", "gestor", "fecha_cuota", "saldo"],
-    texto: "Hola {{1}}, le saluda {{2}} de Más Pisto. Le recordamos que su cuota del {{3}} está pendiente, con un saldo de L {{4}}. ¿Nos confirma cuándo realizará su pago? Muchas gracias." },
-  pago_atrasado: { vars: ["nombre", "gestor", "atraso", "saldo"],
-    texto: "Buen día {{1}}, le saluda {{2}} de Más Pisto. Su préstamo tiene {{3}} días de atraso y un saldo pendiente de L {{4}}. Queremos ayudarle a ponerse al día: ¿podemos acordar una fecha de pago?" },
+// Plantillas de cobro aprobadas por Meta: nombre → variables {{1}}..{{n}} en orden y texto para guardar en el chat
+const PLANTILLAS: Record<string, { vars: string[]; texto: string; nombre: string }> = {
+  // (25-dic-2026, Somar) tres momentos: el día que vence, los 3 días de gracia y en mora. Fecha y montos van en negrita en WhatsApp.
+  recordatorio_vence_hoy: { vars: ["nombre", "gestor", "fecha_cuota", "saldo"], nombre: "vence hoy",
+    texto: "Hola {{1}}, le saluda {{2}} de Más Pisto. Le recordamos que hoy {{3}} vence su cuota por L {{4}}. Si ya realizó su pago, puede enviarnos el comprobante por este medio. ¡Muchas gracias!" },
+  recordatorio_dias_gracia: { vars: ["nombre", "gestor", "fecha_cuota", "saldo", "fecha_limite"], nombre: "días de gracia",
+    texto: "Hola {{1}}, le saluda {{2}} de Más Pisto. Su cuota del {{3}} por L {{4}} aún está pendiente. Todavía está dentro de sus días de gracia: le recomendamos pagar a más tardar el {{5}} para evitar cargos moratorios. Si ya pagó, envíenos el comprobante por aquí." },
+  recordatorio_en_mora: { vars: ["nombre", "gestor", "atraso", "saldo"], nombre: "en mora",
+    texto: "Buen día {{1}}, le saluda {{2}} de Más Pisto. Le informamos que su préstamo se encuentra en mora, con {{3}} días de atraso y un saldo pendiente de L {{4}}. Queremos ayudarle a ponerse al día: ¿podemos acordar una fecha de pago?" },
 };
 const BB = "https://app.builderbot.cloud";
 // Primer mensaje del bot para un chat que llegó con el bot apagado (igual al filtro de las instrucciones del bot)
@@ -169,7 +172,7 @@ Deno.serve(async (req) => {
       if (!propio && !conv?.atendido_por) await tomar(tel, perfil.id, proyecto).catch((e) => console.error("tomar", (e as Error).message));
       const usr = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${jwt}` } } });
       const { data: g, error: eg } = await usr.rpc("cobro_gestion_guardar", { p_clave: clave, p_canal: "whatsapp", p_resultado: "recordatorio",
-        p_comentario: `Recordatorio por WhatsApp (${body.plantilla === "pago_atrasado" ? "pago atrasado" : "recordatorio de cuota"})` });
+        p_comentario: `Recordatorio por WhatsApp (${pl.nombre})` });
       if (eg) console.error("cobro_gestion_guardar", eg.message);
       return resp({ ok: true, id, texto, gestion: g?.id ?? null });
     }
