@@ -113,6 +113,14 @@ const siEs = (v: unknown) => v === true || /^(true|s[ií]|1|yes)$/i.test(String(
 function fechaComp(v: unknown): string | null {
   const t = String(v ?? "").trim();
   if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
+  const sa = t.match(/^(\d{1,2})-(\d{1,2})$/);   // (26-dic-2026) MM-DD: comprobante sin año → el año más reciente que no quede a futuro
+  if (sa) {
+    const hoy = new Date(Date.now() - 6 * 3600_000).toISOString().slice(0, 10);   // hoy en Honduras
+    const md = `${sa[1].padStart(2, "0")}-${sa[2].padStart(2, "0")}`;
+    let y = Number(hoy.slice(0, 4));
+    if (`${y}-${md}` > hoy) y--;
+    return `${y}-${md}`;
+  }
   const m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);   // dd/mm/aaaa (así vienen en Honduras)
   if (!m) return null;
   const y = m[3].length === 2 ? "20" + m[3] : m[3];
@@ -127,7 +135,8 @@ async function comprobanteBuilderbot(p: any) {
   // El mensaje con la foto suele llegar primero por el webhook normal; se espera un poco para enlazarlo
   await new Promise((r) => setTimeout(r, 5000));
   const usd = /usd|d[óo]lar|\$/i.test(String(p.moneda ?? ""));
-  const notas = [usd ? "El monto parece estar en dólares." : "", txt(p.notas, 250)].filter(Boolean).join(" ");
+  const concepto = txt(p.concepto, 120);   // (26-dic-2026) Descripción/Comentario/Motivo que escribió quien pagó
+  const notas = [usd ? "El monto parece estar en dólares." : "", concepto ? `Concepto: ${concepto}.` : "", txt(p.notas, 250)].filter(Boolean).join(" ");
   const { data, error } = await sb.rpc("wa_comprobante_registrar", {
     p_telefono: tel, p_proyecto: txt(p.projectId ?? p.proyecto, 80) || null,
     p_banco: txt(p.banco, 60), p_fecha: fechaComp(p.fecha), p_monto: montoComp(p.monto),
