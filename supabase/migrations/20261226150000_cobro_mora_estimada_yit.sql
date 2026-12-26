@@ -5,6 +5,7 @@
 --   pasados los días de gracia (parámetro cobro_dias_tardio, 3), cargo de mora por cuota =
 --   10% de la cuota con tope L 100 en semanales; 15% con tope L 200 en quincenales y L 400 en mensuales.
 --   Cuota = capital + interés en nivelados; solo el interés en solo interés.
+-- Solo cuotas desde el 30/10/2026 (Somar: la mora empezó a correr ese día; las anteriores no llevan recargo).
 -- Solo cuando el reporte trae mora 0 y la cuota cuenta como mora. Si YIT ya la trae, se usa la de YIT.
 -- La mora estimada se suma a mora, balance_total e int_pend (igual que en el reporte cuando YIT ya la cobró).
 -- Las tablas cargadas no cambian: solo la vista que usan Cobro, gestiones y reportes.
@@ -20,7 +21,7 @@ create or replace view public.cobro_q_actual as
  with t as (select coalesce((select valor from parametros where clave = 'cobro_dias_tardio'), 3) dias, _cobro_hoy() hoy),
  q as (
  SELECT q.*,
-    case when coalesce(q.mora, 0) = 0 and q.cuenta and public._d360(q.fecha_cuota, t.hoy) > t.dias
+    case when coalesce(q.mora, 0) = 0 and q.cuenta and q.fecha_cuota >= date '2026-10-30' and public._d360(q.fecha_cuota, t.hoy) > t.dias
          then public._cobro_mora_yit(q.modalidad, q.nivelado, q.capital, q.interes) else 0 end AS mora_est
    FROM cobro_cuotas q, t
   WHERE ((q.balance_total > 0.004) AND (q.carga_id = ( SELECT c.id
