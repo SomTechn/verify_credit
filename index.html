@@ -1688,6 +1688,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/cobro-wa.css?v=7">
 <link rel="stylesheet" href="modulos/cobro-gestion.css?v=4">
 <link rel="stylesheet" href="modulos/cobro-pestanas.css?v=1">
+<link rel="stylesheet" href="modulos/cobro-recordatorios.css?v=1">
 <link rel="stylesheet" href="modulos/familia.css?v=4">
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
 <link rel="stylesheet" href="modulos/wa-avisos.css?v=1">
@@ -1774,6 +1775,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/zonas-rojas.js?v=2"></script>
 <script src="modulos/cobro-wa.js?v=17"></script>
 <script src="modulos/cobro-bandeja.js?v=3"></script>
+<script src="modulos/cobro-recordatorios.js?v=1"></script>
 <script src="modulos/familia.js?v=5"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
 <script src="modulos/wa-seguimiento.js?v=7"></script>
@@ -1783,7 +1785,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-27.0300';
+const APP_VER = '2026-12-27.0400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -7034,6 +7036,7 @@ async function pintarCobro(){
         ${n2 ? `${n1 ? ' ' : ''}${n2} más pasaría${n2 > 1 ? 'n' : ''} el ${cbJuevesTxt(cbJueves(1))} si no pagan antes. <button class="cb-lk" data-cbv="pres2">Ver</button>` : ''}</div>`; })()}
     ${proms.filter(c => !c.gHoy).length ? `<div class="alert warn small">${proms.filter(c => !c.gHoy).length} promesa(s) de pago vencen hoy o ya vencieron sin gestión de hoy.${f.ord === 'prioridad' ? ' Están primero en la lista.' : ''}</div>` : ''}
     ${(gestor ? kpisGestor : kpisMora).replace('<div class="mt-kpis">', '<div class="mt-kpis">' + kMetaCi)}
+    ${typeof crgFilaHTML === 'function' ? crgFilaHTML(fila) : ''}
     <div class="mt-cols cb-cols"><div class="mt-main">
       <div class="cb-vsr">${fila('cbVs', vistas.map(([v, t]) => [v, t, cnt(v)]).filter(([v, , n]) => n || f.v === v).map(([v, t, n]) => `<button data-cbv="${v}" class="${f.v === v ? 'on' : ''}${v === 'prhoy' && n ? ' al' : ''}">${t} <b>${n}</b></button>`).join(''), 'cb-vsw')}
         <div class="cb-ordw">${f.ord === 'monto' || f.ord === 'prioridad' ? `<span class="cb-ord-i">${ii(f.ord === 'monto' ? 'Mayor monto atrasado primero: interés pendiente + capital de las cuotas que cuentan como mora.' : 'Primero las promesas que vencen hoy, luego cuotas de hoy, nunca gestionados, sin gestionar hoy (más atraso primero) y al final los ya gestionados hoy. Los que tienen promesa a futuro no cuentan como sin gestionar.', f.ord === 'monto' ? 'Orden: mayor monto atrasado' : 'Orden: prioridad')}</span>` : ''}<select id="cbOrd" class="cb-ord"><option value="monto" ${f.ord === 'monto' ? 'selected' : ''}>Mayor monto atrasado</option><option value="prioridad" ${f.ord === 'prioridad' ? 'selected' : ''}>Prioridad</option><option value="atraso" ${f.ord === 'atraso' ? 'selected' : ''}>Más días de atraso</option><option value="interes" ${f.ord === 'interes' ? 'selected' : ''}>Mayor interés pendiente</option><option value="nombre" ${f.ord === 'nombre' ? 'selected' : ''}>Nombre</option></select></div></div>
@@ -7067,6 +7070,7 @@ async function pintarCobro(){
   if ($('#cbResB')) $('#cbResB').onclick = () => cbResultadosDlg();
   if ($('#cbWaPrueba')) $('#cbWaPrueba').onclick = () => cbwPruebaDlg();
   m.querySelectorAll('[data-irhoy]').forEach(b => b.onclick = () => cbIrTab('cobrohoy'));
+  if (typeof crgEnlazar === 'function') crgEnlazar(m);
   m.querySelectorAll('[data-cbpest]').forEach(b => b.onclick = () => { if (CB.pest === b.dataset.cbpest) return; CB.pest = b.dataset.cbpest; CB.pag = 1; pintarCobro();
     const t = $('#cbPestW'); if (t && t.getBoundingClientRect().top < 0) window.scrollTo({ top:t.getBoundingClientRect().top + window.scrollY - 70 }); });
   m.querySelectorAll('.cb-fw').forEach(cbFilaFlechas);
