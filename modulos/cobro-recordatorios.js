@@ -44,7 +44,7 @@ function crgFilaHTML(fila){
   const L = crgListas(), cfg = crgCfg(), q = crgCuenta(crgHoyItems()), adm = !!CB.d.admin;
   const auto = cfg.auto ? `Automático ${['hoy', 'gracia', 'mora'].filter(g => cfg.grupos[g]?.on).map(g => cfg.grupos[g].hora).join(' · ') || 'sin grupos'}` : 'Automático apagado';
   return `<div class="crg-w"><span class="crg-t">${ico('send', 'sm')}Recordatorios${ii(`<p>Manda la plantilla de WhatsApp a todo un grupo desde el número de cobro del gestor de cada cliente. Antes de enviar se ve la lista.</p>
-      <p><b>Para cuidar el número:</b> un recordatorio por cliente al día; en gracia cada ${cfg.gracia_cada} días y en mora cada ${cfg.mora_cada}; no se manda a quien ya pagó o prometió hoy ni a quien tiene promesa a futuro; salen ${cfg.por_min} por minuto, de ${cfg.desde} a ${cfg.hasta}, máximo ${cfg.max_dia} por número al día.</p><p>Meta cobra cada mensaje entregado.</p>`, 'Recordatorios por grupo')}</span>
+      <p><b>Para cuidar el número:</b> un recordatorio por cliente al día; en gracia cada ${cfg.gracia_cada} días y en mora cada ${cfg.mora_cada}; no se manda a quien ya pagó o prometió hoy ni a quien tiene promesa a futuro; salen ${cfg.por_min} por minuto, de ${cfg.desde} a ${cfg.hasta}, máximo ${cfg.max_dia} por número al día.</p><p>Si un cliente escribe que no le escriban ("no me escriban", "dejen de molestar", "stop", "baja"), ya no recibe recordatorios hasta que lo vuelvan a incluir.</p><p>Meta cobra cada mensaje entregado.</p>`, 'Recordatorios por grupo')}</span>
     ${fila('cbRec', ['hoy', 'gracia', 'mora'].map(g => `<button type="button" data-crgg="${g}" title="${esc(CRG_G[g][1])}">${CRG_G[g][0]} <b>${L[g].length}</b></button>`).join('')
       + (q.tot ? `<button type="button" class="crg-av${q.pend ? ' vivo' : ''}" data-crgav>${q.pend ? ico('loader', 'sm') : ico('check', 'sm')}Hoy: ${q.env} enviados${q.pend ? ` · ${q.pend} en cola` : ''}${q.err ? ` · ${q.err} con error` : ''}</button>` : '')
       + `<button type="button" class="crg-au${cfg.auto ? ' on' : ''}" ${adm ? 'data-crgcfg' : 'disabled'} title="${adm ? 'Configurar el envío automático' : 'Lo enciende o apaga el administrador'}">${ico(adm ? 'gear' : 'clock', 'sm')}${esc(auto)}</button>`, 'crg-fw')}</div>`;
@@ -71,7 +71,7 @@ async function crgDlg(g){
   const si = ls.filter(c => !mot[c.k] && cbwPlantilla(c)), no = ls.filter(c => mot[c.k] || !cbwPlantilla(c));
   const fila = c => `<tr><td><b>${esc(cbTitulo(c.nombre))}</b><div class="small muted">${esc(c.tel || '')}${!cbSoyGestor() && cbCN(c.cartera_id) ? ' · ' + esc(cbCN(c.cartera_id)) : ''}</div></td>
     <td>${c.dias ? `<span class="chip ${c.dias > CBW_GRACIA ? 'c-red' : 'c-amber'}">${c.dias} d</span>` : '<span class="chip c-blue">Hoy</span>'}</td><td class="num">${rfL0(c.bt || c.res)}</td>
-    <td class="small">${mot[c.k] ? esc(mot[c.k]) : CBW_PLANT_TXT[cbwPlantilla(c)] || 'Sin plantilla'}</td></tr>`;
+    <td class="small">${mot[c.k] ? esc(mot[c.k]) : CBW_PLANT_TXT[cbwPlantilla(c)] || 'Sin plantilla'}${mot[c.k] === 'Pidió que no le escriban' ? ` <button type="button" class="crg-lk" data-crginc="${esc(c.k)}">Volver a incluir</button>` : ''}</td></tr>`;
   const t = (rows, cab) => `<table class="t crg-tb"><thead><tr><th>Cliente</th><th>Atraso</th><th class="num">Monto</th><th>${cab}</th></tr></thead><tbody>${rows.map(fila).join('')}</tbody></table>`;
   w.querySelector('.crg-dl').innerHTML = `
     <div class="mt-kpis crg-k"><div class="mt-kpi g"><span>Se enviarán</span><b>${si.length}</b></div><div class="mt-kpi"><span>No se envían</span><b>${no.length}</b></div>
@@ -79,6 +79,13 @@ async function crgDlg(g){
     ${si.length ? `<div class="crg-sc">${t(si, 'Plantilla')}</div>` : '<div class="small muted">No hay clientes a quienes mandar en este grupo.</div>'}
     ${no.length ? `<details class="crg-no"><summary>No se envían (${no.length})</summary><div class="crg-sc">${t(no, 'Motivo')}</div></details>` : ''}
     <div class="row crg-bt"><button class="btn ghost" data-close>Cancelar</button>${si.length ? `<button class="btn pri" id="crgOk">${ico('send', 'sm')}Enviar ${si.length}</button>` : ''}</div>`;
+  w.querySelectorAll('[data-crginc]').forEach(b => b.onclick = async () => {
+    const c = ls.find(x => x.k === b.dataset.crginc); if (!c) return;
+    if (!confirm(`¿Volver a mandarle recordatorios a ${cbTitulo(c.nombre)}? Había pedido que no le escribieran.`)) return;
+    b.disabled = true;
+    try { await rpc('cobro_rec_incluir', { p_clave:c.k }); toast(`${cbPrimerNombre(c.nombre) || 'El cliente'} vuelve a recibir recordatorios`); await cerrarDialogo(w); crgDlg(g); }
+    catch(e){ b.disabled = false; toast(errMsg(e), true); }
+  });
   const ok = w.querySelector('#crgOk');
   if (ok) ok.onclick = async () => {
     ok.disabled = true; ok.innerHTML = `${ico('loader', 'sm')}Poniendo en la cola…`;

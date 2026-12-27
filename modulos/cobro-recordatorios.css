@@ -35,3 +35,4 @@
 .crg-ck{justify-content:flex-start;width:auto;margin:0;cursor:pointer}
 .crg-ck input[type=checkbox]{width:18px;height:18px;flex:0 0 auto;margin:0}
 .crg-cg input[type=time]{width:150px}
+.crg-lk{border:0;background:none;color:var(--brand);font-weight:600;cursor:pointer;padding:0 0 0 4px;text-decoration:underline}

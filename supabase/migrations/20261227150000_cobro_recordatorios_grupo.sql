@@ -47,6 +47,59 @@ alter table cobro_rec_corridas enable row level security;
 drop policy if exists cobro_rec_corridas_sel on cobro_rec_corridas;
 create policy cobro_rec_corridas_sel on cobro_rec_corridas for select to authenticated using ((select mi_rol()) is not null);
 
+
+-- Clientes que pidieron que no les escriban (27-dic-2026, sugerido a Somar y aprobado con su "aplica lo que sugieres"):
+-- si el cliente escribe al número de cobro algo como "no me escriban", "dejen de molestar", "stop" o "baja", su teléfono
+-- queda fuera de los recordatorios (botones, automático y botón Recordatorio). El gestor o el admin lo vuelven a incluir.
+create table if not exists cobro_rec_excluidos (
+  tel text primary key,           -- últimos 8 dígitos
+  motivo text not null default 'Pidió que no le escriban',
+  texto text, mensaje_id bigint, por uuid, creado_en timestamptz not null default now());
+alter table cobro_rec_excluidos enable row level security;
+drop policy if exists cobro_rec_excluidos_sel on cobro_rec_excluidos;
+create policy cobro_rec_excluidos_sel on cobro_rec_excluidos for select to authenticated using ((select mi_rol()) is not null);
+
+create or replace function private.cobro_rec_pide_no(p_texto text) returns boolean
+language sql immutable as $$
+  select coalesce(lower(p_texto), '') ~ ('(no (me|nos) (escriban|escriba|escribas|manden|mande|molesten|moleste|contacten|contacte|sigan|vuelvan)'
+    || '|no (me|nos) (est[eé]n|siga[ns]?) (escribiendo|molestando|mandando)|(dejen|deje) de (escribir|molestar|mandar)'
+    || '|no quiero (m[aá]s )?(mensajes|que me escriban)|darme de baja|los? (voy|vamos) a (bloquear|reportar))')
+    or coalesce(lower(p_texto), '') ~ '^\s*(stop|baja|alto)\s*[.!]*\s*$'
+$$;
+
+create or replace function private.cobro_rec_optout_trg() returns trigger
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  if new.autor = 'cliente' and new.canal = 'cobro' and private.cobro_rec_pide_no(new.texto) then
+    insert into cobro_rec_excluidos (tel, texto, mensaje_id) values (right(regexp_replace(new.telefono, '\D', '', 'g'), 8), left(new.texto, 300), new.id)
+    on conflict (tel) do nothing;
+    update cobro_rec_cola set estado = 'cancelado', motivo = 'Pidió que no le escriban'
+    where estado = 'pendiente' and right(tel, 8) = right(regexp_replace(new.telefono, '\D', '', 'g'), 8);
+  end if;
+  return null;
+exception when others then raise warning 'cobro_rec_optout_trg: %', sqlerrm; return null;
+end $$;
+drop trigger if exists cobro_rec_optout on wa_mensajes;
+create trigger cobro_rec_optout after insert on wa_mensajes for each row execute function private.cobro_rec_optout_trg();
+
+create or replace function private.cobro_rec_excluido(p_clave text, p_tel text) returns boolean
+language sql stable security definer set search_path to 'public' as $$
+  select exists (select 1 from cobro_rec_excluidos e where e.tel = right(regexp_replace(coalesce(p_tel, ''), '\D', '', 'g'), 8)
+                   or (p_clave is not null and e.tel in (select tel from _cobro_tels(p_clave))))
+$$;
+
+-- Volver a incluir (gestor del cliente, supervisor o admin)
+create or replace function public.cobro_rec_incluir(p_clave text) returns int
+language plpgsql security definer set search_path to 'public' as $$
+declare n int;
+begin
+  if not (_cobro_puede_cliente(p_clave) or _cobro_wa_supervisa()) then raise exception 'Este cliente no es de su cartera'; end if;
+  delete from cobro_rec_excluidos where tel in (select tel from _cobro_tels(p_clave));
+  get diagnostics n = row_count; return n;
+end $$;
+revoke all on function public.cobro_rec_incluir(text) from public, anon;
+grant execute on function public.cobro_rec_incluir(text) to authenticated;
+
 insert into config_app (clave, valor) values ('cobro_rec', jsonb_build_object(
   'auto', false,
   'grupos', jsonb_build_object('hoy', jsonb_build_object('on', true, 'hora', '08:30'),
@@ -72,6 +125,7 @@ create or replace function private.cobro_rec_motivo(p_clave text, p_grupo text, 
 language plpgsql stable security definer set search_path to 'public' as $$
 declare hoy date := _cobro_hoy(); v_ult timestamptz; v_cada int;
 begin
+  if private.cobro_rec_excluido(p_clave, null) then return 'Pidió que no le escriban'; end if;
   if exists (select 1 from cobro_rec_cola where fecha = hoy and clave = p_clave and estado in ('pendiente', 'enviando', 'enviado')) then
     return 'Ya tiene un recordatorio hoy'; end if;
   select max(creado_en) into v_ult from cobro_gestiones where clave = p_clave and resultado = 'recordatorio' and creado_en > now() - interval '15 days';
@@ -97,6 +151,7 @@ begin
     v_tel := right(regexp_replace(coalesce(it->>'tel', ''), '\D', '', 'g'), 8);
     v_mot := case when length(v_tel) < 8 then 'Sin teléfono'
                   when not cobro_wa_permiso(it->>'k', v_tel) then 'No es de su cartera'
+                  when private.cobro_rec_excluido(it->>'k', v_tel) then 'Pidió que no le escriban'
                   when coalesce(it->>'plantilla', '') not in ('recordatorio_vence_hoy', 'recordatorio_dias_gracia', 'recordatorio_en_mora') then 'Sin plantilla'
                   else private.cobro_rec_motivo(it->>'k', p_grupo, cfg) end;
     if v_mot is null then
@@ -211,7 +266,8 @@ begin
     if v_env >= v_max then
       update cobro_rec_cola set estado = 'cancelado', motivo = 'Llegó al tope de ' || v_max || ' mensajes del día' where id = r.id; continue;
     end if;
-    v_mot := case when exists (select 1 from cobro_rec_cola x where x.fecha = hoy and x.clave = r.clave and x.id <> r.id and x.estado in ('enviando', 'enviado'))
+    v_mot := case when private.cobro_rec_excluido(r.clave, r.tel) then 'Pidió que no le escriban'
+                  when exists (select 1 from cobro_rec_cola x where x.fecha = hoy and x.clave = r.clave and x.id <> r.id and x.estado in ('enviando', 'enviado'))
                     then 'Ya tiene un recordatorio hoy'
                   when exists (select 1 from cobro_gestiones g where g.clave = r.clave and g.creado_en > r.creado_en and g.resultado in ('ya_pago', 'promesa', 'recordatorio'))
                     then 'Se gestionó antes de enviar'
@@ -266,8 +322,8 @@ create or replace function public.cobro_rec_corrida(p_grupo text, p_resumen json
 language plpgsql security definer set search_path to 'public' as $$
 begin
   insert into cobro_rec_corridas (fecha, grupo, resumen) values (_cobro_hoy(), p_grupo, p_resumen)
-  on conflict (fecha, grupo) do update set resumen = excluded.resumen where cobro_rec_corridas.resumen is null;
-  return found;
+  on conflict (fecha, grupo) do nothing;
+  return found;   -- false: otra llamada del reloj ya la está armando
 end $$;
 
 revoke all on function public.cobro_rec_auto_datos(uuid), public.cobro_rec_auto_encolar(uuid, text, jsonb), public.cobro_rec_tomar(text),
