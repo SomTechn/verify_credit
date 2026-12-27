@@ -668,14 +668,18 @@ function clCreditoHTML(st){
   const usado = st.f.prestamos.filter(p => p.estado === 'activo').reduce((s, p) => s + clResumen(p, clPlan(p)).saldo, 0);
   const ing = clIngreso(st), cs = clComprobantes(st), prox = cs.map(a => a.vence_en).filter(Boolean).sort()[0], vc = clVence(prox);
   const lh = st.f.limite_historial || [];
-  return `<section class="cl-card">
+  // (27-dic-2026, Somar) versión de prueba: el resultado del análisis automático se ve directo en el perfil de crédito
+  const AR = typeof aaPerfil === 'function' ? aaPerfil(st) : null;
+  const limKpi = AR ? `<div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito${AR.info}</div><div class="v">${L(AR.limite)}</div><div class="s">Disponible ${L(AR.disponible)}</div></div>`
+    : `<div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito</div><div class="v">${L(c.limite_credito)}</div><div class="s">Disponible ${L(Math.max(+c.limite_credito - usado, 0))}</div></div>`;
+  return `<section class="cl-card cl-credito">
     <div class="cl-hd"><h3>Perfil de crédito</h3>${ed ? '<div class="acc"><button class="cl-mini" data-a="perfil">Editar perfil</button><button class="cl-mini" data-a="limite">Cambiar límite</button></div>' : ''}</div>
     <div class="cl-estcli">
       <div><span class="cl-lbl">Estado del cliente</span>${c.activo === false ? '<span class="cl-chip gr">Inactivo</span>' : '<span class="cl-chip ve">Activo</span>'}</div>
       <div><span class="cl-lbl">Aprobación</span>${c.estado_credito ? `<span class="cl-chip ${CL_APROB[c.estado_credito] || 'gr'}">${esc(c.estado_credito)}</span>` : '<span class="small muted">Sin definir</span>'}</div>
     </div>
     <div class="cl-kpis">
-      <div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito</div><div class="v">${L(c.limite_credito)}</div><div class="s">Disponible ${L(Math.max(+c.limite_credito - usado, 0))}</div></div>
+      ${limKpi}
       <div class="cl-kpi"><div class="cl-lbl">Ingreso promedio</div><div class="v">${ing.prom != null ? L(Math.round(ing.prom)) : +c.ingreso_verificado > 0 ? L(c.ingreso_verificado) : '—'}</div>
         <div class="s" style="${vc && vc.cls !== 've' ? `color:var(--${vc.cls === 'ro' ? 'red' : 'amber'});font-weight:600` : ''}">${!ing.n ? (+c.ingreso_verificado > 0 ? 'Según el análisis de la solicitud' : 'Sin comprobantes') : vc && vc.dias < 0 ? 'Comprobantes vencidos' : vc && vc.cls === 'am' ? `Comprobantes vencen en ${vc.dias} ${vc.dias === 1 ? 'día' : 'días'}` : `De ${ing.n} ${ing.n === 1 ? 'comprobante' : 'comprobantes'}`}</div></div>
       ${(() => { const u = clUltimoPrestamo(st), tasa = u && +u.tasa > 0 ? +u.tasa : c.tasa_aprobada != null ? +c.tasa_aprobada : null;   // (21-dic-2026, Somar) tasa y fechas salen del último préstamo
@@ -961,7 +965,7 @@ async function clCambio(st, e){
   if (n != null && !(n >= 0)) return toast('Monto no válido', true);
   try { await rpc('cliente_archivo_actualizar', { p_id:a.id, p_monto:n, p_periodo:a.periodo || null }); a.monto = n;
     clMontoPintar(st, i.closest('label'), a);
-    st.w.querySelector('.cl-centro .cl-card').outerHTML = clCreditoHTML(st);
+    st.w.querySelector('.cl-centro .cl-credito').outerHTML = clCreditoHTML(st);
     const box = st.w.querySelector('.cl-ingreso'); if (box){ const ing = clIngreso(st); box.querySelector('b').textContent = ing.prom != null ? L(Math.round(ing.prom)) : '—'; }
     toast('Monto guardado');
   } catch(err){ toast(errMsg(err), true); }

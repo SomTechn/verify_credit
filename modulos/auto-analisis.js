@@ -247,6 +247,16 @@ function aaFichaHTML(st){
 }
 function aaPintarFicha(st){
   const el = st.w && st.w.isConnected && st.w.querySelector('#clAuto'); if (el) el.innerHTML = aaFichaHTML(st);
+  const pc = st.w && st.w.isConnected && st.w.querySelector('.cl-centro .cl-credito');   // (27-dic-2026, Somar) el perfil de crédito muestra el resultado
+  if (pc && st.aa && st.aa.R && typeof clCreditoHTML === 'function') pc.outerHTML = clCreditoHTML(st);
+}
+// Límite y disponible del análisis para el perfil de crédito (solo versión de prueba)
+function aaPerfil(st){
+  if (!aaOn() || !st || !st.aa || !st.aa.R) return null;
+  const R = st.aa.R, c = st.f.cliente || {}, lim = R.limite || R.limAct || 0, disp = R.estado === 'no' ? 0 : Math.max(R.disponible || 0, 0);
+  const guard = +c.limite_credito || 0, est = AA_EST[R.estado][1];
+  const t = `<p>Análisis automático (prueba): <b>${esc(est)}</b>.</p><p>Disponible = límite que le toca − saldo de capital − intereses pendientes${R.estado === 'no' ? '. Como no está disponible, se muestra L 0' : ''}.</p>${guard !== lim ? `<p>Límite guardado en el perfil: ${L(guard)}.</p>` : ''}`;
+  return { limite:lim, disponible:disp, info:ii(t, 'Límite y disponible') + ' <span class="beta-tag aa-beta">AUTO</span>' };
 }
 // ---------- Nueva solicitud ----------
 async function aaNueva(box, dni, nombre){
