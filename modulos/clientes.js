@@ -267,7 +267,7 @@ async function clCargar(st){
     await famP;
     st.f = f; if (st.sel < 0 || st.sel >= f.prestamos.length || (!st.hist && clCerrado(f.prestamos[st.sel]))) st.sel = clSelInicial(st);
     clPintar(st);
-    if (typeof aaFicha === 'function') aaFicha(st);   // análisis automático de disponible (solo versión de prueba)
+    if (typeof aaFicha === 'function') aaFicha(st);   // análisis automático de disponible
   } catch(e){ if (st.w.isConnected) st.w.querySelector('.dlg-in').innerHTML = `<div class="cl-card"><div class="alert err">${esc(errMsg(e))}</div></div>`; }
 }
 // Ubicación del momento de cada pago y desembolso (solo admin y quien tiene permiso de ver GPS)
@@ -668,7 +668,7 @@ function clCreditoHTML(st){
   const usado = st.f.prestamos.filter(p => p.estado === 'activo').reduce((s, p) => s + clResumen(p, clPlan(p)).saldo, 0);
   const ing = clIngreso(st), cs = clComprobantes(st), prox = cs.map(a => a.vence_en).filter(Boolean).sort()[0], vc = clVence(prox);
   const lh = st.f.limite_historial || [];
-  // (27-dic-2026, Somar) versión de prueba: el resultado del análisis automático se ve directo en el perfil de crédito
+  // (27-dic-2026, Somar) el resultado del análisis automático se ve directo en el perfil de crédito
   const AR = typeof aaPerfil === 'function' ? aaPerfil(st) : null;
   const limKpi = AR ? `<div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito${AR.info}</div><div class="v">${L(AR.limite)}</div><div class="s">${AR.sub}</div></div>`
     : `<div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito</div><div class="v">${L(c.limite_credito)}</div><div class="s">Disponible ${L(Math.max(+c.limite_credito - usado, 0))}</div></div>`;

@@ -1,4 +1,4 @@
-// ================== Análisis automático de disponible (solo versión de prueba) ==================
+// ================== Análisis automático de disponible ==================
 // Pedido de Somar (25 y 26-dic-2026): que el sistema diga solo si el cliente tiene disponible y cuánto, sin que el analista
 // pegue pagos ni llene el análisis. Se muestra en la ficha del cliente y al poner la identidad en "Nueva solicitud".
 //  · Mismas reglas del análisis del analista (calcRefi y la regla del 100%), con los datos que ya hay en VerifyCredit.
@@ -6,9 +6,9 @@
 //  · Pago tardío = después de los días de gracia (pago_tardio_dias). Domicilio y comprobantes de ingreso valen un año.
 //  · Si falta un dato (pagos, comprobante, domicilio) lo dice en vez de inventarlo y el caso pasa al asesor de crédito.
 // Resultado: 'si' (todo en regla: podría ir directo a desembolso), 'revisar' (hay disponible pero falta algo: asesor)
-// o 'no' (no tiene disponible o no aplica). Por ahora solo corre en la versión de prueba (aaOn).
+// o 'no' (no tiene disponible o no aplica). (27-dic-2026, Somar) Publicado en la versión principal.
 
-const aaOn = () => /beta|rediseno|capturas|localhost|^file/.test(location.hostname + location.protocol);
+const aaOn = () => true;
 const AA_VIGENCIA_DIAS = 365, AA_MIN_PAGO = 50;
 const aaDiaHN = x => { if (!x) return null; const s = String(x); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
   const d = new Date(s); return isNaN(d) ? null : d.toLocaleDateString('en-CA', { timeZone:'America/Tegucigalpa' }); };
@@ -220,7 +220,7 @@ function aaHTML(R, op = {}){
   const nota = R.estado === 'no' && R.conComp ? 'Con comprobantes de ingreso nuevos se puede revisar un aumento.' : sub;
   const info = ii(`<p>Lo calcula el sistema con las mismas reglas del análisis del analista: pagos tardíos (después de los días de gracia), escalones de límite y la regla del 100%. El domicilio y los comprobantes de ingreso valen un año.</p><p>Disponible = límite que le toca − saldo de capital − intereses pendientes. Si falta un dato, pasa al asesor de crédito.</p>`, 'Análisis automático');
   return `<section class="cl-card aa-card aa-${cls}${op.compacto ? ' aa-comp' : ''}">
-    <div class="aa-top"><div class="aa-tit"><span class="cl-lbl">Análisis automático${info}</span><span class="beta-tag aa-beta">PRUEBA</span></div>
+    <div class="aa-top"><div class="aa-tit"><span class="cl-lbl">Análisis automático${info}</span></div>
       <div class="aa-est"><span class="cl-chip ${cls}">${tit}</span>${R.cart && R.cart.nombre ? `<span class="small muted">${esc(R.cart.nombre)} · ${R.tipo === 'reingreso' ? 'Reingreso' : 'Refinanciamiento'}</span>` : ''}</div></div>
     <div class="aa-nums">
       <div class="aa-n pri"><small>Disponible</small><b>${R.estado === 'no' ? L(0) : L(R.disponible)}</b></div>
@@ -250,12 +250,12 @@ function aaPintarFicha(st){
   const pc = st.w && st.w.isConnected && st.w.querySelector('.cl-centro .cl-credito');
   if (pc && typeof clCreditoHTML === 'function') pc.outerHTML = clCreditoHTML(st);
 }
-// Límite y disponible del análisis para el perfil de crédito (solo versión de prueba)
+// Límite y disponible del análisis para el perfil de crédito
 function aaPerfil(st){
   if (!aaOn() || !st || !st.aa) return null;
   const c = st.f.cliente || {}, guard = +c.limite_credito || 0;
   if (st.aa.cargando) return { limite:guard, sub:'Calculando análisis…', info:'' };
-  if (st.aa.error) return { limite:guard, sub:'Análisis no disponible', info:ii(esc(st.aa.error), 'Análisis automático') };
+  if (st.aa.error) return null;   // sin datos para el análisis (por ejemplo, sin permiso): el perfil queda como siempre
   const R = st.aa.R, lim = R.limite || R.limAct || 0, disp = R.estado === 'no' ? 0 : Math.max(R.disponible || 0, 0);
   const est = AA_EST[R.estado], lista = R.estado === 'no' ? R.bloqueos : R.faltas;
   const cks = aaChecks(R).map(k => `<li><b>${esc(k.t)}:</b> ${esc(k.v)}. ${esc(k.i)}</li>`).join('');
@@ -272,5 +272,5 @@ async function aaNueva(box, dni, nombre){
   box.innerHTML = `<div class="small muted" style="margin-top:8px">${ico('loader', 'sm')} Análisis automático…</div>`;
   try { const D = await aaPorDni(dni, nombre); if (!box.isConnected) return;
     box.innerHTML = aaHTML(aaAnalizar(D), { compacto:true }); }
-  catch(e){ console.error(e); if (box.isConnected) box.innerHTML = `<div class="small" style="color:var(--red);margin-top:8px">Análisis automático: ${esc(errMsg(e))}</div>`; }
+  catch(e){ console.error(e); if (box.isConnected) box.innerHTML = ''; }
 }
