@@ -259,7 +259,7 @@ function aaPerfil(st){
   const R = st.aa.R, lim = R.limite || R.limAct || 0, disp = R.estado === 'no' ? 0 : Math.max(R.disponible || 0, 0);
   const est = AA_EST[R.estado], lista = R.estado === 'no' ? R.bloqueos : R.faltas;
   const cks = aaChecks(R).map(k => `<li><b>${esc(k.t)}:</b> ${esc(k.v)}. ${esc(k.i)}</li>`).join('');
-  const t = `<p><b>Análisis automático (prueba): ${esc(est[1])}.</b>${R.cart && R.cart.nombre ? ` ${esc(R.cart.nombre)} · ${R.tipo === 'reingreso' ? 'Reingreso' : 'Refinanciamiento'}.` : ''}</p>`
+  const t = `<p><b>${esc(est[1])}.</b>${R.cart && R.cart.nombre ? ` ${esc(R.cart.nombre)} · ${R.tipo === 'reingreso' ? 'Reingreso' : 'Refinanciamiento'}.` : ''}</p>`
     + (lista.length ? `<p>${R.estado === 'no' ? 'No disponible porque' : 'Falta'}:</p><ul>${lista.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : est[2] ? `<p>${esc(est[2])}</p>` : '')
     + `<ul>${cks}</ul>`
     + `<p>Disponible = límite que le toca − saldo de capital − intereses pendientes (${L(Math.round((R.saldo + R.intereses) * 100) / 100)}).${guard !== lim ? ` Límite guardado en el perfil: ${L(guard)}.` : ''}</p>`;
