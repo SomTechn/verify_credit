@@ -320,7 +320,7 @@ function cbwPorPostearHTML(){
         ${x.notas ? `<div class="small muted">${esc(x.notas)}</div>` : ''}
         ${x.estado !== 'pendiente' ? `<div class="small muted">${x.estado === 'posteado' ? 'Posteado' : 'Descartado'}${x.cerrado_nombre ? ' por ' + esc(x.cerrado_nombre.split(' ')[0]) : ''}${x.motivo ? ' · ' + esc(x.motivo) : ''}</div>` : ''}</div>
       <div class="cbw-pp-b">${x.estado === 'pendiente'
-        ? `${c ? `<button class="mt-b" data-cbwpost="${x.id}">${ico('check', 'sm')}Postear</button>` : ''}<button class="mt-b gh" data-cbwdesc="${x.id}">No es pago</button>`
+        ? `<button class="mt-b" data-cbwver1="${x.id}">${ico('eye', 'sm')}Ver pago</button>`
         : `<button class="mt-b gh" data-cbwreab="${x.id}">Volver a pendiente</button>`}</div></div>`;
   };
   return `<div class="card cbw-pp"><div class="cbw-pp-h"><div class="mt-sec" style="margin:0">Pagos por postear <small>comprobantes que mandaron los clientes a su WhatsApp de cobro</small></div>
@@ -358,7 +358,32 @@ async function cbwPostear(id){
   cbDetalle(x.clave);
   toast(!u ? 'Suba la foto del comprobante y guarde' : b && x.monto ? 'Revise los datos del comprobante y guarde' : 'Complete lo que falta del comprobante y guarde');
 }
+// (27-dic-2026, Somar) Primero se ve el pago (foto grande y los datos leídos) y desde ahí se postea o se descarta
+function cbwVerPago(id){
+  const x = CBW.comp.find(y => y.id === id); if (!x) return;
+  const u = x.media_path && CBW.urls[x.media_path], pdf = /pdf/i.test(x.media_mime || x.media_path || '');
+  const c = x.clave && (CB.d?.clientes || []).find(y => y.k === x.clave);
+  const dup = x.duplicado_de && CBW.comp.find(y => y.id === x.duplicado_de);
+  const dato = (t, v) => `<div class="cbw-vp-d"><span>${t}</span><b>${v ? esc(v) : '<span class="muted">Sin leer</span>'}</b></div>`;
+  const w = dialogo(`<div class="cbw-vp">
+      <div class="cbw-vp-img">${u ? pdf ? `<a class="mt-b gh" href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="pdf" data-visor-nombre="Comprobante">${ico('file')}Abrir PDF</a>`
+        : `<img src="${esc(u)}" alt="Comprobante" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-nombre="Comprobante" title="Toque para acercar">` : '<div class="small muted">No se encontró la foto del comprobante.</div>'}</div>
+      <div class="cbw-vp-t"><div class="cbw-vp-n">${esc(x.nombre ? cbTitulo(x.nombre) : 'Teléfono ' + telFmt(x.tel))}</div>
+        <div class="cbw-vp-m">${x.monto ? cbL(x.monto) : '<span class="chip c-amber">Monto sin leer</span>'}</div>
+        ${dato('Fecha', x.fecha ? rfFd(x.fecha) : '')}${dato('Banco', x.banco)}${dato('Cuenta', x.cuenta ? '…' + String(x.cuenta).slice(-4) : '')}${dato('Depositó', x.depositante)}${dato('Referencia', x.referencia)}
+        <div class="small muted" style="margin-top:8px">Recibido ${esc(waDiaTxt(x.recibido).toLowerCase())}, ${new Date(x.recibido).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' })}${c ? '' : ' · no es un cliente en mora de Cobro'}</div>
+        ${dup ? `<div class="small cb-err" style="margin-top:6px">Parece repetido: misma referencia y monto que otro comprobante${dup.estado === 'posteado' ? ' ya posteado' : ''}.</div>` : ''}
+        ${x.notas ? `<div class="small muted" style="margin-top:6px">${esc(x.notas)}</div>` : ''}
+        <div class="cbw-vp-b">${c ? `<button class="mt-b" data-vpost>${ico('check', 'sm')}Postear</button>` : ''}<button class="mt-b gh" data-vdesc>No es pago</button></div></div></div>`, { pantalla:'Ver pago' });
+  w.querySelector('.dlg-in').classList.add('cbw-vp-in');
+  const bp = w.querySelector('[data-vpost]'); if (bp) bp.onclick = () => run(bp, async () => { await cerrarDialogo(w); await cbwPostear(id); });
+  const bd = w.querySelector('[data-vdesc]'); bd.onclick = () => run(bd, async () => {
+    const mo = prompt('¿Por qué no es un pago? (opcional)', ''); if (mo === null) return;
+    await cbwCompCerrar(id, 'descartado', mo); await cerrarDialogo(w); pintarCobro(); toast('Comprobante descartado');
+  });
+}
 function cbwPorPostearEnlazar(m){
+  m.querySelectorAll('[data-cbwver1]').forEach(b => b.onclick = () => cbwVerPago(+b.dataset.cbwver1));
   m.querySelectorAll('[data-cbwpost]').forEach(b => b.onclick = () => run(b, () => cbwPostear(+b.dataset.cbwpost)));
   m.querySelectorAll('[data-cbwdesc]').forEach(b => b.onclick = () => run(b, async () => {
     const mo = prompt('¿Por qué no es un pago? (opcional)', ''); if (mo === null) return;
