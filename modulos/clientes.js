@@ -526,7 +526,7 @@ function clFichaHTML(st){
   // franja roja arriba de la ficha cuando el crédito está bloqueado o vetado
   return `${b ? `<div class="cl-veto" role="alert">${ico('alert', 'sm')}<b>Crédito ${/vetado/i.test(c.estado_credito) ? 'vetado' : 'bloqueado'}</b>${c.nota_credito ? `<span>${esc(c.nota_credito)}</span>` : ''}</div>` : ''}<div class="cl-grid">
     <div class="cl-izq">${clPerfilHTML(st)}${clDatosHTML(st)}${typeof famFichaHTML === 'function' ? famFichaHTML(st) : clRefsHTML(st)}${clDocsHTML(st)}</div>${typeof Paneles === 'object' ? Paneles.div('cl-izq') : ''}
-    <div class="cl-centro"><div id="clAuto">${typeof aaFichaHTML === 'function' ? aaFichaHTML(st) : ''}</div>${clCreditoHTML(st)}${clPrestamosHTML(st)}<div id="clPlan">${clPlanHTML(st)}</div><div id="clPagos">${clPagosHTML(st)}</div></div>${typeof Paneles === 'object' ? Paneles.div('cl-der') : ''}
+    <div class="cl-centro">${clCreditoHTML(st)}${clPrestamosHTML(st)}<div id="clPlan">${clPlanHTML(st)}</div><div id="clPagos">${clPagosHTML(st)}</div></div>${typeof Paneles === 'object' ? Paneles.div('cl-der') : ''}
     <div class="cl-der">${clDomHTML(st, 'casa')}${clDomHTML(st, 'trabajo')}</div>
   </div>`;
 }
@@ -670,7 +670,7 @@ function clCreditoHTML(st){
   const lh = st.f.limite_historial || [];
   // (27-dic-2026, Somar) versión de prueba: el resultado del análisis automático se ve directo en el perfil de crédito
   const AR = typeof aaPerfil === 'function' ? aaPerfil(st) : null;
-  const limKpi = AR ? `<div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito${AR.info}</div><div class="v">${L(AR.limite)}</div><div class="s">Disponible ${L(AR.disponible)}</div></div>`
+  const limKpi = AR ? `<div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito${AR.info}</div><div class="v">${L(AR.limite)}</div><div class="s">${AR.sub}</div></div>`
     : `<div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito</div><div class="v">${L(c.limite_credito)}</div><div class="s">Disponible ${L(Math.max(+c.limite_credito - usado, 0))}</div></div>`;
   return `<section class="cl-card cl-credito">
     <div class="cl-hd"><h3>Perfil de crédito</h3>${ed ? '<div class="acc"><button class="cl-mini" data-a="perfil">Editar perfil</button><button class="cl-mini" data-a="limite">Cambiar límite</button></div>' : ''}</div>
