@@ -11,6 +11,7 @@
 // 19-dic-2026: Pagos por postear. En los bots de cobro, BuilderBot lee con su IA cada foto o PDF del cliente y manda aquí
 // {"accion":"comprobante", telefono, banco, fecha, monto, depositante, referencia, cuenta...}; queda en Cobro → Pagos por postear
 // (wa_comprobante_registrar). En el número de créditos no se configura (ahí el "comprobante" es el de planilla).
+// 26-dic-2026: después de guardarlo, VerifyCredit vuelve a leer de la foto la cuenta y el banco que recibieron (revisarCuentaFoto).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const sb = createClient(
@@ -144,7 +145,120 @@ async function comprobanteBuilderbot(p: any) {
     p_cuenta: txt(p.cuenta, 40) || null,   // (25-dic-2026) cuenta que recibió: con ella la base sabe el banco de la empresa
   });
   if (error) { console.error("wa_comprobante_registrar", error.message); return { ok: false, error: "no se pudo guardar" }; }
+  // (26-dic-2026) El banco y la cuenta se vuelven a leer de la foto misma, en segundo plano (ver revisarCuentaFoto)
+  if (data) enSegundoPlano(revisarCuentaFoto(data as number));
   return { ok: true, guardado: !!data, id: data };
+}
+
+// deno-lint-ignore no-explicit-any
+const enSegundoPlano = (p: Promise<unknown>) => { const rt = (globalThis as any).EdgeRuntime; const t = p.catch((e) => console.error("segundo plano", (e as Error).message)); if (rt?.waitUntil) rt.waitUntil(t); };
+
+// ----- Banco y cuenta leídos de la foto (26-dic-2026, Somar: "ese pago es de ficohsa y lo detecto como bac") -----
+// BuilderBot no le pasa la foto a su paso de datos: le pasa una descripción en texto que escribe otra IA. Si esa descripción no
+// trae la cuenta destino (un comprobante de la app de Ficohsa no tiene logo ni nombre del banco), el paso de datos rellena con
+// BAC y su cuenta. Aquí la IA de VerifyCredit (la misma clave de Anthropic de la calidad de atención) mira la foto guardada en
+// wa-media y lee solo la cuenta que recibió y el banco destino. La cuenta de la foto, si es de Inversiones Chirinos, manda.
+// Solo toca comprobantes pendientes; lo que cambia queda dicho en las notas.
+const IA_COMPROBANTE = Deno.env.get("WA_IA_COMPROBANTE") || "claude-haiku-5-5";
+const HERR_CUENTA = {
+  name: "cuenta_destino",
+  description: "Cuenta y banco que RECIBIERON el dinero en el comprobante",
+  input_schema: {
+    type: "object",
+    properties: {
+      es_comprobante: { type: "boolean", description: "true si la imagen es un comprobante de pago, depósito o transferencia" },
+      cuenta_destino: { type: "string", description: "Dígitos de la cuenta que recibió el dinero (la de INVERSIONES CHIRINOS, 'Cuenta destino', 'Cuenta crédito', 'Se envió a', 'No. Cuenta' del depósito), tal como se ven, aunque parte esté oculta (solo los dígitos visibles). Nunca la cuenta de origen o débito. Vacío si no se ve." },
+      banco_destino: { type: "string", description: "Banco de la cuenta que recibió, solo si el comprobante lo dice o lo muestra con su logo (por ejemplo 'Banco destino: BAC'). Vacío si no se ve: no lo adivines." },
+      cuenta_origen: { type: "string", description: "Dígitos de la cuenta de origen o débito, solo para no confundirlas. Vacío si no se ve." },
+    },
+    required: ["es_comprobante", "cuenta_destino", "banco_destino"],
+  },
+};
+const SIS_CUENTA = "Lees comprobantes de pago de Honduras enviados por WhatsApp. Tu única tarea es copiar la cuenta que RECIBIÓ el dinero y su banco. " +
+  "Copia los dígitos exactamente como están impresos en la imagen; no completes ni inventes dígitos y no uses números de ningún otro lugar. " +
+  "Si el banco destino no aparece escrito ni con logo, déjalo vacío.";
+
+const soloDig = (s: unknown) => String(s ?? "").replace(/\D/g, "");
+type Cta = { nombre: string; numero: string };
+// Banco de la empresa al que pertenece una cuenta: completa, una dentro de la otra, o por los últimos 4 dígitos si es una sola
+function bancoDeCuenta(c: string, ctas: Cta[]): Cta | null {
+  if (c.length < 4) return null;
+  const exacta = ctas.find((x) => x.numero === c || x.numero.endsWith(c) || c.endsWith(x.numero));
+  if (exacta) return exacta;
+  const por4 = ctas.filter((x) => x.numero.slice(-4) === c.slice(-4));
+  return por4.length === 1 ? por4[0] : null;
+}
+const nombreBanco = (b: string) => { const t = b.toLowerCase(); return /ficohsa/.test(t) ? "Ficohsa" : /\bbac\b|credomatic/.test(t) ? "BAC" : /atl[aá]ntida/.test(t) ? "Atlántida" : /banpa[ií]s/.test(t) ? "Banpaís" : /banrural/.test(t) ? "Banrural" : b.trim().slice(0, 40); };
+
+async function leerFotoIA(bytes: Uint8Array, mime: string) {
+  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key) throw new Error("Falta ANTHROPIC_API_KEY");
+  let b64 = ""; for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  b64 = btoa(b64);
+  const pdf = mime.startsWith("application/pdf");
+  const bloque = pdf ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: b64 } }
+                     : { type: "image", source: { type: "base64", media_type: mime, data: b64 } };
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: IA_COMPROBANTE, max_tokens: 400, system: SIS_CUENTA, tools: [HERR_CUENTA], tool_choice: { type: "tool", name: "cuenta_destino" },
+      messages: [{ role: "user", content: [bloque, { type: "text", text: "Copia la cuenta que recibió el dinero y su banco." }] }] }),
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error("IA: " + (d?.error?.message || r.status));
+  const b = (d.content || []).find((c: { type: string }) => c.type === "tool_use");
+  if (!b) throw new Error("La IA no devolvió la cuenta");
+  return b.input as { es_comprobante?: boolean; cuenta_destino?: string; banco_destino?: string; cuenta_origen?: string };
+}
+
+// simular = true: solo dice lo que cambiaría
+async function revisarCuentaFoto(id: number, simular = false) {
+  let c = null;
+  for (let i = 0; i < 5; i++) {   // la foto puede tardar unos segundos en quedar guardada en wa-media
+    const { data } = await sb.from("cobro_comprobantes").select("id, banco, cuenta, notas, estado, mensaje_id, wa_mensajes(media_path, media_mime)").eq("id", id).maybeSingle();
+    c = data;
+    // deno-lint-ignore no-explicit-any
+    if (!c || (c as any).wa_mensajes?.media_path || !c.mensaje_id) break;
+    await new Promise((r) => setTimeout(r, 4000));
+  }
+  // deno-lint-ignore no-explicit-any
+  const m = (c as any)?.wa_mensajes;
+  if (!c || c.estado !== "pendiente" || !m?.media_path) return { id, revisado: false, motivo: !c ? "no existe" : c.estado !== "pendiente" ? "ya no está pendiente" : "sin foto guardada" };
+  const mime = String(m.media_mime || "").split(";")[0];
+  if (!/^image\/(jpeg|png|webp|gif)$/.test(mime) && mime !== "application/pdf") return { id, revisado: false, motivo: "tipo de archivo " + mime };
+  const { data: f, error: e1 } = await sb.storage.from("wa-media").download(m.media_path);
+  if (e1 || !f) return { id, revisado: false, motivo: "no se pudo abrir la foto" };
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  if (bytes.length > 4_500_000) return { id, revisado: false, motivo: "foto muy grande" };
+  const ia = await leerFotoIA(bytes, mime);
+  const { data: cs } = await sb.from("cj_cuentas").select("nombre, numero_cuenta").eq("activa", true);
+  const ctas: Cta[] = (cs || []).map((x) => ({ nombre: x.nombre, numero: soloDig(x.numero_cuenta) })).filter((x) => x.numero.length >= 4);
+  const ctaFoto = soloDig(ia.cuenta_destino);
+  const bancoFoto = nombreBanco(String(ia.banco_destino || ""));
+  const deFoto = bancoDeCuenta(ctaFoto, ctas);
+  const antes = { banco: c.banco as string | null, cuenta: c.cuenta as string | null };
+  let banco = antes.banco, cuenta = antes.cuenta, nota = "";
+  if (deFoto) {
+    // La cuenta de la foto es de la empresa: esa manda
+    if (deFoto.nombre !== antes.banco || (antes.cuenta && bancoDeCuenta(soloDig(antes.cuenta), ctas)?.nombre !== deFoto.nombre)) {
+      banco = deFoto.nombre; cuenta = ctaFoto;
+      nota = `Banco revisado con la foto: la cuenta que recibió termina en ${ctaFoto.slice(-4)} (${deFoto.nombre}); el bot había leído ${antes.banco || "sin banco"}${antes.cuenta ? " …" + soloDig(antes.cuenta).slice(-4) : ""}.`;
+    }
+  } else if (ctaFoto.length >= 4) {
+    if (!antes.cuenta || soloDig(antes.cuenta).slice(-4) !== ctaFoto.slice(-4))
+      nota = `En la foto la cuenta que recibió termina en ${ctaFoto.slice(-4)} y no es de Inversiones Chirinos. Revísela.`;
+  } else if (bancoFoto && antes.banco && bancoFoto !== antes.banco) {
+    banco = bancoFoto; cuenta = null;
+    nota = `Banco revisado con la foto: dice ${bancoFoto}; el bot había leído ${antes.banco}. La foto no muestra la cuenta que recibió.`;
+  } else if (!bancoFoto && antes.cuenta) {
+    nota = "La foto no muestra la cuenta ni el banco que recibió: revise el banco con la foto.";
+  }
+  const cambia = banco !== antes.banco || cuenta !== antes.cuenta || (!!nota && !String(c.notas || "").includes(nota));
+  if (cambia && !simular) {
+    const notas = [String(c.notas || "").replace(/ ?La cuenta se leyó terminada en \d{4}; parece la de [^.]+ de Inversiones Chirinos\. Revísela con la foto\.| ?La cuenta que recibió \(terminada en \d{4}\) no es de Inversiones Chirinos\./g, "").trim(), nota].filter(Boolean).join(" ");
+    await sb.from("cobro_comprobantes").update({ banco, cuenta, notas: notas.slice(0, 300) }).eq("id", id).eq("estado", "pendiente");
+  }
+  return { id, revisado: true, cambia, antes, despues: { banco, cuenta }, nota, foto: { cuenta: ctaFoto, banco: bancoFoto } };
 }
 
 // deno-lint-ignore no-explicit-any
@@ -221,6 +335,19 @@ Deno.serve(async (req) => {
   }
 
   if (payload?.accion === "comprobante") return Response.json(await comprobanteBuilderbot(payload));
+  // (26-dic-2026) Volver a leer de la foto el banco y la cuenta de comprobantes pendientes: {"accion":"releer_cuentas", ids?, simular?}
+  if (payload?.accion === "releer_cuentas") {
+    const pedidos = Array.isArray(payload.ids) ? payload.ids.map(Number).filter((n: number) => n > 0).slice(0, 50) : null;
+    let q = sb.from("cobro_comprobantes").select("id").eq("estado", "pendiente").order("id").limit(50);
+    if (pedidos) q = q.in("id", pedidos);
+    const { data: ps } = await q;
+    const res = [];
+    for (const p of ps || []) {
+      try { res.push(await revisarCuentaFoto(p.id, payload.simular === true)); }
+      catch (e) { res.push({ id: p.id, revisado: false, motivo: (e as Error).message }); }
+    }
+    return Response.json({ ok: true, resultados: res });
+  }
 
   if (payload?.reprocesar === true) {
     const { data: hechos } = await sb.from("wa_mensajes").select("evento_id").not("evento_id", "is", null);
