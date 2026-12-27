@@ -1,0 +1,59 @@
+/* Cobro en pestañas (27-dic-2026, pedido de Somar): pestañas, filas de botones en carrusel y secciones repartidas en todo el ancho en PC */
+
+/* Filas que se deslizan: en PC salen flechas si no caben (.bd-navw.pc), en el celular se desliza con el dedo */
+.cb-fw{min-width:0}
+.cb-fila{position:relative;display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity;padding:2px 0}
+.cb-fila::-webkit-scrollbar{display:none}
+.cb-fila > *{flex:0 0 auto;scroll-snap-align:start;white-space:nowrap}
+.cb-fw .bd-f{top:50%;transform:translateY(-50%)}
+/* sombra suave en el borde que tiene más botones escondidos */
+.cb-fw.pc:not(.ini)::before,.cb-fw.pc:not(.fin)::after{content:'';position:absolute;top:0;bottom:0;width:34px;z-index:1;pointer-events:none}
+.cb-fw.pc:not(.ini)::before{left:0;background:linear-gradient(90deg,var(--bg,#F4F7FB),transparent)}
+.cb-fw.pc:not(.fin)::after{right:0;background:linear-gradient(270deg,var(--bg,#F4F7FB),transparent)}
+
+/* Encabezado: título arriba y los botones en una fila de todo el ancho */
+.mt-hdr .cb-accw{flex:1 1 100%;min-width:0}
+.cb-accw .cb-fila{padding:2px 1px 4px}
+
+/* Pestañas de la vista */
+.cb-tabbar{display:flex;align-items:flex-end;gap:10px 14px;flex-wrap:wrap;margin:4px 0 16px}
+.cb-tabbar .cb-pestw{flex:1 1 320px;border-bottom:1px solid var(--line)}
+.cb-pestw .cb-fila{gap:4px;padding:0}
+.cb-pestw .cb-fila button{background:none;border:0;border-bottom:3px solid transparent;color:var(--ink2);padding:10px 14px 9px;font:600 calc(14.5px + var(--fs,0px)) Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.cb-pestw .cb-fila button:hover{color:var(--ink)}
+.cb-pestw .cb-fila button.on{color:var(--brand);border-color:var(--brand)}
+.cb-pestw .n{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--gray-bg,#EEF1F5);font-size:calc(11.5px + var(--fs,0px));line-height:20px;text-align:center;color:var(--ink2)}
+.cb-pestw .n.al{background:#FFE9B3;color:#7A5200}
+.cb-pestw button.on .n{background:var(--brand);color:#fff}
+.cb-tabbar .cb-cartf{margin:0;flex:0 0 auto}
+@media (max-width:700px){ .cb-tabbar .cb-cartf{order:-1;flex:1 1 100%} .cb-tabbar .cb-cartf .msel{width:100%} }
+
+/* Vistas de la lista (En mora, Sin gestionar hoy...) en una sola fila y el orden a la derecha */
+.cb-vsr{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.cb-vsr .cb-vsw{flex:1 1 auto}
+.cb-vsr .cb-fila{gap:6px}
+.cb-vsr .cb-fila button{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:8px;padding:7px 11px;font:600 calc(13px + var(--fs,0px)) Inter,sans-serif;cursor:pointer}
+.cb-vsr .cb-fila button b{font-weight:800;margin-left:3px}
+.cb-vsr .cb-fila button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.cb-vsr .cb-fila button.al:not(.on){border-color:var(--red);color:var(--red)}
+.cb-ordw{flex:0 0 auto;display:flex;align-items:center;gap:4px}
+.cb-ordw .cb-ord,.cb-ordw .cb-ord-i{margin-left:0}
+@media (max-width:700px){ .cb-vsr{flex-wrap:wrap} .cb-vsr .cb-vsw{flex:1 1 100%} .cb-ordw{margin-left:auto} }
+
+/* PC: la lista y la columna lateral usan todo el ancho */
+@media (min-width:1024px){ .cb-cols{grid-template-columns:minmax(0,1fr) 360px} }
+@media (min-width:1500px){ .cb-cols{grid-template-columns:minmax(0,1fr) 420px} }
+
+/* Metas: la meta del ciclo y la meta del día lado a lado en PC; el ranking abajo a todo el ancho */
+.cb-mt-g{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.cb-mt-g .cb-hero{margin-bottom:0}
+.cb-mt-b > .mt-sec:first-child{margin-top:0}
+@media (min-width:1100px){ .cb-mt-g{grid-template-columns:minmax(360px,1fr) minmax(0,2fr)} }
+
+/* Pagos por postear: en PC los comprobantes se reparten en columnas */
+.cb-pest > .cbw-pp{margin-top:0}
+.cb-pest .cbw-pp-h .mt-sec small{margin-left:8px}
+@media (min-width:1100px){
+  .cb-pest > .cbw-pp{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));column-gap:22px}
+  .cb-pest > .cbw-pp > .cbw-pp-h,.cb-pest > .cbw-pp > .cb-lk,.cb-pest > .cbw-pp > .small{grid-column:1/-1}
+}

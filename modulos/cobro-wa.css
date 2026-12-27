@@ -114,3 +114,16 @@
   .cbb-atras{display:inline-flex}
 }
 .cbb-al{max-height:360px;overflow-y:auto;margin-top:6px;border:1px solid var(--line,#e6e8ec);border-radius:10px;padding:4px}
+
+/* Ver pago (27-dic-2026): foto grande del comprobante y los datos leídos; desde aquí se postea */
+.dlg-in.cbw-vp-in{max-width:none;padding:18px 24px}
+.cbw-vp{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+@media (min-width:860px){ .cbw-vp{grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr)} }
+.cbw-vp-img{background:#f3f4f6;border-radius:10px;display:flex;align-items:center;justify-content:center;min-height:240px;padding:10px}
+.cbw-vp-img img{max-width:100%;max-height:72vh;border-radius:6px;cursor:zoom-in;object-fit:contain}
+.cbw-vp-n{font:700 calc(18px + var(--fs,0px)) Poppins,Inter,sans-serif;color:var(--ink)}
+.cbw-vp-m{font:800 calc(24px + var(--fs,0px)) Poppins,Inter,sans-serif;color:#178048;margin:4px 0 10px}
+.cbw-vp-d{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line,#e5e7eb)}
+.cbw-vp-d span{color:var(--ink2)}
+.cbw-vp-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.cbw-vp-b .mt-b{flex:1 1 140px;justify-content:center}

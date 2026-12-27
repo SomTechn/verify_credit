@@ -1685,8 +1685,9 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=3">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
-<link rel="stylesheet" href="modulos/cobro-wa.css?v=6">
+<link rel="stylesheet" href="modulos/cobro-wa.css?v=7">
 <link rel="stylesheet" href="modulos/cobro-gestion.css?v=4">
+<link rel="stylesheet" href="modulos/cobro-pestanas.css?v=1">
 <link rel="stylesheet" href="modulos/familia.css?v=4">
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
 <link rel="stylesheet" href="modulos/wa-avisos.css?v=1">
@@ -1762,8 +1763,8 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/refi-detalle.js?v=30"></script>
 <script src="modulos/reingresos.js?v=3"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=42"></script>
-<script src="modulos/auto-analisis.js?v=6"></script>
+<script src="modulos/clientes.js?v=43"></script>
+<script src="modulos/auto-analisis.js?v=7"></script>
 <script src="modulos/caja.js?v=8"></script>
 <script src="modulos/reportes.js?v=5"></script>
 <script src="modulos/incobrables.js?v=4"></script>
@@ -1771,7 +1772,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/ruta-zonas.js?v=4"></script>
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
-<script src="modulos/cobro-wa.js?v=16"></script>
+<script src="modulos/cobro-wa.js?v=17"></script>
 <script src="modulos/cobro-bandeja.js?v=3"></script>
 <script src="modulos/familia.js?v=5"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
@@ -1782,7 +1783,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-27.0100';
+const APP_VER = '2026-12-27.0200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1793,9 +1794,12 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
-  { v:'2026-12-27.0100', f:'27 de diciembre de 2026', items:[
+  { v:'2026-12-27.0200', f:'27 de diciembre de 2026', items:[
     { i:'•', t:'Versión de prueba: el análisis automático se ve en el Perfil de crédito', r:['analista','admin'], pop:false,
-      d:'Solo en la versión de prueba. El Límite de crédito y el Disponible del Perfil de crédito muestran lo que calculó el análisis automático (marcado AUTO). Con la (i) se ve el límite guardado.' } ] },
+      d:'Solo en la versión de prueba. El Límite de crédito y el Disponible del Perfil de crédito muestran lo que calculó el análisis automático (marcado AUTO). En la (i) del límite están el resultado, los motivos y el límite guardado.' } ] },
+  { v:'2026-12-27.0100', f:'27 de diciembre de 2026', items:[
+    { i:'•', t:'Cobro en pestañas', r:['cobro','gestor','analista','admin'], pop:false,
+      d:'La vista de Cobro se separa en pestañas: «Cartera y clientes» (indicadores y lista de clientes), «Pagos por postear» (cada comprobante se abre con «Ver pago» y desde ahí se postea) y «Metas» (meta del ciclo, meta del día y ranking). En la computadora usa todo el ancho de la pantalla; los botones de arriba y las vistas de la lista van en una sola fila que se desliza con el dedo en el celular o con flechas en la computadora. El indicador «Meta del ciclo» abre la pestaña Metas.' } ] },
   { v:'2026-12-26.0200', f:'26 de diciembre de 2026', items:[
     { i:'•', t:'Versión de prueba: análisis automático de disponible', r:['analista','admin'], pop:false,
       d:'Solo en la versión de prueba. La ficha del cliente y la nueva solicitud (al poner la identidad) muestran si el cliente tiene disponible y cuánto, con las mismas reglas del análisis del analista: pagos tardíos, escalones de límite, regla del 100%, domicilio y comprobantes de ingreso con un año de vigencia. Si falta un dato, pasa al asesor de crédito.' },
@@ -6885,9 +6889,9 @@ function cbMetaDiaria(){
   const cards = `<div class="cb-md">${card(`Hoy, ${cbFdS(hoy)}`, cH ? `pagos hasta el reporte de las ${hora(cH)}` : 'falta el reporte de hoy', D.hoy)}
     ${D.ult ? card(`Último día cerrado: ${cbFdS(D.ult)}`, cU ? `según el reporte del ${rfFd(cU.fecha)}` : '', D.uS) : card('Último día cerrado', 'aún no hay días cerrados en el ciclo', { n:0 })}
     ${cardT(`Acumulado del ciclo`, D.ult ? `cuotas del ${rfFd(md.ini)} al ${rfFd(D.ult)}, pagadas a la fecha` : 'sin días cerrados', D.acu)}</div>`;
-  // Por gestor (supervisión, si hay más de uno en el alcance)
+  // Por gestor: quitado de la vista (27-dic-2026, pedido de Somar)
   let tGest = '';
-  if (!cbSoyGestor()){
+  if (false){
     const gs = (CB.d.gestores || []).filter(g => (g.carteras || []).length && (!ids || g.carteras.some(c => ids.includes(c))));
     const gd = gs.map(g => ({ g, x:cbMdDatos(g.carteras.filter(c => !ids || ids.includes(c))) })).filter(o => o.x.rows.length);
     if (gd.length > 1){
@@ -6973,6 +6977,27 @@ function cbEnlazar(sel = '#cbL', repintar){
   const raiz = $(sel); if (raiz) cbwEnlazar(raiz, repintar);
   document.querySelectorAll(sel + ' [data-cbpag]').forEach(b => b.onclick = () => { if (b.disabled) return; CB.pag = +b.dataset.cbpag; repintar(); const l = $(sel); if (l) window.scrollTo({ top:l.getBoundingClientRect().top + window.scrollY - 90, behavior:'smooth' }); });
 }
+// Fila de botones o pestañas de Cobro: en PC flechas para avanzar o retroceder cuando no caben; en el celular se desliza como carrusel
+function cbFilaFlechas(wr){
+  const ch = wr.querySelector('.cb-fila'); if (!ch) return;
+  const fl = () => { const max = ch.scrollWidth - ch.clientWidth;
+    wr.querySelector('.izq').hidden = ch.scrollLeft <= 2; wr.querySelector('.der').hidden = ch.scrollLeft >= max - 2;
+    wr.classList.toggle('ini', ch.scrollLeft <= 2); wr.classList.toggle('fin', ch.scrollLeft >= max - 2); };
+  wr.classList.toggle('pc', matchMedia('(any-pointer:fine)').matches || !matchMedia('(hover:none)').matches);
+  ch.onscroll = fl;
+  ch.onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && ch.scrollWidth > ch.clientWidth){ ch.scrollLeft += e.deltaY; e.preventDefault(); } };
+  wr.querySelectorAll('[data-f]').forEach(b => b.onclick = () => ch.scrollBy({ left:+b.dataset.f * Math.max(160, ch.clientWidth * .7), behavior:'smooth' }));
+  const on = ch.querySelector('.on'); if (on && on.offsetLeft + on.offsetWidth > ch.clientWidth) ch.scrollLeft = on.offsetLeft - 40;
+  requestAnimationFrame(fl);
+  if (!cbFilaFlechas.r){ cbFilaFlechas.r = 1; window.addEventListener('resize', () => document.querySelectorAll('#main .cb-fila').forEach(c => c.onscroll?.())); }
+}
+// Logro de la meta del ciclo a la fecha (mismo cálculo que la tarjeta grande de Metas), para el indicador de la pestaña principal
+function cbMetaResumen(){
+  const ci = CB.d?.ciclo || {}; if (!ci.fecha_meta) return null;
+  const est = cbMeta(cbAlcance()), sis = cbCobradoSis();
+  const meta = sis ? sis.meta : est.meta, cob = sis ? sis.int : est.cob;
+  return meta ? { meta, cob, p:cbPct(cob, meta) } : null;
+}
 async function pintarCobro(){
   const m = $('#main');
   if (!CB.cargado){ m.innerHTML = '<div class="empty">Cargando la cartera en mora…</div>'; await cbCargar(); if (S.tab !== 'cobro') return; }
@@ -6996,31 +7021,41 @@ async function pintarCobro(){
       ${k('Promesas para hoy', proms.length, proms.length ? rfL0(cbSum(proms, c => c.pr.monto)) + ' prometidos' : 'sin promesas que confirmar')}
       ${(() => { const r = cbReportado(); return k('Pagos reportados hoy', rfL0(r.monto), r.n ? `${r.n} pago(s) · mora e intereses ${rfL0(r.mora + r.interes)}` : 'marque "Ya pagó" en la gestión', r.n ? 'g' : ''); })()}</div>`;
   const kpisMora = `<div class="mt-kpis">${k('Clientes en mora', mora.length, `${cbSum(mora, c => c.nq)} cuotas que cuentan`)}${k('Interés vencido en mora', rfL0(cbSum(mora, c => c.ip)), 'interés pendiente de las cuotas que cuentan como mora')}${k('Sin gestionar hoy', sinHoy, 'clientes en mora sin promesa a futuro')}${(() => { const mh = cbMetaHoy(ids); return `<div class="mt-kpi cb-kl" data-irhoy title="Abrir Gestiones de hoy"><span>Meta del día</span><b>${mh.hechas} <small class="muted">de ${mh.meta}</small></b><div class="cb-kbar"><i style="width:${mh.meta ? Math.min(100, mh.hechas / mh.meta * 100) : 0}%"></i></div><span class="small">cuotas y promesas de hoy gestionadas${mh.pagados.length ? ` · ${mh.pagados.length} ya pagaron` : ''}</span></div>`; })()}${k('Al día', todos.filter(c => c.aldia).length, `sin cuotas pendientes · ${todos.filter(c => c.residual && !c.aldia).length} con saldo residual`)}</div>`;
-  m.innerHTML = `<div class="mt-hdr"><div><h2>${gestor ? `Hola, ${esc(nombreYo)}` : 'Cobro'}</h2><div class="muted small">${d.todos ? 'Todas las carteras' : mias.length ? esc(mias.map(c => c.nombre).join(' · ')) : 'Sin carteras asignadas'}${fq ? ` · reporte de cuotas del ${rfFd(fq)}` : ''}${fq ? ii(`<p><b>No cuentan como mora:</b> cuotas solo interés de ${rfL0(P.prest_min ?? 100)} o menos o con menos del ${P.prest_pct ?? 20}% del interés pendiente, y cuotas niveladas de menos de ${rfL0(P.niv_min ?? 200)}, ni las de un préstamo viejo con saldo de capital menor a ${rfL0(CB_RES_CAP())} cuando el cliente tiene otro préstamo activo.</p><p><b>Días de atraso</b> = hoy menos la cuota pendiente más antigua.</p><p><b>Pasan a presencial</b> cada jueves los clientes de las carteras telefónicas con más de ${CB_PRES_DIAS()} días de atraso ese jueves.</p>`, 'Mora, atraso y paso a presencial') : ''}</div></div>
-      <div class="row" style="gap:8px;flex-wrap:wrap">${sig ? `<button class="mt-b cb-sig" id="cbSig">${ico('play')}Siguiente sin gestionar</button>` : ''}
-        ${d.carga ? `<button class="mt-b gh" id="cbCargarB">${ico('file')}Cargar archivos del día</button>` : ''}${d.carga ? `<button class="mt-b gh" id="cbCobB">${ico('cash')}Cobrado del sistema</button><button class="mt-b gh" id="cbMetaB">${ico('chart')}Meta del sistema</button><button class="mt-b gh" id="cbMetaH">${ico('clock')}Historial de la meta</button>` : ''}${d.todos && d.carga ? `<button class="mt-b gh" id="cbPlant">${ico('msg')}Plantillas</button>` : ''}${d.admin ? `<button class="mt-b gh" id="cbResB">${ico('sliders')}Resultados de gestión</button><button class="mt-b gh" id="cbWaPrueba">${ico('send')}Probar recordatorio</button>` : ''}</div>
-</div>
-    ${CB.err && !navigator.onLine ? '<div class="alert warn small">Sin señal: mostrando lo último guardado.</div>' : ''}
-    ${typeof wavBanner === 'function' ? wavBanner() : ''}
-    ${!fq ? `<div class="alert info">${d.carga ? 'Aún no se han cargado los archivos de cobro. Toque "Cargar archivos del día" y elija el reporte de cuotas pendientes, la lista de préstamos y el reporte de cuotas del ciclo.' : 'Aún no se han cargado los archivos de cobro.'}</div>` : `
+  // (27-dic-2026, Somar) Cobro en pestañas para que no se vea saturado: «Cartera y clientes» (indicadores y lista), «Pagos por postear» y «Metas».
+  // Los botones van en una fila: en PC con flechas si no caben, en el celular se deslizan como carrusel. En PC la vista usa todo el ancho.
+  const ppN = typeof cbwOn === 'function' && cbwOn() ? (CBW.comp || []).filter(x => x.estado === 'pendiente').length : null;
+  const pests = [['cartera', 'Cartera y clientes'], ...(ppN != null ? [['postear', 'Pagos por postear', ppN]] : []), ['meta', 'Metas']];
+  if (!pests.some(x => x[0] === CB.pest)) CB.pest = 'cartera';
+  const mr = cbMetaResumen();
+  const kMetaCi = mr ? `<div class="mt-kpi cb-kl${mr.p >= 100 ? ' g' : ''}" data-cbpest="meta" title="Abrir Metas"><span>Meta del ciclo</span><b>${mr.p.toFixed(0)}%</b><div class="cb-kbar"><i style="width:${Math.min(100, mr.p)}%"></i></div><span class="small">${rfL0(mr.cob)} de ${rfL0(mr.meta)} a la fecha</span></div>` : '';
+  const fila = (id, html, cls = '') => `<div class="bd-navw cb-fw ${cls}" id="${id}W"><button type="button" class="bd-f izq" data-f="-1" aria-label="Anterior" hidden>${ico('chevL')}</button><div class="cb-fila" id="${id}">${html}</div><button type="button" class="bd-f der" data-f="1" aria-label="Siguiente" hidden>${ico('chevR')}</button></div>`;
+  const pCartera = () => `
     ${viejo ? `<div class="alert warn small">El reporte de cuotas es del ${rfFd(fq)}. ${d.carga ? 'Suba el de hoy para ver los pagos del día.' : 'Los datos se actualizan cuando se suba el reporte de hoy.'}</div>` : ''}
     ${(() => { const n1 = cnt('pres'), n2 = cnt('pres2'); if (!n1 && !n2) return '';
       return `<div class="alert ${n1 ? 'err' : 'warn'} small cb-pres">${ico('pin', 'sm')} ${n1 ? `<b>${n1} cliente${n1 > 1 ? 's' : ''} pasa${n1 > 1 ? 'n' : ''} a presencial el ${cbJuevesTxt(cbJueves(0))}</b> por tener más de ${CB_PRES_DIAS()} días de atraso ese día. <button class="cb-lk" data-cbv="pres">Ver</button>` : ''}
         ${n2 ? `${n1 ? ' ' : ''}${n2} más pasaría${n2 > 1 ? 'n' : ''} el ${cbJuevesTxt(cbJueves(1))} si no pagan antes. <button class="cb-lk" data-cbv="pres2">Ver</button>` : ''}</div>`; })()}
     ${proms.filter(c => !c.gHoy).length ? `<div class="alert warn small">${proms.filter(c => !c.gHoy).length} promesa(s) de pago vencen hoy o ya vencieron sin gestión de hoy.${f.ord === 'prioridad' ? ' Están primero en la lista.' : ''}</div>` : ''}
-    ${mias.length > 1 ? `<div class="gs-f">${mfHtml('id="cbCart"', d.todos ? 'Todas las carteras' : 'Todas mis carteras', mias.map(c => [c.id, c.nombre]), f.cart)}</div>` : ''}
-    ${cbHero()}
-    ${typeof cbwPorPostearHTML === 'function' ? cbwPorPostearHTML() : ''}
-    ${gestor ? kpisGestor : kpisMora}
-    ${!gestor && mfL(f.cart).length !== 1 ? cbTablaCarteras() : ''}
-    ${cbMetaDiaria()}
-    <div class="mt-cols"><div class="mt-main">
-      <div class="nv-vs">${vistas.map(([v, t]) => [v, t, cnt(v)]).filter(([v, , n]) => n || f.v === v).map(([v, t, n]) => `<button data-cbv="${v}" class="${f.v === v ? 'on' : ''}${v === 'prhoy' && n ? ' al' : ''}">${t} <b>${n}</b></button>`).join('')}
-        ${f.ord === 'monto' || f.ord === 'prioridad' ? `<span class="cb-ord-i">${ii(f.ord === 'monto' ? 'Mayor monto atrasado primero: interés pendiente + capital de las cuotas que cuentan como mora.' : 'Primero las promesas que vencen hoy, luego cuotas de hoy, nunca gestionados, sin gestionar hoy (más atraso primero) y al final los ya gestionados hoy. Los que tienen promesa a futuro no cuentan como sin gestionar.', f.ord === 'monto' ? 'Orden: mayor monto atrasado' : 'Orden: prioridad')}</span>` : ''}<select id="cbOrd" class="cb-ord"><option value="monto" ${f.ord === 'monto' ? 'selected' : ''}>Mayor monto atrasado</option><option value="prioridad" ${f.ord === 'prioridad' ? 'selected' : ''}>Prioridad</option><option value="atraso" ${f.ord === 'atraso' ? 'selected' : ''}>Más días de atraso</option><option value="interes" ${f.ord === 'interes' ? 'selected' : ''}>Mayor interés pendiente</option><option value="nombre" ${f.ord === 'nombre' ? 'selected' : ''}>Nombre</option></select></div>
-
+    ${(gestor ? kpisGestor : kpisMora).replace('<div class="mt-kpis">', '<div class="mt-kpis">' + kMetaCi)}
+    <div class="mt-cols cb-cols"><div class="mt-main">
+      <div class="cb-vsr">${fila('cbVs', vistas.map(([v, t]) => [v, t, cnt(v)]).filter(([v, , n]) => n || f.v === v).map(([v, t, n]) => `<button data-cbv="${v}" class="${f.v === v ? 'on' : ''}${v === 'prhoy' && n ? ' al' : ''}">${t} <b>${n}</b></button>`).join(''), 'cb-vsw')}
+        <div class="cb-ordw">${f.ord === 'monto' || f.ord === 'prioridad' ? `<span class="cb-ord-i">${ii(f.ord === 'monto' ? 'Mayor monto atrasado primero: interés pendiente + capital de las cuotas que cuentan como mora.' : 'Primero las promesas que vencen hoy, luego cuotas de hoy, nunca gestionados, sin gestionar hoy (más atraso primero) y al final los ya gestionados hoy. Los que tienen promesa a futuro no cuentan como sin gestionar.', f.ord === 'monto' ? 'Orden: mayor monto atrasado' : 'Orden: prioridad')}</span>` : ''}<select id="cbOrd" class="cb-ord"><option value="monto" ${f.ord === 'monto' ? 'selected' : ''}>Mayor monto atrasado</option><option value="prioridad" ${f.ord === 'prioridad' ? 'selected' : ''}>Prioridad</option><option value="atraso" ${f.ord === 'atraso' ? 'selected' : ''}>Más días de atraso</option><option value="interes" ${f.ord === 'interes' ? 'selected' : ''}>Mayor interés pendiente</option><option value="nombre" ${f.ord === 'nombre' ? 'selected' : ''}>Nombre</option></select></div></div>
       <div class="mt-srch cb-srch">${ico('search', 'sm')}<input id="cbQ" placeholder="Buscar cliente o teléfono" value="${esc(f.q)}"></div>
       <div id="cbL">${cbLista(cbFiltrar())}</div></div>
-      <div class="mt-side">${cbLado()}</div></div>
+      <div class="mt-side">${cbLado()}</div></div>`;
+  const pPostear = () => (typeof cbwPorPostearHTML === 'function' && cbwPorPostearHTML()) || '<div class="card cbw-pp"><div class="small muted">No hay comprobantes por postear.</div></div>';
+  const pMeta = () => {
+    const rk = !gestor && mfL(f.cart).length !== 1 ? cbTablaCarteras() : '';
+    return `<div class="cb-mt-g"><div class="cb-mt-a">${cbHero()}</div><div class="cb-mt-b">${cbMetaDiaria() || '<div class="small muted">Aún no hay datos de la meta del día.</div>'}</div></div>${rk}`;
+  };
+  m.innerHTML = `<div class="mt-hdr"><div><h2>${gestor ? `Hola, ${esc(nombreYo)}` : 'Cobro'}</h2><div class="muted small">${d.todos ? 'Todas las carteras' : mias.length ? esc(mias.map(c => c.nombre).join(' · ')) : 'Sin carteras asignadas'}${fq ? ` · reporte de cuotas del ${rfFd(fq)}` : ''}${fq ? ii(`<p><b>No cuentan como mora:</b> cuotas solo interés de ${rfL0(P.prest_min ?? 100)} o menos o con menos del ${P.prest_pct ?? 20}% del interés pendiente, y cuotas niveladas de menos de ${rfL0(P.niv_min ?? 200)}, ni las de un préstamo viejo con saldo de capital menor a ${rfL0(CB_RES_CAP())} cuando el cliente tiene otro préstamo activo.</p><p><b>Días de atraso</b> = hoy menos la cuota pendiente más antigua.</p><p><b>Pasan a presencial</b> cada jueves los clientes de las carteras telefónicas con más de ${CB_PRES_DIAS()} días de atraso ese jueves.</p>`, 'Mora, atraso y paso a presencial') : ''}</div></div>
+      ${fila('cbAcc', `${sig ? `<button class="mt-b cb-sig" id="cbSig">${ico('play')}Siguiente sin gestionar</button>` : ''}${d.carga ? `<button class="mt-b gh" id="cbCargarB">${ico('file')}Cargar archivos del día</button>` : ''}${d.carga ? `<button class="mt-b gh" id="cbCobB">${ico('cash')}Cobrado del sistema</button><button class="mt-b gh" id="cbMetaB">${ico('chart')}Meta del sistema</button><button class="mt-b gh" id="cbMetaH">${ico('clock')}Historial de la meta</button>` : ''}${d.todos && d.carga ? `<button class="mt-b gh" id="cbPlant">${ico('msg')}Plantillas</button>` : ''}${d.admin ? `<button class="mt-b gh" id="cbResB">${ico('sliders')}Resultados de gestión</button><button class="mt-b gh" id="cbWaPrueba">${ico('send')}Probar recordatorio</button>` : ''}`, 'cb-accw')}
+</div>
+    ${CB.err && !navigator.onLine ? '<div class="alert warn small">Sin señal: mostrando lo último guardado.</div>' : ''}
+    ${typeof wavBanner === 'function' ? wavBanner() : ''}
+    ${!fq ? `<div class="alert info">${d.carga ? 'Aún no se han cargado los archivos de cobro. Toque "Cargar archivos del día" y elija el reporte de cuotas pendientes, la lista de préstamos y el reporte de cuotas del ciclo.' : 'Aún no se han cargado los archivos de cobro.'}</div>` : `
+    <div class="cb-tabbar">${fila('cbPest', pests.map(([k, t, n]) => `<button type="button" data-cbpest="${k}" class="${CB.pest === k ? 'on' : ''}">${t}${n != null ? ` <span class="n${n ? ' al' : ''}">${n}</span>` : ''}</button>`).join(''), 'cb-pestw')}
+      ${mias.length > 1 ? `<div class="gs-f cb-cartf">${mfHtml('id="cbCart"', d.todos ? 'Todas las carteras' : 'Todas mis carteras', mias.map(c => [c.id, c.nombre]), f.cart)}</div>` : ''}</div>
+    <div class="cb-pest">${CB.pest === 'postear' ? pPostear() : CB.pest === 'meta' ? pMeta() : pCartera()}</div>
 `}`;
   if ($('#cbCargarB')) $('#cbCargarB').onclick = () => cbCargaDlg();
   if ($('#cbPlant')) $('#cbPlant').onclick = () => cbPlantillasDlg();
@@ -7034,6 +7069,9 @@ async function pintarCobro(){
   if ($('#cbResB')) $('#cbResB').onclick = () => cbResultadosDlg();
   if ($('#cbWaPrueba')) $('#cbWaPrueba').onclick = () => cbwPruebaDlg();
   m.querySelectorAll('[data-irhoy]').forEach(b => b.onclick = () => cbIrTab('cobrohoy'));
+  m.querySelectorAll('[data-cbpest]').forEach(b => b.onclick = () => { if (CB.pest === b.dataset.cbpest) return; CB.pest = b.dataset.cbpest; CB.pag = 1; pintarCobro();
+    const t = $('#cbPestW'); if (t && t.getBoundingClientRect().top < 0) window.scrollTo({ top:t.getBoundingClientRect().top + window.scrollY - 70 }); });
+  m.querySelectorAll('.cb-fw').forEach(cbFilaFlechas);
   // Avisos del WhatsApp de crédito para este usuario (modulos/wa-avisos.js): se revisan como máximo cada minuto
   if (typeof wavBannerEnlazar === 'function'){ wavBannerEnlazar(); const n0 = WAV.mios.length, at0 = WAV.miosAt;
     wavMiosCargar().then(() => { if (WAV.miosAt !== at0 && WAV.mios.length !== n0 && S.tab === 'cobro' && !(S.dlgs || []).some(w => w.isConnected) && document.activeElement?.id !== 'cbQ') pintarCobro(); }); }
@@ -9984,8 +10022,8 @@ function pintar(){
   // Si la pestaña actual ya no está disponible para este usuario (p. ej. cambió un permiso), vuelve a la primera
   if (!tabsRol().some(t => t[0] === S.tab) && !['tutoriales'].includes(S.tab)){ S.tab = tabsRol()[0][0]; pintarTabs(); }
   const tab = tabsRol().find(t => t[0] === S.tab);
-  $('#main').classList.toggle('wide', ['tablero','historial','referidos','whatsapp','caja','incobrables','reportes','cobrowa'].includes(S.tab));
-  $('#main').classList.toggle('board-wide', S.tab === 'tablero' || S.tab === 'recver');
+  $('#main').classList.toggle('wide', ['tablero','historial','referidos','whatsapp','caja','incobrables','reportes','cobrowa','cobro'].includes(S.tab));
+  $('#main').classList.toggle('board-wide', S.tab === 'tablero' || S.tab === 'recver' || S.tab === 'cobro');   // Cobro usa todo el ancho en PC (27-dic-2026)
   if (S.tab !== 'whatsapp'){ $('#main').classList.remove('wa-full'); document.body.classList.remove('wa-en-chat'); }
   if (S.tab === 'gestor') return pintarGestor();
   if (S.tab === 'nivelado') return pintarNivelado();
