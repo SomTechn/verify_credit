@@ -1684,7 +1684,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=3">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
-<link rel="stylesheet" href="modulos/cobro-wa.css?v=6">
+<link rel="stylesheet" href="modulos/cobro-wa.css?v=7">
 <link rel="stylesheet" href="modulos/cobro-gestion.css?v=4">
 <link rel="stylesheet" href="modulos/cobro-pestanas.css?v=1">
 <link rel="stylesheet" href="modulos/familia.css?v=4">
@@ -1770,7 +1770,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/ruta-zonas.js?v=4"></script>
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
-<script src="modulos/cobro-wa.js?v=16"></script>
+<script src="modulos/cobro-wa.js?v=17"></script>
 <script src="modulos/cobro-bandeja.js?v=3"></script>
 <script src="modulos/familia.js?v=5"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
@@ -1794,7 +1794,7 @@ const APP_AVISO = 'admin';
 const NOVEDADES = [
   { v:'2026-12-27.0100', f:'27 de diciembre de 2026', items:[
     { i:'•', t:'Cobro en pestañas', r:['cobro','gestor','analista','admin'], pop:false,
-      d:'La vista de Cobro se separa en pestañas: «Cartera y clientes» (indicadores y lista de clientes), «Pagos por postear» y «Metas» (meta del ciclo, meta del día y ranking). En la computadora usa todo el ancho de la pantalla; los botones de arriba y las vistas de la lista van en una sola fila que se desliza con el dedo en el celular o con flechas en la computadora. El indicador «Meta del ciclo» abre la pestaña Metas.' } ] },
+      d:'La vista de Cobro se separa en pestañas: «Cartera y clientes» (indicadores y lista de clientes), «Pagos por postear» (cada comprobante se abre con «Ver pago» y desde ahí se postea) y «Metas» (meta del ciclo, meta del día y ranking). En la computadora usa todo el ancho de la pantalla; los botones de arriba y las vistas de la lista van en una sola fila que se desliza con el dedo en el celular o con flechas en la computadora. El indicador «Meta del ciclo» abre la pestaña Metas.' } ] },
   { v:'2026-12-26.0200', f:'26 de diciembre de 2026', items:[
     { i:'•', t:'Cobro: mora de YIT incluida', r:['gestor','analista','admin'], pop:false,
       d:'Si el reporte de YIT trae una cuota vencida sin mora (YIT la carga hasta que se cobra), VerifyCredit la calcula: pasados 3 días de gracia, meses de 30 días, solo cuotas desde el 30/10/2026. El total en mora y los mensajes ya la incluyen.' },
@@ -6877,9 +6877,9 @@ function cbMetaDiaria(){
   const cards = `<div class="cb-md">${card(`Hoy, ${cbFdS(hoy)}`, cH ? `pagos hasta el reporte de las ${hora(cH)}` : 'falta el reporte de hoy', D.hoy)}
     ${D.ult ? card(`Último día cerrado: ${cbFdS(D.ult)}`, cU ? `según el reporte del ${rfFd(cU.fecha)}` : '', D.uS) : card('Último día cerrado', 'aún no hay días cerrados en el ciclo', { n:0 })}
     ${cardT(`Acumulado del ciclo`, D.ult ? `cuotas del ${rfFd(md.ini)} al ${rfFd(D.ult)}, pagadas a la fecha` : 'sin días cerrados', D.acu)}</div>`;
-  // Por gestor (supervisión, si hay más de uno en el alcance)
+  // Por gestor: quitado de la vista (27-dic-2026, pedido de Somar)
   let tGest = '';
-  if (!cbSoyGestor()){
+  if (false){
     const gs = (CB.d.gestores || []).filter(g => (g.carteras || []).length && (!ids || g.carteras.some(c => ids.includes(c))));
     const gd = gs.map(g => ({ g, x:cbMdDatos(g.carteras.filter(c => !ids || ids.includes(c))) })).filter(o => o.x.rows.length);
     if (gd.length > 1){
