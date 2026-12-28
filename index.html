@@ -1787,7 +1787,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-29.0700';
+const APP_VER = '2026-12-29.0800';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1798,6 +1798,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-29.0800', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'El cliente como referencia de otro, también por nombre', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'En el detalle de la solicitud, «Sistema anterior» y «Cruce de teléfonos» ahora avisan si el nombre del cliente aparece como referencia o referente de otro cliente, aunque el teléfono no coincida o todavía no esté anotado. Salen con la etiqueta «Por nombre» y el teléfono de esa referencia para comparar, porque puede ser otra persona con el mismo nombre.' }] },
   { v:'2026-12-29.0700', f:'29 de diciembre de 2026', items:[
     { i:'•', t:'Chats más livianos', r:['admin'], pop:false,
       d:'Al abrir WhatsApp de créditos se traen los chats abiertos y los cerrados con mensajes sin leer. Los cerrados (No aplica y Cerrado) se traen de 250 en 250 al entrar a «Cerrados» o al bajar al final de «Todos» o «Míos»; el buscador también los encuentra y los números de los filtros siguen contando todos. La bandeja de WhatsApp de cobro y Pagos por postear buscan el cliente de todos los chats de una vez (unas 15 veces más rápido para un gestor).' } ] },
@@ -10780,6 +10783,18 @@ function coincidencias(s, clic = false){
 // en atraso en la cartera (último reporte de cuotas), bloqueados, denegados, rechazados o desistidos.
 const tel8 = t => { const d = String(t || '').replace(/\D/g, ''); return d.length >= 8 ? d.slice(-8) : ''; };
 const telFmt = t => t ? t.slice(0, 4) + '-' + t.slice(4) : '';
+// Pedido de Somar (28-dic-2026): avisar si el cliente sale como referencia de otro aunque el teléfono no coincida (por nombre).
+// Coincide si todas las palabras del nombre de la referencia (sin parentesco) están en el nombre del cliente, con un nombre y un apellido.
+// La misma regla usa hist_buscar en el servidor para «Sistema anterior».
+const REF_NO = new Set('de del la las los el y e primo prima tio tia hermano hermana mama mami papa madre padre esposo esposa hijo hija amigo amiga cunado cunada suegro suegra sobrino sobrina abuelo abuela abuelita novio novia vecino vecina companero companera compa jefe jefa trabajo conocido conocida confianza nieto nieta yerno nuera pareja compadre comadre padrino madrina cliente nuestro solicitante referencia ref familiar sra sr don dona lic ing hermanastro hermanastra media medio prof tel cel celular telefono no sin'.split(' '));
+const refPal = t => norm(t).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length >= 2 && !/\d/.test(w) && !REF_NO.has(w));
+const refCli = n => { const c = refPal(n); return c.length >= 3 ? { c, nom:c.slice(0, -2), ape:c.slice(-2) } : null; };
+function refNomCoincide(ref, cli){
+  const r = refPal(ref); if (!cli || r.length < 2) return false;
+  return r.every(w => cli.c.includes(w)) && r.some(w => cli.nom.includes(w)) && r.some(w => cli.ape.includes(w));
+}
+const REF_NOM_INFO = 'Se busca el nombre del cliente entre las referencias de otros clientes. Coincide si todas las palabras del nombre de la referencia están en el nombre del cliente, con al menos un nombre y un apellido. Puede ser otra persona con el mismo nombre: compare el teléfono con el del cliente.';
+const refNomChip = () => `<span class="chip c-amber">Por nombre</span>${ii(REF_NOM_INFO, 'Referencia por nombre')}`;
 function telsDe(o){
   const r = [], c = tel8(o.telefono); if (c) r.push({ t:c, rol:'cliente' });
   (o.datos_cliente?.hoja?.refs || []).forEach(x => { const t = tel8(x.tel); if (t) r.push({ t, rol:'referencia', quien:x.nombre || '', par:x.par || '' }); });
@@ -10823,7 +10838,7 @@ function cruceCartera(){
   return CRUCE_RF.m;
 }
 function cruceTel(s){
-  const mios = telsDe(s); if (!mios.length) return { mios, hits:[] };
+  const mios = telsDe(s), cli = refCli(s.nombre_cliente); if (!mios.length && !cli) return { mios, hits:[] };
   const idx = cruceIndice(), dni = String(s.dni || '').replace(/\D/g, ''), nom = norm(s.nombre_cliente);
   const mismo = o => (dni.length >= 8 && String(o.dni || '').replace(/\D/g, '') === dni) || (nom.length >= 5 && norm(o.nombre_cliente) === nom);
   const hits = [], vistos = new Set();
@@ -10833,12 +10848,25 @@ function cruceTel(s){
     const k = [m.t, m.rol, x.o.id, x.rol].join('|'); if (vistos.has(k)) continue; vistos.add(k);
     hits.push({ m, x });
   }
+  // El nombre del cliente entre las referencias y referentes de otras solicitudes (si no salió ya por teléfono)
+  if (cli) for (const o of S.sols){
+    if (o.id <= 0 || o.id === s.id || mismo(o)) continue;
+    const refs = (o.datos_cliente?.hoja?.refs || []).map(x => ({ n:x.nombre, t:tel8(x.tel), rol:'referencia', par:x.par || '' }));
+    if (o.referido_nombre) refs.push({ n:o.referido_nombre, t:tel8(o.referido_telefono), rol:'referente', par:'' });
+    for (const x of refs){
+      if (!x.n || !refNomCoincide(x.n, cli) || hits.some(h => h.x.o.id === o.id && h.x.rol === x.rol && (!x.t || h.x.t === x.t))) continue;
+      const k = ['nom', o.id, x.rol, norm(x.n)].join('|'); if (vistos.has(k)) continue; vistos.add(k);
+      const nx = { o, rol:x.rol, quien:x.n, par:x.par, t:x.t }, ya = hits.find(h => h.x.o.id === o.id);
+      if (ya) (ya.nom ||= []).push(nx);   // esa solicitud ya salió por teléfono: va en la misma tarjeta
+      else hits.push({ m:{ rol:'nombre', t:x.t }, x:nx });
+    }
+  }
   return { mios, hits };
 }
 function cruceTelHTML(s){
   if (!s?.id || esGestor() || rol() === 'verificador') return '';
   const { mios, hits } = cruceTel(s);
-  if (!mios.length) return '';
+  if (!mios.length && !hits.length) return '';
   const cart = cruceCartera();
   const malo = e => ['denegada','rechazada_verificacion','desistida'].includes(e);
   const info = o => { const r = cart?.get(rfKey(o.nombre_cliente)); return r ? { atraso:r.atraso, bloq:r.bloq, pres:r.pres && !r.g?.bloqueado ? r.pres : null, monto:r.pd?.monto || 0, dias:r.pd?.max || 0, balance:r.balance } : null; };
@@ -10852,11 +10880,12 @@ function cruceTelHTML(s){
     const cart = (h.cr && !(h.c?.pres?.en && h.c.pres.cart === h.cr) ? `<span class="crz-b">Cartera ${esc(h.cr)}</span>` : '') + (h.c?.atraso ? `<span class="crz-b">En atraso ${L(h.c.monto)}${h.c.dias ? ` · ${h.c.dias} días` : ''}</span>` : h.c?.bloq ? `<span class="crz-b">${h.c.pres ? (h.c.pres.en ? 'Cartera ' + esc(h.c.pres.cart) : 'Regresó a Telefónica: bloqueado hasta ' + rfFd(h.c.pres.hasta)) : 'Bloqueado'}</span>` : h.c && o.estado === 'desembolsada' && !h.cr ? '<span class="crz-ok">Al día en cartera</span>' : '');
     return `<button type="button" class="coin-it ${tono}" data-coin="${o.id}" title="Abrir ${esc(o.codigo || '')}">
       <div class="coin-l1"><b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span>${cart}<span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span><span class="coin-ir">${ico('chevR')}</span></div>
-      <div class="coin-nm">${esc(yo(h.m))} <span class="crz-t">${telFmt(h.m.t)}</span> ${el(h.x)}</div>
+      ${h.m.rol === 'nombre' ? '' : `<div class="coin-nm">${esc(yo(h.m))} <span class="crz-t">${telFmt(h.m.t)}</span> ${el(h.x)}</div>`}
+      ${(h.m.rol === 'nombre' ? [h.x] : []).concat(h.nom || []).map(x => `<div class="coin-nm">El cliente podría ser ${x.rol === 'referente' ? 'el referente' : 'la referencia'} <b>${esc(x.quien)}</b>${x.par ? ` (${esc(x.par)})` : ''}${x.t ? ` <span class="crz-t">${telFmt(x.t)}</span>` : ''} de <b>${esc(o.nombre_cliente)}</b> ${refNomChip()}</div>`).join('')}
       <div class="coin-n"><span>${esc(et)}:</span> ${nota ? esc(nota) : '<i>sin nota</i>'}</div></button>`;
   };
   const nRojo = new Set(lista.filter(h => h.rojo).map(h => h.x.o.id)).size;
-  return `<div class="coin" id="cruceTel"><div class="coin-h">Cruce de teléfonos (${lista.length})</div>
+  return `<div class="coin" id="cruceTel"><div class="coin-h">Cruce de teléfonos${lista.some(h => h.m.rol === 'nombre' || h.nom) ? ' y nombres' : ''} (${lista.length})</div>
     ${nRojo ? `<div class="alert err small" style="margin:0 0 8px">Relacionado con ${nRojo} solicitud${nRojo === 1 ? '' : 'es'} de clientes en atraso, bloqueados, en una cartera de cobro que no es Telefónica o Telefónica #2, denegados, rechazados o desistidos. Revise antes de aprobar.</div>` : ''}
     ${lista.slice(0, 10).map(item).join('')}${lista.length > 10 ? `<div class="coin-s">y ${lista.length - 10} más</div>` : ''}
     ${!RF.corte ? `<div class="coin-s">${RF.cargando || (!RF.cargado && navigator.onLine) ? 'Revisando la cartera…' : 'Sin el reporte de cuotas no se puede ver el atraso en cartera.'}</div>` : ''}</div>`;
@@ -11011,6 +11040,8 @@ function hsPartes(c){
     c.incobrable && '<span class="crz-b">Incobrable</span>', c.rechazado && '<span class="crz-b">Solicitud rechazada</span>', (c.cartera_rechazo || c.cart_roja) && `<span class="crz-b">Cartera ${esc(c.cart_roja || c.zona || '')}</span>`, !c.malo && c.n_prestamos ? '<span class="crz-ok">Sin arreglos</span>' : ''].filter(Boolean).join('');
   const por = [c.por_dni && 'Misma identidad', c.por_nombre && 'Mismo nombre', c.por_apellidos && 'Mismos apellidos (posible familiar)'].filter(Boolean);
   const tels = (c.tels || []).map(h => `<div class="coin-nm">${esc(hsYo(h))} <span class="crz-t">${telFmt(h.t)}</span> es ${esc(HS_ROL_TXT[h.su_rol] || h.su_rol)}${h.su_quien && h.su_rol !== 'cliente' ? ` <b>${esc(h.su_quien)}</b>` : ''}</div>`).join('');
+  const refN = (c.ref_nombre || []).map(h => { const ts = [...new Set(h.tels || [])].slice(0, 2);
+    return `<div class="coin-nm">El cliente podría ser su referencia <b>${esc(h.quien)}</b>${ts.map(t => ` <span class="crz-t">${telFmt(t)}</span>`).join(' /')} ${refNomChip()}</div>`; }).join('');
   const x = c.extra || {}, sol = [x.solicitado ? 'Solicitó ' + L(x.solicitado) : '', x.empresa, x.puesto, x.sueldo ? 'gana ' + L(x.sueldo) : '', x.hojas ? 'hoja ' + x.hojas.join(', ') : ''].filter(Boolean).map(esc).join(' · ');
   const dat = [c.dni && 'Identidad ' + c.dni, c.telefono && 'Tel. ' + c.telefono, c.zona && (c.fuente === 'actual' ? 'Cartera ' + c.zona : /^zona/i.test(c.zona) ? c.zona : 'Zona ' + c.zona), c.modalidad && c.modalidad, c.estado && c.estado,
     c.tipo_cliente && c.tipo_cliente, c.limite ? 'Límite ' + L(c.limite) : ''].filter((v, i) => v && !(x.hojas && (i === 2 || i === 4))).map(esc).join(' · ');
@@ -11018,7 +11049,7 @@ function hsPartes(c){
       <div class="small muted">${[p.saldo != null ? 'Saldo ' + L(p.saldo) : '', p.ultimo_pago ? 'Último pago ' + fDate(p.ultimo_pago) : '', p.dias_atraso ? p.dias_atraso + ' días de atraso' : '', p.viene_de ? 'viene del #' + p.viene_de : '', p.zona || ''].filter(Boolean).map(esc).join(' · ')}</div>
       ${p.nota ? `<div class="small">${esc(p.nota)}</div>` : ''}</div>`).join('');
   const porH = por.length ? `<div class="coin-nm">${esc(por.join(' · '))}</div>` : '';
-  const cuerpo = `${tels}
+  const cuerpo = `${tels}${refN}
     ${c.compartido > 3 ? `<div class="coin-s">Ese número aparece en ${c.compartido} clientes del sistema anterior (puede ser de una oficina o un familiar común).</div>` : ''}
     ${dat ? `<div class="coin-s">${dat}</div>` : ''}${sol ? `<div class="coin-s">${sol}</div>` : ''}
     ${c.nota ? `<div class="coin-n"><span>Nota:</span> ${esc(c.nota.length > 260 ? c.nota.slice(0, 260) + '…' : c.nota)}</div>` : ''}
@@ -11037,15 +11068,14 @@ function hsItem(c){
 // Pedido de Somar (20-dic-2026): la misma persona en varios sistemas sale una sola vez, con el desglose de cada sistema adentro.
 // Misma persona = misma identidad, o mismo nombre sin identidades distintas.
 const hsDniDe = c => String(c.dni || '').replace(/\D/g, '');
+function hsMisma(a, b){
+  const d = hsDniDe(a), dm = hsDniDe(b), n = norm(a.nombre || '');
+  if (d.length >= 8 && dm.length >= 8) return d === dm;
+  return n.length >= 8 && n === norm(b.nombre || '');
+}
 function hsAgrupar(lista){
   const gs = [];
-  lista.forEach(c => {
-    const d = hsDniDe(c), n = norm(c.nombre || '');
-    const g = gs.find(g => g.some(m => { const dm = hsDniDe(m), nm = norm(m.nombre || '');
-      if (d.length >= 8 && dm.length >= 8) return d === dm;
-      return n.length >= 8 && n === nm; }));
-    if (g) g.push(c); else gs.push([c]);
-  });
+  lista.forEach(c => { const g = gs.find(g => g.some(m => hsMisma(c, m))); if (g) g.push(c); else gs.push([c]); });
   return gs;
 }
 function hsGrupo(g){
@@ -11064,12 +11094,17 @@ function hsHTML(r, revisados){
   (r.clientes || []).forEach(c => { const k = rfKey(c.nombre || ''), enCobro = !!RF.corte && (RF.corte.prestamos || []).some(p => rfKey(p.c) === k);
     const cr = enCobro ? cartRojaDe(c.nombre) : (c.fuente === 'actual' && CART_ROJA.test(c.zona || '') ? c.zona : null) || cartRojaDe(c.nombre);
     if (cr){ c.cart_roja = cr; c.malo = true; } });
-  const cs = r.clientes || [], fuertes = cs.filter(c => c.por_dni || c.por_nombre || c.tels), flojos = cs.filter(c => !(c.por_dni || c.por_nombre || c.tels));
+  const fuerte = c => c.por_dni || c.por_nombre || c.tels, comoRef = c => !fuerte(c) && c.ref_nombre?.length;
+  const cs = r.clientes || [], f0 = cs.filter(fuerte), r0 = cs.filter(comoRef), flojos = cs.filter(c => !fuerte(c) && !comoRef(c));
+  // Si esa persona ya salió por identidad, nombre o teléfono, lo de la referencia va en su misma tarjeta
+  const fuertes = f0.concat(r0.filter(c => f0.some(f => hsMisma(f, c)))), refs = r0.filter(c => !f0.some(f => hsMisma(f, c)));
   if (!cs.length) return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior</div><div class="small muted">${ico('check', 'sm')} No aparece en los históricos (${esc(revisados)}).</div></div>`;
-  const malos = fuertes.filter(c => c.malo).length, gF = hsAgrupar(fuertes), gA = hsAgrupar(flojos);
-  return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior (${gF.length}${gA.length ? ' + ' + gA.length + ' por apellidos' : ''})</div>
+  const malos = fuertes.filter(c => c.malo).length, gF = hsAgrupar(fuertes), gR = hsAgrupar(refs), gA = hsAgrupar(flojos);
+  const nMal = gs => gs.filter(g => g.some(c => c.malo)).length;
+  return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior (${gF.length}${gR.length ? ' + ' + gR.length + ' como referencia' : ''}${gA.length ? ' + ' + gA.length + ' por apellidos' : ''})</div>
     ${malos ? `<div class="alert err small" style="margin:0 0 8px">${fuertes.some(c => c.malo && (c.por_dni || c.por_nombre)) ? 'Este cliente' : 'Una persona relacionada por teléfono'} tuvo arreglo de pago, bloqueo de crédito, cuenta incobrable o una solicitud rechazada, o está en una cartera que no es Gestión Telefónica o Telefónica #2. Revise antes de aprobar.</div>` : ''}
     ${gF.map(hsGrupo).join('')}
+    ${gR.length ? `<details class="hs-det hs-ape" open><summary>Sale como referencia de ${gR.length} cliente${gR.length === 1 ? '' : 's'} (por nombre)${nMal(gR) ? ` (${nMal(gR)} con arreglo o bloqueo)` : ''}</summary>${gR.map(hsGrupo).join('')}</details>` : ''}
     ${gA.length ? `<details class="hs-det hs-ape"${fuertes.length ? '' : ' open'}><summary>Mismos apellidos: ${gA.length} posible${gA.length === 1 ? '' : 's'} familiar${gA.length === 1 ? '' : 'es'}${gA.some(g => g.some(c => c.malo)) ? ` (${gA.filter(g => g.some(c => c.malo)).length} con arreglo o bloqueo)` : ''}</summary>${gA.map(hsGrupo).join('')}</details>` : ''}
   </div>`;
 }
