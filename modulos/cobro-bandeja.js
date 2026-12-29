@@ -12,9 +12,10 @@ const cbbVe = () => cbbSup() || (typeof CBW !== 'undefined' && !!CBW.num);
 const cbbKey = x => x.proyecto + '|' + x.tel;
 const cbbTel8 = t => String(t || '').replace(/\D/g, '').slice(-8);
 const cbbNoLeidos = () => (CBB.ls || []).reduce((s, x) => s + (x.no_leidos ? 1 : 0), 0);
-const cbbNombre = x => x.nombre ? cbTitulo(x.nombre) : x.nombre_wa || telFmt(cbbTel8(x.tel));
+// (29-dic-2026, Somar) Números de empleados (los mismos del WhatsApp de créditos): salen con su nombre y el maletín
+const cbbNombre = x => x.empleado ? x.empleado : x.nombre ? cbTitulo(x.nombre) : x.nombre_wa || telFmt(cbbTel8(x.tel));
 // Sin nombre (solo el teléfono): ícono de teléfono en vez de iniciales
-const cbbAvatar = (x, cls = '') => `<span class="cbw-av ${cls}" style="background:${x.nombre || x.nombre_wa ? avColor(x.clave || x.tel) : '#98a2b3'}">${x.nombre || x.nombre_wa ? esc(iniciales(cbbNombre(x))) : ico('phone', 'sm')}</span>`;
+const cbbAvatar = (x, cls = '') => x.empleado ? `<span class="cbw-av emp ${cls}" title="Empleado">${ico('briefcase', 'sm')}</span>` : `<span class="cbw-av ${cls}" style="background:${x.nombre || x.nombre_wa ? avColor(x.clave || x.tel) : '#98a2b3'}">${x.nombre || x.nombre_wa ? esc(iniciales(cbbNombre(x))) : ico('phone', 'sm')}</span>`;
 const cbbAbierta = en => en && Date.now() - new Date(en) < 24 * 3600e3;
 
 async function cbbCargar(){
@@ -37,12 +38,13 @@ function cbbFiltrar(){
   return (CBB.ls || []).filter(x => {
     if (CBB.num && x.proyecto !== CBB.num) return false;
     if (CBB.f === 'sinleer' && !x.no_leidos) return false;
-    if (CBB.f === 'mios' && !x.clave) return false;
-    if (CBB.f === 'otros' && x.clave) return false;
+    if (CBB.f === 'mios' && (!x.clave || x.empleado)) return false;
+    if (CBB.f === 'otros' && (x.clave || x.empleado)) return false;
+    if (CBB.f === 'emp' && !x.empleado) return false;
     if (CBB.f === 'comp' && !x.comprobantes) return false;
     if (CBB.f === 'espera' && x.autor !== 'cliente') return false;
     if (!q) return true;
-    return cbwSinTilde(`${x.nombre || ''} ${x.nombre_wa || ''} ${x.texto || ''}`).includes(q) || (dq.length >= 3 && x.tel.includes(dq));
+    return cbwSinTilde(`${x.empleado || ''} ${x.nombre || ''} ${x.nombre_wa || ''} ${x.texto || ''}`).includes(q) || (dq.length >= 3 && x.tel.includes(dq));
   });
 }
 function cbbHora(en){
@@ -58,7 +60,7 @@ function cbbItem(x){
   return `<button class="cbw-li cbb-li${on ? ' on' : ''}${x.no_leidos ? ' nl' : ''}" data-cbb="${esc(k)}">${av}
     <span class="cbw-lt"><span class="cbb-l1"><b>${esc(cbbNombre(x))}</b><small>${esc(cbbHora(x.en))}</small></span>
       <span class="cbb-l2">${x.autor !== 'cliente' ? ico('check', 'sm') : ''}${esc(res.length > 70 ? res.slice(0, 70) + '…' : res)}</span>
-      <span class="cbb-l3">${x.clave ? '<i class="cbb-t m">En su lista</i>' : '<i class="cbb-t">No está en su lista</i>'}${x.comprobantes ? `<i class="cbb-t c">${ico('receipt', 'sm')}Comprobante</i>` : ''}${cbbSup() && !CBB.num && x.gestor ? `<i class="cbb-t">${esc(x.gestor.split(' ')[0])}</i>` : CBB.nums > 1 && x.numero ? `<i class="cbb-t">${esc(x.numero)}</i>` : ''}</span></span>
+      <span class="cbb-l3">${x.empleado ? `<i class="cbb-t e">${ico('briefcase', 'sm')}Empleado</i>` : x.clave ? '<i class="cbb-t m">En su lista</i>' : '<i class="cbb-t">No está en su lista</i>'}${x.comprobantes ? `<i class="cbb-t c">${ico('receipt', 'sm')}Comprobante</i>` : ''}${cbbSup() && !CBB.num && x.gestor ? `<i class="cbb-t">${esc(x.gestor.split(' ')[0])}</i>` : CBB.nums > 1 && x.numero ? `<i class="cbb-t">${esc(x.numero)}</i>` : ''}</span></span>
     ${x.no_leidos ? `<span class="cbb-n">${x.no_leidos}</span>` : ''}</button>`;
 }
 function cbbBurbuja(m, g){
@@ -82,8 +84,8 @@ function cbbChatHTML(){
   const d = CBB.hilo[CBB.sel];
   const cab = `<div class="cbw-h1"><button class="cbb-atras" id="cbbAtras" aria-label="Volver a la lista">${ico('chevL')}</button>
     ${cbbAvatar(x)}
-    <div class="cbw-ht"><b>${esc(cbbNombre(x))}</b><small>${esc(telFmt(cbbTel8(x.tel)))}${x.nombre && x.nombre_wa ? ' · en WhatsApp: ' + esc(x.nombre_wa) : ''}${x.numero ? ' · a su número ' + esc(x.numero) : ''}${CBB.nums > 1 && x.gestor ? ' · ' + esc(x.gestor.split(' ')[0]) : ''}</small></div>
-    ${x.clave ? `<button class="mt-b" id="cbbGestion">${ico('hand', 'sm')}Abrir gestión</button>` : `<button class="mt-b gh" id="cbbAsignar" title="Guardar este número como teléfono de un cliente de su lista">${ico('user', 'sm')}Es de un cliente</button>`}</div>`;
+    <div class="cbw-ht"><b>${esc(cbbNombre(x))}</b><small>${esc(telFmt(cbbTel8(x.tel)))}${x.empleado ? ' · empleado de la financiera' + ii('Es un número registrado como empleado en el WhatsApp de créditos. Si reenvía un comprobante, en Pagos por postear sale quién lo reenvió y el cliente se elige en «Ver pago».', 'Número de empleado') : ''}${x.nombre && x.nombre_wa && !x.empleado ? ' · en WhatsApp: ' + esc(x.nombre_wa) : ''}${x.numero ? ' · a su número ' + esc(x.numero) : ''}${CBB.nums > 1 && x.gestor ? ' · ' + esc(x.gestor.split(' ')[0]) : ''}</small></div>
+    ${x.empleado ? '' : x.clave ? `<button class="mt-b" id="cbbGestion">${ico('hand', 'sm')}Abrir gestión</button>` : `<button class="mt-b gh" id="cbbAsignar" title="Guardar este número como teléfono de un cliente de su lista">${ico('user', 'sm')}Es de un cliente</button>`}</div>`;
   if (!d) return `<div class="card cbw cbb-chat">${cab}<div class="cbw-ms"><div class="cbw-vacio">Cargando el chat…</div></div></div>`;
   if (d.error) return `<div class="card cbw cbb-chat">${cab}<div class="cbw-ms"><div class="cbw-vacio cb-err">${esc(d.error)}</div></div></div>`;
   let dia = '', prev = '', cuerpo = '';
@@ -107,7 +109,7 @@ function cbbChatHTML(){
 function cbbListaHTML(){
   const ls = cbbFiltrar(), all = CBB.ls || [];
   const n = f => { const p = CBB.f; CBB.f = f; const q = CBB.q; CBB.q = ''; const c = cbbFiltrar().length; CBB.f = p; CBB.q = q; return c; };
-  const chips = [['todos','Todos'], ['sinleer','Sin leer'], ['espera','Esperan respuesta'], ['mios','En su lista'], ['otros','No están en su lista'], ['comp','Con comprobante']];
+  const chips = [['todos','Todos'], ['sinleer','Sin leer'], ['espera','Esperan respuesta'], ['mios','En su lista'], ['otros','No están en su lista'], ['comp','Con comprobante'], ...(all.some(x => x.empleado) ? [['emp','Empleados']] : [])];
   return `<div class="cbb-lh"><div class="search"><input id="cbbQ" type="search" placeholder="Buscar nombre, teléfono o mensaje…" value="${esc(CBB.q)}" autocomplete="off" aria-label="Buscar chat"></div>
       ${cbbSup() && CBB.gest.length ? `<label class="sr" for="cbbNum">Gestor</label><select id="cbbNum" aria-label="Gestor"><option value="">Todos los gestores</option>${CBB.gest.map(g => `<option value="${esc(g.proyecto)}"${CBB.num === g.proyecto ? ' selected' : ''}>${esc(g.gestor || 'Sin gestor')} · ${esc(g.numero || 'sin número')}</option>`).join('')}</select>`
         : CBB.nums > 1 ? `<select id="cbbNum" aria-label="Número"><option value="">Todos los números</option>${[...new Map(all.map(x => [x.proyecto, x])).values()].map(x => `<option value="${esc(x.proyecto)}"${CBB.num === x.proyecto ? ' selected' : ''}>${esc(x.numero || 'Sin número')}${x.gestor ? ' · ' + esc(x.gestor.split(' ')[0]) : ''}</option>`).join('')}</select>` : ''}

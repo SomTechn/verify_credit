@@ -1685,7 +1685,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=3">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
-<link rel="stylesheet" href="modulos/cobro-wa.css?v=7">
+<link rel="stylesheet" href="modulos/cobro-wa.css?v=8">
 <link rel="stylesheet" href="modulos/cobro-gestion.css?v=4">
 <link rel="stylesheet" href="modulos/cobro-pestanas.css?v=1">
 <link rel="stylesheet" href="modulos/cobro-recordatorios.css?v=1">
@@ -1775,8 +1775,8 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/ruta-zonas.js?v=4"></script>
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
-<script src="modulos/cobro-wa.js?v=19"></script>
-<script src="modulos/cobro-bandeja.js?v=5"></script>
+<script src="modulos/cobro-wa.js?v=20"></script>
+<script src="modulos/cobro-bandeja.js?v=6"></script>
 <script src="modulos/cobro-recordatorios.js?v=1"></script>
 <script src="modulos/familia.js?v=5"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
@@ -1787,7 +1787,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-29.0300';
+const APP_VER = '2026-12-29.0400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1798,6 +1798,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-29.0400', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'Empleados y comprobantes reenviados en Cobro', r:['gestor','analista','admin'], pop:false,
+      d:'Los números registrados como empleados en el WhatsApp de créditos salen con su nombre y el maletín en el WhatsApp de cobro (con filtro «Empleados») y en Pagos por postear. Si un empleado o un número desconocido reenvía un comprobante, queda sin cliente: se ve quién lo reenvió, se sugiere el cliente por el nombre de quien depositó y en «Ver pago» se elige el cliente antes de postear. Si lo manda un cliente desde su número, el pago es de ese cliente aunque la cuenta que pagó sea de otra persona. El mismo depositante con otra referencia es otro pago, no un repetido.' } ] },
   { v:'2026-12-29.0300', f:'29 de diciembre de 2026', items:[
     { i:'•', t:'Ubicaciones con su zona', r:['asistente','asesor','gestor','admin'], pop:false,
       d:'Debajo del mapa de cada ubicación de WhatsApp sale la colonia, el sector y la ciudad. La ciudad y el sector salen de los polígonos de Zonas; la colonia es la del cliente registrado más cercano, por eso es aproximada. Si el punto cae en una zona roja o de precaución sale la etiqueta, y si queda lejos de las ciudades con cobertura lo dice. La (i) explica de dónde sale cada dato.' } ] },

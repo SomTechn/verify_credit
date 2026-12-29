@@ -299,19 +299,75 @@ function cbwBancoLista(b){
   const t = cbwSinTilde(b); if (!t) return '';
   return CB_BANCOS().filter(x => x !== 'Caja' && t.includes(cbwSinTilde(x))).sort((a, z) => z.length - a.length)[0] || '';
 }
+// (29-dic-2026, Somar) Quién mandó el comprobante. Lo manda un cliente desde su número: es de ese cliente, aunque la cuenta
+// que pagó sea de otro. Lo reenvía un empleado (los mismos números de empleados del WhatsApp de créditos) o un número que no es
+// de ningún cliente: queda sin cliente y el nombre de quien depositó solo sirve para sugerirlo; el gestor lo elige en Ver pago.
+const cbwCompTitulo = x => x.nombre ? cbTitulo(x.nombre) : x.remitente === 'cliente' && x.remitente_nombre ? cbTitulo(x.remitente_nombre) : x.empleado || x.remitente === 'otro' ? 'Sin cliente' : 'Teléfono ' + telFmt(x.tel);
+const cbwCompCliente = x => x.clave && (CB.d?.clientes || []).find(y => y.k === x.clave);
+function cbwRemitente(x, c){
+  const n1 = t => cbTitulo(t || '').split(' ').slice(0, 2).join(' ');
+  if (x.empleado) return `${ico('briefcase', 'sm')}Lo reenvió ${esc(x.empleado)}`;
+  if (x.remitente === 'cliente' && !c) return x.remitente_nombre && !x.nombre ? 'No está en su lista de mora' : `El número es de ${x.remitente_nombre ? esc(n1(x.remitente_nombre)) : 'un cliente'}, que no está en su lista de mora`;
+  if (x.remitente === 'otro') return 'El número no es de ningún cliente';
+  return '';
+}
+// Clientes de la lista de Cobro cuyo nombre tiene todas las palabras de quien depositó (solo si no lo mandó un cliente desde su número)
+function cbwSugeridos(x){
+  if (!x.depositante || x.remitente === 'cliente') return [];
+  const pal = t => cbwSinTilde(t).replace(/[^a-zñ ]/g, ' ').split(/\s+/).filter(w => w.length > 1 && !['de','del','la','las','los','y'].includes(w));
+  const dp = pal(x.depositante); if (!dp.length) return [];
+  const ids = typeof cbAlcance === 'function' ? cbAlcance() : null;
+  return (CB.d?.clientes || []).filter(c => (!ids || ids.includes(c.cartera_id)) && c.k !== x.clave)
+    .map(c => { const cp = pal(c.nombre); return { c, ok:dp.every(w => cp.includes(w)), ex:cp.join(' ') === dp.join(' ') }; })
+    .filter(r => r.ok).sort((a, b) => b.ex - a.ex).slice(0, 3).map(r => r.c);
+}
+async function cbwCompAsignar(x, c){
+  const r = await rpc('cobro_comprobante_cliente', { p_id:x.id, p_clave:c ? c.k : null });
+  Object.assign(x, { clave:r?.clave || null, nombre:r?.nombre || null, cartera_id:r?.cartera_id || null, asignado_en:new Date().toISOString(), asignado_nombre:S.me?.nombre });
+}
+function cbwElegirDlg(id){
+  const x = CBW.comp.find(y => y.id === id); if (!x) return;
+  const ids = cbAlcance(), cls = (CB.d?.clientes || []).filter(c => !ids || ids.includes(c.cartera_id));
+  const sug = cbwSugeridos(x);
+  const li = c => `<button class="cbw-li" data-cbwe="${esc(c.k)}"><span class="cbw-av sm" style="background:${avColor(c.k)}">${esc(iniciales(cbTitulo(c.nombre)))}</span>
+      <span class="cbw-lt"><b>${esc(cbTitulo(c.nombre))}</b><span>${c.tel ? esc(c.tel) + ' · ' : ''}${esc(cbCN(c.cartera_id) || '')}${c.ip ? ' · ' + rfL0(c.ip) : ''}</span></span></button>`;
+  const w = dialogo(`<h3 style="margin-top:0">¿De qué cliente es este pago?${ii(`Elija el cliente de su lista de Cobro al que se le va a postear. Sirve cuando lo reenvía un empleado o cuando el cliente escribe desde otro número. Si lo mandó un cliente desde su propio número, el pago es de ese cliente aunque la cuenta que pagó sea de otra persona.${x.depositante ? ' Arriba salen los clientes que coinciden con quien depositó.' : ''}`, 'Elegir cliente')}</h3>
+    <div class="small muted">${x.monto ? cbL(x.monto) + ' · ' : ''}${x.depositante ? 'Depositó ' + esc(x.depositante) : 'Sin nombre de quien depositó'}</div>
+    ${sug.length ? `<div class="mt-sec" style="margin:12px 0 4px">Coinciden con quien depositó</div><div class="cbb-al">${sug.map(li).join('')}</div>` : x.depositante && x.remitente !== 'cliente' ? `<div class="small muted" style="margin-top:8px">Nadie de su lista coincide con quien depositó.</div>` : ''}
+    <div class="search" style="margin-top:12px"><input id="cbwEq" type="search" placeholder="Buscar cliente de su lista…" autocomplete="off" aria-label="Buscar cliente"></div>
+    <div id="cbwEl" class="cbb-al"></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button></div>`);
+  const enl = () => w.querySelectorAll('[data-cbwe]').forEach(b => b.onclick = () => run(b, async () => {
+    const c = cls.find(y => y.k === b.dataset.cbwe); if (!c) return;
+    await cbwCompAsignar(x, c);
+    await cerrarDialogo(w);
+    toast(`Pago de ${cbTitulo(c.nombre)}: ya lo puede postear`);
+    pintarCobro(); cbwVerPago(id);
+  }));
+  const lista = () => {
+    const v = w.querySelector('#cbwEq').value, q = cbwSinTilde(v).trim(), dq = v.replace(/\D/g, '');
+    const ls = cls.filter(c => q ? true : !sug.includes(c)).filter(c => !q || cbwSinTilde(c.nombre).includes(q) || (dq.length >= 3 && String(c.tel || '').replace(/\D/g, '').includes(dq))).slice(0, 30);
+    w.querySelector('#cbwEl').innerHTML = ls.length ? ls.map(li).join('') : `<div class="small muted" style="padding:10px 4px">${cls.length ? 'No hay clientes con esa búsqueda.' : 'No tiene clientes en su lista de Cobro.'}</div>`;
+    enl();
+  };
+  w.querySelector('#cbwEq').oninput = lista; lista();
+  setTimeout(() => w.querySelector('#cbwEq')?.focus(), 50);
+}
 function cbwPorPostearHTML(){
   if (!cbwOn() || !CBW.comp.length) return '';
   const pend = CBW.comp.filter(x => x.estado === 'pendiente'), cerr = CBW.comp.filter(x => x.estado !== 'pendiente');
   const fila = x => {
     const u = x.media_path && CBW.urls[x.media_path], pdf = /pdf/i.test(x.media_mime || x.media_path || '');
-    const c = x.clave && (CB.d?.clientes || []).find(y => y.k === x.clave);
+    const c = cbwCompCliente(x), rem = cbwRemitente(x, c), sug = !c && x.estado === 'pendiente' ? cbwSugeridos(x) : [];
     const dup = x.duplicado_de && CBW.comp.find(y => y.id === x.duplicado_de);
     const datos = [x.fecha ? rfFd(x.fecha) : 'Sin fecha', x.banco || 'Banco sin leer', x.cuenta ? 'Cta. …' + String(x.cuenta).slice(-4) : '', x.depositante ? 'Depositó ' + x.depositante : '', x.referencia ? 'Ref. ' + x.referencia : ''].filter(Boolean);
     return `<div class="cbw-pp-f${x.estado !== 'pendiente' ? ' cerr' : ''}">
       ${u ? `<a class="cbw-pp-img" href="${esc(u)}" data-wa="${esc(x.media_path)}" data-visor="${esc(u)}" data-visor-tipo="${pdf ? 'pdf' : 'img'}" data-visor-nombre="Comprobante">${pdf ? `${ico('file')}<span>PDF</span>` : `<img src="${esc(u)}" data-wa="${esc(x.media_path)}" alt="" loading="lazy">`}</a>` : `<span class="cbw-pp-img">${ico('file')}</span>`}
-      <div class="cbw-pp-t"><b>${esc(x.nombre ? cbTitulo(x.nombre) : 'Teléfono ' + telFmt(x.tel))}</b>${x.monto ? ` <b class="cbw-pp-m">${cbL(x.monto)}</b>` : ' <span class="chip c-amber">Monto sin leer</span>'}
+      <div class="cbw-pp-t"><b>${esc(cbwCompTitulo(x))}</b>${x.monto ? ` <b class="cbw-pp-m">${cbL(x.monto)}</b>` : ' <span class="chip c-amber">Monto sin leer</span>'}
         <div class="small">${esc(datos.join(' · '))}</div>
-        <div class="small muted">Recibido ${esc(waDiaTxt(x.recibido).toLowerCase())}, ${new Date(x.recibido).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' })}${x.clave ? '' : ' · no es un cliente en mora de Cobro'}</div>
+        <div class="small muted">Recibido ${esc(waDiaTxt(x.recibido).toLowerCase())}, ${new Date(x.recibido).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' })}${!rem && !c && x.clave ? ' · no está en su lista de mora' : ''}</div>
+        ${rem ? `<div class="small muted cbw-pp-r">${rem}</div>` : ''}
+        ${sug.length ? `<div class="small cbw-pp-s">${ico('user', 'sm')}Sugerido: <b>${esc(sug.map(y => cbTitulo(y.nombre)).join(', '))}</b></div>` : ''}
         ${dup ? `<div class="small cb-err">Parece repetido: misma referencia y monto que otro comprobante${dup.estado === 'posteado' ? ' ya posteado' : ''}.</div>` : ''}
         ${x.notas ? `<div class="small muted">${esc(x.notas)}</div>` : ''}
         ${x.estado !== 'pendiente' ? `<div class="small muted">${x.estado === 'posteado' ? 'Posteado' : 'Descartado'}${x.cerrado_nombre ? ' por ' + esc(x.cerrado_nombre.split(' ')[0]) : ''}${x.motivo ? ' · ' + esc(x.motivo) : ''}</div>` : ''}</div>
@@ -360,21 +416,29 @@ async function cbwVerPago(id){
   const x = CBW.comp.find(y => y.id === id); if (!x) return;
   await firmarWa([x.media_path]);
   const u = x.media_path && CBW.urls[x.media_path], pdf = /pdf/i.test(x.media_mime || x.media_path || '');
-  const c = x.clave && (CB.d?.clientes || []).find(y => y.k === x.clave);
+  const c = cbwCompCliente(x), rem = cbwRemitente(x, c), sug = c ? [] : cbwSugeridos(x);
   const dup = x.duplicado_de && CBW.comp.find(y => y.id === x.duplicado_de);
   const dato = (t, v) => `<div class="cbw-vp-d"><span>${t}</span><b>${v ? esc(v) : '<span class="muted">Sin leer</span>'}</b></div>`;
   const w = dialogo(`<div class="cbw-vp">
       <div class="cbw-vp-img">${u ? pdf ? `<a class="mt-b gh" href="${esc(u)}" data-wa="${esc(x.media_path)}" data-visor="${esc(u)}" data-visor-tipo="pdf" data-visor-nombre="Comprobante">${ico('file')}Abrir PDF</a>`
         : `<img src="${esc(u)}" alt="" data-wa="${esc(x.media_path)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-nombre="Comprobante" title="Toque para acercar">` : '<div class="small muted">No se encontró la foto del comprobante.</div>'}</div>
-      <div class="cbw-vp-t"><div class="cbw-vp-n">${esc(x.nombre ? cbTitulo(x.nombre) : 'Teléfono ' + telFmt(x.tel))}</div>
+      <div class="cbw-vp-t"><div class="cbw-vp-n">${esc(cbwCompTitulo(x))}</div>
         <div class="cbw-vp-m">${x.monto ? cbL(x.monto) : '<span class="chip c-amber">Monto sin leer</span>'}</div>
         ${dato('Fecha', x.fecha ? rfFd(x.fecha) : '')}${dato('Banco', x.banco)}${dato('Cuenta', x.cuenta ? '…' + String(x.cuenta).slice(-4) : '')}${dato('Depositó', x.depositante)}${dato('Referencia', x.referencia)}
-        <div class="small muted" style="margin-top:8px">Recibido ${esc(waDiaTxt(x.recibido).toLowerCase())}, ${new Date(x.recibido).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' })}${c ? '' : ' · no es un cliente en mora de Cobro'}</div>
+        <div class="small muted cbw-pp-r" style="margin-top:8px">Recibido ${esc(waDiaTxt(x.recibido).toLowerCase())}, ${new Date(x.recibido).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' })}${rem ? ' · ' + rem : !c && x.clave ? ' · no está en su lista de mora' : ''}</div>
+        ${x.asignado_en && c ? `<div class="small muted" style="margin-top:4px">Cliente elegido${x.asignado_nombre ? ' por ' + esc(x.asignado_nombre.split(' ')[0]) : ''}</div>` : ''}
+        ${sug.length ? `<div class="cbw-vp-s"><div class="small muted">Coincide${sug.length > 1 ? 'n' : ''} con quien depositó${ii('Es solo una sugerencia por el nombre de quien depositó. Confirme con el cliente o con quien reenvió el comprobante antes de postear.', 'Cliente sugerido')}</div>${sug.map(y => `<button class="mt-b gh" data-vsug="${esc(y.k)}">${ico('user', 'sm')}Es de ${esc(cbTitulo(y.nombre))}</button>`).join('')}</div>` : ''}
         ${dup ? `<div class="small cb-err" style="margin-top:6px">Parece repetido: misma referencia y monto que otro comprobante${dup.estado === 'posteado' ? ' ya posteado' : ''}.</div>` : ''}
         ${x.notas ? `<div class="small muted" style="margin-top:6px">${esc(x.notas)}</div>` : ''}
-        <div class="cbw-vp-b">${c ? `<button class="mt-b" data-vpost>${ico('check', 'sm')}Postear</button>` : ''}<button class="mt-b gh" data-vdesc>No es pago</button></div></div></div>`, { pantalla:'Ver pago' });
+        <div class="cbw-vp-b">${c ? `<button class="mt-b" data-vpost>${ico('check', 'sm')}Postear</button><button class="mt-b gh" data-velegir>${ico('user', 'sm')}Cambiar cliente</button>` : `<button class="mt-b" data-velegir>${ico('user', 'sm')}Elegir cliente</button>`}<button class="mt-b gh" data-vdesc>No es pago</button></div></div></div>`, { pantalla:'Ver pago' });
   w.querySelector('.dlg-in').classList.add('cbw-vp-in');
   const bp = w.querySelector('[data-vpost]'); if (bp) bp.onclick = () => run(bp, async () => { await cerrarDialogo(w); await cbwPostear(id); });
+  const be = w.querySelector('[data-velegir]'); if (be) be.onclick = () => run(be, async () => { await cerrarDialogo(w); cbwElegirDlg(id); });
+  w.querySelectorAll('[data-vsug]').forEach(b => b.onclick = () => run(b, async () => {
+    const y = (CB.d?.clientes || []).find(z => z.k === b.dataset.vsug); if (!y) return;
+    await cbwCompAsignar(x, y); await cerrarDialogo(w);
+    toast(`Pago de ${cbTitulo(y.nombre)}: ya lo puede postear`); pintarCobro(); cbwVerPago(id);
+  }));
   const bd = w.querySelector('[data-vdesc]'); bd.onclick = () => run(bd, async () => {
     const mo = prompt('¿Por qué no es un pago? (opcional)', ''); if (mo === null) return;
     await cbwCompCerrar(id, 'descartado', mo); await cerrarDialogo(w); pintarCobro(); toast('Comprobante descartado');
