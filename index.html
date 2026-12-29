@@ -1797,6 +1797,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-29.0100', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'Ubicaciones en los chats de WhatsApp', r:['asistente','asesor','gestor','admin'], pop:false,
+      d:'Cuando el cliente manda su ubicación por WhatsApp, en el chat sale un mapa pequeño con el punto. Al tocarlo se abre en Google Maps. Funciona en la bandeja de créditos y en las de cobro.' } ] },
   { v:'2026-12-27.0400', f:'27 de diciembre de 2026', items:[
     { i:'•', t:'Recordatorios de WhatsApp por grupo', r:['gestor','admin'], pop:false,
       d:'En Cobro > Cartera y clientes hay tres botones para mandar el recordatorio de WhatsApp a todo un grupo: «Pagan hoy» (cuota que vence hoy o promesa para hoy), «En gracia» (1 a 3 días de atraso) y «En mora». Antes de enviar se ve quién lo recibe y quién no, y por qué. Salen poco a poco desde el número de cobro del gestor de cada cliente, aunque se cierre la app, y se pueden detener. No se manda a quien ya pagó o prometió hoy, ni a quien pidió que no le escriban. El administrador puede encender un envío automático diario por grupo (empieza apagado).' }]},
