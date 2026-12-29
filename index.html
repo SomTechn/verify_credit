@@ -1767,7 +1767,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/reingresos.js?v=3"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=44"></script>
-<script src="modulos/auto-analisis.js?v=8"></script>
+<script src="modulos/auto-analisis.js?v=9"></script>
 <script src="modulos/caja.js?v=8"></script>
 <script src="modulos/reportes.js?v=5"></script>
 <script src="modulos/incobrables.js?v=4"></script>
@@ -1787,7 +1787,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-29.0400';
+const APP_VER = '2026-12-29.0500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1798,6 +1798,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-29.0500', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'Versión de prueba: análisis automático más exacto', r:['analista','admin'], pop:false,
+      d:'Solo en la versión de prueba. El análisis automático cuenta el saldo de los préstamos de VerifyCredit que YIT todavía no muestra (en un refinanciamiento ya no cuenta el préstamo viejo de YIT), resta la mora del disponible y, si se sube la lista de pagos de YIT en Cobro > Cargar archivos, usa la fecha real de cada pago para los tardíos. En la misma pantalla el administrador pone la fecha en que YIT corrija la hora de su reporte.' } ] },
   { v:'2026-12-29.0400', f:'29 de diciembre de 2026', items:[
     { i:'•', t:'Empleados y comprobantes reenviados en Cobro', r:['gestor','analista','admin'], pop:false,
       d:'Los números registrados como empleados en el WhatsApp de créditos salen con su nombre y el maletín en el WhatsApp de cobro (con filtro «Empleados») y en Pagos por postear. Si un empleado o un número desconocido reenvía un comprobante, queda sin cliente: se ve quién lo reenvió, se sugiere el cliente por el nombre de quien depositó y en «Ver pago» se elige el cliente antes de postear. Si lo manda un cliente desde su número, el pago es de ese cliente aunque la cuenta que pagó sea de otra persona. El mismo depositante con otra referencia es otro pago, no un repetido.' } ] },
@@ -8230,6 +8233,16 @@ async function cbLeer(file){
     const pk = (r, ...ns) => { for (const n of ns) if (n in idx) return r[idx[n]]; return null; };
     const rows = a.slice(hi + 1).filter(r => r && r[idx.cliente] != null && String(r[idx.cliente]).trim() !== '');
     const fs = file.name.match(/\d{4}-\d{2}-\d{2}/g) || [];
+    // (29-dic-2026, Somar) Lista de pagos de YIT: el único reporte de pagos, se baja por mes contable. Trae la fecha real del pago.
+    if ('valor' in idx && 'registrado' in idx && 'fecha' in idx && !('fechacuota' in idx)){
+      const reg = v => { if (v == null || v === '') return null;
+        if (v instanceof Date && !isNaN(v)) return `${rfISO(v)} ${String(v.getHours()).padStart(2, '0')}:${String(v.getMinutes()).padStart(2, '0')}:${String(v.getSeconds()).padStart(2, '0')}`;
+        const m = String(v).trim().match(/^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/); return m ? `${m[1]} ${m[2].padStart(2, '0')}:${m[3]}:${m[4] || '00'}` : null; };
+      const data = rows.map(r => ({ c:String(pk(r, 'cliente')).trim(), t:String(pk(r, 'tipo') || '').trim(), v:rfNum(pk(r, 'valor')), f:rfISO(pk(r, 'fecha')),
+        r:reg(pk(r, 'registrado')), caja:String(pk(r, 'caja') || '').trim(), cart:String(pk(r, 'cartera') || '').trim(), u:String(pk(r, 'usuario') || '').trim() })).filter(x => x.f && x.v > 0);
+      const fechas = data.map(x => x.f).sort();
+      return { kind:'pagos', name:file.name, rows:data, desde:fechas[0], hasta:fechas[fechas.length - 1] };
+    }
     if ('fechacuota' in idx){
       if (!['balancetotal', 'montopendientetotal', 'balance'].some(n => n in idx)) throw new Error(`${file.name}: no trae la columna "Balance total".`);
       const data = rows.map(r => ({ c:String(pk(r, 'cliente')).trim(), m:String(pk(r, 'modalidad', 'tipo') || '').trim(), f:rfISO(pk(r, 'fechacuota')),
@@ -8249,19 +8262,42 @@ async function cbLeer(file){
   return { kind:'desconocido', name:file.name, rows:[] };
 }
 const cbCicloIni = d => { const [y, m, dd] = d.split('-').map(Number); const t = dd >= 9 ? new Date(y, m - 1, 9) : new Date(y, m - 2, 9); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-09`; };
+// (29-dic-2026, Somar) Ajuste por la hora de YIT: el proveedor quedó de corregir la hora del reporte de cuotas. Cuando lo
+// corrija, el administrador pone la fecha y desde ahí ya no se ajustan cuotas nuevas (las de antes quedan como estaban).
+// Si después de esa fecha siguen saliendo cuotas con el sobrante, se avisa aquí.
+async function cbHoraPintar(box){
+  if (!box) return;
+  let e; try { e = await rpc('cobro_ajuste_hora_estado'); } catch(err){ box.innerHTML = ''; return; }
+  if (!box.isConnected) return;
+  const adm = rol() === 'admin';
+  const info = ii(`<p>YIT deja un sobrante en cuotas de solo interés pagadas de noche, porque su reporte usa otra hora. VerifyCredit las toma como pagadas.</p><p>Cuando el proveedor lo corrija, ponga aquí la fecha de la corrección: desde ese día ya no se ajustan cuotas nuevas y las de antes quedan como estaban. Sin fecha todo sigue igual.</p>`, 'Ajuste por la hora de YIT');
+  const estado = e.corregida_desde ? `Corregida desde el ${rfFd(e.corregida_desde)}` : 'Activo';
+  const aviso = e.corregida_desde && e.nuevas_con_sobrante ? `<div class="small" style="margin-top:4px;color:var(--amber)">${e.nuevas_con_sobrante} cuota(s) del ${rfFd(e.carga_fecha)} todavía traen el sobrante: puede que YIT no lo haya corregido del todo.</div>` : '';
+  box.innerHTML = `<div class="ob-item"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <span class="small"><b>Ajuste por la hora de YIT</b>${info} · ${esc(estado)}${e.ajustadas ? ` · ${e.ajustadas} cuota(s), ${rfL0(e.monto)} el ${rfFd(e.carga_fecha)}` : ''}</span>
+      ${adm ? `<span class="row" style="gap:6px"><input id="cbHoraF" type="date" max="${hoyHN()}" value="${e.corregida_desde || ''}" style="width:auto;padding:4px 8px">
+        <button class="btn sm" id="cbHoraG">Guardar</button>${e.corregida_desde ? '<button class="btn sm ghost" id="cbHoraQ">Quitar</button>' : ''}</span>` : ''}</div>${aviso}</div>`;
+  const guardar = async (b, v) => run(b, async () => { await rpc('cobro_ajuste_hora_guardar', { p_desde:v }); toast(v ? `Corrección de hora guardada desde el ${rfFd(v)}` : 'Se quitó la fecha: el ajuste sigue como antes'); cbHoraPintar(box); });
+  const bg = box.querySelector('#cbHoraG'), bq = box.querySelector('#cbHoraQ');
+  if (bg) bg.onclick = ev => { const v = box.querySelector('#cbHoraF').value; if (!v) return toast('Elija la fecha de la corrección', true); guardar(ev.target, v); };
+  if (bq) bq.onclick = ev => guardar(ev.target, null);
+}
 function cbCargaDlg(){
-  const KIND = { cuotas:['Cuotas pendientes','c-blue'], prestamos:['Lista de préstamos','c-green'], metas:['Cuotas del ciclo (meta)','c-amber'], desconocido:['No reconocido','c-red'] };
+  const KIND = { cuotas:['Cuotas pendientes','c-blue'], prestamos:['Lista de préstamos','c-green'], metas:['Cuotas del ciclo (meta)','c-amber'], pagos:['Lista de pagos','c-violet'], desconocido:['No reconocido','c-red'] };
   const P = CB.d?.params || {};
   let st = [];
   const w = dialogo(`<h3 style="margin-top:0">Cargar archivos del día</h3>
     <div class="small muted">Suba los 3 archivos del sistema (el tipo se detecta solo):<br>
       1. <b>Reporte de cuotas pendientes</b> desde el 1 de enero hasta hoy.<br>2. <b>Lista de préstamos</b> de todas las carteras.<br>Puede incluir Recuperación, Investigación e Incobrables: se separan solas, van al módulo Incobrables y no cuentan en Cobro.<br>3. <b>Reporte de cuotas del ciclo</b> (desde el 9) para la meta: trae cuotas pagadas y pendientes.<br>
+      4. <b>Lista de pagos</b> (opcional, por mes contable) ${ii('Es el reporte de pagos de YIT. Trae la fecha real de cada pago: el análisis automático la usa para contar los pagos tardíos, porque Cobro detecta los pagos el día en que se sube el reporte de cuotas. Se puede subir sola y repetirla: los pagos que ya estaban no se duplican.', 'Lista de pagos')}<br>
       Si vuelve a subir el mismo día se reemplaza lo de ese día. Los pagos se detectan comparando con el reporte de cuotas del día anterior.</div>
     <label class="btn ghost" style="display:block;text-align:center;margin-top:10px">${ico('file', 'sm')} Elegir archivos<input id="cbFiles" type="file" accept=".xlsx,.xls,.csv" multiple hidden></label>
     <div id="cbSt" style="margin-top:8px"></div>
     <label class="f">Fecha del reporte</label><input id="cbFecha" type="date" max="${hoyHN()}" value="${hoyHN()}">
+    <div id="cbHora" style="margin-top:12px"></div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="cbSubir" disabled>Cargar</button></div>`);
   const q = s => w.querySelector(s);
+  cbHoraPintar(q('#cbHora'));
   const resumen = f => {
     if (f.kind === 'cuotas'){
       const niv = x => /^NIVEL/i.test(x.m), ip = x => niv(x) ? Math.max(0, x.bt - x.cap) : x.bt;
@@ -8280,6 +8316,11 @@ function cbCargaDlg(){
       const cli = new Set(f.rows.map(x => rfKey(x.c))), por = {}; f.rows.forEach(x => por[x.cart || 'Sin cartera'] = (por[x.cart || 'Sin cartera'] || 0) + 1);
       return { txt:`${f.rows.length} préstamos de ${cli.size} clientes${Object.entries(por).map(([c, n]) => `<br><span class="muted">${esc(c)}: ${n}</span>`).join('')}`,
                av:Object.keys(por).length < 3 ? ['La lista trae pocas carteras: revise que se haya bajado con todas.'] : [] };
+    }
+    if (f.kind === 'pagos'){
+      const cli = new Set(f.rows.map(x => rfKey(x.c))), sinReg = f.rows.filter(x => !x.r).length;
+      return { txt:`${f.rows.length} pagos de ${cli.size} clientes · ${rfFd(f.desde)} a ${rfFd(f.hasta)} · ${rfL0(cbSum(f.rows, x => x.v))}`,
+               av:sinReg ? [`${sinReg} pago(s) no traen la hora de registro y no se podrán juntar con lo que detecta Cobro.`] : [] };
     }
     return { txt:'No se reconoció el archivo. Debe ser el reporte de cuotas o la lista de préstamos del sistema.', av:[] };
   };
@@ -8308,7 +8349,12 @@ function cbCargaDlg(){
   q('#cbSubir').onclick = ev => run(ev.target, async () => {
     const g = k => st.find(f => f.kind === k), fecha = q('#cbFecha').value || hoyHN();
     if (fecha > hoyHN()) throw new Error('La fecha del reporte no puede ser posterior a hoy');
-    const nombresC = [...new Set(st.flatMap(f => (f.rows || []).map(r => r.cart)).filter(Boolean))];
+    // La lista de pagos se guarda aparte (se puede subir sola) y no crea carteras
+    const pg = g('pagos'), resto = ['cuotas', 'prestamos', 'metas'].some(k => g(k));
+    const rp = pg ? await rpc('yit_pagos_lista_cargar', { p_filas:pg.rows, p_archivo:pg.name }) : null;
+    const txtPg = rp ? `Lista de pagos: ${rp.nuevos} pago(s) nuevo(s)${rp.repetidos ? ` y ${rp.repetidos} que ya estaban` : ''}, del ${rfFd(rp.desde)} al ${rfFd(rp.hasta)}` : '';
+    if (!resto){ await cerrarDialogo(w); toast(txtPg); return; }
+    const nombresC = [...new Set(st.filter(f => f.kind !== 'pagos').flatMap(f => (f.rows || []).map(r => r.cart)).filter(Boolean))];
     const nuevas = nombresC.length ? await rpc('cobro_carteras_asegurar', { p_nombres:nombresC }) : [];
     if (nuevas && nuevas.length) toast(`Carteras nuevas creadas: ${nuevas.join(', ')}. Asígnelas a un gestor en Usuarios.`);
     const r = await rpc('cobro_cargar', { p_fecha:fecha, p_cuotas:g('cuotas')?.rows || null, p_prestamos:g('prestamos')?.rows || null, p_metas:g('metas')?.rows || null,
@@ -8316,7 +8362,7 @@ function cbCargaDlg(){
     await cerrarDialogo(w); await cbCargar(true); if (S.tab === 'cobro') pintarCobro();
     // Refinanciar toma el corte de esta carga
     rpc('refi_corte_sync').then(x => { if (x?.creado && RF.cargado) rfCargar(true).then(() => { if (S.tab === 'refi') rfPintar(); }); }).catch(() => {});
-    toast(`Cargado el ${rfFd(r.fecha)}: ${r.clientes} clientes con cuotas pendientes${r.pagos ? `, ${r.pagos} pago(s) detectado(s)` : ''}${r.ajuste_hora ? `. ${r.ajuste_hora} cuota(s) de solo interés pagadas de noche se tomaron como pagadas (YIT les dejaba un sobrante por la hora)` : ''}${r.fuera_prestamos ? `. ${r.fuera_prestamos} préstamo(s) de otras carteras pasaron a Incobrables` : ''}${r.yit_vc?.pasados ? `. ${r.yit_vc.pasados} pago(s) pasaron a préstamos de VerifyCredit` : ''}${r.yit_vc?.cancelados_yit?.length ? `. ${r.yit_vc.cancelados_yit.length} préstamo(s) ya no están en YIT y siguen activos en VerifyCredit: revíselos` : ''}${r.yit_vc?.abonos_capital?.length ? `. ${r.yit_vc.abonos_capital.length} abono(s) a capital en YIT no se pasaron solos: revíselos` : ''}`);
+    toast(`Cargado el ${rfFd(r.fecha)}: ${r.clientes} clientes con cuotas pendientes${r.pagos ? `, ${r.pagos} pago(s) detectado(s)` : ''}${r.ajuste_hora ? `. ${r.ajuste_hora} cuota(s) de solo interés pagadas de noche se tomaron como pagadas (YIT les dejaba un sobrante por la hora)` : ''}${r.fuera_prestamos ? `. ${r.fuera_prestamos} préstamo(s) de otras carteras pasaron a Incobrables` : ''}${r.yit_vc?.pasados ? `. ${r.yit_vc.pasados} pago(s) pasaron a préstamos de VerifyCredit` : ''}${r.yit_vc?.cancelados_yit?.length ? `. ${r.yit_vc.cancelados_yit.length} préstamo(s) ya no están en YIT y siguen activos en VerifyCredit: revíselos` : ''}${r.yit_vc?.abonos_capital?.length ? `. ${r.yit_vc.abonos_capital.length} abono(s) a capital en YIT no se pasaron solos: revíselos` : ''}${txtPg ? `. ${txtPg}` : ''}`);
     if (typeof INC !== 'undefined') INC.d = null;
   });
 }

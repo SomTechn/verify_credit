@@ -7,6 +7,12 @@
 //  · Si falta un dato (pagos, comprobante, domicilio) lo dice en vez de inventarlo y el caso pasa al asesor de crédito.
 // Resultado: 'si' (todo en regla: podría ir directo a desembolso), 'revisar' (hay disponible pero falta algo: asesor)
 // o 'no' (no tiene disponible o no aplica). (27-dic-2026, Somar) Publicado en la versión principal.
+// (29-dic-2026, Somar: "Los cuatro arreglos") Con aa_datos:
+//  · Saldo: los préstamos de VerifyCredit que YIT todavía no muestra (YIT desembolsa 7 a 10 días después) cuentan con su saldo
+//    de VerifyCredit; si es un refinanciamiento, el préstamo viejo de YIT ya quedó pagado y no cuenta.
+//  · Mora: el disponible resta también la mora pendiente.
+//  · Fecha real del pago: Cobro detecta los pagos el día en que se sube el reporte de cuotas; con la lista de pagos de YIT
+//    cada pago toma su fecha real para contar los tardíos.
 
 const aaOn = () => true;
 const AA_VIGENCIA_DIAS = 365, AA_MIN_PAGO = 50;
@@ -23,12 +29,13 @@ async function aaCargar(x){
   const c = (x.f && x.f.cliente) || {}, nombre = c.nombre || x.nombre || '', dni = String(c.dni || x.dni || '').replace(/\D/g, '');
   const clave = String(c.cod_yit || '').trim() || (nombre ? rfKey(nombre) : '');
   const fmt = dni.length === 13 ? `${dni.slice(0, 4)}-${dni.slice(4, 8)}-${dni.slice(8)}` : null;
-  const [cobro, hist, sols] = await Promise.all([
+  const [cobro, hist, sols, extra] = await Promise.all([
     clave ? rpc('refi_revision_cobro', { p_clave:clave, p_desde:'2020-01-01' }).catch(() => null) : null,
     (dni || nombre) ? rpc('hist_buscar', { p_dni:dni, p_nombre:nombre, p_tels:[] }).catch(() => null) : null,
-    fmt ? sb.from('solicitudes').select('id,codigo,tipo,estado,creado_en,tipo_pago,rubro_especial,verificado_en,actualizar_domicilio').in('dni', [fmt, dni]).order('creado_en', { ascending:false }).then(r => r.data || []).catch(() => []) : []
+    fmt ? sb.from('solicitudes').select('id,codigo,tipo,estado,creado_en,tipo_pago,rubro_especial,verificado_en,actualizar_domicilio').in('dni', [fmt, dni]).order('creado_en', { ascending:false }).then(r => r.data || []).catch(() => []) : [],
+    clave ? rpc('aa_datos', { p_clave:clave, p_desde:'2020-01-01' }).catch(() => null) : null
   ]);
-  D.cobro = cobro; D.sols = sols || [];
+  D.cobro = cobro; D.sols = sols || []; D.ex2 = extra || null;
   const hs = (hist && hist.clientes || []).filter(h => h.fuente === 'actual' && (h.por_dni || h.por_nombre));
   D.hist = hs.find(h => h.por_dni) || hs[0] || null;
   const ids = D.sols.map(s => s.id);
@@ -68,6 +75,21 @@ function aaPagosPlan(pr, tol){
   }
   return out;
 }
+// Fecha real de los pagos que detectó Cobro (29-dic-2026). Cobro fecha cada pago el día de la carga en que lo vio. Cada pago de
+// la lista de YIT se junta con la primera carga en que Cobro detectó un pago del cliente después de que se registró en YIT
+// (hasta 6 días después). El día de pago toma la fecha del pago más grande que le tocó.
+function aaFechasReales(A){
+  const out = {}; if (!A) return out;
+  const ls = (A.lista_pagos || []).filter(l => l.registrado && l.fecha).map(l => ({ ...l, usado:false }));
+  (A.dias_cobro || []).forEach(d => {
+    if (!d.hasta) return;
+    const min = aaMas(d.fecha, -6), cs = ls.filter(l => !l.usado && l.registrado <= d.hasta && l.registrado.slice(0, 10) >= min && l.fecha <= d.fecha);
+    if (!cs.length) return;
+    cs.forEach(l => l.usado = true);
+    out[d.fecha] = cs.slice().sort((a, b) => b.valor - a.valor || a.fecha.localeCompare(b.fecha))[0].fecha;
+  });
+  return out;
+}
 function aaPagos(D){
   const tol = +(S.params?.refi_tolerancia) || 150, desde = D.cobro?.pagos_desde || '2026-11-30', xs = [];
   const add = (p, de) => { if (!p.fecha || !p.cuota) return;
@@ -75,13 +97,14 @@ function aaPagos(D){
     xs.push({ ...p, de }); };
   // 1) Reporte diario de YIT (Cobro): un pago por día; cuenta para la cuota que recibió la mayor parte (si empata, la más vieja).
   //    Los ajustes de centavos (menos de L 50 en el día) no son pagos.
-  const porDia = {};
+  const porDia = {}, real = aaFechasReales(D.ex2);
   (D.cobro?.pagos || []).forEach(g => { const k = g.fecha_pago; if (!k || !g.fecha_cuota) return; const o = porDia[k] || (porDia[k] = { fecha:k, valor:0, q:{} });
     o.valor += +g.monto || 0; o.q[g.fecha_cuota] = (o.q[g.fecha_cuota] || 0) + (+g.monto || 0); });
   const cobroDias = [];
   Object.values(porDia).filter(o => o.valor >= AA_MIN_PAGO).forEach(o => {
     const cuota = Object.entries(o.q).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
-    cobroDias.push(o.fecha); add({ fecha:o.fecha, valor:Math.round(o.valor * 100) / 100, cuota, doc:'', accion:'Cobro' }, 'Cobro'); });
+    const f = real[o.fecha] || o.fecha;
+    cobroDias.push(f); add({ fecha:f, valor:Math.round(o.valor * 100) / 100, cuota, doc:'', accion:'Cobro', real:!!real[o.fecha], carga:o.fecha }, 'Cobro'); });
   // 2) Préstamos de YIT copiados con plan completo: los pagos de antes del reporte diario (y los que el reporte no trae)
   const prs = (D.f?.prestamos || []);
   prs.filter(p => p.origen === 'importado_yit' && p.yit_plan_completo).forEach(p => aaPagosPlan(p, tol)
@@ -96,6 +119,7 @@ function aaPagos(D){
 function aaPrestamosHist(D){
   const h = (D.hist?.prestamos || []).filter(p => p.fecha && +p.monto > 0 && !p.arreglo && !/arreglo/i.test(p.modalidad || '')).map(p => ({ fecha:p.fecha, monto:+p.monto, modalidad:p.modalidad || '', cancelado:!!p.cancelado }));
   (D.f?.prestamos || []).filter(p => p.origen !== 'importado_yit' && p.estado !== 'anulado' && p.fecha_desembolso).forEach(p => { if (!h.some(x => x.fecha === p.fecha_desembolso && Math.abs(x.monto - +p.monto) < 1)) h.push({ fecha:p.fecha_desembolso, monto:+p.monto, modalidad:`${p.modalidad || ''} ${p.frecuencia || ''}` }); });
+  (D.ex2?.vc_pendientes || []).forEach(p => { if (!h.some(x => x.fecha === p.fecha && Math.abs(x.monto - +p.monto) < 1)) h.push({ fecha:p.fecha, monto:+p.monto, modalidad:'' }); });
   return h.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 function aaLimite(D){
@@ -158,13 +182,18 @@ function aaAnalizar(D){
   const cart = aaCartera(D), sinRefi = !!(cart && cart.sin_refinanciamiento);
   const bloq = /bloqueado|vetado/i.test(c.estado_credito || '') || !!(D.hist && (D.hist.bloqueado || D.hist.incobrable));
   const L0 = aaLimite(D), ING = aaIngreso(D), DOM = aaDomicilio(D);
-  const saldo = +(D.cobro?.saldo_capital) || 0, intereses = +(D.cobro?.intereses) || 0, activo = saldo > 0;
+  // Saldo que cuenta: el de YIT más los préstamos de VerifyCredit que YIT todavía no muestra. Si uno de esos es un
+  // refinanciamiento, el préstamo viejo de YIT ya quedó pagado con él: su saldo, intereses, mora y atraso no cuentan.
+  const A = D.ex2 || {}, vcP = A.vc_pendientes || [], reemp = !!A.yit_reemplazado, sum = (xs, k) => xs.reduce((t, x) => t + (+x[k] || 0), 0);
+  const yit = { saldo:reemp ? 0 : +(D.cobro?.saldo_capital) || 0, intereses:reemp ? 0 : +(D.cobro?.intereses) || 0, mora:reemp ? 0 : +A.mora || 0 };
+  const saldo = yit.saldo + sum(vcP, 'saldo'), intereses = Math.round((yit.intereses + sum(vcP, 'intereses')) * 100) / 100;
+  const mora = Math.round((yit.mora + sum(vcP, 'mora')) * 100) / 100, activo = saldo > 0;
   const ultPr = L0.prs[L0.prs.length - 1];
   const frec = pgFrec((ultPr && ultPr.modalidad) || c.frecuencia_pago || '');
   const pagos = aaPagos(D);
   const prom = ING.usa ? ING.usa.prom : 0;
   const s = { tipo:activo ? 'refinanciamiento' : 'reingreso', fecha_ingreso:L0.ingreso, ultimo_aumento:prom ? (L0.aum ? L0.aum.f : null) : hoy,
-    limite_actual:L0.lim.v, saldo_capital:saldo, saldo_intereses:intereses, pagos_historial:pagos, tipo_pago:frec, plan_pago:'insoluto', rubro_especial:!!(ING.usa && ING.usa.rubro) };
+    limite_actual:L0.lim.v, saldo_capital:saldo, saldo_intereses:intereses + mora, pagos_historial:pagos, tipo_pago:frec, plan_pago:'insoluto', rubro_especial:!!(ING.usa && ING.usa.rubro) };
   const X = calcRefi(s, { promedio:prom });
   const noAplicaDesde = +(P.refi_tardios_no_aplica) || 2;
   // historial de pagos: cuántos de los últimos N hay. Si el préstamo es nuevo y están todos sus pagos, se analizan los que tenga.
@@ -175,7 +204,7 @@ function aaAnalizar(D){
   if (sinRefi) bloqueos.push(`${cart.nombre}: cartera sin refinanciamiento`);
   if (bloq) bloqueos.push('Crédito bloqueado o vetado');
   if (!L0.lim.v) bloqueos.push('Sin límite de crédito');
-  const at = D.cobro?.atraso, diasAt = at && at.desde ? diasEntre(at.desde, D.cobro.carga_fecha || hoy) : 0;
+  const at = reemp ? null : D.cobro?.atraso, diasAt = at && at.desde ? diasEntre(at.desde, D.cobro.carga_fecha || hoy) : 0;
   if (at && diasAt >= (P.bloqueo_dias_atraso ?? 45)) bloqueos.push(`${diasAt} días de atraso en Cobro`);
   if (PA.tard >= noAplicaDesde) bloqueos.push(`${PA.tard} pagos tardíos en los últimos ${PA.n}`);
   if (X.dictamen === 'RECHAZADO') X.motivos.forEach(m => bloqueos.push(m.charAt(0).toUpperCase() + m.slice(1)));
@@ -191,17 +220,24 @@ function aaAnalizar(D){
   if (!activo && !(D.cobro?.pagos || []).length && !pagos.length) avisos.push('Sin préstamo activo: se analiza como reingreso');
   const disponible = Math.max(0, Math.round(X.disponible));
   const estado = bloqueos.length ? 'no' : faltas.length ? 'revisar' : 'si';
-  return { estado, disponible, limite:X.limCalc, limAct:L0.lim.v, limDe:L0.lim.de, saldo, intereses, activo, tipo:s.tipo, frec, cart, X, PA, pagos, huecos,
+  return { estado, disponible, limite:X.limCalc, limAct:L0.lim.v, limDe:L0.lim.de, saldo, intereses, mora, vcP, reemp, refiF:A.refi_pendiente, yit, activo, tipo:s.tipo, frec, cart, X, PA, pagos, huecos,
     aum:L0.aum, ingreso:L0.ingreso, ING, DOM, faltas:[...new Set(faltas)], bloqueos:[...new Set(bloqueos)], avisos, sinProm:!prom,
     conComp: !prom && X.dictamen === 'RECHAZADO' && X.motivos.every(m => /disponible/.test(m)) };
 }
 
 // ---------- Pantalla ----------
 const AA_EST = { si:['ve', 'Disponible', 'Puede pasar directo a desembolso.'], revisar:['am', 'Disponible, revisar', 'Pasa al asesor de crédito para completar lo que falta.'], no:['ro', 'No disponible', ''] };
+// Cuántos pagos de Cobro tienen la fecha real de la lista de pagos de YIT
+function aaRealTxt(R){
+  const c = R.pagos.filter(p => p.de === 'Cobro'), r = c.filter(p => p.real), mov = r.filter(p => p.fecha !== p.carga).length;
+  if (!c.length) return '';
+  return r.length ? `Fecha real del pago según la lista de pagos de YIT en ${r.length} de ${c.length} pagos del reporte diario${mov ? ` (${mov} con fecha antes del día en que se detectaron)` : ''}. `
+    : 'La lista de pagos de YIT no cubre estos pagos: se toma el día en que se subió el reporte de cuotas. ';
+}
 function aaChecks(R){
   const P = R.PA, RG = reglasCredito(), ck = [];
   const tard = !R.pagos.length ? ['am', 'Sin pagos'] : P.tard >= (+(S.params?.refi_tardios_no_aplica) || 2) ? ['ro', `${P.tard} tardíos`] : P.tard ? ['am', `${P.tard} tardío`] : R.huecos ? ['am', `${P.rev.length} de ${P.n} pagos`] : ['ve', 'Sin tardíos'];
-  ck.push({ t:'Pagos', c:tard[0], v:tard[1], i:`Últimos ${P.n} pagos ${R.frec === 'Mensual' ? 'mensuales' : 'quincenales'}: ${P.rev.length} con fecha de cuota${P.tard ? `, ${P.tard} después de los ${RG.tard} días de gracia` : ''}${P.maxDif > 0 ? `, mayor atraso ${P.maxDif} días` : ''}. Salen del reporte diario de YIT (desde el 30/11/2026), del plan de pagos de los préstamos copiados de YIT y de los préstamos de VerifyCredit. No se usan los análisis de Refinanciar.` });
+  ck.push({ t:'Pagos', c:tard[0], v:tard[1], i:`Últimos ${P.n} pagos ${R.frec === 'Mensual' ? 'mensuales' : 'quincenales'}: ${P.rev.length} con fecha de cuota${P.tard ? `, ${P.tard} después de los ${RG.tard} días de gracia` : ''}${P.maxDif > 0 ? `, mayor atraso ${P.maxDif} días` : ''}. Salen del reporte diario de YIT (desde el 30/11/2026), del plan de pagos de los préstamos copiados de YIT y de los préstamos de VerifyCredit. ${aaRealTxt(R)}No se usan los análisis de Refinanciar.` });
   const D = R.DOM;
   ck.push({ t:'Domicilio', c:!D ? 'am' : D.vigente ? 've' : 'am', v:!D ? 'Sin fecha' : D.vigente ? 'Vigente' : 'Vencido', i:D ? `Última actualización ${fechaDMY(D.f)} (${D.de}). Vale un año: ${D.vigente ? 'hasta' : 'venció el'} ${fechaDMY(D.vence)}.` : 'No hay verificación ni cambio de domicilio con fecha. Vale un año desde la última actualización.' });
   const I = R.ING.usa;
@@ -209,7 +245,10 @@ function aaChecks(R){
   const r100 = R.X.r100 && R.X.r100.aplica ? (R.X.r100.frena ? ` Se queda en 80%: ${R.X.r100.tard} tardíos desde el ${fechaDMY(R.X.r100.desde)}.` : R.X.r100.incompleto ? ' Faltan pagos para confirmar el 100%.' : ' Pasa al 100%.') : '';
   ck.push({ t:'Límite', c:R.limite > R.limAct ? 've' : 'gr', v:R.limite > R.limAct ? `Sube a ${L(R.limite)}` : 'Se mantiene', i:`Límite actual ${L(R.limAct)} (${R.limDe}). ${R.sinProm ? 'Sin ingreso vigente no hay aumento.' : `Peldaño: ${R.X.peldano}.`}${R.aum ? (R.aum.primero ? ` Sin aumentos desde su primer préstamo (${fechaDMY(R.aum.f)}).` : ` Último aumento ${fechaDMY(R.aum.f)} (${R.aum.de}).`) : ''}${r100} ${R.X.penTxt ? `Pagos: ${R.X.penTxt}.` : ''}` });
   const at = (R.faltas.find(f => /atrasada/.test(f)) || R.bloqueos.find(f => /atraso en Cobro/.test(f)));
-  ck.push({ t:'Cobro', c:at ? (R.bloqueos.includes(at) ? 'ro' : 'am') : 've', v:at ? 'Con atraso' : R.activo ? 'Al día' : 'Sin préstamo', i:at || (R.activo ? `Saldo ${L(R.saldo)}${R.intereses ? ` e intereses pendientes ${L(R.intereses)}` : ''} según el último reporte de YIT.` : 'No tiene préstamo activo en el último reporte de YIT.') });
+  const vcTxt = R.vcP.map(p => `${p.tipo === 'refinanciamiento' ? 'Refinanciamiento' : 'Préstamo'} de VerifyCredit del ${fechaDMY(p.fecha)} por ${L(p.monto)}, que YIT todavía no muestra: cuenta su saldo de ${L(p.saldo)}.`).join(' ')
+    + (R.reemp ? ` El préstamo de YIT de antes ya quedó pagado con el refinanciamiento del ${fechaDMY(R.refiF)}.` : '');
+  const saldoTxt = R.activo ? `Saldo ${L(R.saldo)}${R.intereses ? `, intereses pendientes ${L(R.intereses)}` : ''}${R.mora ? ` y mora ${L(R.mora)}` : ''}.${vcTxt ? ' ' + vcTxt : ' Según el último reporte de YIT.'}` : 'No tiene préstamo activo en el último reporte de YIT ni en VerifyCredit.';
+  ck.push({ t:'Cobro', c:at ? (R.bloqueos.includes(at) ? 'ro' : 'am') : 've', v:at ? 'Con atraso' : R.activo ? 'Al día' : 'Sin préstamo', i:at ? `${at}. ${saldoTxt}` : saldoTxt });
   return ck;
 }
 function aaHTML(R, op = {}){
@@ -218,14 +257,14 @@ function aaHTML(R, op = {}){
   const lista = R.estado === 'no' ? R.bloqueos : R.faltas;
   const porque = lista.length ? `<div class="aa-por">${lista.slice(0, 3).map(x => `<span>${esc(x)}</span>`).join('')}${lista.length > 3 ? `<span>y ${lista.length - 3} más</span>` : ''}</div>` : '';
   const nota = R.estado === 'no' && R.conComp ? 'Con comprobantes de ingreso nuevos se puede revisar un aumento.' : sub;
-  const info = ii(`<p>Lo calcula el sistema con las mismas reglas del análisis del analista: pagos tardíos (después de los días de gracia), escalones de límite y la regla del 100%. El domicilio y los comprobantes de ingreso valen un año.</p><p>Disponible = límite que le toca − saldo de capital − intereses pendientes. Si falta un dato, pasa al asesor de crédito.</p>`, 'Análisis automático');
+  const info = ii(`<p>Lo calcula el sistema con las mismas reglas del análisis del analista: pagos tardíos (después de los días de gracia), escalones de límite y la regla del 100%. El domicilio y los comprobantes de ingreso valen un año.</p><p>Disponible = límite que le toca − saldo de capital − intereses pendientes − mora. Si falta un dato, pasa al asesor de crédito.</p>`, 'Análisis automático');
   return `<section class="cl-card aa-card aa-${cls}${op.compacto ? ' aa-comp' : ''}">
     <div class="aa-top"><div class="aa-tit"><span class="cl-lbl">Análisis automático${info}</span></div>
       <div class="aa-est"><span class="cl-chip ${cls}">${tit}</span>${R.cart && R.cart.nombre ? `<span class="small muted">${esc(R.cart.nombre)} · ${R.tipo === 'reingreso' ? 'Reingreso' : 'Refinanciamiento'}</span>` : ''}</div></div>
     <div class="aa-nums">
       <div class="aa-n pri"><small>Disponible</small><b>${R.estado === 'no' ? L(0) : L(R.disponible)}</b></div>
       <div class="aa-n"><small>Límite</small><b>${L(R.limite || R.limAct)}</b></div>
-      <div class="aa-n"><small>Saldo</small><b>${L(Math.round((R.saldo + R.intereses) * 100) / 100)}</b></div>
+      <div class="aa-n"><small>Saldo</small><b>${L(Math.round((R.saldo + R.intereses + R.mora) * 100) / 100)}</b></div>
     </div>
     ${porque}${nota ? `<div class="small muted aa-nota">${esc(nota)}</div>` : ''}
     <div class="aa-cks">${ck.map(k => `<div class="aa-ck ${k.c}"><small>${esc(k.t)}${ii(esc(k.i), k.t)}</small><b>${esc(k.v)}</b></div>`).join('')}</div>
@@ -262,7 +301,7 @@ function aaPerfil(st){
   const t = `<p><b>${esc(est[1])}.</b>${R.cart && R.cart.nombre ? ` ${esc(R.cart.nombre)} · ${R.tipo === 'reingreso' ? 'Reingreso' : 'Refinanciamiento'}.` : ''}</p>`
     + (lista.length ? `<p>${R.estado === 'no' ? 'No disponible porque' : 'Falta'}:</p><ul>${lista.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : est[2] ? `<p>${esc(est[2])}</p>` : '')
     + `<ul>${cks}</ul>`
-    + `<p>Disponible = límite que le toca − saldo de capital − intereses pendientes (${L(Math.round((R.saldo + R.intereses) * 100) / 100)}).${guard !== lim ? ` Límite guardado en el perfil: ${L(guard)}.` : ''}</p>`;
+    + `<p>Disponible = límite que le toca − saldo de capital − intereses pendientes − mora (${L(Math.round((R.saldo + R.intereses + R.mora) * 100) / 100)}).${guard !== lim ? ` Límite guardado en el perfil: ${L(guard)}.` : ''}</p>`;
   const marca = R.estado === 'si' ? '' : ` · <b>${R.estado === 'no' ? 'No disponible' : 'Revisar'}</b>`;
   return { limite:lim, sub:`Disponible ${L(disp)}${marca}`, info:ii(t, 'Análisis automático') + ' <span class="beta-tag aa-beta">AUTO</span>' };
 }
