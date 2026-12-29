@@ -5,7 +5,7 @@
 // para abrirla en Google Maps. Lo usan la bandeja de créditos (index.html) y las de cobro (cobro-wa.js, cobro-bandeja.js).
 (function () {
   const css = `
-.wu{display:block;width:min(280px,64vw);border-radius:8px;overflow:hidden;background:#E8EEF5;color:inherit;text-decoration:none;margin-bottom:4px}
+.wu{display:block;width:min(300px,68vw);border-radius:8px;overflow:hidden;background:#E8EEF5;color:inherit;text-decoration:none;margin-bottom:4px}
 .wu-m{position:relative;height:140px;overflow:hidden;background:#DDE5EE}
 .wu-m img{position:absolute;width:256px;height:256px;max-width:none;user-select:none;-webkit-user-drag:none}
 .wu-p{position:absolute;left:50%;top:70px;width:26px;height:26px;margin:-26px 0 0 -13px;color:#E5372B;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
@@ -13,7 +13,7 @@
 .wu-t{display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,255,255,.55)}
 .wu-t>div{flex:1;min-width:0}
 .wu-t b{display:block;font-size:calc(14px + var(--fs,0px))}
-.wu-t small{display:block;font-size:calc(12px + var(--fs,0px));opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wu-t small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:calc(12px + var(--fs,0px));opacity:.75;overflow:hidden;overflow-wrap:anywhere}
 .wu-t u{flex:none;text-decoration:none;font-size:calc(12.5px + var(--fs,0px));font-weight:600;color:#1877F2}
 a.wu:hover .wu-t u{text-decoration:underline}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
