@@ -1787,7 +1787,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-29.0600';
+const APP_VER = '2026-12-29.0700';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1798,6 +1798,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-29.0700', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'El plazo ya no se puede quedar vacío', r:['asesor','analista','admin'], pop:false,
+      d:'En «Completar con el cliente» el plazo que eligió el cliente es obligatorio, porque sin él el préstamo no se crea al desembolsar. Si una solicitud llegó sin plazo, en Desembolso por transferencia se escoge y se guarda ahí mismo, y el administrador puede ponerlo en una desembolsada que se quedó sin préstamo para crearlo.' } ] },
   { v:'2026-12-29.0600', f:'29 de diciembre de 2026', items:[
     { i:'•', t:'App más liviana para la base de datos', r:['admin'], pop:false,
       d:'Después de la caída del mediodía: la bandeja de WhatsApp de créditos ya no vuelve a traer todos los chats cada 2 minutos, solo los que cambiaron (la lista completa se trae al abrir y cada hora). El WhatsApp de cobro se actualiza cada 30 segundos con la pantalla abierta (antes 12) y el contador de no leídos cada 2 minutos (antes 1). La base tiene índices nuevos para encontrar al cliente por su teléfono.' } ] },
@@ -12037,6 +12040,8 @@ function enlazarCuentaPrevia(s, refrescar){
     guardar(`${banco} ${n}`, e.currentTarget); };
   const q = c.querySelector('#cpQuitar'); if (q) q.onclick = e => guardar(null, e.currentTarget);
 }
+// Plazo obligatorio para crear el préstamo insoluto (el refinanciamiento solo interés no lleva plazo)
+const plazoObligatorio = s => ['nuevo', 'refinanciamiento', 'reingreso'].includes(s.tipo) && !(s.tipo === 'refinanciamiento' && s.plan_pago === 'solo_interes');
 function completarHTML(s){
   const nuevo = s.tipo === 'nuevo', pp = !nuevo && s.propuesta && !s.forma_desembolso ? s.propuesta : null;
   if (pp) s = { ...s, forma_desembolso:'transferencia', cuenta_banco:pp.cuenta, actualizar_domicilio:!!pp.act_domicilio, actualizar_trabajo:!!pp.act_trabajo,
@@ -12057,7 +12062,7 @@ function completarHTML(s){
     <div class="grid2"><div><label class="f">Monto del préstamo (máx. ${L(s.monto_aprobado)})</label>
       <input id="cMonto" inputmode="decimal" value="${+(s.monto_solicitado || (s.datos_cliente?.hoja?.monto ? Math.min(+s.datos_cliente.hoja.monto, +s.monto_aprobado || Infinity) : 0) || s.monto_aprobado || 0) || ''}"></div>
       <div><label class="f">${s.tipo === 'nuevo' ? 'Monto a entregar' : 'Monto libre a entregar'}</label><div id="cLibre" class="v" style="font:700 calc(20px + var(--fs,0px))/1.2 Poppins,Inter,sans-serif;padding:8px 0"></div></div></div>
-    <label class="f">Plazo que eligió el cliente</label><select id="cPlazo"><option value="">—</option>${PLAZOS_CUOTA.concat(s.plazo_meses && !PLAZOS_CUOTA.includes(+s.plazo_meses) ? [+s.plazo_meses] : []).map(n => `<option value="${n}" ${+s.plazo_meses === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select><div class="small" id="cCuota" style="margin-top:4px"></div>
+    <label class="f">Plazo que eligió el cliente${plazoObligatorio(s) ? ' <span style="color:var(--red)">*</span>' : ''}</label><select id="cPlazo"><option value="">—</option>${PLAZOS_CUOTA.concat(s.plazo_meses && !PLAZOS_CUOTA.includes(+s.plazo_meses) ? [+s.plazo_meses] : []).map(n => `<option value="${n}" ${+s.plazo_meses === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select><div class="small" id="cCuota" style="margin-top:4px"></div>
     ${s.tipo !== 'nuevo' && (+s.saldo_capital || +s.saldo_intereses) ? `<div class="small muted">Se descuenta saldo capital ${L(+s.saldo_capital || 0)} + intereses ${L(+s.saldo_intereses || 0)}.</div>` : ''}
     <h4 class="sec">Forma de desembolso</h4>
     <div class="seg" id="cForma"><button type="button" data-v="efectivo" class="${s.forma_desembolso==='efectivo'?'on':''}">💵 Efectivo</button><button type="button" data-v="transferencia" class="${s.forma_desembolso==='transferencia'?'on':''}">🏦 Transferencia</button></div>
@@ -12521,6 +12526,8 @@ function enlazarCompletar(s, refrescar){
   destino();
   $('#cEnviar').onclick = e => run(e.target, async () => {
     if (!forma) throw new Error('Seleccione la forma de desembolso');
+    // Sin plazo el préstamo no se crea solo al desembolsar (caso Andy Zuriel, 29-dic-2026): se exige aquí y en el servidor
+    if (plazoObligatorio(s) && !(+$('#cPlazo')?.value > 0)) throw new Error('Escoja el plazo que eligió el cliente');
     const pCuenta = cuenta();
     const r = await rpc('completar_solicitud', { p_id: s.id, p_datos: {}, p_forma: forma,
       p_act_domicilio: !nuevo && $('#cDom').checked, p_act_trabajo: nuevo ? verTrab : $('#cTrab').checked, p_act_foto: false,
@@ -14426,10 +14433,25 @@ function enlazarDs(s){
     box.innerHTML = p && p.cuotas ? `<b>Préstamo que se crea en VerifyCredit</b>
       <div>Insoluto ${esc(p.frecuencia)} · ${p.cuotas} cuotas de ${L(p.cuota)} · tasa ${dsPct(p.tasa_mensual)} mensual</div>
       <div>Cuotas en los días de pago del cliente: <b>${dsDias(p.dias_pago)}</b> · primera cuota: <b>${dsF(p.primera)}</b></div>`
-      : '<span class="ds-warn">La solicitud no tiene plazo: el préstamo no se creará solo.</span>';
+      : !plazoObligatorio(s) ? '<span class="small muted">Refinanciamiento solo interés: el préstamo se crea sin plazo.</span>'
+      : `<span class="ds-warn">Falta el plazo que eligió el cliente: sin él el préstamo no se crea solo.</span>${dsPlazoHTML('dsPlazo', 'Guardar plazo')}`;
+    const ok = $('#dsPlazoOk');
+    if (ok) ok.onclick = () => run(ok, async () => { await dsFijarPlazo(s, $('#dsPlazo').value); toast('Plazo guardado'); await pintarPlan(); });
   };
   if ($('#tFc')) $('#tFc').addEventListener('change', pintarPlan);
   pintarPlan();
+}
+// Poner el plazo que faltó en "Completar con el cliente" (desembolso pendiente, o desembolsada sin préstamo para el administrador)
+const dsPlazoHTML = (id, btn) => `<div class="ds-plazo" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
+  <select id="${id}" style="width:auto;min-width:140px"><option value="">Plazo…</option>${PLAZOS_CUOTA.map(n => `<option value="${n}">${n} meses</option>`).join('')}</select>
+  <button type="button" class="btn sm pri" id="${id}Ok">${btn}</button></div>`;
+async function dsFijarPlazo(s, v){
+  const n = +v || 0;
+  if (!(n > 0)) throw new Error('Escoja el plazo que eligió el cliente');
+  await rpc('solicitud_plazo_fijar', { p_id: s.id, p_plazo: n });
+  s.plazo_meses = n;
+  const l = S.sols.find(x => x.id === s.id); if (l) l.plazo_meses = n;
+  if (S.detData?.s?.id === s.id) S.detData.s.plazo_meses = n;
 }
 async function dsSubir(s, file){
   const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
@@ -14475,10 +14497,17 @@ async function cargarPrestSol(s){
   const admin = rol() === 'admin';
   if (!x){
     box.className = 'ds-pr falta small';
-    box.innerHTML = `<b>Aún no hay préstamo en VerifyCredit</b><div>${s.plazo_meses ? 'Se crea solo al desembolsar; si no aparece, el administrador lo crea aquí.' : 'La solicitud no tiene plazo: complételo y luego cree el préstamo.'}</div>
-      ${admin && s.plazo_meses ? '<div class="btns"><button type="button" class="btn sm pri" id="dPrCrear">Crear préstamo</button></div>' : ''}`;
+    const falta = !s.plazo_meses && plazoObligatorio(s);
+    box.innerHTML = `<b>Aún no hay préstamo en VerifyCredit</b><div>${!falta ? 'Se crea solo al desembolsar; si no aparece, el administrador lo crea aquí.' : admin ? 'Falta el plazo que eligió el cliente: póngalo para crear el préstamo.' : 'Falta el plazo que eligió el cliente: el administrador lo pone y crea el préstamo.'}</div>
+      ${admin && !falta ? '<div class="btns"><button type="button" class="btn sm pri" id="dPrCrear">Crear préstamo</button></div>' : admin ? dsPlazoHTML('dPrPlazo', 'Guardar plazo y crear préstamo') : ''}`;
+    const crear = async () => { const r = await rpc('prestamo_desde_solicitud', { p_sid: s.id }); toast(`Préstamo PR-${String(r.prestamo_id).padStart(5, '0')} creado`); cargarPrestSol(s); };
     const b = $('#dPrCrear');
-    if (b) b.onclick = () => run(b, async () => { const r = await rpc('prestamo_desde_solicitud', { p_sid: s.id }); toast(`Préstamo PR-${String(r.prestamo_id).padStart(5, '0')} creado`); cargarPrestSol(s); });
+    if (b) b.onclick = () => run(b, crear);
+    const bp = $('#dPrPlazoOk');
+    if (bp) bp.onclick = () => run(bp, async () => {
+      const n = +$('#dPrPlazo').value || 0; if (!(n > 0)) throw new Error('Escoja el plazo que eligió el cliente');
+      if (!confirm(`¿Poner ${n} meses de plazo y crear el préstamo de ${s.nombre_cliente || 'este cliente'}?`)) return;
+      await dsFijarPlazo(s, n); await crear(); });
     return;
   }
   let ub = null; if (verGps()) try { ub = ((await rpc('ubicacion_momento_ver', { p_abonos: [], p_solicitudes: [s.id] })) || [])[0] || null; } catch(e){}
