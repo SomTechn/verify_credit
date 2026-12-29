@@ -1787,7 +1787,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-29.0600';
+const APP_VER = '2026-12-29.0700';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1798,6 +1798,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-29.0700', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'Chats más livianos', r:['admin'], pop:false,
+      d:'Al abrir WhatsApp de créditos se traen los chats abiertos y los cerrados con mensajes sin leer. Los cerrados (No aplica y Cerrado) se traen de 250 en 250 al entrar a «Cerrados» o al bajar al final de «Todos» o «Míos»; el buscador también los encuentra y los números de los filtros siguen contando todos. La bandeja de WhatsApp de cobro y Pagos por postear buscan el cliente de todos los chats de una vez (unas 15 veces más rápido para un gestor).' } ] },
   { v:'2026-12-29.0600', f:'29 de diciembre de 2026', items:[
     { i:'•', t:'App más liviana para la base de datos', r:['admin'], pop:false,
       d:'Después de la caída del mediodía: la bandeja de WhatsApp de créditos ya no vuelve a traer todos los chats cada 2 minutos, solo los que cambiaron (la lista completa se trae al abrir y cada hora). El WhatsApp de cobro se actualiza cada 30 segundos con la pantalla abierta (antes 12) y el contador de no leídos cada 2 minutos (antes 1). La base tiene índices nuevos para encontrar al cliente por su teléfono.' } ] },
@@ -16893,6 +16896,55 @@ const WA = { pend:{}, convs:[], cargado:false, cargando:false, error:null, sel:n
 const waEmpDe = tel => WA.emp[waTel8(tel)] || null;
 const waVe = () => !!S.me?.ver_whatsapp && !S.verComo;
 const waTel8 = t => String(t || '').replace(/\D/g, '').slice(-8);
+// 29-dic-2026 (Somar: «buscar la forma que no vuelva a ocurrir»): al abrir se traen los chats abiertos (y los cerrados que
+// tienen mensajes sin leer). Los cerrados (No aplica y Cerrado, dos de cada tres chats) se traen de 250 en 250 al verlos en
+// «Cerrados», al bajar al final de «Todos» o «Míos», al buscarlos o al abrir uno desde otra pantalla.
+const WA_CERR_PAG = 250;
+const waCerrado = c => ['no_aplica','cerrado'].includes(c?.etapa);
+const waOrdenar = () => { const t = c => c.ultimo_en ? +new Date(c.ultimo_en) : 0; WA.convs.sort((a, b) => t(b) - t(a)); };
+// Agrega o actualiza chats en la lista (sin consultar la base)
+function waMezclar(rows){
+  if (!rows?.length) return;
+  const ix = new Map(WA.convs.map((c, i) => [c.telefono, i]));
+  rows.forEach(r => { if (!r?.telefono) return; const i = ix.get(r.telefono); if (i != null) WA.convs[i] = { ...WA.convs[i], ...r }; else { ix.set(r.telefono, WA.convs.length); WA.convs.push(r); } });
+  waOrdenar();
+}
+// Trae de la base los chats de estos teléfonos que todavía no están en la lista
+async function waTraerConvs(tels){
+  const falta = [...new Set((tels || []).filter(t => t && !WA.convs.some(c => c.telefono === t)))];
+  for (let i = 0; i < falta.length; i += 150){
+    const r = await sb.from('wa_conversaciones').select('*').in('telefono', falta.slice(i, i + 150));
+    if (!r.error) waMezclar(r.data);
+  }
+  return falta.length;
+}
+// Cuántos chats cerrados hay en la base (para el número del filtro) y los siguientes 250 por fecha
+async function waContarCerrados(){
+  const q = () => sb.from('wa_conversaciones').select('telefono', { count:'exact', head:true }).in('etapa', ['cerrado','no_aplica']);
+  const [r, rm] = await Promise.all([q(), S.me?.id ? q().eq('atendido_por', S.me.id) : null]);
+  if (!r.error) WA.cerrN = r.count || 0;
+  if (rm && !rm.error) WA.cerrMioN = rm.count || 0;
+}
+async function waCargarCerrados(){
+  if (WA.cerrCargando || WA.cerrFin) return false;
+  WA.cerrCargando = true;
+  try {
+    const desde = (WA.cerrPag || 0) * WA_CERR_PAG;
+    const r = await sb.from('wa_conversaciones').select('*').in('etapa', ['cerrado','no_aplica'])
+      .order('ultimo_en', { ascending:false, nullsFirst:false }).order('telefono').range(desde, desde + WA_CERR_PAG - 1);
+    if (r.error) throw r.error;
+    waMezclar(r.data);
+    WA.cerrPag = (WA.cerrPag || 0) + 1;
+    if ((r.data || []).length < WA_CERR_PAG) WA.cerrFin = true;
+    return true;
+  } catch(e){ return false; }
+  finally { WA.cerrCargando = false; }
+}
+// Chats cerrados que están en la base pero todavía no en la lista
+const waCerrFalta = () => WA.cerrFin ? 0 : Math.max(0, (WA.cerrN || 0) - WA.convs.filter(waCerrado).length);
+const waCerrMioFalta = () => WA.cerrFin ? 0 : Math.max(0, (WA.cerrMioN || 0) - WA.convs.filter(c => waCerrado(c) && c.atendido_por === S.me?.id && !waEmpDe(c.telefono)).length);
+// Vistas donde salen chats cerrados: ahí, al llegar al final, se traen los siguientes 250
+const waVistaConCerr = k => ['noaplica','todos','mios'].includes(k);
 const waTelFmt = t => { const d = String(t || '').replace(/\D/g, ''); const l = d.slice(-8); return (d.length > 8 ? '+' + d.slice(0, d.length - 8) + ' ' : '') + l.slice(0, 4) + '-' + l.slice(4); };
 const waSinLeer = () => WA.convs.filter(c => c.no_leidos > 0 && !waEmpDe(c.telefono)).length;
 // Formato de WhatsApp: *negrita*, _cursiva_, ~tachado~ y saltos de línea (después de escapar el texto)
@@ -16918,12 +16970,16 @@ async function waCargar(){
     if (completa){
       const data = [];
       for (let desde = 0; ; desde += 1000){
-        const r = await sb.from('wa_conversaciones').select('*').order('ultimo_en', { ascending:false, nullsFirst:false }).order('telefono').range(desde, desde + 999);
+        const r = await sb.from('wa_conversaciones').select('*').or('etapa.is.null,etapa.not.in.(cerrado,no_aplica),no_leidos.gt.0')
+          .order('ultimo_en', { ascending:false, nullsFirst:false }).order('telefono').range(desde, desde + 999);
         if (r.error) throw r.error;
         data.push(...(r.data || []));
         if (!r.data || r.data.length < 1000) break;
       }
-      WA.convs = data; WA.fullAt = Date.now(); WA.cursor = maxCur(data);
+      // Los cerrados que ya se habían traído se quedan (se actualizan con la recarga de cambios)
+      const nuevos = new Set(data.map(c => c.telefono)), viejosCerr = WA.convs.filter(c => waCerrado(c) && !nuevos.has(c.telefono));
+      WA.convs = data.concat(viejosCerr); waOrdenar(); WA.fullAt = Date.now(); WA.cursor = maxCur(data);
+      await waContarCerrados();
     } else {
       // un minuto de margen por cambios que se guardaron mientras se leía
       const desde = new Date(new Date(WA.cursor).getTime() - 60000).toISOString();
@@ -16967,7 +17023,9 @@ async function waAbrir(tel){
   if (WA.sel && WA.sel !== tel) waAutoGuardarYa();
   // 20-dic-2026 (pedido de Somar): el botón «atrás» del celular cierra el chat y vuelve a la lista, sin salir de la app
   if (!WA.hist){ history.pushState({ wa:1 }, ''); WA.hist = true; }
-  WA.sel = tel; WA.pfAbierto = false; if (typeof TIP !== 'undefined') delete TIP.info[tel]; pintarWhatsapp();
+  WA.sel = tel; WA.pfAbierto = false; if (typeof TIP !== 'undefined') delete TIP.info[tel];
+  if (!WA.convs.some(c => c.telefono === tel)) try { await waTraerConvs([tel]); } catch(e){}
+  pintarWhatsapp();
   try { await waCargarChat(tel); } catch(e){ toast(esRed(e) ? 'Sin señal para cargar el chat' : errMsg(e)); }
   const c = WA.convs.find(x => x.telefono === tel);
   if (c?.no_leidos){ c.no_leidos = 0; pintarTabs(); sb.rpc('wa_marcar_leida', { p_tel: tel }).then(() => {}, () => {}); }
@@ -17272,6 +17330,18 @@ function waBuscarMsjs(){
     const { data, error } = await sb.from('wa_mensajes').select('telefono').eq('canal', 'creditos').ilike('texto', pat).order('enviado_en', { ascending:false }).limit(2000);
     if (waNorm(WA.q.trim()) !== q) return;
     WA.qMsg = { q, tels: new Set(error ? [] : (data || []).map(m => String(m.telefono))) };
+    // 29-dic-2026: los chats cerrados que no están en la lista también se buscan en la base (nombre, teléfono, último mensaje)
+    try {
+      const s = WA.q.trim().replace(/[,()*%\\.:"']/g, ' ').replace(/\s+/g, ' ').trim(), d = s.replace(/\D/g, '');
+      const ors = s ? ['nombre', 'nombre_cliente', 'ultimo_texto'].map(c => `${c}.ilike.*${s}*`) : [];
+      if (d.length >= 3) ors.push(`telefono.like.*${d}*`);
+      if (ors.length && !WA.cerrFin){
+        const r = await sb.from('wa_conversaciones').select('*').in('etapa', ['cerrado','no_aplica']).or(ors.join(',')).order('ultimo_en', { ascending:false }).limit(200);
+        if (!r.error) waMezclar(r.data);
+      }
+      await waTraerConvs([...WA.qMsg.tels].slice(0, 300));
+    } catch(e){}
+    if (waNorm(WA.q.trim()) !== q) return;
     if (S.tab !== 'whatsapp') return;
     const qi = $('#waQ'), foco = document.activeElement === qi, c = qi?.selectionStart;
     pintarWhatsapp();
@@ -17283,10 +17353,15 @@ const waMasHtml = () => `<div class="wa-mas" data-wamas>Cargando más chats…</
 // Al acercarse al final de la lista, agrega los siguientes chats sin repintar todo
 function waMas(li){
   const l = WA.listaV || [];
-  if (WA.verN >= l.length || li.scrollHeight - li.scrollTop - li.clientHeight > 600) return;
+  if (li.scrollHeight - li.scrollTop - li.clientHeight > 600) return;
+  if (WA.verN >= l.length){
+    // 29-dic-2026: al final de la lista, si hay chats cerrados en la base que no se han traído, se traen los siguientes 250
+    if (WA.masCerr && !WA.cerrCargando) waCargarCerrados().then(ok => { if (ok && S.tab === 'whatsapp') waRepintar(); });
+    return;
+  }
   const desde = WA.verN; WA.verN += WA_PASO;
   li.querySelector('[data-wamas]')?.remove();
-  li.insertAdjacentHTML('beforeend', l.slice(desde, WA.verN).map(waItem).join('') + (l.length > WA.verN ? waMasHtml() : ''));
+  li.insertAdjacentHTML('beforeend', l.slice(desde, WA.verN).map(waItem).join('') + (l.length > WA.verN || WA.masCerr ? waMasHtml() : ''));
   li.querySelectorAll('[data-wa]').forEach(b => { if (!b.onclick) b.onclick = () => waAbrir(b.dataset.wa); });
   if (li.scrollHeight <= li.clientHeight + 10) requestAnimationFrame(() => waMas(li));
 }
@@ -17311,6 +17386,8 @@ function pintarWhatsapp(alFinal){
   // hacía lento cada repintado. Los números de los filtros sí cuentan todos.
   const verK = fsel[0] + '|' + q; if (WA.verK !== verK){ WA.verK = verK; WA.verN = WA_PASO; WA.listaTop = 0; }
   WA.listaV = lista;
+  WA.masCerr = waVistaConCerr(fsel[0]) && !WA.cerrFin && !q;
+  if (fsel[0] === 'noaplica' && WA.cargado && !WA.cerrPag && WA.masCerr && !WA.cerrCargando) waCargarCerrados().then(ok => { if (ok) waRepintar(); });
   const prevScroll = $('#waMsjs') ? $('#waMsjs').scrollTop : null, prevPf = $('#main .wa-pf-c')?.scrollTop;
   $('#main').classList.add('wa-full'); document.body.classList.toggle('wa-en-chat', !!WA.sel);
   if (WA.rrUI) WA.rrUI.abierto = false;
@@ -17321,9 +17398,9 @@ function pintarWhatsapp(alFinal){
         ${rol() === 'admin' ? `<button class="wa-ib" data-waempl aria-label="Números de empleados" title="Números de empleados">${ico('briefcase')}</button>` : ''}
         ${botBoton()}</div>
       <label class="wa-bus">${ico('search','sm')}<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
-      <div class="wa-fil">${F.map(([k, t, f]) => { const n = WA.convs.filter(f).length; return `<button data-waf="${k}" class="${fsel[0] === k ? 'on' : ''}" aria-pressed="${fsel[0] === k}">${t}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>
+      <div class="wa-fil">${F.map(([k, t, f]) => { const n = WA.convs.filter(f).length + (k === 'noaplica' || k === 'todos' ? waCerrFalta() : k === 'mios' ? waCerrMioFalta() : 0); return `<button data-waf="${k}" class="${fsel[0] === k ? 'on' : ''}" aria-pressed="${fsel[0] === k}">${t}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>
       ${WA.error ? `<div class="alert warn small">${esc(WA.error)}</div>` : ''}
-      ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items">${lista.slice(0, WA.verN).map(waItem).join('')}${lista.length > WA.verN ? waMasHtml() : ''}</div>` : `<div class="empty">${q ? (qBuscando ? 'Buscando en los mensajes…' : 'Ningún chat coincide.') : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
+      ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items">${lista.slice(0, WA.verN).map(waItem).join('')}${lista.length > WA.verN || WA.masCerr ? waMasHtml() : ''}</div>` : `<div class="empty">${q ? (qBuscando ? 'Buscando en los mensajes…' : 'Ningún chat coincide.') : WA.masCerr && (WA.cerrCargando || !WA.cerrPag) ? 'Cargando chats cerrados…' : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
     </section>
     <section class="wa-chat" aria-label="Conversación">${WA.sel ? waChat(WA.sel) : `<div class="wa-vacio">${ico('msg')}<b>Chats de WhatsApp</b><span>Elija una conversación de la lista para verla.</span></div>`}</section>
     ${WA.sel ? waPerfilPanel(WA.sel) + '<div class="wa-velo" data-wapfx></div>' : ''}
@@ -17616,7 +17693,9 @@ async function calCargar(){
   try { const [a, b] = calRango(); CALQ.datos = await rpc('wa_calidad', { p_desde:a, p_hasta:b }) || []; CALQ.error = null;
     // Nombres de clientes registrados para los números de la tabla (como en la bandeja)
     const nv = [...new Set(CALQ.datos.map(k => k.telefono))].filter(t => t && !(waTel8(t) in (WA.cli ||= {})));
-    if (nv.length){ const r = await sb.rpc('wa_clientes_de', { p_tels:nv }); if (!r.error){ nv.forEach(t => WA.cli[waTel8(t)] = null); (r.data || []).forEach(x => WA.cli[x.tel8] = x.nombre); } } }
+    if (nv.length){ const r = await sb.rpc('wa_clientes_de', { p_tels:nv }); if (!r.error){ nv.forEach(t => WA.cli[waTel8(t)] = null); (r.data || []).forEach(x => WA.cli[x.tel8] = x.nombre); } }
+    // 29-dic-2026: los chats cerrados ya no se traen todos al abrir WhatsApp; se traen los de esta tabla para mostrar su nombre
+    if (waVe()) await waTraerConvs([...new Set(CALQ.datos.map(k => k.telefono))]); }
   catch(e){ CALQ.error = e.message || String(e); }
   CALQ.cargando = false; calPintar();
 }
