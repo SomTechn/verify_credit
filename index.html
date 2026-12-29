@@ -1760,6 +1760,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/graficos.js?v=2"></script>
 <script src="modulos/comun/pagos.js?v=6"></script>
 <script src="modulos/comun/visor.js?v=3"></script>
+<script src="modulos/comun/firmadas.js?v=1"></script>
 <script src="modulos/comun/wa-ubicacion.js?v=2"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
 <script src="modulos/refi-detalle.js?v=30"></script>
@@ -1774,8 +1775,8 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/ruta-zonas.js?v=4"></script>
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
-<script src="modulos/cobro-wa.js?v=18"></script>
-<script src="modulos/cobro-bandeja.js?v=4"></script>
+<script src="modulos/cobro-wa.js?v=19"></script>
+<script src="modulos/cobro-bandeja.js?v=5"></script>
 <script src="modulos/cobro-recordatorios.js?v=1"></script>
 <script src="modulos/familia.js?v=5"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
@@ -1786,7 +1787,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-29.0200';
+const APP_VER = '2026-12-29.0300';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1797,9 +1798,12 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
-  { v:'2026-12-29.0200', f:'29 de diciembre de 2026', items:[
+  { v:'2026-12-29.0300', f:'29 de diciembre de 2026', items:[
     { i:'•', t:'Ubicaciones con su zona', r:['asistente','asesor','gestor','admin'], pop:false,
       d:'Debajo del mapa de cada ubicación de WhatsApp sale la colonia, el sector y la ciudad. La ciudad y el sector salen de los polígonos de Zonas; la colonia es la del cliente registrado más cercano, por eso es aproximada. Si el punto cae en una zona roja o de precaución sale la etiqueta, y si queda lejos de las ciudades con cobertura lo dice. La (i) explica de dónde sale cada dato.' } ] },
+  { v:'2026-12-29.0200', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'Fotos de comprobantes siempre visibles', r:['cobro','gestor','analista','admin'], pop:false,
+      d:'Las fotos de WhatsApp (Pagos por postear, chats de Cobro y de Créditos) ya no salen como ícono roto después de una hora con la app abierta: la app pide un enlace nuevo cuando vence o cuando una foto no carga, y lo vuelve a intentar.' } ] },
   { v:'2026-12-29.0100', f:'29 de diciembre de 2026', items:[
     { i:'•', t:'Ubicaciones en los chats de WhatsApp', r:['asistente','asesor','gestor','admin'], pop:false,
       d:'Cuando el cliente manda su ubicación por WhatsApp, en el chat sale un mapa pequeño con el punto. Al tocarlo se abre en Google Maps. Funciona en la bandeja de créditos y en las de cobro.' } ] },
@@ -16832,7 +16836,7 @@ function pintarProspectos(){
 // ================== WhatsApp: bandeja de conversaciones del bot (CRM, fase 2: solo lectura) ==================
 // Solo la ven los usuarios con perfiles.ver_whatsapp (lo concede el administrador en Usuarios).
 // Las tablas wa_conversaciones / wa_mensajes y las fotos (bucket privado wa-media) también lo exigen en la base de datos.
-const WA = { pend:{}, convs:[], cargado:false, cargando:false, error:null, sel:null, msjs:{}, urls:{}, q:'', filtro:null, bor:{}, pf:{}, ases:{}, emp:{} };
+const WA = { pend:{}, convs:[], cargado:false, cargando:false, error:null, sel:null, msjs:{}, urls:FIRMA.wa, q:'', filtro:null, bor:{}, pf:{}, ases:{}, emp:{} };
 // Números de empleados (pedido de Somar 15-dic-2026): salen con su nombre y no cuentan en el proceso
 const waEmpDe = tel => WA.emp[waTel8(tel)] || null;
 const waVe = () => !!S.me?.ver_whatsapp && !S.verComo;
@@ -16889,11 +16893,7 @@ async function waCargarChat(tel){
   // Los que se están enviando se quedan al final (sin repetir el que ya guardó el servidor)
   const pend = (WA.pend[tel] || []).filter(p => !(data || []).some(x => x.autor === 'asesor' && x.texto === p.texto && new Date(x.enviado_en) >= new Date(p.enviado_en) - 60000));
   WA.msjs[tel] = (data || []).concat(pend);
-  const rutas = WA.msjs[tel].filter(m => m.media_path && !WA.urls[m.media_path]).map(m => m.media_path);
-  if (rutas.length){
-    const { data:u } = await sb.storage.from('wa-media').createSignedUrls(rutas, 3600);
-    (u || []).forEach(x => { if (x.signedUrl) WA.urls[x.path] = x.signedUrl; });
-  }
+  await firmarWa(WA.msjs[tel].map(m => m.media_path));
 }
 async function waAbrir(tel){
   if (WA.sel && WA.sel !== tel) waAutoGuardarYa();
@@ -17093,12 +17093,12 @@ function waBurbuja(m, g){
   if (ubi) media = waUbiHTML(ubi);
   else if (m.tipo === 'image'){
     const u = m.media_path && WA.urls[m.media_path];
-    media = u ? `<a href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="wa" data-visor-nombre="Foto · ${esc(fechaHoraDMY(m.enviado_en))}"><img class="wa-img" src="${esc(u)}" alt="Foto enviada por el cliente" loading="lazy"></a>`
+    media = u ? `<a href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="wa" data-visor-nombre="Foto · ${esc(fechaHoraDMY(m.enviado_en))}"><img class="wa-img" data-wa="${esc(m.media_path)}" src="${esc(u)}" alt="Foto enviada por el cliente" loading="lazy"></a>`
       : `<div class="wa-file"><span class="wa-fi gr">IMG</span><div>Foto<small>${m.media_estado === 'error' ? 'No disponible' : 'Cargando…'}</small></div></div>`;
   } else if (m.tipo !== 'text' && m.tipo !== 'location'){
     const u = m.media_path && WA.urls[m.media_path], ext = waExt(m), nom = { document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[m.tipo] || 'Archivo';
     const cuerpo = `<span class="wa-fi${ext === 'PDF' ? ' pdf' : ''}">${ext}</span><div>${nom}<small>${u ? 'Toque para abrir' : m.media_estado === 'error' ? 'No disponible' : 'Cargando…'}</small></div>`;
-    media = u ? `<a class="wa-file" href="${esc(u)}" data-visor="${esc(u)}" data-visor-grupo="wa" data-visor-tipo="${{ PDF:'pdf', AUD:'audio', VID:'video' }[ext] || (m.tipo === 'sticker' ? 'img' : 'otro')}" data-visor-nombre="${esc(nom + (ext !== 'ARCH' ? ' ' + ext : ''))}">${cuerpo}</a>` : `<div class="wa-file">${cuerpo}</div>`;
+    media = u ? `<a class="wa-file" href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-grupo="wa" data-visor-tipo="${{ PDF:'pdf', AUD:'audio', VID:'video' }[ext] || (m.tipo === 'sticker' ? 'img' : 'otro')}" data-visor-nombre="${esc(nom + (ext !== 'ARCH' ? ' ' + ext : ''))}">${cuerpo}</a>` : `<div class="wa-file">${cuerpo}</div>`;
   }
   const hora = new Date(m.enviado_en).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
   const cls = ['wa-b', m.autor, g && 'g', media && 'med', media && !tx && 'sin-tx', media && !ubi && waDocDe(m) && 'wa-doc-on'].filter(Boolean).join(' ');

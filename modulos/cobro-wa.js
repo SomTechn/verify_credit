@@ -7,7 +7,7 @@
 // Solo para quien tiene un número de WhatsApp asignado (tabla wa_numeros; el de pruebas 9243-1739 es de los admin).
 // Datos: rpc cobro_wa_chat (solo clientes de su cartera). Reglas en supabase/migrations/20261213080000_cobro_whatsapp.sql.
 
-const CBW = { chat:{}, urls:{}, fotos:{}, bor:{}, envio:{}, t:null, num:null };
+const CBW = { chat:{}, urls:FIRMA.wa, fotos:{}, bor:{}, envio:{}, t:null, num:null };
 // Número de WhatsApp del usuario (el suyo o, si es admin, el de admin). Sin número no se muestra nada de esto.
 const cbwOn = () => !!CBW.num;
 async function cbwNumero(){
@@ -85,11 +85,7 @@ function cbwEnlazar(root, repintar){
 // ----- Chat en la vista del cliente -----
 async function cbwCargar(k, tel){
   const d = await rpc('cobro_wa_chat', { p_clave:k, p_tel:tel || null });
-  const rutas = (d.msjs || []).filter(m => m.media_path && !CBW.urls[m.media_path]).map(m => m.media_path);
-  if (rutas.length){
-    const { data:u } = await sb.storage.from('wa-media').createSignedUrls(rutas, 3600);
-    (u || []).forEach(x => { if (x.signedUrl) CBW.urls[x.path] = x.signedUrl; });
-  }
+  await firmarWa((d.msjs || []).map(m => m.media_path));
   if (d.foto && !CBW.fotos[k]){
     const { data:f } = await sb.storage.from('clientes').createSignedUrl(d.foto, 3600);
     if (f?.signedUrl) CBW.fotos[k] = f.signedUrl;
@@ -115,11 +111,11 @@ function cbwBurbuja(m, g){
   const ubi = waUbi(m), tx = ubi ? '' : m.texto;   // (29-dic-2026) ubicación del cliente: mapa
   if (ubi) media = waUbiHTML(ubi);
   else if (m.tipo === 'image'){
-    media = u ? `<a href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="cbw" data-visor-nombre="Foto"><img class="cbw-img" src="${esc(u)}" alt="Foto del chat" loading="lazy"></a>` : `<div class="cbw-file">Foto · ${m.media_estado === 'error' ? 'no disponible' : 'cargando…'}</div>`;
+    media = u ? `<a href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="cbw" data-visor-nombre="Foto"><img class="cbw-img" data-wa="${esc(m.media_path)}" src="${esc(u)}" alt="Foto del chat" loading="lazy"></a>` : `<div class="cbw-file">Foto · ${m.media_estado === 'error' ? 'no disponible' : 'cargando…'}</div>`;
     if (u && m.autor === 'cliente') media += `<button class="cbw-comp" data-cbwcomp="${m.id}">${ico('receipt', 'sm')}Es comprobante de pago</button>`;
   } else if (m.tipo !== 'text' && m.tipo !== 'location'){
     const nom = { document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[m.tipo] || 'Archivo';
-    media = u ? `<a class="cbw-file" href="${esc(u)}" data-visor="${esc(u)}" data-visor-grupo="cbw" data-visor-tipo="${m.tipo === 'audio' ? 'audio' : m.tipo === 'video' ? 'video' : m.tipo === 'sticker' ? 'img' : /pdf/i.test(m.media_mime || m.media_path || '') ? 'pdf' : ''}" data-visor-nombre="${nom}">${ico('file', 'sm')}${nom} · abrir</a>` : `<div class="cbw-file">${nom}</div>`;
+    media = u ? `<a class="cbw-file" href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-grupo="cbw" data-visor-tipo="${m.tipo === 'audio' ? 'audio' : m.tipo === 'video' ? 'video' : m.tipo === 'sticker' ? 'img' : /pdf/i.test(m.media_mime || m.media_path || '') ? 'pdf' : ''}" data-visor-nombre="${nom}">${ico('file', 'sm')}${nom} · abrir</a>` : `<div class="cbw-file">${nom}</div>`;
     if (u && m.autor === 'cliente' && m.tipo === 'document') media += `<button class="cbw-comp" data-cbwcomp="${m.id}">${ico('receipt', 'sm')}Es comprobante de pago</button>`;
   }
   const hora = new Date(m.enviado_en).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
@@ -195,7 +191,9 @@ function cbwEnlazarChat(w, c, pintar){
   }
   // Foto del cliente → comprobante: abre "Ya pagó" con la foto adjunta
   b.querySelectorAll('[data-cbwcomp]').forEach(x => x.onclick = () => run(x, async () => {
-    const m = (CBW.chat[c.k].msjs || []).find(y => String(y.id) === x.dataset.cbwcomp), u = m && CBW.urls[m.media_path];
+    const m = (CBW.chat[c.k].msjs || []).find(y => String(y.id) === x.dataset.cbwcomp);
+    if (m) await firmarWa([m.media_path]);
+    const u = m && CBW.urls[m.media_path];
     if (!u) throw new Error('La foto ya no está disponible');
     const r = await fetch(u); if (!r.ok) throw new Error('No se pudo descargar la foto del chat');
     const bl = await r.blob(), ext = (m.media_path.split('.').pop() || 'jpg').toLowerCase();
@@ -292,11 +290,7 @@ async function cbwComprobantes(){
   if (!cbwOn()) { CBW.comp = []; return; }
   try {
     CBW.comp = await rpc('cobro_comprobantes_lista', {}) || [];
-    const rutas = CBW.comp.filter(x => x.media_path && !CBW.urls[x.media_path]).map(x => x.media_path);
-    if (rutas.length){
-      const { data:u } = await sb.storage.from('wa-media').createSignedUrls(rutas, 3600);
-      (u || []).forEach(x => { if (x.signedUrl) CBW.urls[x.path] = x.signedUrl; });
-    }
+    await firmarWa(CBW.comp.map(x => x.media_path));
   } catch(e){ CBW.comp = []; }
 }
 const cbwSinTilde = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -314,7 +308,7 @@ function cbwPorPostearHTML(){
     const dup = x.duplicado_de && CBW.comp.find(y => y.id === x.duplicado_de);
     const datos = [x.fecha ? rfFd(x.fecha) : 'Sin fecha', x.banco || 'Banco sin leer', x.cuenta ? 'Cta. …' + String(x.cuenta).slice(-4) : '', x.depositante ? 'Depositó ' + x.depositante : '', x.referencia ? 'Ref. ' + x.referencia : ''].filter(Boolean);
     return `<div class="cbw-pp-f${x.estado !== 'pendiente' ? ' cerr' : ''}">
-      ${u ? `<a class="cbw-pp-img" href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="${pdf ? 'pdf' : 'img'}" data-visor-nombre="Comprobante">${pdf ? `${ico('file')}<span>PDF</span>` : `<img src="${esc(u)}" alt="Comprobante" loading="lazy">`}</a>` : `<span class="cbw-pp-img">${ico('file')}</span>`}
+      ${u ? `<a class="cbw-pp-img" href="${esc(u)}" data-wa="${esc(x.media_path)}" data-visor="${esc(u)}" data-visor-tipo="${pdf ? 'pdf' : 'img'}" data-visor-nombre="Comprobante">${pdf ? `${ico('file')}<span>PDF</span>` : `<img src="${esc(u)}" data-wa="${esc(x.media_path)}" alt="" loading="lazy">`}</a>` : `<span class="cbw-pp-img">${ico('file')}</span>`}
       <div class="cbw-pp-t"><b>${esc(x.nombre ? cbTitulo(x.nombre) : 'Teléfono ' + telFmt(x.tel))}</b>${x.monto ? ` <b class="cbw-pp-m">${cbL(x.monto)}</b>` : ' <span class="chip c-amber">Monto sin leer</span>'}
         <div class="small">${esc(datos.join(' · '))}</div>
         <div class="small muted">Recibido ${esc(waDiaTxt(x.recibido).toLowerCase())}, ${new Date(x.recibido).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' })}${x.clave ? '' : ' · no es un cliente en mora de Cobro'}</div>
@@ -346,6 +340,7 @@ async function cbwPostear(id){
   const st = CB.det[x.clave] = CB.det[x.clave] || {};
   Object.assign(st, { res:'ya_pago', canal:'whatsapp', compId:x.id });
   // La foto del chat se adjunta sola; si no se encontró, el gestor la sube
+  await firmarWa([x.media_path]);
   const u = x.media_path && CBW.urls[x.media_path];
   if (u){
     const r = await fetch(u); if (!r.ok) throw new Error('No se pudo descargar el comprobante');
@@ -361,15 +356,16 @@ async function cbwPostear(id){
   toast(!u ? 'Suba la foto del comprobante y guarde' : b && x.monto ? 'Revise los datos del comprobante y guarde' : 'Complete lo que falta del comprobante y guarde');
 }
 // (27-dic-2026, Somar) Primero se ve el pago (foto grande y los datos leídos) y desde ahí se postea o se descarta
-function cbwVerPago(id){
+async function cbwVerPago(id){
   const x = CBW.comp.find(y => y.id === id); if (!x) return;
+  await firmarWa([x.media_path]);
   const u = x.media_path && CBW.urls[x.media_path], pdf = /pdf/i.test(x.media_mime || x.media_path || '');
   const c = x.clave && (CB.d?.clientes || []).find(y => y.k === x.clave);
   const dup = x.duplicado_de && CBW.comp.find(y => y.id === x.duplicado_de);
   const dato = (t, v) => `<div class="cbw-vp-d"><span>${t}</span><b>${v ? esc(v) : '<span class="muted">Sin leer</span>'}</b></div>`;
   const w = dialogo(`<div class="cbw-vp">
-      <div class="cbw-vp-img">${u ? pdf ? `<a class="mt-b gh" href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="pdf" data-visor-nombre="Comprobante">${ico('file')}Abrir PDF</a>`
-        : `<img src="${esc(u)}" alt="Comprobante" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-nombre="Comprobante" title="Toque para acercar">` : '<div class="small muted">No se encontró la foto del comprobante.</div>'}</div>
+      <div class="cbw-vp-img">${u ? pdf ? `<a class="mt-b gh" href="${esc(u)}" data-wa="${esc(x.media_path)}" data-visor="${esc(u)}" data-visor-tipo="pdf" data-visor-nombre="Comprobante">${ico('file')}Abrir PDF</a>`
+        : `<img src="${esc(u)}" alt="" data-wa="${esc(x.media_path)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-nombre="Comprobante" title="Toque para acercar">` : '<div class="small muted">No se encontró la foto del comprobante.</div>'}</div>
       <div class="cbw-vp-t"><div class="cbw-vp-n">${esc(x.nombre ? cbTitulo(x.nombre) : 'Teléfono ' + telFmt(x.tel))}</div>
         <div class="cbw-vp-m">${x.monto ? cbL(x.monto) : '<span class="chip c-amber">Monto sin leer</span>'}</div>
         ${dato('Fecha', x.fecha ? rfFd(x.fecha) : '')}${dato('Banco', x.banco)}${dato('Cuenta', x.cuenta ? '…' + String(x.cuenta).slice(-4) : '')}${dato('Depositó', x.depositante)}${dato('Referencia', x.referencia)}

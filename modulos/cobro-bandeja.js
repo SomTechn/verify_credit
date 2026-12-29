@@ -5,7 +5,7 @@
 // el recordatorio se manda desde la gestión del cliente (plantilla de Meta). Datos: rpc cobro_wa_bandeja y cobro_wa_hilo.
 // Reglas en supabase/migrations/20261224100000_cobro_bandeja.sql.
 
-const CBB = { ls:null, err:null, sel:null, q:'', f:'todos', num:'', hilo:{}, bor:{}, urls:{}, t:null, at:0, gest:[] };
+const CBB = { ls:null, err:null, sel:null, q:'', f:'todos', num:'', hilo:{}, bor:{}, urls:FIRMA.wa, t:null, at:0, gest:[] };
 // (25-dic-2026, Somar) admin, gerencia y supervisor de cobros ven las bandejas de todos los gestores
 const cbbSup = () => rol() === 'admin' || esGerente() || esSupCob();
 const cbbVe = () => cbbSup() || (typeof CBW !== 'undefined' && !!CBW.num);
@@ -26,11 +26,7 @@ async function cbbCargar(){
 }
 async function cbbCargarHilo(x){
   const d = await rpc('cobro_wa_hilo', { p_tel:x.tel, p_proyecto:x.proyecto });
-  const rutas = (d.msjs || []).filter(m => m.media_path && !CBB.urls[m.media_path]).map(m => m.media_path);
-  if (rutas.length){
-    const { data:u } = await sb.storage.from('wa-media').createSignedUrls(rutas, 3600);
-    (u || []).forEach(y => { if (y.signedUrl) CBB.urls[y.path] = y.signedUrl; });
-  }
+  await firmarWa((d.msjs || []).map(m => m.media_path));
   CBB.hilo[cbbKey(x)] = d;
   const l = (CBB.ls || []).find(y => cbbKey(y) === cbbKey(x)); if (l && l.no_leidos){ l.no_leidos = 0; pintarTabs(); }
   return d;
@@ -72,10 +68,10 @@ function cbbBurbuja(m, g){
   let media = '';
   const ubi = waUbi(m), tx = ubi ? '' : m.texto;   // (29-dic-2026) ubicación del cliente: mapa
   if (ubi) media = waUbiHTML(ubi);
-  else if (m.tipo === 'image') media = u ? `<a href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="cbb" data-visor-nombre="Foto"><img class="cbw-img" src="${esc(u)}" alt="Foto del chat" loading="lazy"></a>` : `<div class="cbw-file">Foto · ${m.media_estado === 'error' ? 'no disponible' : 'cargando…'}</div>`;
+  else if (m.tipo === 'image') media = u ? `<a href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="cbb" data-visor-nombre="Foto"><img class="cbw-img" data-wa="${esc(m.media_path)}" src="${esc(u)}" alt="Foto del chat" loading="lazy"></a>` : `<div class="cbw-file">Foto · ${m.media_estado === 'error' ? 'no disponible' : 'cargando…'}</div>`;
   else if (m.tipo !== 'text' && m.tipo !== 'location'){
     const nom = { document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[m.tipo] || 'Archivo';
-    media = u ? `<a class="cbw-file" href="${esc(u)}" data-visor="${esc(u)}" data-visor-grupo="cbb" data-visor-tipo="${m.tipo === 'audio' ? 'audio' : m.tipo === 'video' ? 'video' : m.tipo === 'sticker' ? 'img' : /pdf/i.test(m.media_mime || m.media_path || '') ? 'pdf' : ''}" data-visor-nombre="${nom}">${ico('file', 'sm')}${nom} · abrir</a>` : `<div class="cbw-file">${nom}</div>`;
+    media = u ? `<a class="cbw-file" href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-grupo="cbb" data-visor-tipo="${m.tipo === 'audio' ? 'audio' : m.tipo === 'video' ? 'video' : m.tipo === 'sticker' ? 'img' : /pdf/i.test(m.media_mime || m.media_path || '') ? 'pdf' : ''}" data-visor-nombre="${nom}">${ico('file', 'sm')}${nom} · abrir</a>` : `<div class="cbw-file">${nom}</div>`;
   }
   const hora = new Date(m.enviado_en).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
   return `<div class="cbw-b ${sale ? 'sale' : 'entra'}${g ? ' g' : ''}">${quien ? `<div class="cbw-q">${esc(quien)}</div>` : ''}${media}${tx ? `<div class="cbw-tx">${waFmt(tx)}</div>` : ''}<span class="cbw-h">${hora}</span></div>`;
