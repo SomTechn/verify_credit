@@ -1799,8 +1799,8 @@ const APP_AVISO = 'admin';
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
   { v:'2026-12-29.0500', f:'29 de diciembre de 2026', items:[
-    { i:'•', t:'Versión de prueba: análisis automático más exacto', r:['analista','admin'], pop:false,
-      d:'Solo en la versión de prueba. El análisis automático cuenta el saldo de los préstamos de VerifyCredit que YIT todavía no muestra (en un refinanciamiento ya no cuenta el préstamo viejo de YIT), resta la mora del disponible y, si se sube la lista de pagos de YIT en Cobro > Cargar archivos, usa la fecha real de cada pago para los tardíos. En la misma pantalla el administrador pone la fecha en que YIT corrija la hora de su reporte.' } ] },
+    { i:'•', t:'Análisis automático más exacto', r:['analista','admin'], pop:false,
+      d:'El análisis automático cuenta el saldo de los préstamos de VerifyCredit que YIT todavía no muestra (en un refinanciamiento ya no cuenta el préstamo viejo de YIT), resta la mora del disponible y, si se sube la lista de pagos de YIT en Cobro > Cargar archivos, usa la fecha real de cada pago para los tardíos. En la misma pantalla el administrador pone la fecha en que YIT corrija la hora de su reporte.' } ] },
   { v:'2026-12-29.0400', f:'29 de diciembre de 2026', items:[
     { i:'•', t:'Empleados y comprobantes reenviados en Cobro', r:['gestor','analista','admin'], pop:false,
       d:'Los números registrados como empleados en el WhatsApp de créditos salen con su nombre y el maletín en el WhatsApp de cobro (con filtro «Empleados») y en Pagos por postear. Si un empleado o un número desconocido reenvía un comprobante, queda sin cliente: se ve quién lo reenvió, se sugiere el cliente por el nombre de quien depositó y en «Ver pago» se elige el cliente antes de postear. Si lo manda un cliente desde su número, el pago es de ese cliente aunque la cuenta que pagó sea de otra persona. El mismo depositante con otra referencia es otro pago, no un repetido.' } ] },
