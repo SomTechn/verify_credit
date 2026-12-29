@@ -1776,7 +1776,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
 <script src="modulos/cobro-wa.js?v=20"></script>
-<script src="modulos/cobro-bandeja.js?v=6"></script>
+<script src="modulos/cobro-bandeja.js?v=7"></script>
 <script src="modulos/cobro-recordatorios.js?v=1"></script>
 <script src="modulos/familia.js?v=5"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
@@ -1787,7 +1787,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-29.0500';
+const APP_VER = '2026-12-29.0600';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1798,6 +1798,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-29.0600', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'App más liviana para la base de datos', r:['admin'], pop:false,
+      d:'Después de la caída del mediodía: la bandeja de WhatsApp de créditos ya no vuelve a traer todos los chats cada 2 minutos, solo los que cambiaron (la lista completa se trae al abrir y cada hora). El WhatsApp de cobro se actualiza cada 30 segundos con la pantalla abierta (antes 12) y el contador de no leídos cada 2 minutos (antes 1). La base tiene índices nuevos para encontrar al cliente por su teléfono.' } ] },
   { v:'2026-12-29.0500', f:'29 de diciembre de 2026', items:[
     { i:'•', t:'Análisis automático más exacto', r:['analista','admin'], pop:false,
       d:'El análisis automático cuenta el saldo de los préstamos de VerifyCredit que YIT todavía no muestra (en un refinanciamiento ya no cuenta el préstamo viejo de YIT), resta la mora del disponible y, si se sube la lista de pagos de YIT en Cobro > Cargar archivos, usa la fecha real de cada pago para los tardíos. En la misma pantalla el administrador pone la fecha en que YIT corrija la hora de su reporte.' } ] },
@@ -16908,14 +16911,30 @@ async function waCargar(){
   try {
     // 20-dic-2026 (pedido de Somar): todos los chats, no solo los 300 más recientes. Se traen de 1000 en 1000
     // porque la base no entrega más de 1000 filas por consulta.
-    const data = [];
-    for (let desde = 0; ; desde += 1000){
-      const r = await sb.from('wa_conversaciones').select('*').order('ultimo_en', { ascending:false, nullsFirst:false }).order('telefono').range(desde, desde + 999);
+    // 29-dic-2026: la base se saturó. La lista completa se trae al abrir y cada hora; la recarga de respaldo (cada 2 min
+    // cuando llegan mensajes) trae solo los chats que cambiaron desde la última vez (columna cambiado_en, hora del servidor).
+    const completa = !WA.cargado || !WA.cursor || Date.now() - (WA.fullAt || 0) > 3600000;
+    const maxCur = rows => rows.reduce((m, c) => c.cambiado_en && c.cambiado_en > m ? c.cambiado_en : m, WA.cursor || '');
+    if (completa){
+      const data = [];
+      for (let desde = 0; ; desde += 1000){
+        const r = await sb.from('wa_conversaciones').select('*').order('ultimo_en', { ascending:false, nullsFirst:false }).order('telefono').range(desde, desde + 999);
+        if (r.error) throw r.error;
+        data.push(...(r.data || []));
+        if (!r.data || r.data.length < 1000) break;
+      }
+      WA.convs = data; WA.fullAt = Date.now(); WA.cursor = maxCur(data);
+    } else {
+      // un minuto de margen por cambios que se guardaron mientras se leía
+      const desde = new Date(new Date(WA.cursor).getTime() - 60000).toISOString();
+      const r = await sb.from('wa_conversaciones').select('*').gte('cambiado_en', desde).order('cambiado_en').limit(1000);
       if (r.error) throw r.error;
-      data.push(...(r.data || []));
-      if (!r.data || r.data.length < 1000) break;
+      const rows = r.data || [];
+      rows.forEach(row => waAplicarConv({ eventType:'UPDATE', new:row }));
+      WA.cursor = maxCur(rows);
+      if (rows.length >= 1000) WA.fullAt = 0;   // muchos cambios juntos: la próxima vez trae la lista completa
     }
-    WA.convs = data; WA.error = null; WA.cargado = true; WA.at = Date.now();
+    WA.error = null; WA.cargado = true; WA.at = Date.now();
     if (WA.telUsr === undefined){ const r = await sb.from('config_app').select('valor').eq('clave', 'wa_tel_usuario').maybeSingle(); WA.telUsr = r.data?.valor || null; }
     // La lista de empleados casi no cambia: se trae al abrir y luego cada 30 minutos (antes en cada recarga)
     if (!WA.empOk || Date.now() - (WA.empAt || 0) > 1800000){

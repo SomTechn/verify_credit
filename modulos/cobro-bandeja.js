@@ -133,7 +133,7 @@ async function pintarCobroWa(){
     if (document.hidden) return;
     cbbCargar().then(() => { if (S.tab === 'cobrowa') cbbRepintarLista(); });
     const x = (CBB.ls || []).find(y => cbbKey(y) === CBB.sel); if (x) cbbCargarHilo(x).then(cbbRepintarChat, () => {});
-  }, 12000);
+  }, 30000);   // 29-dic-2026: cada 30 s (antes 12 s) para no saturar la base
 }
 function cbbRepintarLista(){
   const izq = $('#cbbIzq'); if (!izq) return;
@@ -228,5 +228,6 @@ async function cbbAsignarDlg(x){
   w.querySelector('#cbbAq').oninput = lista; lista();
   setTimeout(() => w.querySelector('#cbbAq')?.focus(), 50);
 }
-// Contador de chats sin leer en la pestaña: se revisa cada 60 s mientras la app esté abierta (solo quien tiene número de cobro)
-setInterval(() => { if (S?.me && cbbVe() && !document.hidden && S.tab !== 'cobrowa') cbbCargar(); }, 60000);
+// Contador de chats sin leer en la pestaña: se revisa cada 2 min mientras la app esté abierta (solo quien tiene número de cobro).
+// 29-dic-2026: antes cada 60 s; la base se saturó.
+setInterval(() => { if (S?.me && cbbVe() && !document.hidden && S.tab !== 'cobrowa') cbbCargar(); }, 120000);
