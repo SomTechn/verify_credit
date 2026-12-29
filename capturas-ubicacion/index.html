@@ -2989,7 +2989,139 @@ table.t.rp-t td b{overflow-wrap:normal}
     </div>
     <nav class="tabs" id="tabs"></nav>
   </header><main id="main" class="wa-full"></main></div>
-<script>// Ubicación que manda el cliente por WhatsApp (29-dic-2026, Somar: "no se ven las ubicaciones que envia el cliente en la bandeja de whatsapp").
+<script>// Ícono de información (i): las explicaciones largas quedan detrás de este ícono.
+// Pedido de Somar (20-dic-2026): menos texto en pantalla; la explicación se ve al pasar el mouse (PC) o al tocar (celular).
+// Uso en plantillas:  ${ii('Texto o HTML de la explicación', 'Título opcional')}
+// En HTML fijo:       <span class="ii" role="button" tabindex="0" aria-label="Más información" data-ii="...texto..."></span>
+(function () {
+  const css = `
+.ii{display:inline-flex;align-items:center;justify-content:center;flex:none;position:relative;width:calc(17px + var(--fs,0px));height:calc(17px + var(--fs,0px));
+  margin:0 0 0 5px;border-radius:50%;border:1.5px solid currentColor;color:var(--muted,#8796AD);font:700 calc(11px + var(--fs,0px))/1 Georgia,'Times New Roman',serif;
+  font-style:italic;vertical-align:middle;cursor:pointer;user-select:none;-webkit-user-select:none;text-transform:none;letter-spacing:0;opacity:.9;
+  transition:color .15s,background .15s,opacity .15s;-webkit-tap-highlight-color:transparent}
+.ii::before{content:'i'}
+.ii::after{content:'';position:absolute;inset:-9px}
+.ii:hover,.ii.on{color:var(--brand,#1877F2);opacity:1}
+.ii:focus-visible{outline:2px solid var(--brand,#1877F2);outline-offset:2px}
+.ii-l{color:rgba(255,255,255,.75)}.ii-l:hover,.ii-l.on{color:#fff}
+.ii-pop{position:fixed;z-index:10050;max-width:min(340px,calc(100vw - 24px));background:var(--card,#fff);color:var(--ink,#0A2A66);
+  border:1px solid var(--line,#DCE6F5);border-radius:12px;box-shadow:0 10px 30px rgba(10,42,102,.18),0 2px 6px rgba(10,42,102,.08);
+  padding:12px 14px;font:500 calc(13px + var(--fs,0px))/1.5 Inter,system-ui,sans-serif;text-align:left;white-space:normal;letter-spacing:0;text-transform:none}
+.ii-pop[hidden]{display:none}
+.ii-pop .ii-t{font-weight:700;margin:0 26px 4px 0;font-size:calc(13.5px + var(--fs,0px))}
+.ii-pop .ii-b{color:var(--ink2,#5B6B82)}.ii-pop .ii-b b,.ii-pop .ii-b strong{color:var(--ink,#0A2A66)}
+.ii-pop .ii-b p{margin:0 0 6px}.ii-pop .ii-b p:last-child{margin:0}.ii-pop .ii-b ul{margin:4px 0;padding-left:18px}
+.ii-pop .ii-x{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;background:transparent;color:var(--muted,#8796AD);border-radius:8px;font-size:20px;line-height:1;cursor:pointer}
+.ii-pop .ii-x:hover{background:var(--bg,#F7FAFF);color:var(--ink,#0A2A66)}
+.ii-pop .ii-ok{display:none}
+.ii-bk{position:fixed;inset:0;z-index:10049;background:rgba(10,20,40,.38)}
+.ii-bk[hidden]{display:none}
+.ii-pop.hoja{left:0!important;right:0!important;bottom:0!important;top:auto!important;max-width:none;width:100%;max-height:70vh;overflow:auto;
+  border-radius:16px 16px 0 0;padding:18px 18px calc(16px + env(safe-area-inset-bottom));font-size:calc(14px + var(--fs,0px));animation:iiSube .18s ease-out}
+.ii-pop.hoja .ii-t{font-size:calc(15px + var(--fs,0px))}
+.ii-pop.hoja .ii-ok{display:block;width:100%;margin-top:14px;padding:11px;border:0;border-radius:10px;background:var(--brand,#1877F2);color:#fff;font:700 calc(14px + var(--fs,0px)) Inter,sans-serif}
+@keyframes iiSube{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@media print{.ii{display:none!important}}`;
+  const st = document.createElement('style'); st.id = 'iiCss'; st.textContent = css;
+  (document.head || document.documentElement).appendChild(st);
+
+  const escA = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // html: explicación (puede llevar <b>, <br>, <p>); t: título opcional; cls: clase extra ('ii-l' sobre fondo oscuro)
+  window.ii = function (html, t, cls) {
+    if (html == null || String(html).trim() === '') return '';
+    return `<span class="ii${cls ? ' ' + cls : ''}" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-label="${escA(t ? 'Más información: ' + t : 'Más información')}"${t ? ` data-ii-t="${escA(t)}"` : ''} data-ii="${escA(html)}"></span>`;
+  };
+
+  const tactil = () => matchMedia('(hover: none), (pointer: coarse)').matches;
+  let pop, bk, actual = null, fijo = false, tHide = 0, tShow = 0;
+  function crear() {
+    if (pop) return;
+    bk = document.createElement('div'); bk.className = 'ii-bk'; bk.hidden = true;
+    pop = document.createElement('div'); pop.className = 'ii-pop'; pop.id = 'iiPop'; pop.hidden = true;
+    pop.setAttribute('role', 'dialog');
+    pop.innerHTML = '<div class="ii-t" id="iiPopT"></div><div class="ii-b" id="iiPopB"></div><button type="button" class="ii-x" aria-label="Cerrar">×</button><button type="button" class="ii-ok">Entendido</button>';
+    pop.setAttribute('aria-labelledby', 'iiPopT'); pop.setAttribute('aria-describedby', 'iiPopB');
+    document.body.append(bk, pop);
+    bk.addEventListener('click', () => cerrar(true));
+    pop.querySelector('.ii-x').addEventListener('click', () => cerrar(true));
+    pop.querySelector('.ii-ok').addEventListener('click', () => cerrar(true));
+    pop.addEventListener('mouseenter', () => clearTimeout(tHide));
+    pop.addEventListener('mouseleave', () => { if (!fijo) tHide = setTimeout(() => cerrar(), 180); });
+  }
+  function titulo(el) {
+    if (el.dataset.iiT) return el.dataset.iiT;
+    // Sin título propio: el texto del encabezado o etiqueta donde está el ícono
+    const p = el.closest('h1,h2,h3,h4,summary,label,legend,.mt-sec,.card-h,.sec-t,th,.lbl') || el.parentElement;
+    let tx = '';
+    if (p) for (const n of p.childNodes) { if (n === el) break; if (n.nodeType === 3 || (n.nodeType === 1 && !n.classList.contains('ii'))) tx += n.textContent; }
+    tx = tx.replace(/\s+/g, ' ').trim().replace(/[:·]$/, '').trim();
+    return tx.length > 1 && tx.length < 70 ? tx : 'Información';
+  }
+  function ubicar(el) {
+    const r = el.getBoundingClientRect(), m = 10;
+    pop.style.left = '0px'; pop.style.top = '0px';
+    const w = pop.offsetWidth, h = pop.offsetHeight, W = innerWidth, H = innerHeight;
+    let x = r.left + r.width / 2 - w / 2; x = Math.max(m, Math.min(x, W - w - m));
+    let y = r.bottom + 8; if (y + h > H - m && r.top - 8 - h > m) y = r.top - 8 - h;
+    y = Math.max(m, Math.min(y, H - h - m));
+    pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  }
+  function abrir(el, pin) {
+    crear(); clearTimeout(tHide);
+    if (actual && actual !== el) { actual.classList.remove('on'); actual.setAttribute('aria-expanded', 'false'); }
+    actual = el; fijo = !!pin;
+    const hoja = pin && tactil();
+    pop.querySelector('.ii-t').textContent = titulo(el);
+    pop.querySelector('.ii-b').innerHTML = el.dataset.ii || '';
+    pop.classList.toggle('hoja', hoja); pop.setAttribute('aria-modal', hoja ? 'true' : 'false');
+    bk.hidden = !hoja; pop.hidden = false;
+    if (!hoja) ubicar(el); else { pop.style.left = pop.style.top = ''; }
+    el.classList.add('on'); el.setAttribute('aria-expanded', 'true'); el.setAttribute('aria-controls', 'iiPop');
+    if (hoja) pop.querySelector('.ii-ok').focus({ preventScroll: true });
+  }
+  function cerrar(devolver) {
+    clearTimeout(tShow); clearTimeout(tHide);
+    if (!pop || pop.hidden) return;
+    pop.hidden = true; bk.hidden = true; fijo = false;
+    const el = actual; actual = null;
+    if (el) { el.classList.remove('on'); el.setAttribute('aria-expanded', 'false'); if (devolver && el.isConnected && !tactil()) el.focus({ preventScroll: true }); }
+  }
+  window.iiCerrar = cerrar;
+  const icono = e => e.target && e.target.closest ? e.target.closest('.ii') : null;
+  // Clic o toque: abre fijo (en celular como hoja abajo); otro clic lo cierra. No activa el botón, la etiqueta o el desplegable de alrededor.
+  document.addEventListener('click', e => {
+    const el = icono(e);
+    if (el) {
+      e.preventDefault(); e.stopPropagation();
+      if (actual === el && fijo) cerrar(); else abrir(el, true);
+      return;
+    }
+    if (pop && !pop.hidden && !pop.contains(e.target)) cerrar();
+  }, true);
+  document.addEventListener('keydown', e => {
+    const el = icono(e);
+    if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); if (actual === el && fijo) cerrar(); else abrir(el, true); return; }
+    if (e.key === 'Escape' && pop && !pop.hidden) { e.stopPropagation(); cerrar(true); }
+  }, true);
+  // PC: pasar el mouse muestra la explicación; al salir se cierra (salvo que se haya hecho clic)
+  document.addEventListener('mouseover', e => {
+    if (tactil()) return;
+    const el = icono(e); if (!el || el === actual) { if (el) clearTimeout(tHide); return; }
+    if (fijo) return;
+    clearTimeout(tShow); tShow = setTimeout(() => abrir(el, false), 120);
+  });
+  document.addEventListener('mouseout', e => {
+    const el = icono(e); if (!el) return;
+    clearTimeout(tShow);
+    if (el === actual && !fijo) tHide = setTimeout(() => cerrar(), 200);
+  });
+  document.addEventListener('focusin', e => { const el = icono(e); if (el && !tactil() && el !== actual && !fijo) abrir(el, false); });
+  document.addEventListener('focusout', e => { const el = icono(e); if (el && el === actual && !fijo) tHide = setTimeout(() => { if (!pop.contains(document.activeElement)) cerrar(); }, 150); });
+  addEventListener('scroll', () => { if (pop && !pop.hidden && !pop.classList.contains('hoja')) { if (actual && actual.isConnected) ubicar(actual); else cerrar(); } }, true);
+  addEventListener('resize', () => cerrar());
+})();
+
+// Ubicación que manda el cliente por WhatsApp (29-dic-2026, Somar: "no se ven las ubicaciones que envia el cliente en la bandeja de whatsapp").
 // Antes el webhook la descartaba (no trae texto ni archivo). Ahora la guarda como mensaje tipo 'location' con el texto
 // "Ubicación: lat, lng · nombre del lugar · dirección" (lo legible sirve para la lista, la búsqueda y la calidad de atención).
 // En los chats se dibuja como un mapa pequeño (mosaicos de OpenStreetMap, los mismos de los mapas de la app) con un botón
@@ -3005,8 +3137,14 @@ table.t.rp-t td b{overflow-wrap:normal}
 .wu-t>div{flex:1;min-width:0}
 .wu-t b{display:block;font-size:calc(14px + var(--fs,0px))}
 .wu-t small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:calc(12px + var(--fs,0px));opacity:.75;overflow:hidden;overflow-wrap:anywhere}
-.wu-t u{flex:none;text-decoration:none;font-size:calc(12.5px + var(--fs,0px));font-weight:600;color:#1877F2}
-a.wu:hover .wu-t u{text-decoration:underline}`;
+.wu-v{flex:none;text-decoration:none;font-size:calc(12.5px + var(--fs,0px));font-weight:600;color:#1877F2}
+a.wu-v:hover{text-decoration:underline}
+.wu-m{display:block}
+.wu-t1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wu-t1 .chip{font-size:calc(11px + var(--fs,0px));padding:1px 7px}
+.wu-t small.wu-z{opacity:.9;font-weight:500}
+.wu-t small.wu-lejos{color:#B42318;opacity:1;font-weight:600}
+.wu-t .ii{margin-left:2px}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
 
@@ -3021,21 +3159,67 @@ function waUbi(m){
 }
 // Para la lista de chats: "Ubicación · nombre del lugar" en vez de las coordenadas
 const waUbiCorto = t => { const x = WA_UBI_RE.exec(String(t || '').trim()); return x ? 'Ubicación' + (x[3] ? ' · ' + x[3].trim() : '') : (t || ''); };
-// Tarjeta con el mapa; toda la tarjeta abre Google Maps en otra pestaña
+// ----- Zonas de crédito (29-dic-2026, Somar: "que identifique ciudad, zona y colonia en la medida que se pueda") -----
+// La base (wa_ubicacion_zonas) dice ciudad y sector según los polígonos de Zonas, si cae en zona roja o precaución, y la
+// colonia aproximada: la del domicilio o trabajo registrado más cercano (hasta 400 m). Se pide por tandas y se guarda en
+// memoria; al llegar se rellena la tarjeta sin volver a dibujar el chat.
+const WU = { cache: new Map(), cola: new Set(), t: 0 };
+const wuKey = u => u.lat.toFixed(5) + ',' + u.lng.toFixed(5);
+// Cabeceras de las ciudades con cobertura (aprox.), solo para avisar cuando el punto queda lejos de todas
+const WU_CIU = [['San Pedro Sula', 15.5056, -88.025], ['Choloma', 15.6144, -87.953], ['La Lima', 15.4333, -87.9167], ['Villanueva', 15.3167, -88.0]];
+const wuKm = (a, b, c, d) => 6371 * 2 * Math.asin(Math.sqrt(Math.sin((c - a) * Math.PI / 360) ** 2 + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin((d - b) * Math.PI / 360) ** 2));
+function wuLejos(u){
+  const [n, km] = WU_CIU.map(([n, a, b]) => [n, wuKm(u.lat, u.lng, a, b)]).sort((x, y) => x[1] - y[1])[0];
+  return km > 15 ? { n, km: Math.round(km) } : null;
+}
+const wuCiu = n => /^sps$/i.test(String(n || '').trim()) ? 'San Pedro Sula' : n;
+function wuPedir(){
+  clearTimeout(WU.t);
+  WU.t = setTimeout(async () => {
+    const ks = [...WU.cola].slice(0, 60); ks.forEach(k => WU.cola.delete(k));
+    if (!ks.length || typeof rpc !== 'function') return;
+    try {
+      const r = await rpc('wa_ubicacion_zonas', { p_puntos: ks.map(k => { const [lat, lng] = k.split(','); return { lat, lng }; }) });
+      ks.forEach((k, i) => WU.cache.set(k, (r || [])[i] || {}));
+    } catch (e) { ks.forEach(k => WU.cache.set(k, { error: true })); }
+    for (const k of ks) document.querySelectorAll(`.wu-t[data-wuz="${k}"]`).forEach(el => { const u = JSON.parse(el.dataset.wu); el.innerHTML = wuInfoHTML(u, WU.cache.get(k)); });
+    if (WU.cola.size) wuPedir();
+  }, 60);
+}
+function wuInfoHTML(u, z){
+  const ll = `${u.lat.toFixed(6)}, ${u.lng.toFixed(6)}`, lejos = wuLejos(u);
+  const r = z && z.riesgo, chip = r && r.nivel && r.nivel !== 'normal' ? `<span class="chip ${r.nivel === 'roja' ? 'c-red' : 'c-amber'}">${r.nivel === 'roja' ? 'Zona roja' : 'Precaución'}</span>` : '';
+  const ciudad = z && (wuCiu(z.ciudad) || z.ciudad_aprox);
+  const partes = z ? [z.colonia && 'Col. ' + z.colonia, z.sector, ciudad].filter(Boolean) : [];
+  const exp = [];
+  if (z && (z.ciudad || z.sector)) exp.push(`<b>Ciudad y zona:</b> según los polígonos de Zonas${z.sector ? '' : ' (no cae dentro de ningún sector)'}.`);
+  if (z && z.ciudad_aprox) exp.push(`<b>Ciudad aproximada:</b> la del cliente registrado más cercano, a ${z.ciudad_aprox_m} m. No cae dentro de las ciudades dibujadas en Zonas.`);
+  if (z && z.colonia) exp.push(`<b>Colonia aproximada:</b> la del domicilio o trabajo registrado más cercano, a ${z.colonia_m} m. Confírmela con el cliente.`);
+  if (r && r.nivel && r.nivel !== 'normal') exp.push(`<b>${r.nivel === 'roja' ? 'Zona roja' : 'Precaución'}:</b> ${esc(r.nombre || '')}${r.nota ? ' · ' + esc(r.nota) : ''}`);
+  if (lejos) exp.push(`Queda a unos ${lejos.km} km de ${lejos.n}, la ciudad con cobertura más cercana.`);
+  exp.push(`Coordenadas: ${ll}`);
+  const linea = lejos ? `<small class="wu-lejos">Lejos de la cobertura · a ${lejos.km} km de ${esc(lejos.n)}</small>`
+    : partes.length ? `<small class="wu-z">${esc(partes.join(' · '))}</small>`
+    : `<small>${z ? 'Zona sin identificar' : 'Buscando la zona…'}</small>`;
+  const ii = typeof window.ii === 'function' && (z || lejos) ? window.ii(exp.join('<br>'), 'Ubicación') : '';
+  return `<div><div class="wu-t1"><b>Ubicación</b>${chip}${ii}</div>${linea}${u.det ? `<small>${esc(u.det)}</small>` : ''}</div>
+    <a class="wu-v" href="https://www.google.com/maps?q=${u.lat.toFixed(6)},${u.lng.toFixed(6)}" target="_blank" rel="noopener">Ver en el mapa ›</a>`;
+}
+// Tarjeta con el mapa; el mapa y "Ver en el mapa" abren Google Maps en otra pestaña
 function waUbiHTML(u){
   const z = 16, n = 256 * 2 ** z, r = u.lat * Math.PI / 180;
   const px = (u.lng + 180) / 360 * n, py = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n;
   let tiles = '';
   for (let tx = Math.floor((px - 200) / 256); tx <= Math.floor((px + 200) / 256); tx++)
     for (let ty = Math.floor((py - 70) / 256); ty <= Math.floor((py + 70) / 256); ty++){
-      const s = 'abc'[(tx + ty) % 3 < 0 ? 0 : (tx + ty) % 3];
+      const s = 'abc'[Math.abs(tx + ty) % 3];
       tiles += `<img src="https://${s}.tile.openstreetmap.org/${z}/${tx}/${ty}.png" alt="" loading="lazy" style="left:calc(50% + ${Math.round(tx * 256 - px)}px);top:${Math.round(70 + ty * 256 - py)}px">`;
     }
-  const ll = `${u.lat.toFixed(6)},${u.lng.toFixed(6)}`;
-  const href = 'https://www.google.com/maps?q=' + ll;
-  return `<a class="wu" href="${href}" target="_blank" rel="noopener" title="Abrir en Google Maps">
-    <div class="wu-m">${tiles}<svg class="wu-p" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg><span class="wu-c">© OpenStreetMap</span></div>
-    <div class="wu-t"><div><b>Ubicación</b><small>${esc(u.det || ll.replace(',', ', '))}</small></div><u>Ver en el mapa ›</u></div></a>`;
+  const ll = `${u.lat.toFixed(6)},${u.lng.toFixed(6)}`, k = wuKey(u), zc = WU.cache.get(k);
+  if (!zc && !wuLejos(u)) { WU.cola.add(k); wuPedir(); }
+  return `<div class="wu">
+    <a class="wu-m" href="https://www.google.com/maps?q=${ll}" target="_blank" rel="noopener" title="Abrir en Google Maps">${tiles}<svg class="wu-p" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg><span class="wu-c">© OpenStreetMap</span></a>
+    <div class="wu-t" data-wuz="${k}" data-wu='${esc(JSON.stringify(u))}'>${wuInfoHTML(u, zc || (wuLejos(u) ? {} : null))}</div></div>`;
 }
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3130,6 +3314,9 @@ function waBurbuja(m, g){
   const cls = ['wa-b', m.autor, g && 'g', media && 'med', media && !tx && 'sin-tx', media && !ubi && waDocDe(m) && 'wa-doc-on'].filter(Boolean).join(' ');
   return `<div class="${cls}"${m.id != null && !m._pend ? ` data-mid="${esc(String(m.id))}"` : ''}>${quien ? `<div class="wa-q">${esc(quien)}</div>` : ''}${media}${media && !ubi ? waDocSel(m) : ''}${tx ? `<div class="wa-tx">${waFmt(tx)}<span class="wa-esp"></span></div>` : ''}<span class="wa-h">${m._pend ? `${ico('clock','sm')} Enviando` : hora}</span></div>`;
 }
+const DEMO_Z = { '15.50417': { ciudad:'SPS', sector:'Parte Alta SPS', colonia:'Guamilito', colonia_m:120 },
+  '15.50790': { ciudad:'SPS', sector:'Sector Norte (ejemplo)', colonia:'Colonia de ejemplo', colonia_m:85, riesgo:{ nivel:'roja', nombre:'Sector Norte (ejemplo)', nota:'Visitar acompañado' } } };
+async function rpc(fn, a){ await new Promise(r => setTimeout(r, 300)); return a.p_puntos.map(p => DEMO_Z[(+p.lat).toFixed(5)] || {}); }
 const fechaDMY = d => { const x = new Date(d); return String(x.getDate()).padStart(2,'0') + '/' + String(x.getMonth()+1).padStart(2,'0') + '/' + x.getFullYear(); };
 const fechaHoraDMY = d => fechaDMY(d);
 const S = { perfiles: { a1: { nombre: 'Karla Mejía' } } };
@@ -3149,6 +3336,8 @@ const msjs = [
   { id: 3, telefono: TEL, autor: 'cliente', tipo: 'location', texto: 'Ubicación: 15.504170, -88.025000', enviado_en: t(10, 42) },
   { id: 4, telefono: TEL, autor: 'asesor', enviado_por: 'a1', tipo: 'text', texto: 'Gracias, ¿esa es la casa donde vive actualmente?', enviado_en: t(10, 44) },
   { id: 5, telefono: TEL, autor: 'cliente', tipo: 'location', texto: 'Ubicación: 15.507900, -88.020300 · Pulpería La Esquina (ejemplo) · 3 calle, San Pedro Sula', enviado_en: t(10, 46) },
+  { id: 6, telefono: TEL, autor: 'cliente', tipo: 'text', texto: 'Y esta es la de donde trabajo', enviado_en: t(10, 47) },
+  { id: 7, telefono: TEL, autor: 'cliente', tipo: 'location', texto: 'Ubicación: 14.081800, -87.206800', enviado_en: t(10, 47) },
 ];
 const item = c => `<button class="wa-it${c.telefono === TEL ? ' on' : ''}${c.no_leidos ? ' nl' : ''}">
   <div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(c.nombre))}</div>
