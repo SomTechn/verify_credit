@@ -112,16 +112,18 @@ function cbwBurbuja(m, g){
   const quien = g && sale ? (m.autor === 'bot' ? 'Bot' : m.enviado_por ? (S.perfiles?.[m.enviado_por]?.nombre || 'Gestor') : 'Desde el teléfono') : '';
   let media = '';
   const u = m.media_path && CBW.urls[m.media_path];
-  if (m.tipo === 'image'){
+  const ubi = waUbi(m), tx = ubi ? '' : m.texto;   // (29-dic-2026) ubicación del cliente: mapa
+  if (ubi) media = waUbiHTML(ubi);
+  else if (m.tipo === 'image'){
     media = u ? `<a href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="cbw" data-visor-nombre="Foto"><img class="cbw-img" src="${esc(u)}" alt="Foto del chat" loading="lazy"></a>` : `<div class="cbw-file">Foto · ${m.media_estado === 'error' ? 'no disponible' : 'cargando…'}</div>`;
     if (u && m.autor === 'cliente') media += `<button class="cbw-comp" data-cbwcomp="${m.id}">${ico('receipt', 'sm')}Es comprobante de pago</button>`;
-  } else if (m.tipo !== 'text'){
+  } else if (m.tipo !== 'text' && m.tipo !== 'location'){
     const nom = { document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[m.tipo] || 'Archivo';
     media = u ? `<a class="cbw-file" href="${esc(u)}" data-visor="${esc(u)}" data-visor-grupo="cbw" data-visor-tipo="${m.tipo === 'audio' ? 'audio' : m.tipo === 'video' ? 'video' : m.tipo === 'sticker' ? 'img' : /pdf/i.test(m.media_mime || m.media_path || '') ? 'pdf' : ''}" data-visor-nombre="${nom}">${ico('file', 'sm')}${nom} · abrir</a>` : `<div class="cbw-file">${nom}</div>`;
     if (u && m.autor === 'cliente' && m.tipo === 'document') media += `<button class="cbw-comp" data-cbwcomp="${m.id}">${ico('receipt', 'sm')}Es comprobante de pago</button>`;
   }
   const hora = new Date(m.enviado_en).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
-  return `<div class="cbw-b ${sale ? 'sale' : 'entra'}${g ? ' g' : ''}">${quien ? `<div class="cbw-q">${esc(quien)}</div>` : ''}${media}${m.texto ? `<div class="cbw-tx">${waFmt(m.texto)}</div>` : ''}<span class="cbw-h">${hora}</span></div>`;
+  return `<div class="cbw-b ${sale ? 'sale' : 'entra'}${g ? ' g' : ''}">${quien ? `<div class="cbw-q">${esc(quien)}</div>` : ''}${media}${tx ? `<div class="cbw-tx">${waFmt(tx)}</div>` : ''}<span class="cbw-h">${hora}</span></div>`;
 }
 function cbwChatHTML(c){
   const d = CBW.chat[c.k];

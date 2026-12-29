@@ -1760,6 +1760,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/graficos.js?v=2"></script>
 <script src="modulos/comun/pagos.js?v=6"></script>
 <script src="modulos/comun/visor.js?v=3"></script>
+<script src="modulos/comun/wa-ubicacion.js?v=1"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
 <script src="modulos/refi-detalle.js?v=30"></script>
 <script src="modulos/reingresos.js?v=3"></script>
@@ -1773,8 +1774,8 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/ruta-zonas.js?v=4"></script>
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
-<script src="modulos/cobro-wa.js?v=17"></script>
-<script src="modulos/cobro-bandeja.js?v=3"></script>
+<script src="modulos/cobro-wa.js?v=18"></script>
+<script src="modulos/cobro-bandeja.js?v=4"></script>
 <script src="modulos/cobro-recordatorios.js?v=1"></script>
 <script src="modulos/familia.js?v=5"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
@@ -1785,7 +1786,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-27.0400';
+const APP_VER = '2026-12-29.0100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -17041,7 +17042,7 @@ function waItem(c){
     <div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(nom))}</div>
     <div class="wa-it-t">${cli ? `<div class="wa-it-1"><b class="wa-it-nc">${esc(cli)}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
       <div class="wa-it-telc">${esc(waTelFmt(c.telefono))}</div>` : `<div class="wa-it-1"><b>${esc(nom)}${(c.nombre_cliente || '').trim() ? `<small class="wa-it-tel">${esc(waTelFmt(c.telefono))}</small>` : ''}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>`}
-      <div class="wa-it-2"><span>${esc(pre + (c.ultimo_texto || '').replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
+      <div class="wa-it-2"><span>${esc(pre + waUbiCorto(c.ultimo_texto).replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
       <div class="wa-it-3"><span class="chip ${cl}">${esc(et)}</span>${typeof wavChips === 'function' ? wavChips(c) : ''}${waCoinChip(c)}${typeof wavEsperaChip === 'function' ? wavEsperaChip(c) : (() => { const e = waEspera(c); return e >= 300 ? `<span class="chip ${e >= 900 ? 'c-red' : 'c-amber'}" title="Tiempo en horario laboral desde su último mensaje">Espera ${waDur(e)}</span>` : ''; })()}${c.ultimo_autor !== 'cliente' && typeof segChip === 'function' ? segChip(c) : ''}</div></div></button>`;
 }
 // Qué es cada foto o archivo del cliente (identidad, comprobante, estado de cuenta)
@@ -17082,18 +17083,20 @@ function waBurbuja(m, g){
   const sale = m.autor !== 'cliente';
   const quien = g && sale ? (m.autor === 'bot' ? 'Bot' : m.enviado_por ? S.perfiles[m.enviado_por]?.nombre || 'Asesor' : waQuienTel(m)) : '';
   let media = '';
-  if (m.tipo === 'image'){
+  const ubi = waUbi(m), tx = ubi ? '' : m.texto;   // (29-dic-2026) ubicación: mapa en vez del texto con las coordenadas
+  if (ubi) media = waUbiHTML(ubi);
+  else if (m.tipo === 'image'){
     const u = m.media_path && WA.urls[m.media_path];
     media = u ? `<a href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="wa" data-visor-nombre="Foto · ${esc(fechaHoraDMY(m.enviado_en))}"><img class="wa-img" src="${esc(u)}" alt="Foto enviada por el cliente" loading="lazy"></a>`
       : `<div class="wa-file"><span class="wa-fi gr">IMG</span><div>Foto<small>${m.media_estado === 'error' ? 'No disponible' : 'Cargando…'}</small></div></div>`;
-  } else if (m.tipo !== 'text'){
+  } else if (m.tipo !== 'text' && m.tipo !== 'location'){
     const u = m.media_path && WA.urls[m.media_path], ext = waExt(m), nom = { document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[m.tipo] || 'Archivo';
     const cuerpo = `<span class="wa-fi${ext === 'PDF' ? ' pdf' : ''}">${ext}</span><div>${nom}<small>${u ? 'Toque para abrir' : m.media_estado === 'error' ? 'No disponible' : 'Cargando…'}</small></div>`;
     media = u ? `<a class="wa-file" href="${esc(u)}" data-visor="${esc(u)}" data-visor-grupo="wa" data-visor-tipo="${{ PDF:'pdf', AUD:'audio', VID:'video' }[ext] || (m.tipo === 'sticker' ? 'img' : 'otro')}" data-visor-nombre="${esc(nom + (ext !== 'ARCH' ? ' ' + ext : ''))}">${cuerpo}</a>` : `<div class="wa-file">${cuerpo}</div>`;
   }
   const hora = new Date(m.enviado_en).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
-  const cls = ['wa-b', m.autor, g && 'g', media && 'med', media && !m.texto && 'sin-tx', media && waDocDe(m) && 'wa-doc-on'].filter(Boolean).join(' ');
-  return `<div class="${cls}"${m.id != null && !m._pend ? ` data-mid="${esc(String(m.id))}"` : ''}>${quien ? `<div class="wa-q">${esc(quien)}</div>` : ''}${media}${media ? waDocSel(m) : ''}${m.texto ? `<div class="wa-tx">${waFmt(m.texto)}<span class="wa-esp"></span></div>` : ''}<span class="wa-h">${m._pend ? `${ico('clock','sm')} Enviando` : hora}</span></div>`;
+  const cls = ['wa-b', m.autor, g && 'g', media && 'med', media && !tx && 'sin-tx', media && !ubi && waDocDe(m) && 'wa-doc-on'].filter(Boolean).join(' ');
+  return `<div class="${cls}"${m.id != null && !m._pend ? ` data-mid="${esc(String(m.id))}"` : ''}>${quien ? `<div class="wa-q">${esc(quien)}</div>` : ''}${media}${media && !ubi ? waDocSel(m) : ''}${tx ? `<div class="wa-tx">${waFmt(tx)}<span class="wa-esp"></span></div>` : ''}<span class="wa-h">${m._pend ? `${ico('clock','sm')} Enviando` : hora}</span></div>`;
 }
 function waPie(tel, c){
   if (!WA.msjs[tel]) return '';
