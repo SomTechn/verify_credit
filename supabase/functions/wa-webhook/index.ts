@@ -12,6 +12,7 @@
 // {"accion":"comprobante", telefono, banco, fecha, monto, depositante, referencia, cuenta...}; queda en Cobro → Pagos por postear
 // (wa_comprobante_registrar). En el número de créditos no se configura (ahí el "comprobante" es el de planilla).
 // 26-dic-2026: después de guardarlo, VerifyCredit vuelve a leer de la foto la cuenta y el banco que recibieron (revisarCuentaFoto).
+// 29-dic-2026: las ubicaciones que manda el cliente se guardan (antes se descartaban por no traer texto). Ver textoUbicacion.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const sb = createClient(
@@ -262,6 +263,15 @@ async function revisarCuentaFoto(id: number, simular = false) {
 }
 
 // deno-lint-ignore no-explicit-any
+function textoUbicacion(d: any): string {
+  const loc = d?.raw?.location ?? {};
+  const lat = Number(loc.latitude ?? d?.latitude), lng = Number(loc.longitude ?? d?.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 85 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return "";
+  const extra = [loc.name, loc.address].map((v) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 150)).filter(Boolean);
+  return [`Ubicación: ${lat.toFixed(6)}, ${lng.toFixed(6)}`, ...extra].join(" · ");
+}
+
+// deno-lint-ignore no-explicit-any
 async function procesar(eventoId: number, payload: any, recibido?: string) {
   const ev = payload?.eventName;
   const d = payload?.data;
@@ -282,6 +292,9 @@ async function procesar(eventoId: number, payload: any, recibido?: string) {
     ? "El cliente envió varias fotos juntas. Las fotos llegan aparte, justo abajo."
     : "El cliente envió un tipo de mensaje que WhatsApp no deja ver aquí (por ejemplo, una encuesta, un contacto o una ubicación en vivo). Revíselo en el celular.";
   if (!texto && raw[tipo]?.caption) texto = String(raw[tipo].caption);
+  // (29-dic-2026) Ubicación que manda el cliente: no trae texto ni archivo y se descartaba. Se guarda como texto legible
+  // "Ubicación: lat, lng · nombre · dirección"; VerifyCredit la dibuja como mapa (modulos/comun/wa-ubicacion.js).
+  if (!noSoportado && tipo === "location") texto = textoUbicacion(d) || texto;
   const esMedia = MEDIA.has(tipo);
   if (!texto && !esMedia) return;
 

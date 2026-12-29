@@ -53,7 +53,7 @@ function cbbHora(en){
 }
 function cbbItem(x){
   const k = cbbKey(x), on = CBB.sel === k;
-  const res = x.tipo !== 'text' && !x.texto ? ({ image:'Foto', document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[x.tipo] || 'Mensaje') : (x.texto || '');
+  const res = x.tipo !== 'text' && !x.texto ? ({ image:'Foto', document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[x.tipo] || 'Mensaje') : waUbiCorto(x.texto);
   const av = cbbAvatar(x, 'sm');
   return `<button class="cbw-li cbb-li${on ? ' on' : ''}${x.no_leidos ? ' nl' : ''}" data-cbb="${esc(k)}">${av}
     <span class="cbw-lt"><span class="cbb-l1"><b>${esc(cbbNombre(x))}</b><small>${esc(cbbHora(x.en))}</small></span>
@@ -66,13 +66,15 @@ function cbbBurbuja(m, g){
   const quien = g && sale ? (m.autor === 'bot' ? 'Bot' : m.enviado_por ? (S.perfiles?.[m.enviado_por]?.nombre || 'Gestor') : 'Desde el teléfono') : '';
   const u = m.media_path && CBB.urls[m.media_path];
   let media = '';
-  if (m.tipo === 'image') media = u ? `<a href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="cbb" data-visor-nombre="Foto"><img class="cbw-img" data-wa="${esc(m.media_path)}" src="${esc(u)}" alt="Foto del chat" loading="lazy"></a>` : `<div class="cbw-file">Foto · ${m.media_estado === 'error' ? 'no disponible' : 'cargando…'}</div>`;
-  else if (m.tipo !== 'text'){
+  const ubi = waUbi(m), tx = ubi ? '' : m.texto;   // (29-dic-2026) ubicación del cliente: mapa
+  if (ubi) media = waUbiHTML(ubi);
+  else if (m.tipo === 'image') media = u ? `<a href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="cbb" data-visor-nombre="Foto"><img class="cbw-img" data-wa="${esc(m.media_path)}" src="${esc(u)}" alt="Foto del chat" loading="lazy"></a>` : `<div class="cbw-file">Foto · ${m.media_estado === 'error' ? 'no disponible' : 'cargando…'}</div>`;
+  else if (m.tipo !== 'text' && m.tipo !== 'location'){
     const nom = { document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[m.tipo] || 'Archivo';
     media = u ? `<a class="cbw-file" href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-grupo="cbb" data-visor-tipo="${m.tipo === 'audio' ? 'audio' : m.tipo === 'video' ? 'video' : m.tipo === 'sticker' ? 'img' : /pdf/i.test(m.media_mime || m.media_path || '') ? 'pdf' : ''}" data-visor-nombre="${nom}">${ico('file', 'sm')}${nom} · abrir</a>` : `<div class="cbw-file">${nom}</div>`;
   }
   const hora = new Date(m.enviado_en).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
-  return `<div class="cbw-b ${sale ? 'sale' : 'entra'}${g ? ' g' : ''}">${quien ? `<div class="cbw-q">${esc(quien)}</div>` : ''}${media}${m.texto ? `<div class="cbw-tx">${waFmt(m.texto)}</div>` : ''}<span class="cbw-h">${hora}</span></div>`;
+  return `<div class="cbw-b ${sale ? 'sale' : 'entra'}${g ? ' g' : ''}">${quien ? `<div class="cbw-q">${esc(quien)}</div>` : ''}${media}${tx ? `<div class="cbw-tx">${waFmt(tx)}</div>` : ''}<span class="cbw-h">${hora}</span></div>`;
 }
 function cbbChatHTML(){
   const x = (CBB.ls || []).find(y => cbbKey(y) === CBB.sel);
