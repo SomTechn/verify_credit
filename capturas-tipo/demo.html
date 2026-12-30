@@ -1,0 +1,33 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="app.css"><style>body{background:#e9eef6;min-height:100vh}</style></head><body>
+<div id="main"></div>
+<script src="info.js"></script>
+<script>
+const S = { me:{ id:'x' }, dlgs:[] }, WA = { convs:[{ telefono:'50488995738' }], sel:null };
+const $ = q => document.querySelector(q), esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ico = () => '', rol = () => 'admin', toast = t => console.log(t), errMsg = e => String(e), calPct = () => '';
+const waNomV = c => '+504 8899-5738';
+function dialogo(html, opt = {}){ const w = document.createElement('div'); w.className = 'dlg-wrap' + (opt.pantalla ? ' full' : '');
+  w.innerHTML = opt.pantalla ? `<div class="dlg"><div class="dlg-top"><button type="button" class="dlg-x" data-close>‹</button><b>${esc(opt.pantalla)}</b></div><div class="dlg-in">${html}</div></div>` : `<div class="dlg">${html}</div>`;
+  document.body.appendChild(w); return w; }
+const cerrarDialogo = w => { w.remove(); return Promise.resolve(); };
+const run = (b, f) => f(); const rpc = async () => ({}); const sb = { from: () => ({ select: () => ({ order: () => ({ order: async () => ({ data: CAT0 }) }) }) }) };
+</script>
+<script src="datos.js"></script>
+<script src="wa-tipificacion.js"></script>
+<script>
+(async () => {
+  const e = +(new URLSearchParams(location.search).get('e') || 1);
+  TIP.cat = CAT0;
+  const sc = { 1:['credito','refinanciamiento','no_califica','credito_bloqueado'], 2:['credito','reingreso','no_califica','termino_arreglo'], 3:['cobros','pago','estado_cuenta'], 4:['credito','nuevo_ingreso','no_califica','zona_sin_cobertura_qdbd'] }[e];
+  if (sc){
+    TIP.info['50488995738'] = { motivo: sc[0], submotivo: sc[1] };
+    await tipCerrarDlg('50488995738');
+    const w = document.querySelector('.dlg-wrap');
+    const r = w.querySelector(`input[name="tcR"][value="${sc[2]}"]`); r.checked = true; w.querySelector('#tcR').dispatchEvent(new Event('change', { bubbles:true }));
+    if (sc[3]){ const p = w.querySelector(`input[name="tcP"][value="${sc[3]}"]`); if (p){ p.checked = true; w.querySelector('#tcP').dispatchEvent(new Event('change', { bubbles:true })); } }
+  } else if (e === 5){ await tipAdmin(); const t = [...document.querySelectorAll('h4')].find(h => h.textContent.includes('pérdida')); t && t.scrollIntoView(); }
+  else if (e === 6){ tipAplicaDlg(CAT0.find(x => x.clave === 'credito_bloqueado')); }
+  document.title = 'listo';
+})();
+</script></body></html>
