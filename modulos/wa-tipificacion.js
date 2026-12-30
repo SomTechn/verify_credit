@@ -8,11 +8,13 @@
 // run, toast, rol, WA, waNomV, pintarWhatsapp, waCargar, errMsg, calPct.
 // =====================================================================================================
 
-const TIP = { cat:null, cargando:false, info:{}, pidiendo:{}, lista:{} };
+const TIP = { cat:null, cargando:false, info:{}, pidiendo:{}, lista:{}, conf:{} };
 
 // Tipo de gestión guardado de todos los chats (para la lista y los requisitos sin abrir cada chat)
 async function tipCargarLista(){
-  try { const r = await rpc('wa_tip_lista', {}); TIP.lista = r || {}; } catch(e){}
+  // wa_tip_lista2 trae también qué chats tienen el tipo confirmado (refinanciamiento sin requisitos solo si está confirmado, 30-dic-2026)
+  try { const r = await rpc('wa_tip_lista2', {}); TIP.lista = r?.lista || {}; TIP.conf = r?.conf || {}; }
+  catch(e){ try { const r = await rpc('wa_tip_lista', {}); TIP.lista = r || {}; } catch(e2){} }
 }
 
 async function tipCargarCat(forzar){

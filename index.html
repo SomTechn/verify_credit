@@ -1780,7 +1780,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/cobro-bandeja.js?v=8"></script>
 <script src="modulos/cobro-recordatorios.js?v=1"></script>
 <script src="modulos/familia.js?v=5"></script>
-<script src="modulos/wa-tipificacion.js?v=4"></script>
+<script src="modulos/wa-tipificacion.js?v=5"></script>
 <script src="modulos/wa-seguimiento.js?v=7"></script>
 <script src="modulos/wa-chat-datos.js?v=1"></script>
 <script src="modulos/wa-avisos.js?v=2"></script>
@@ -1789,7 +1789,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-30.0400';
+const APP_VER = '2026-12-30.0500';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1800,6 +1800,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-30.0500', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciamiento sin requisitos solo si está confirmado', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'Si el refinanciamiento solo lo propuso el sistema (por ejemplo, un cliente al día que escribe para pagar), el chat sigue pidiendo el comprobante y la empresa y no pasa a Perfil completo. Al confirmar Refinanciamiento en Tipo de gestión, ya no se piden requisitos.' } ] },
   { v:'2026-12-30.0400', f:'30 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciamiento sin requisitos en WhatsApp', r:['admin','analista','asesor','asistente'], pop:false,
       d:'Si el tipo de gestión es Refinanciamiento, ya no se piden comprobantes, estados de cuenta ni la empresa: el chat sale listo para pasarlo a la asesora. Reingreso y cambio a nivelado siguen pidiendo el comprobante y la empresa.' },
@@ -18038,7 +18041,9 @@ const WA_REQ_REFI = ['ingresos','empresa'];
 const WA_REQ_TIP = { refinanciamiento:[] };
 const WA_TIP_CORTO = { refinanciamiento:'Refi', reingreso:'Reingreso', cambio_modalidad:'Nivelado' };
 const waTipDe = tel => (typeof TIP !== 'undefined' && (TIP.info[tel]?.submotivo || TIP.lista?.[tel])) || '';
-const waReqKeys = tel => { const t = tel ? waTipDe(tel) : ''; return WA_REQ_TIP[t] || (WA_TIP_CORTO[t] ? WA_REQ_REFI : WA_PASOS.map(x => x[0])); };
+// Refinanciamiento sin requisitos solo cuando el tipo está confirmado; el que solo propone el sistema sigue pidiendo comprobante y empresa (30-dic-2026)
+const waTipConf = tel => { const i = typeof TIP !== 'undefined' ? TIP.info[tel] : null; return i && i.submotivo ? !i.auto : !!(typeof TIP !== 'undefined' && TIP.conf?.[tel]); };
+const waReqKeys = tel => { const t = tel ? waTipDe(tel) : ''; return (waTipConf(tel) && WA_REQ_TIP[t]) || (WA_TIP_CORTO[t] ? WA_REQ_REFI : WA_PASOS.map(x => x[0])); };
 const waTotPasos = tel => waReqKeys(tel).length;
 const waPasosReq = (pf, tel) => { const ps = waPasos(pf); return Object.fromEntries(waReqKeys(tel).map(k => [k, ps[k]])); };
 const waCompleto = (pf, tel) => Object.values(waPasosReq(pf, tel)).every(Boolean);
@@ -18068,9 +18073,10 @@ function waReqLista(pf, tel){
     <div><b>${t}</b><div class="small">${esc(ok ? v : falta)}</div></div>${!ok && pide ? `<button type="button" class="wa-req-p" data-wapedir="${k}" title="Poner en el chat el mensaje que lo pide">Pedir</button>` : ''}</div>`;
   const refi = rq.length < 4, emp = refi ? 'Empresa donde trabaja (confirme cuál es ahora)' : 'Empresa donde trabaja';
   const tipN = refi && typeof tipNom === 'function' ? tipNom('submotivo', waTipDe(tel)).toLowerCase() : '';
+  const prop = refi && waTipDe(tel) === 'refinanciamiento' && !waTipConf(tel) ? ii('Refinanciamiento propuesto por el sistema. Si lo confirma en Tipo de gestión, ya no se piden requisitos.') : '';
   if (!rq.length) return `<div class="wa-req-h"><b>Requisitos de ${esc(tipN)}</b><span>No se piden</span></div>
     <div class="small muted">Ya puede pasarlo a la asesora.${ii('En refinanciamiento no se piden comprobantes, estados de cuenta ni la empresa: la identidad, el domicilio y los ingresos ya están en el sistema. Si no es cliente, cambie el tipo de gestión a Nuevo ingreso.')}</div>`;
-  return `<div class="wa-req-h"><b>Requisitos${refi ? ' de ' + esc(tipN) : ''}</b><span>${n === t ? 'Completos' : `${n} de ${t} · faltan ${t - n}`}</span></div>
+  return `<div class="wa-req-h"><b>Requisitos${refi ? ' de ' + esc(tipN) : ''}${prop}</b><span>${n === t ? 'Completos' : `${n} de ${t} · faltan ${t - n}`}</span></div>
     ${rq.includes('identidad') ? fila('identidad', 'Fotos de la identidad', ps.identidad, waIdTxt(d), idF) : ''}
     ${rq.includes('ingresos') ? fila('ingresos', 'Comprobantes o estados de cuenta', ps.ingresos, waIngTxt(d), ingF) : ''}
     ${rq.includes('sector') ? fila('sector', 'Sector donde vive', ps.sector, [pf.colonia, pf.sector, pf.ciudad].filter(waTiene).join(', '), waTiene(pf.ciudad) ? 'Falta el sector o la colonia' : 'Falta: ciudad y sector o colonia', 'wpCiu') : ''}
