@@ -19,13 +19,13 @@ const run = (b, f) => f(); const rpc = async () => ({}); const sb = { from: () =
 (async () => {
   const e = +(new URLSearchParams(location.search).get('e') || 1);
   TIP.cat = CAT0;
-  const sc = { 1:['credito','refinanciamiento','no_califica','credito_bloqueado'], 2:['credito','reingreso','no_califica','termino_arreglo'], 3:['cobros','pago','estado_cuenta'], 4:['credito','nuevo_ingreso','no_califica','zona_sin_cobertura_qdbd'] }[e];
+  const sc = { 1:['credito','refinanciamiento','no_califica','credito_bloqueado'], 2:['credito','reingreso','no_califica','termino_arreglo'], 3:['cobros','pago','estado_cuenta'], 4:['credito','nuevo_ingreso','no_califica','zona_sin_cobertura_qdbd,rubro_no_aplica_si81,ingreso'] }[e];
   if (sc){
     TIP.info['50488995738'] = { motivo: sc[0], submotivo: sc[1] };
     await tipCerrarDlg('50488995738');
     const w = document.querySelector('.dlg-wrap');
     const r = w.querySelector(`input[name="tcR"][value="${sc[2]}"]`); r.checked = true; w.querySelector('#tcR').dispatchEvent(new Event('change', { bubbles:true }));
-    if (sc[3]){ const p = w.querySelector(`input[name="tcP"][value="${sc[3]}"]`); if (p){ p.checked = true; w.querySelector('#tcP').dispatchEvent(new Event('change', { bubbles:true })); } }
+    if (sc[3]){ sc[3].split(',').forEach(v => { const p = w.querySelector(`input[name="tcP"][value="${v}"]`); if (p) p.checked = true; }); w.querySelector('#tcP').dispatchEvent(new Event('change', { bubbles:true })); }
   } else if (e === 5){ await tipAdmin(); const t = [...document.querySelectorAll('h4')].find(h => h.textContent.includes('pérdida')); t && t.scrollIntoView(); }
   else if (e === 6){ tipAplicaDlg(CAT0.find(x => x.clave === 'credito_bloqueado')); }
   document.title = 'listo';

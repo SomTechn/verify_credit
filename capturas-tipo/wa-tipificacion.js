@@ -55,7 +55,7 @@ function tipBloque(tel, solo){
   if (solo){
     return `<div class="tip-box" id="tipBox" data-solo="1"><div class="tip-h"><b>Tipo de gestión</b></div>
       <div class="tip-ro">${a.guardado ? `${esc(tipNom('motivo', a.motivo))} · <b>${esc(tipNom('submotivo', a.submotivo))}</b>` : a.submotivo ? `${esc(tipNom('submotivo', a.submotivo))} <span class="muted">(propuesto, sin confirmar)</span>` : '<span class="muted">Sin tipificar</span>'}</div>
-      ${i.resultado ? `<div class="small">Resultado: <b>${esc(tipNom('resultado', i.resultado))}</b>${i.perdida ? ' · ' + esc(tipNom('perdida', i.perdida)) : ''}</div>` : ''}
+      ${i.resultado ? `<div class="small">Resultado: <b>${esc(tipNom('resultado', i.resultado))}</b>${(i.perdidas?.length ? i.perdidas : i.perdida ? [i.perdida] : []).length ? ' · ' + esc((i.perdidas?.length ? i.perdidas : [i.perdida]).map(x => tipNom('perdida', x)).join(', ')) : ''}</div>` : ''}
       ${!a.guardado && aviso ? aviso : ''}</div>`;
   }
   const opM = tipLista('motivo').map(x => `<option value="${x.clave}"${x.clave === a.motivo ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('');
@@ -106,26 +106,26 @@ async function tipCerrarDlg(tel, perfil){
   if (!TIP.cat) return toast('No se pudo cargar el catálogo. Revise la señal.', true);
   const c = WA.convs.find(x => x.telefono === tel), box = $('#main .wa-perfil');
   const a = tipActual(tel), m0 = box?.querySelector('#tipM')?.value || a.motivo, s0 = box?.querySelector('#tipS')?.value || a.submotivo;
-  const op = (n, v, t, on) => `<label class="tip-op${on ? ' on' : ''}"><input type="radio" name="${n}" value="${v}"${on ? ' checked' : ''}><span>${esc(t)}</span></label>`;
+  const op = (n, v, t, on, ck) => `<label class="tip-op${on ? ' on' : ''}"><input type="${ck ? 'checkbox' : 'radio'}" name="${n}" value="${v}"${on ? ' checked' : ''}><span>${esc(t)}</span></label>`;
   const w = dialogo(`<h3>Cerrar caso · ${esc(waNomV(c || { telefono: tel }))}${ii(`Elija el resultado. Es obligatorio y alimenta las estadísticas. El cliente no recibe ningún mensaje. Los resultados y los motivos cambian según el tipo de gestión.`, 'Cerrar caso')}</h3>
     <div class="small muted">Elija el resultado (obligatorio).</div>
     <div class="grid2" style="margin-top:10px"><div><label class="f" for="tcM">Motivo <span class="tip-req">*</span></label><select id="tcM">${tipLista('motivo').map(x => `<option value="${x.clave}"${x.clave === m0 ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></div>
       <div><label class="f" for="tcS">Tipo de gestión <span class="tip-req">*</span></label><select id="tcS"></select></div></div>
     <label class="f">Resultado <span class="tip-req">*</span></label><div class="tip-ops" id="tcR"></div>
-    <div id="tcPW" hidden><label class="f" id="tcPL">Motivo <span class="tip-req">*</span></label><div class="tip-ops" id="tcP"></div></div>
+    <div id="tcPW" hidden><label class="f" id="tcPL">Motivo <span class="tip-req">*</span> <span class="muted" style="font-weight:400">(puede marcar varios)</span></label><div class="tip-ops" id="tcP"></div></div>
     <label class="f" for="tcN">Nota (opcional)</label><textarea id="tcN" rows="2" maxlength="300" placeholder="Lo que conviene saber si el cliente vuelve a escribir"></textarea>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="tcOk">Cerrar caso</button></div>`);
   const mS = w.querySelector('#tcM'), sS = w.querySelector('#tcS');
   const rv = () => w.querySelector('input[name="tcR"]:checked')?.value || '';
-  const pv = () => w.querySelector('input[name="tcP"]:checked')?.value || '';
+  const pv = () => [...w.querySelectorAll('input[name="tcP"]:checked')].map(i => i.value);
   const marcar = id => w.querySelectorAll(id + ' .tip-op').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
-  // Porqués del resultado elegido que aplican al tipo de gestión (se conserva el elegido si sigue en la lista)
+  // Porqués del resultado elegido que aplican al tipo de gestión; se pueden marcar varios (se conservan los marcados que sigan en la lista)
   const perdidas = () => {
     const r = rv(), antes = pv(), pide = ['no_califica','no_interesa'].includes(r);
     const ps = pide ? tipLista('perdida', r).filter(x => tipAplica(x, mS.value, sS.value)).sort((a, b) => (a.nombre === 'Otro') - (b.nombre === 'Otro')) : [];
     w.querySelector('#tcPW').hidden = !pide;
     w.querySelector('#tcPL').firstChild.textContent = r === 'no_califica' ? 'Por qué no califica ' : 'Por qué no le interesó ';
-    w.querySelector('#tcP').innerHTML = !sS.value ? '<div class="small muted">Elija primero el tipo de gestión.</div>' : ps.map(x => op('tcP', x.clave, x.nombre, x.clave === antes)).join('');
+    w.querySelector('#tcP').innerHTML = !sS.value ? '<div class="small muted">Elija primero el tipo de gestión.</div>' : ps.map(x => op('tcP', x.clave, x.nombre, antes.includes(x.clave), true)).join('');
   };
   const resultados = () => {
     const antes = rv(), rs = tipLista('resultado').filter(x => x.clave !== 'asesor' && tipAplica(x, mS.value, sS.value));
@@ -139,13 +139,13 @@ async function tipCerrarDlg(tel, perfil){
   w.querySelector('#tcR').onchange = () => { marcar('#tcR'); perdidas(); };
   w.querySelector('#tcP').onchange = () => marcar('#tcP');
   w.querySelector('#tcOk').onclick = e => run(e.currentTarget, async () => {
-    const r = rv(), p = pv() || null;
+    const r = rv(), ps = pv(), p = ps[0] || null;
     if (!mS.value || !sS.value) throw new Error('Elija el motivo y el tipo de gestión');
     if (!r) throw new Error('Elija el resultado');
-    if (['no_califica','no_interesa'].includes(r) && !p) throw new Error(r === 'no_califica' ? 'Elija por qué no califica' : 'Elija por qué no le interesó');
-    await rpc('wa_cerrar_caso', { p_tel: tel, p_motivo: mS.value, p_submotivo: sS.value, p_resultado: r, p_perdida: p, p_nota: w.querySelector('#tcN').value.trim() || null, p_perfil: perfil || null });
-    Object.assign(TIP.info[tel] ||= {}, { motivo: mS.value, submotivo: sS.value, resultado: r, perdida: p });
-    if (c){ c.etapa = r === 'no_califica' ? 'no_aplica' : 'cerrado'; c.no_aplica_motivo = tipNom('resultado', r) + (p ? ': ' + tipNom('perdida', p) : ''); c.pasado_por = S.me.id; c.pasado_en = new Date().toISOString(); }
+    if (['no_califica','no_interesa'].includes(r) && !ps.length) throw new Error(r === 'no_califica' ? 'Elija por qué no califica' : 'Elija por qué no le interesó');
+    await rpc('wa_cerrar_caso', { p_tel: tel, p_motivo: mS.value, p_submotivo: sS.value, p_resultado: r, p_perdida: p, p_perdidas: ps.length ? ps : null, p_nota: w.querySelector('#tcN').value.trim() || null, p_perfil: perfil || null });
+    Object.assign(TIP.info[tel] ||= {}, { motivo: mS.value, submotivo: sS.value, resultado: r, perdida: p, perdidas: ps });
+    if (c){ c.etapa = r === 'no_califica' ? 'no_aplica' : 'cerrado'; c.no_aplica_motivo = tipNom('resultado', r) + (ps.length ? ': ' + ps.map(x => tipNom('perdida', x)).join(', ') : ''); c.pasado_por = S.me.id; c.pasado_en = new Date().toISOString(); }
     await cerrarDialogo(w);
     toast('Caso cerrado: ' + tipNom('resultado', r)); pintarWhatsapp(); waCargar();
   });
@@ -172,7 +172,7 @@ function tipEstadisticas(L){
       <td class="num">${ls.filter(k => k.resultado === 'asesora').length}</td><td class="num">${ls.filter(k => k.solicitud_id).length}</td>
       <td class="num">${ls.filter(k => k.sol_estado === 'desembolsada').length}</td><td class="num">${calPct(ls.filter(k => k.sol_estado === 'desembolsada').length, ls.length)}</td></tr>`;
   }).join('');
-  const perd = tipLista('perdida', undefined, true).map(x => [x, cnt(k => k.tip_perdida === x.clave)]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]);
+  const perd = tipLista('perdida', undefined, true).map(x => [x, cnt(k => k.tip_perdidas?.length ? k.tip_perdidas.includes(x.clave) : k.tip_perdida === x.clave)]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]);
   const sr = cnt(k => k.tip_resultado === 'sin_respuesta' || (k.cierre === 'sin_respuesta' && !k.tip_resultado));
   const perdidas = [...perd.map(([x, v]) => [`${tipNom('resultado', x.padre)}: ${x.nombre}`, v]), ...(sr ? [['Sin respuesta', sr]] : [])].sort((a, b) => b[1] - a[1]);
   const pmax = perdidas[0]?.[1] || 1;
