@@ -18273,8 +18273,7 @@ function waPerfilPanel(tel){
     <div class="wa-pf-c">
     ${waContacto(c)}
     ${waCoinHTML(tel)}
-    <div class="wa-reqs" id="wpReq">${waReqLista(pf, tel)}</div>
-    ${!tt ? waSolBtn(c, et) : ''}
+    ${tt ? `<div class="wa-reqs" id="wpReq">${waReqLista(pf, tel)}</div>` : waSolBtn(c, et)}
     ${pf.delBot ? '<div class="small muted">Algunos datos los dio el cliente antes en el chat: confírmelos con él.</div>' : ''}
     <div id="wpDc">${typeof waChatAviso === 'function' ? waChatAviso(pf) : ''}</div>
     <div class="wa-pf-g">
