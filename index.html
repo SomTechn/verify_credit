@@ -1789,7 +1789,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-30.0200';
+const APP_VER = '2026-12-30.0300';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1800,6 +1800,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-30.0300', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'Tiempo real más liviano', r:['admin'], pop:false,
+      d:'Después de la lentitud del mediodía: los mensajes de WhatsApp en vivo solo llegan a quien tiene permiso de ver WhatsApp y solo los del número de créditos (los de cobro ya se ignoraban). En la ficha de Gestión de cobro ya no se cuentan los posibles familiares por revisar; se siguen viendo en la ficha del cliente.' } ] },
   { v:'2026-12-30.0200', f:'30 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: filtro Refinanciamiento', r:['admin','analista','asesor','asistente'], pop:false,
       d:'En la bandeja de WhatsApp de créditos hay un filtro «Refinanciamiento» con los chats cuyo tipo de gestión es refinanciamiento, confirmado o propuesto por el sistema. No incluye los chats cerrados, No aplica ni los de empleados.' } ] },
@@ -18420,7 +18423,10 @@ let tRe = null, canal = null, reCom = false;
 function suscribir(){
   if (esGestor()) return;
   if (canal) sb.removeChannel(canal);
-  const este = canal = sb.channel('vc')
+  // (30-dic-2026, Somar: aligerar la base) WhatsApp en vivo solo para quien ve WhatsApp y solo mensajes de créditos:
+  // cada cambio en tiempo real se revisa una vez por cada pantalla suscrita, y quien no ve WhatsApp lo descartaba igual.
+  const verWa = !!(S.verComo?.admin || S.me)?.ver_whatsapp;
+  let ch = sb.channel('vc')
     .on('postgres_changes', { event:'*', schema:'public', table:'solicitudes' }, p => { try { avisar(p); } catch(e){ console.error(e); } programarRecarga(p); })
     .on('postgres_changes', { event:'*', schema:'public', table:'comentarios' }, p => {
       const sid = p.new?.solicitud_id || p.old?.solicitud_id;
@@ -18436,14 +18442,16 @@ function suscribir(){
     .on('postgres_changes', { event:'*', schema:'public', table:'refi_clientes' }, p => rfCambio(p))
     .on('postgres_changes', { event:'*', schema:'public', table:'refi_cortes' }, p => rfCambio(p, true))
     .on('postgres_changes', { event:'*', schema:'public', table:'bot_leads' }, p => pbCambio(p))
-    .on('postgres_changes', { event:'*', schema:'public', table:'wa_mensajes' }, p => waCambio(p))
-    .on('postgres_changes', { event:'*', schema:'public', table:'wa_conversaciones' }, p => waCambio(p))
-    .on('postgres_changes', { event:'*', schema:'public', table:'bot_control' }, p => { if (p.new && p.new.id === 1){ BOTC.d = p.new; if (S.tab === 'whatsapp') waRepintar(); } })
     .on('postgres_changes', { event:'*', schema:'public', table:'comentario_likes' }, () => { if (S.det) cargarComentarios(); })
     .on('postgres_changes', { event:'*', schema:'public', table:'ingresos' }, p => {
       const sid = p.new?.solicitud_id || p.old?.solicitud_id;
       if (S.det && sid === S.det && !S.dirty) recargarIngresos();
-    })
+    });
+  if (verWa) ch = ch
+    .on('postgres_changes', { event:'*', schema:'public', table:'wa_mensajes', filter:'canal=eq.creditos' }, p => waCambio(p))
+    .on('postgres_changes', { event:'*', schema:'public', table:'wa_conversaciones' }, p => waCambio(p))
+    .on('postgres_changes', { event:'*', schema:'public', table:'bot_control' }, p => { if (p.new && p.new.id === 1){ BOTC.d = p.new; if (S.tab === 'whatsapp') waRepintar(); } });
+  const este = canal = ch
     .subscribe(st => {
       if (este !== canal) return;   // el canal anterior se cerró a propósito al volver a suscribirse: no es una caída
       if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED'){ S.rtCaido = true; setTimeout(() => { if (este === canal) suscribir(); }, 5000); }   // también si el servidor cerró el canal
