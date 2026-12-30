@@ -123,10 +123,12 @@ async function pintarCobroWa(){
   if (typeof CBW !== 'undefined' && !CBW.num) await cbwNumero();
   if (!CBB.ls){ m.innerHTML = '<div class="empty">Cargando los chats de WhatsApp…</div>'; await cbbCargar(); if (S.tab !== 'cobrowa') return; }
   CBB.nums = new Set((CBB.ls || []).map(x => x.proyecto)).size;
-  m.innerHTML = `<div class="mt-hdr"><div><h2>WhatsApp de cobro</h2><div class="muted small">${cbbSup() ? (CBB.num ? 'Bandeja de ' + esc((CBB.gest.find(g => g.proyecto === CBB.num)?.gestor || 'gestor').split(' ')[0]) : 'Todos los gestores') : CBW?.num ? 'Su número ' + esc(CBW.num) : 'Números de cobro'} · ${(CBB.ls || []).length} chat${(CBB.ls || []).length === 1 ? '' : 's'}${cbbNoLeidos() ? ` · ${cbbNoLeidos()} sin leer` : ''}${ii('Todos los chats que llegan a su número de cobro, sean o no clientes de su lista de Cobro. Los mensajes de créditos no salen aquí.', 'WhatsApp de cobro')}</div></div></div>
+  m.innerHTML = `<div class="mt-hdr"><div><h2>WhatsApp de cobro</h2><div class="muted small">${cbbSup() ? (CBB.num ? 'Bandeja de ' + esc((CBB.gest.find(g => g.proyecto === CBB.num)?.gestor || 'gestor').split(' ')[0]) : 'Todos los gestores') : CBW?.num ? 'Su número ' + esc(CBW.num) : 'Números de cobro'} · ${(CBB.ls || []).length} chat${(CBB.ls || []).length === 1 ? '' : 's'}${cbbNoLeidos() ? ` · ${cbbNoLeidos()} sin leer` : ''}${ii('Todos los chats que llegan a su número de cobro, sean o no clientes de su lista de Cobro. Los mensajes de créditos no salen aquí.', 'WhatsApp de cobro')}</div></div>
+      ${cbbSup() && typeof wflAbrir === 'function' ? `<button class="mt-b gh" data-cbbflujo>${ico('bars')}Mensajes por hora</button>` : ''}</div>
     ${CBB.err ? `<div class="alert err small">${esc(CBB.err)}</div>` : ''}
     <div class="cbb${CBB.sel ? ' con-chat' : ''}"><div class="cbb-izq card" id="cbbIzq">${cbbListaHTML()}</div><div class="cbb-der" id="cbbDer">${cbbChatHTML()}</div></div>`;
   cbbEnlazarLista(); cbbEnlazarChat();
+  const bfl = m.querySelector('[data-cbbflujo]'); if (bfl) bfl.onclick = () => wflAbrir('cobro');
   clearInterval(CBB.t);
   CBB.t = setInterval(() => {
     if (S.tab !== 'cobrowa' || !$('#cbbIzq')){ clearInterval(CBB.t); return; }

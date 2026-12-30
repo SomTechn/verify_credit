@@ -1692,6 +1692,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/familia.css?v=4">
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
 <link rel="stylesheet" href="modulos/wa-avisos.css?v=1">
+<link rel="stylesheet" href="modulos/wa-flujo.css?v=1">
 </head>
 <body>
 
@@ -1776,18 +1777,19 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
 <script src="modulos/cobro-wa.js?v=20"></script>
-<script src="modulos/cobro-bandeja.js?v=7"></script>
+<script src="modulos/cobro-bandeja.js?v=8"></script>
 <script src="modulos/cobro-recordatorios.js?v=1"></script>
 <script src="modulos/familia.js?v=5"></script>
 <script src="modulos/wa-tipificacion.js?v=4"></script>
 <script src="modulos/wa-seguimiento.js?v=7"></script>
 <script src="modulos/wa-chat-datos.js?v=1"></script>
 <script src="modulos/wa-avisos.js?v=2"></script>
+<script src="modulos/wa-flujo.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-29.0800';
+const APP_VER = '2026-12-30.0100';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1798,6 +1800,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-30.0100', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'Mensajes de WhatsApp por hora y día', r:['admin'], pop:false,
+      d:'En WhatsApp de créditos (botón de barras junto a Calidad de la atención) y en WhatsApp de cobro (botón «Mensajes por hora») se ven los mensajes recibidos y enviados por hora del día, por día y en un cuadro de día de la semana y hora, con la hora y el día con más mensajes. Se elige el período (hoy, ayer, 7 o 30 días, este mes o el anterior) y la bandeja: créditos, cobro o las dos; en cobro también por gestor. Lo ven el administrador y la gerencia; en cobro, también la supervisión de cobros. Los números se calculan al abrir la pantalla y no se actualizan solos, para no cargar la base.' }] },
   { v:'2026-12-29.0800', f:'29 de diciembre de 2026', items:[
     { i:'•', t:'El cliente como referencia de otro, también por nombre', r:['admin','analista','asesor','asistente'], pop:false,
       d:'En el detalle de la solicitud, «Sistema anterior» y «Cruce de teléfonos» ahora avisan si el nombre del cliente aparece como referencia o referente de otro cliente, aunque el teléfono no coincida o todavía no esté anotado. Salen con la etiqueta «Por nombre» y el teléfono de esa referencia para comparar, porque puede ser otra persona con el mismo nombre.' }] },
@@ -17430,6 +17435,7 @@ function pintarWhatsapp(alFinal){
     <section class="wa-lista" aria-label="Conversaciones">
       <div class="wa-lh"><h2>Chats</h2>${navigator.onLine && !S.rtCaido ? '<span class="pb-vivo"><i></i>En vivo</span>' : '<span class="pb-vivo off"><i></i>Sin conexión</span>'}
         ${calVe() ? `<button class="wa-ib" data-wacal aria-label="Calidad de la atención" title="Calidad de la atención">${ico('chart')}</button>` : ''}
+        ${calVe() ? `<button class="wa-ib" data-waflujo aria-label="Mensajes por hora y día" title="Mensajes por hora y día">${ico('bars')}</button>` : ''}
         ${rol() === 'admin' ? `<button class="wa-ib" data-waempl aria-label="Números de empleados" title="Números de empleados">${ico('briefcase')}</button>` : ''}
         ${botBoton()}</div>
       <label class="wa-bus">${ico('search','sm')}<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
@@ -17465,6 +17471,7 @@ function pintarWhatsapp(alFinal){
   const bel = $('#main [data-waempl]'); if (bel) bel.onclick = () => waEmpLista();
   const bb = $('#main [data-wabot]'); if (bb) bb.onclick = () => { if (rol() === 'admin') return botDialogo(); const e = BOTC.d && botEstado(BOTC.d); if (e) toast(e.txt + ' · ' + e.sub); };
   const bc = $('#main [data-wacal]'); if (bc) bc.onclick = () => calAbrir();
+  const bfl = $('#main [data-waflujo]'); if (bfl) bfl.onclick = () => wflAbrir('creditos');
   if (WA.sel) waPerfilEnlazar(WA.sel);
   if (WA.sel && typeof wavEnlazar === 'function') wavEnlazar(WA.sel);
   const tel = WA.sel, tx = $('#waTx'), env = $('#waEnv');
