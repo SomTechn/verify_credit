@@ -23,3 +23,4 @@
 .seg-box{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .seg-box.v{box-shadow:inset 3px 0 0 var(--red,#dc2626)}
 #spOtra input{width:100%}
+.tip-apl{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
