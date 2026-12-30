@@ -1789,7 +1789,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-30.0100';
+const APP_VER = '2026-12-30.0200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1800,6 +1800,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-30.0200', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: filtro Refinanciamiento', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'En la bandeja de WhatsApp de créditos hay un filtro «Refinanciamiento» con los chats cuyo tipo de gestión es refinanciamiento, confirmado o propuesto por el sistema. No incluye los chats cerrados, No aplica ni los de empleados.' } ] },
   { v:'2026-12-30.0100', f:'30 de diciembre de 2026', items:[
     { i:'•', t:'Mensajes de WhatsApp por hora y día', r:['admin'], pop:false,
       d:'En WhatsApp de créditos (botón de barras junto a Calidad de la atención) y en WhatsApp de cobro (botón «Mensajes por hora») se ven los mensajes recibidos y enviados por hora del día, por día y en un cuadro de día de la semana y hora, con la hora y el día con más mensajes. Se elige el período (hoy, ayer, 7 o 30 días, este mes o el anterior) y la bandeja: créditos, cobro o las dos; en cobro también por gestor. Lo ven el administrador y la gerencia; en cobro, también la supervisión de cobros. Los números se calculan al abrir la pantalla y no se actualizan solos, para no cargar la base.' }] },
@@ -17332,7 +17335,9 @@ function waFiltros(){
   const pf = c => WA.pf[c.telefono] || waPerfil(c), fil = c => waEtapa(c) === 'filtro';
   const f = [['filtro','Por filtrar', c => fil(c) && !waCompleto(pf(c), c.telefono)], ['seg','Seguimientos de hoy', c => typeof segHoy === 'function' && segHoy(c)], ['bot','Filtró el bot', c => !!waLeadBot(c)], ['completo','Perfil completo', c => fil(c) && waCompleto(pf(c), c.telefono)],
     // 15-dic-2026: los chats de quienes ya son clientes (número registrado en Clientes) van en «Clientes»; «Con asesora» queda para los que aún no han sido desembolsados
-    ['asesora','Con asesora', c => waEtapa(c) === 'asesora' && !waCliDe(c.telefono)], ['clientes','Clientes', c => !!waCliDe(c.telefono) && !['no_aplica','cerrado','empleado'].includes(waEtapa(c))], ['noaplica','Cerrados', c => ['no_aplica','cerrado'].includes(waEtapa(c))]];
+    ['asesora','Con asesora', c => waEtapa(c) === 'asesora' && !waCliDe(c.telefono)], ['clientes','Clientes', c => !!waCliDe(c.telefono) && !['no_aplica','cerrado','empleado'].includes(waEtapa(c))],
+    // 30-dic-2026 (Somar): chats con tipo de gestión Refinanciamiento, confirmado o propuesto por el sistema (el que muestra el perfil). Sin cerrados ni empleados.
+    ['refi','Refinanciamiento', c => waTipDe(c.telefono) === 'refinanciamiento' && !['no_aplica','cerrado','empleado'].includes(waEtapa(c))], ['noaplica','Cerrados', c => ['no_aplica','cerrado'].includes(waEtapa(c))]];
   if (rol() !== 'asistente') f.unshift(['mios','Míos', c => c.atendido_por === S.me?.id && waEtapa(c) !== 'empleado']);
   const emp = Object.keys(WA.emp).length ? [['empleados','Empleados', c => waEtapa(c) === 'empleado']] : [];
   // Avisos (modulos/wa-avisos.js, 19-dic-2026): «Alertas» (solo admin) primero y «Sin respuesta 30 min»
