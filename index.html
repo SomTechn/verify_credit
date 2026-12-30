@@ -1789,7 +1789,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-30.0600';
+const APP_VER = '2026-12-30.0700';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1800,6 +1800,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-30.0700', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'Arreglo: perfil de los chats de refinanciamiento', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'En los chats de refinanciamiento salía el error «Cannot set properties of null» y los botones Cerrar caso, Guardar perfil y Pasar a la asesora no hacían nada. Ya funcionan.' } ] },
   { v:'2026-12-30.0600', f:'30 de diciembre de 2026', items:[
     { i:'•', t:'Refinanciamiento: se atiende y se crea la solicitud desde el chat', r:['admin','analista','asesor','asistente'], pop:false,
       d:'Los chats de refinanciamiento ya no salen como «Perfil completo» ni piden requisitos: la asesora responde al cliente y, si quiere refinanciar, toca «Crear solicitud» en el perfil del chat (sale como refinanciamiento). Si el cliente escribió por otra cosa, como mandar un pago, cambie el tipo de gestión.' } ] },
@@ -18384,7 +18387,7 @@ function waPerfilEnlazar(tel){
   box.addEventListener('input', actualizar); box.addEventListener('change', actualizar);
   const irA = ev => { const pb = ev.target.closest('[data-wapedir]'); if (pb) return waPedir(pb.dataset.wapedir);
     const r = ev.target.closest('[data-wair]'); if (!r) return; const i = box.querySelector(`[data-cb="${r.dataset.wair}"] [data-cbi]`); if (i){ i.scrollIntoView({ block:'center', behavior:'smooth' }); i.focus(); } };
-  box.querySelector('#wpReq').onclick = irA;
+  const wrq = box.querySelector('#wpReq'); if (wrq) wrq.onclick = irA;   // en refinanciamiento no hay tarjeta de requisitos
   // Tocar el mensaje citado lleva a él en el chat (en el celular primero se cierra el perfil)
   const dcb = box.querySelector('#wpDc');
   if (dcb) dcb.onclick = ev => { const q = ev.target.closest('[data-wadcm]'); if (!q || typeof waChatIrMsj !== 'function') return;
