@@ -1789,7 +1789,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-30.0300';
+const APP_VER = '2026-12-30.0400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1800,6 +1800,11 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-30.0400', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciamiento sin requisitos en WhatsApp', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'Si el tipo de gestión es Refinanciamiento, ya no se piden comprobantes, estados de cuenta ni la empresa: el chat sale listo para pasarlo a la asesora. Reingreso y cambio a nivelado siguen pidiendo el comprobante y la empresa.' },
+    { i:'•', t:'El chat se cierra al desembolsar', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'Cuando se desembolsa la solicitud del cliente, su chat de WhatsApp de créditos se cierra solo con el motivo «Desembolsado». Si el cliente vuelve a escribir, el chat se abre otra vez como cualquier cerrado.' } ] },
   { v:'2026-12-30.0300', f:'30 de diciembre de 2026', items:[
     { i:'•', t:'Tiempo real más liviano', r:['admin'], pop:false,
       d:'Después de la lentitud del mediodía: los mensajes de WhatsApp en vivo solo llegan a quien tiene permiso de ver WhatsApp y solo los del número de créditos (los de cobro ya se ignoraban). En la ficha de Gestión de cobro ya no se cuentan los posibles familiares por revisar; se siguen viendo en la ficha del cliente.' } ] },
@@ -17297,6 +17302,7 @@ function waTira(tel){
     return `<i class="${et === 'no_aplica' ? 'gr' : et === 'asesora' || waCompleto(pf, tel) ? 'ok' : ''}">${esc(t)}</i><u><span class="wa-tl">Ver perfil</span> ›</u>`;
   }
   const ps = waPasos(pf), rq = waReqKeys(tel);
+  if (!rq.length) return `<i class="ok">✓ Sin requisitos</i><u><span class="wa-tl">Pasar a la asesora</span> ›</u>`;
   return WA_PASOS.filter(([k]) => rq.includes(k)).map(([k, t]) => `<i class="${ps[k] ? 'ok' : ''}">${ps[k] ? '✓' : '!'} ${t}</i>`).join('') + `<u><span class="wa-tl">${waCompleto(pf, tel) ? 'Pasar a la asesora' : 'Ver requisitos'}</span> ›</u>`;
 }
 function waChat(tel){
@@ -18024,13 +18030,14 @@ const waPasos = pf => { const d = waDocs(pf);
   return { identidad: d.ambos > 0 || (d.frente > 0 && d.reverso > 0), ingresos: d.comp >= 1 || d.est >= 2,
     sector: waTiene(pf.ciudad) && (waTiene(pf.sector) || waTiene(pf.colonia)), empresa: waTiene(pf.empresa) }; };
 const WA_PASOS = [['identidad','Identidad'],['ingresos','Comprobantes'],['sector','Sector'],['empresa','Empresa']];
-// Requisitos según el tipo de gestión (pedido de Somar 14-dic-2026): en refinanciamiento, reingreso y cambio de modalidad
+// Requisitos según el tipo de gestión (pedido de Somar 14-dic-2026): en reingreso y cambio de modalidad
 // la identidad y el domicilio ya están en el sistema: solo se piden comprobantes (o estados de cuenta) y la empresa.
-// Los demás tipos piden los 4.
+// Refinanciamiento no pide nada (pedido de Somar 30-dic-2026). Los demás tipos piden los 4.
 const WA_REQ_REFI = ['ingresos','empresa'];
+const WA_REQ_TIP = { refinanciamiento:[] };
 const WA_TIP_CORTO = { refinanciamiento:'Refi', reingreso:'Reingreso', cambio_modalidad:'Nivelado' };
 const waTipDe = tel => (typeof TIP !== 'undefined' && (TIP.info[tel]?.submotivo || TIP.lista?.[tel])) || '';
-const waReqKeys = tel => tel && WA_TIP_CORTO[waTipDe(tel)] ? WA_REQ_REFI : WA_PASOS.map(x => x[0]);
+const waReqKeys = tel => { const t = tel ? waTipDe(tel) : ''; return WA_REQ_TIP[t] || (WA_TIP_CORTO[t] ? WA_REQ_REFI : WA_PASOS.map(x => x[0])); };
 const waTotPasos = tel => waReqKeys(tel).length;
 const waPasosReq = (pf, tel) => { const ps = waPasos(pf); return Object.fromEntries(waReqKeys(tel).map(k => [k, ps[k]])); };
 const waCompleto = (pf, tel) => Object.values(waPasosReq(pf, tel)).every(Boolean);
@@ -18060,11 +18067,13 @@ function waReqLista(pf, tel){
     <div><b>${t}</b><div class="small">${esc(ok ? v : falta)}</div></div>${!ok && pide ? `<button type="button" class="wa-req-p" data-wapedir="${k}" title="Poner en el chat el mensaje que lo pide">Pedir</button>` : ''}</div>`;
   const refi = rq.length < 4, emp = refi ? 'Empresa donde trabaja (confirme cuál es ahora)' : 'Empresa donde trabaja';
   const tipN = refi && typeof tipNom === 'function' ? tipNom('submotivo', waTipDe(tel)).toLowerCase() : '';
+  if (!rq.length) return `<div class="wa-req-h"><b>Requisitos de ${esc(tipN)}</b><span>No se piden</span></div>
+    <div class="small muted">Ya puede pasarlo a la asesora.${ii('En refinanciamiento no se piden comprobantes, estados de cuenta ni la empresa: la identidad, el domicilio y los ingresos ya están en el sistema. Si no es cliente, cambie el tipo de gestión a Nuevo ingreso.')}</div>`;
   return `<div class="wa-req-h"><b>Requisitos${refi ? ' de ' + esc(tipN) : ''}</b><span>${n === t ? 'Completos' : `${n} de ${t} · faltan ${t - n}`}</span></div>
     ${rq.includes('identidad') ? fila('identidad', 'Fotos de la identidad', ps.identidad, waIdTxt(d), idF) : ''}
-    ${fila('ingresos', 'Comprobantes o estados de cuenta', ps.ingresos, waIngTxt(d), ingF)}
+    ${rq.includes('ingresos') ? fila('ingresos', 'Comprobantes o estados de cuenta', ps.ingresos, waIngTxt(d), ingF) : ''}
     ${rq.includes('sector') ? fila('sector', 'Sector donde vive', ps.sector, [pf.colonia, pf.sector, pf.ciudad].filter(waTiene).join(', '), waTiene(pf.ciudad) ? 'Falta el sector o la colonia' : 'Falta: ciudad y sector o colonia', 'wpCiu') : ''}
-    ${fila('empresa', emp, ps.empresa, pf.empresa, 'Falta: escriba la empresa', 'wpEmp')}
+    ${rq.includes('empresa') ? fila('empresa', emp, ps.empresa, pf.empresa, 'Falta: escriba la empresa', 'wpEmp') : ''}
     ${refi ? `<div class="small muted">La identidad y el domicilio ya están en el sistema.${ii('Si no es cliente o los datos no coinciden, cambie el tipo de gestión a Nuevo ingreso.')}</div>` : ''}
     ${(rq.includes('identidad') && !ps.identidad) || !ps.ingresos ? '<div class="small muted">Las fotos y archivos se marcan en el chat: abajo de cada uno, elija qué es.</div>' : ''}`;
 }
@@ -18253,7 +18262,7 @@ function waPerfilPanel(tel){
   const ases = waAsesoras(), selA = WA.ases[tel] || ases.find(u => u.ver_whatsapp)?.id || ases[0]?.id || '';
   const sinAcc = ases.find(u => u.id === selA && !u.ver_whatsapp);
   return `<aside class="wa-perfil" aria-label="Perfil del cliente">
-    <div class="wa-pf-h"><button class="wa-ib wa-pf-x" data-wapfx aria-label="Cerrar el perfil">${ico('x')}</button><b>Perfil del cliente</b><span class="chip ${listo ? 'c-green' : 'c-amber'}">${listo ? 'Completo' : n + ' de ' + tt}</span></div>
+    <div class="wa-pf-h"><button class="wa-ib wa-pf-x" data-wapfx aria-label="Cerrar el perfil">${ico('x')}</button><b>Perfil del cliente</b><span class="chip ${listo ? 'c-green' : 'c-amber'}">${listo ? (tt ? 'Completo' : 'Sin requisitos') : n + ' de ' + tt}</span></div>
     <div class="wa-pf-c">
     ${waContacto(c)}
     ${waCoinHTML(tel)}
@@ -18272,7 +18281,7 @@ function waPerfilPanel(tel){
     ${typeof segBloque === 'function' ? segBloque(tel) : ''}
     </div>
     <div class="wa-pf-pasar${listo ? ' listo' : ''}">
-      ${listo ? `<div class="wa-pf-ok">${ico('check','sm')} Perfil completo: listo para pasarlo a la asesora</div>` : '<div hidden></div>'}
+      ${listo ? `<div class="wa-pf-ok">${ico('check','sm')} ${tt ? 'Perfil completo' : 'Sin requisitos'}: listo para pasarlo a la asesora</div>` : '<div hidden></div>'}
       <label class="f">Pasar a</label><select id="wpAse">${ases.map(u => `<option value="${u.id}"${u.id === selA ? ' selected' : ''}>${esc(u.nombre)}${u.ver_whatsapp ? '' : ' (sin acceso a WhatsApp)'}</option>`).join('') || '<option value="">No hay asesoras activas</option>'}</select>
       ${sinAcc ? '<div class="small wa-warn">Esta asesora no tiene el permiso «Ver los chats de WhatsApp del bot». El administrador lo activa en Usuarios.</div>' : ''}
       <button class="btn pri" id="wpPasar" ${listo && selA && !sinAcc ? '' : 'disabled'}>${ico('send','sm')}Pasar a la asesora</button>
@@ -18351,12 +18360,12 @@ function waPerfilEnlazar(tel){
     Object.entries(WA_DC_CB).forEach(([k, cb]) => { if (!pf.delChat?.[k]) box.querySelector(`[data-cb="${cb}"] .wa-dc`)?.remove(); });
     const dc = box.querySelector('#wpDc'); if (dc && typeof waChatAviso === 'function') dc.innerHTML = waChatAviso(pf);
     const n = waNPasos(pf, tel), tt = waTotPasos(tel), listo = n === tt;
-    const ch = box.querySelector('.wa-pf-h .chip'); ch.className = 'chip ' + (listo ? 'c-green' : 'c-amber'); ch.textContent = listo ? 'Completo' : n + ' de ' + tt;
+    const ch = box.querySelector('.wa-pf-h .chip'); ch.className = 'chip ' + (listo ? 'c-green' : 'c-amber'); ch.textContent = listo ? (tt ? 'Completo' : 'Sin requisitos') : n + ' de ' + tt;
     const rq = box.querySelector('#wpReq'); if (rq) rq.innerHTML = waReqLista(pf, tel);
     const ti = $('#waTira'); if (ti) ti.innerHTML = waTira(tel);
     const pz = box.querySelector('.wa-pf-pasar'); pz.classList.toggle('listo', listo);
     const msg = pz.firstElementChild;
-    msg.outerHTML = listo ? `<div class="wa-pf-ok">${ico('check','sm')} Perfil completo: listo para pasarlo a la asesora</div>` : '<div hidden></div>';
+    msg.outerHTML = listo ? `<div class="wa-pf-ok">${ico('check','sm')} ${tt ? 'Perfil completo' : 'Sin requisitos'}: listo para pasarlo a la asesora</div>` : '<div hidden></div>';
     const sa = box.querySelector('#wpAse'), u = S.perfiles[sa.value];
     box.querySelector('#wpPasar').disabled = !(listo && sa.value && u?.ver_whatsapp);
     const c = WA.convs.find(x => x.telefono === tel); if (c) pintarItem(c);
