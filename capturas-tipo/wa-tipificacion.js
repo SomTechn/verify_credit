@@ -122,7 +122,7 @@ async function tipCerrarDlg(tel, perfil){
   // Porqués del resultado elegido que aplican al tipo de gestión (se conserva el elegido si sigue en la lista)
   const perdidas = () => {
     const r = rv(), antes = pv(), pide = ['no_califica','no_interesa'].includes(r);
-    const ps = pide ? tipLista('perdida', r).filter(x => tipAplica(x, mS.value, sS.value)) : [];
+    const ps = pide ? tipLista('perdida', r).filter(x => tipAplica(x, mS.value, sS.value)).sort((a, b) => (a.nombre === 'Otro') - (b.nombre === 'Otro')) : [];
     w.querySelector('#tcPW').hidden = !pide;
     w.querySelector('#tcPL').firstChild.textContent = r === 'no_califica' ? 'Por qué no califica ' : 'Por qué no le interesó ';
     w.querySelector('#tcP').innerHTML = !sS.value ? '<div class="small muted">Elija primero el tipo de gestión.</div>' : ps.map(x => op('tcP', x.clave, x.nombre, x.clave === antes)).join('');
