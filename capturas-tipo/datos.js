@@ -10,8 +10,8 @@ let id = 100;
  ['perdida','sin_disponible','Sin disponible','no_califica',23,['refinanciamiento','cambio_modalidad']],
  ['perdida','termino_arreglo','Terminó en arreglo','no_califica',24,['reingreso']],
  ['perdida','mal_historial','Mal historial','no_califica',25,['reingreso','reestructuracion']],
- ['resultado','estado_cuenta','Se envió estado de cuenta',null,7,['cobros']],
- ['resultado','pago_confirmado','Pago confirmado',null,8,['cobros']],
- ['resultado','arreglo_acordado','Arreglo de pago acordado',null,9,['cobros']],
- ['resultado','constancia_enviada','Se envió constancia',null,10,['cobros']]].forEach(([tipo,clave,nombre,padre,orden,aplica]) => CAT0.push({ id:id++, tipo, clave, nombre, padre, orden, activo:true, aplica }));
+ ['resultado','estado_cuenta','Se envió estado de cuenta',null,-4,['cobros']],
+ ['resultado','pago_confirmado','Pago confirmado',null,-3,['cobros']],
+ ['resultado','arreglo_acordado','Arreglo de pago acordado',null,-2,['cobros']],
+ ['resultado','constancia_enviada','Se envió constancia',null,-1,['cobros']]].forEach(([tipo,clave,nombre,padre,orden,aplica]) => CAT0.push({ id:id++, tipo, clave, nombre, padre, orden, activo:true, aplica }));
 CAT0.sort((a,b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre));
