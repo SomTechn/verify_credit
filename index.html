@@ -1804,7 +1804,7 @@ const NOVEDADES = [
     { i:'•', t:'Refinanciamiento sin requisitos en WhatsApp', r:['admin','analista','asesor','asistente'], pop:false,
       d:'Si el tipo de gestión es Refinanciamiento, ya no se piden comprobantes, estados de cuenta ni la empresa: el chat sale listo para pasarlo a la asesora. Reingreso y cambio a nivelado siguen pidiendo el comprobante y la empresa.' },
     { i:'•', t:'El chat se cierra al desembolsar', r:['admin','analista','asesor','asistente'], pop:false,
-      d:'Cuando se desembolsa la solicitud del cliente, su chat de WhatsApp de créditos se cierra solo con el motivo «Desembolsado». Si el cliente vuelve a escribir, el chat se abre otra vez como cualquier cerrado.' } ] },
+      d:'Cuando se desembolsa la solicitud del cliente, su chat de WhatsApp de créditos se cierra solo con el motivo «Desembolsado». Si el cliente vuelve a escribir, el chat se abre otra vez como cualquier cerrado. En el chat, los cierres automáticos ahora dicen «El chat se cerró solo» con su motivo.' } ] },
   { v:'2026-12-30.0300', f:'30 de diciembre de 2026', items:[
     { i:'•', t:'Tiempo real más liviano', r:['admin'], pop:false,
       d:'Después de la lentitud del mediodía: los mensajes de WhatsApp en vivo solo llegan a quien tiene permiso de ver WhatsApp y solo los del número de créditos (los de cobro ya se ignoraban). En la ficha de Gestión de cobro ya no se cuentan los posibles familiares por revisar; se siguen viendo en la ficha del cliente.' } ] },
@@ -17313,7 +17313,8 @@ function waChat(tel){
   let dia = '', cuerpo = '', prev = '', pase = c.etapa && c.pasado_en ? new Date(c.pasado_en) : null;
   const paseTxt = () => c.etapa === 'asesora' && !c.pasado_por ? `Ya es cliente: el chat pasó directo a ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')} · ${fDT(c.pasado_en)}`
     : c.etapa === 'asesora' ? `${esc(waNom1(c.pasado_por))} le pasó la conversación a ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')} · ${fDT(c.pasado_en)}`
-    : `${esc(waNom1(c.pasado_por))} lo marcó como No aplica · ${fDT(c.pasado_en)}`;
+    : c.etapa === 'cerrado' && !c.pasado_por ? `El chat se cerró solo${c.no_aplica_motivo ? ': ' + esc(c.no_aplica_motivo) : ''} · ${fDT(c.pasado_en)}`
+    : `${esc(waNom1(c.pasado_por))} lo marcó como ${c.etapa === 'cerrado' ? 'cerrado' : 'No aplica'} · ${fDT(c.pasado_en)}`;
   (ms || []).forEach(m => {
     const k = new Date(m.enviado_en).toDateString();
     if (pase && new Date(m.enviado_en) > pase){ cuerpo += `<div class="wa-pase">${paseTxt()}</div>`; pase = null; prev = ''; }
