@@ -1,0 +1,15 @@
+/* Chat del cliente desde la solicitud (modulos/sol-chat.js): panel a la derecha en PC, pantalla completa en el celular */
+.sch-wrap{justify-content:flex-end;align-items:stretch!important}
+.sch-wrap .dlg{--wa-v:#00a884;--wa-v2:#008069;--wa-sal:#d9fdd3;--wa-fondo:#efeae2;--wa-gris:#f0f2f5;--wa-t:#111b21;--wa-t2:#667781;--wa-l:#e9edef;
+  width:min(560px,100%);max-width:none;height:100%;max-height:none;border-radius:0;padding:0;display:flex;flex-direction:column;background:#fff;color:var(--wa-t)}
+.sch-h{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--wa-gris);border-bottom:1px solid var(--wa-l)}
+.sch-h .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.sch-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.sch-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sch-t small{color:var(--wa-t2)}
+.sch-h .wa-ir{background:var(--wa-v);color:#fff;border:0;white-space:nowrap}
+.sch-h .wa-ir:hover{background:var(--wa-v2)}
+.sch-chips{padding:8px 12px;border-bottom:1px solid var(--wa-l)}
+.sch-msjs{flex:1;min-height:0}
+.sch-a{white-space:nowrap}
+.sch-a .ic{vertical-align:-2px;margin-right:2px}
+@media (max-width:599px){.sch-wrap .dlg{width:100%}}
