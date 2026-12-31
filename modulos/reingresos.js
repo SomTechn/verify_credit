@@ -229,7 +229,7 @@ function rgTrabajoHTML(){
   const l = rgParaAsesor(); if (!l.length) return '';
   return `<div class="mt-sec" style="margin-top:18px">Reingresos que aplican <small>${l.length} cliente(s)</small></div>
     <div class="mt-kpi" style="margin-bottom:10px"><span>Suman las ofertas de reingreso</span><b>${rfL0(l.reduce((t, r) => t + (+r.bruto || 0), 0))}</b></div>
-    ${l.map(r => `<div class="mt-c vi" data-rgk="${esc(r.k)}"><div class="mt-tx"><div class="mt-nm">${esc(r.nombre)} <span class="chip c-teal">Aplica</span></div>
+    ${l.map(r => `<div class="mt-c vi" data-rgk="${esc(r.k)}"><div class="mt-tx"><div class="mt-nm">${esc(r.nombre)}${cpyBtn(r.nombre)} <span class="chip c-teal">Aplica</span></div>
       <div class="mt-meta">${esc(rgCancTxt(r))} · último ${rfL0(r.capital)}${r.g.aplica_si_en ? ` · marcado ${hace(r.g.aplica_si_en)}` : ''}</div>
       <div class="mt-why">Oferta <b>${rfL0(r.bruto)}</b>${r.g.comentario ? `<br><span class="muted">${esc(String(r.g.comentario).slice(0, 160))}</span>` : ''}</div></div>
       <div class="mt-acc"><button class="mt-b" data-rga="sol" data-rgk="${esc(r.k)}">${ico('plus')}Crear solicitud</button>
@@ -305,7 +305,7 @@ function ocEstPintar(){
       <tbody>${ases.map(a => `<tr><td>${esc(a.a ? nombre(a.a) : 'Sin asesor')}</td><td class="num"><b>${a.gn}</b></td><td class="num">${rfL0(a.gcapital || 0)}</td><td class="num">${a.n}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="card"><h4 class="rfd-sec" style="margin-top:0">Clientes que salieron de esta gestión <small class="muted">${lista.length}</small></h4>
       ${lista.length ? `<table class="t small"><thead><tr><th>Cliente</th><th>Tipo</th><th>Desembolso</th><th class="num">Capital nuevo</th><th>Gestión desde</th></tr></thead><tbody>
-        ${lista.map(s => `<tr data-sid="${s.id}" style="cursor:pointer"><td><b>${esc(s.nombre)}</b><div class="muted">${esc(s.codigo || '')}${s.asesor ? ' · ' + esc(nombre(s.asesor)) : ''}</div></td><td>${s.tipo === 'reingreso' ? 'Reingreso' : 'Refinanciamiento'}</td><td>${rfFd(s.dia)}</td><td class="num">${rfL0(s.capital || 0)}</td><td>${rfFdT(s.gestion_en)}</td></tr>`).join('')}
+        ${lista.map(s => `<tr data-sid="${s.id}" style="cursor:pointer"><td><b>${esc(s.nombre)}</b>${cpyBtn(s.nombre)}<div class="muted">${esc(s.codigo || '')}${s.asesor ? ' · ' + esc(nombre(s.asesor)) : ''}</div></td><td>${s.tipo === 'reingreso' ? 'Reingreso' : 'Refinanciamiento'}</td><td>${rfFd(s.dia)}</td><td class="num">${rfL0(s.capital || 0)}</td><td>${rfFdT(s.gestion_en)}</td></tr>`).join('')}
       </tbody></table>` : '<div class="empty">Todavía no hay desembolsos que salgan de esta gestión en el período.</div>'}</div>`;
   out.querySelectorAll('tr[data-sid]').forEach(tr => tr.onclick = () => abrirDetalle(+tr.dataset.sid));
 }

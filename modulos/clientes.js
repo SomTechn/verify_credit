@@ -222,7 +222,7 @@ function clPintarLista(){
   box.innerHTML = ls.map(c => { const u = clUrl(c.foto_path), mi = +c.mora_interes || 0;
     return `<button class="cl-row" data-cl="${c.id}">
       <span class="cl-av">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : esc(clIni(c.nombre))}</span>
-      <span class="n">${esc(c.nombre)}${c.activo === false ? ' <span class="cl-chip gr">Inactivo</span>' : ''}${c.es_prueba ? ' <span class="cl-chip vi">Prueba</span>' : ''}</span>
+      <span class="n">${esc(c.nombre)}${cpyIn(c.nombre)}${c.activo === false ? ' <span class="cl-chip gr">Inactivo</span>' : ''}${c.es_prueba ? ' <span class="cl-chip vi">Prueba</span>' : ''}</span>
       <span class="cl-sal"><span><b>${clL2(+c.saldo_capital || 0)}</b><i>Capital</i></span><span class="${mi > 0 ? 'mora' : ''}"><b>${clL2(mi)}</b><i>Mora e int.</i></span></span>
     </button>`; }).join('')
     + (ls.length >= 80 ? '<div class="small muted" style="text-align:center;padding:6px">Primeros 80 resultados. Afine la búsqueda o use los filtros.</div>' : '');
@@ -267,7 +267,7 @@ async function clCargar(st){
     await famP;
     st.f = f; if (st.sel < 0 || st.sel >= f.prestamos.length || (!st.hist && clCerrado(f.prestamos[st.sel]))) st.sel = clSelInicial(st);
     clPintar(st);
-    if (typeof aaFicha === 'function') aaFicha(st);   // análisis automático de disponible (solo versión de prueba)
+    if (typeof aaFicha === 'function') aaFicha(st);   // análisis automático de disponible
   } catch(e){ if (st.w.isConnected) st.w.querySelector('.dlg-in').innerHTML = `<div class="cl-card"><div class="alert err">${esc(errMsg(e))}</div></div>`; }
 }
 // Ubicación del momento de cada pago y desembolso (solo admin y quien tiene permiso de ver GPS)
@@ -548,7 +548,7 @@ function clPerfilHTML(st){
       <button class="ver" data-a="ver-perfil" aria-label="Ver foto de perfil">${u ? `<img src="${esc(u)}" alt="Foto de ${esc(c.nombre)}">` : `<span>${esc(clIni(c.nombre))}</span>`}</button>
       ${ed ? `<button class="cam" data-a="subir" data-v="foto_perfil" aria-label="Cambiar foto de perfil">${ico('camera')}</button>` : ''}
     </div>
-    <h2 class="cl-nombre">${esc(c.nombre)} <span class="cl-cod" title="${c.yit_id != null ? 'Código del cliente en YIT' : 'Código del cliente en VerifyCredit'}">${esc(clCodCli(c))}</span></h2>
+    <h2 class="cl-nombre">${esc(c.nombre)}${cpyBtn(c.nombre, 'cl-cpy')} <span class="cl-cod" title="${c.yit_id != null ? 'Código del cliente en YIT' : 'Código del cliente en VerifyCredit'}">${esc(clCodCli(c))}</span></h2>
     ${(() => { const pr1 = clPrimerPrestamo(st);   // (21-dic-2026, Somar) la antigüedad cuenta desde el primer préstamo
       const desde = pr1 || (c.yit_registrado_en && (!c.creado_en || c.yit_registrado_en < c.creado_en) ? c.yit_registrado_en : c.creado_en);
       return `<div class="cl-antig"><span>${pr1 ? 'Cliente desde' : 'Registrado'} ${clF(desde)}</span>${desde ? `<span class="cl-chip az">${clAntiguedad(desde)} de antigüedad</span>` : ''}${pr1 ? ii('Cuenta desde el desembolso de su primer préstamo.', 'Antigüedad') : ''}</div>`; })()}
@@ -668,7 +668,7 @@ function clCreditoHTML(st){
   const usado = st.f.prestamos.filter(p => p.estado === 'activo').reduce((s, p) => s + clResumen(p, clPlan(p)).saldo, 0);
   const ing = clIngreso(st), cs = clComprobantes(st), prox = cs.map(a => a.vence_en).filter(Boolean).sort()[0], vc = clVence(prox);
   const lh = st.f.limite_historial || [];
-  // (27-dic-2026, Somar) versión de prueba: el resultado del análisis automático se ve directo en el perfil de crédito
+  // (27-dic-2026, Somar) el resultado del análisis automático se ve directo en el perfil de crédito
   const AR = typeof aaPerfil === 'function' ? aaPerfil(st) : null;
   const limKpi = AR ? `<div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito${AR.info}</div><div class="v">${L(AR.limite)}</div><div class="s">${AR.sub}</div></div>`
     : `<div class="cl-kpi pri"><div class="cl-lbl">Límite de crédito</div><div class="v">${L(c.limite_credito)}</div><div class="s">Disponible ${L(Math.max(+c.limite_credito - usado, 0))}</div></div>`;

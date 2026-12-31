@@ -9,6 +9,7 @@
 //   { accion: "recordatorio", telefono, clave, plantilla, vars } → manda la plantilla de cobro aprobada por Meta y
 //        registra la gestión "Recordatorio enviado" (botón Recordatorio del cobrador, 13-dic-2026)
 //   { accion: "enviar", telefono, texto, proyecto } → bandeja de cobro: contesta desde ese número de cobro a quien ya le escribió (23-dic-2026)
+//   (27-dic-2026) recordatorio: no sale a teléfonos en cobro_rec_excluidos (pidieron que no les escriban)
 //   { accion: "recordatorio_prueba", telefono, plantilla, vars, numero_id? } → solo admin: prueba de la plantilla a cualquier número
 // Usuarios con perfiles.ver_whatsapp (toda la bandeja) o gestores de cobro con el cliente (clave) en su cartera
 // y ese teléfono entre los del cliente (función cobro_wa_permiso). Desplegada con verify_jwt = true.
@@ -163,6 +164,9 @@ Deno.serve(async (req) => {
       const v = (body.vars ?? {}) as Record<string, unknown>;
       const vals = pl.vars.map((k) => String(v[k] ?? "").replace(/\s+/g, " ").trim().slice(0, 60));
       if (vals.some((x) => !x)) return resp({ ok: false, error: "Faltan datos del cliente para la plantilla" }, 400);
+      // (27-dic-2026) Quien pidió que no le escriban no recibe recordatorios hasta que lo vuelvan a incluir
+      const { data: ex } = await admin.from("cobro_rec_excluidos").select("tel").eq("tel", tel.slice(-8)).maybeSingle();
+      if (ex) return resp({ ok: false, error: "El cliente pidió que no le escriban. Se puede volver a incluir desde Recordatorios en Cobro." }, 409);
       try {
         await bb("POST", `/api/v2/${proyecto}/whatsapp-template`, {
           to: tel, templateName: String(body.plantilla), languageCode: "es",

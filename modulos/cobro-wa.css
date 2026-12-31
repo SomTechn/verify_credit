@@ -127,3 +127,11 @@
 .cbw-vp-d span{color:var(--ink2)}
 .cbw-vp-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .cbw-vp-b .mt-b{flex:1 1 140px;justify-content:center}
+
+/* (29-dic-2026) Empleados y comprobantes reenviados */
+.cbw-pp-r svg,.cbw-pp-s svg{vertical-align:-2px;margin-right:3px}
+.cbw-pp-s{color:#1d5fd1;margin-top:2px}
+.cbw-vp-s{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding:10px;border:1px dashed #b9d3f5;border-radius:10px;background:#f5f9ff}
+.cbw-vp-s .mt-b{justify-content:flex-start}
+.cbb-t.e{background:#eef0ff;color:#4a3fb3}
+.cbw-av.emp{background:#6b62c9 !important;color:#fff}

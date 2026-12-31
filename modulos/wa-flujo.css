@@ -1,0 +1,24 @@
+/* WhatsApp · mensajes por hora y día (modulos/wa-flujo.js) */
+.dlg-in.wfl-in{max-width:none;padding-bottom:24px;border:0}
+.wfl{width:100%}
+.wfl-top{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.wfl-top2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wfl-top2 .wfl-fw{flex:0 1 auto;min-width:0}
+.wfl-ch{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-size:calc(13px + var(--fs,0px));color:var(--ink);cursor:pointer}
+.wfl-ch.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.wfl-sel{width:auto;max-width:280px}
+.wfl-rango{display:inline-flex;align-items:center;gap:4px}
+.wfl .kpis.wfl-kpis{margin-bottom:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.wfl-graf{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px}
+.wfl-card{padding:14px 16px;min-width:0}
+.wfl-ch-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.wfl-ch-h b{font-size:calc(15px + var(--fs,0px))}
+.wfl-ley{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:calc(12px + var(--fs,0px));color:var(--ink2)}
+.wfl-ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:6px}
+.wfl-mch{display:inline-flex;gap:6px;margin-left:auto}
+.wfl-mch .wfl-ch{padding:4px 12px}
+.wfl-mapa{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.wfl-mapa table{border-collapse:separate;border-spacing:3px;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
+.wfl-mapa th{font-size:calc(11px + var(--fs,0px));font-weight:600;color:var(--muted);text-align:center;padding:2px}
+.wfl-mapa tbody th{text-align:left;padding-right:6px;color:var(--ink2)}
+.wfl-mapa td{height:30px;min-width:30px;text-align:center;font-size:calc(11px + var(--fs,0px));border-radius:5px;background:var(--bg2,rgba(127,127,127,.06));color:var(--ink)}

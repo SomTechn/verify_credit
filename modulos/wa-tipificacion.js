@@ -55,7 +55,7 @@ function tipBloque(tel, solo){
   if (solo){
     return `<div class="tip-box" id="tipBox" data-solo="1"><div class="tip-h"><b>Tipo de gestión</b></div>
       <div class="tip-ro">${a.guardado ? `${esc(tipNom('motivo', a.motivo))} · <b>${esc(tipNom('submotivo', a.submotivo))}</b>` : a.submotivo ? `${esc(tipNom('submotivo', a.submotivo))} <span class="muted">(propuesto, sin confirmar)</span>` : '<span class="muted">Sin tipificar</span>'}</div>
-      ${i.resultado ? `<div class="small">Resultado: <b>${esc(tipNom('resultado', i.resultado))}</b>${i.perdida ? ' · ' + esc(tipNom('perdida', i.perdida)) : ''}</div>` : ''}
+      ${i.resultado ? `<div class="small">Resultado: <b>${esc(tipNom('resultado', i.resultado))}</b>${(i.perdidas?.length ? i.perdidas : i.perdida ? [i.perdida] : []).length ? ' · ' + esc((i.perdidas?.length ? i.perdidas : [i.perdida]).map(x => tipNom('perdida', x)).join(', ')) : ''}</div>` : ''}
       ${!a.guardado && aviso ? aviso : ''}</div>`;
   }
   const opM = tipLista('motivo').map(x => `<option value="${x.clave}"${x.clave === a.motivo ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('');
@@ -98,42 +98,54 @@ async function tipAsegurar(tel){
   Object.assign(TIP.info[tel] ||= {}, { motivo: m, submotivo: s, auto: false }); TIP.lista[tel] = s;
 }
 
-// Cerrar el caso: motivo, tipo y resultado obligatorios; «No califica» y «No le interesó» piden el porqué
+// Cerrar el caso: motivo, tipo y resultado obligatorios; «No califica» y «No le interesó» piden el porqué.
+// Los resultados y los porqués salen según el tipo de gestión (columna aplica: claves de tipo o de motivo; vacía = todos).
+const tipAplica = (x, m, s) => !x.aplica || !x.aplica.length || (!!s && x.aplica.includes(s)) || (!!m && x.aplica.includes(m));
 async function tipCerrarDlg(tel, perfil){
   await tipCargarCat(); if (!TIP.info[tel]) await tipInfo(tel);
   if (!TIP.cat) return toast('No se pudo cargar el catálogo. Revise la señal.', true);
   const c = WA.convs.find(x => x.telefono === tel), box = $('#main .wa-perfil');
   const a = tipActual(tel), m0 = box?.querySelector('#tipM')?.value || a.motivo, s0 = box?.querySelector('#tipS')?.value || a.submotivo;
-  const res = tipLista('resultado').filter(x => x.clave !== 'asesor');
-  const op = (n, v, t, on) => `<label class="tip-op${on ? ' on' : ''}"><input type="radio" name="${n}" value="${v}"${on ? ' checked' : ''}><span>${esc(t)}</span></label>`;
-  const w = dialogo(`<h3>Cerrar caso · ${esc(waNomV(c || { telefono: tel }))}${ii(`Elija el resultado. Es obligatorio y alimenta las estadísticas. El cliente no recibe ningún mensaje.`, 'Cerrar caso')}</h3>
+  const op = (n, v, t, on, ck) => `<label class="tip-op${on ? ' on' : ''}"><input type="${ck ? 'checkbox' : 'radio'}" name="${n}" value="${v}"${on ? ' checked' : ''}><span>${esc(t)}</span></label>`;
+  const w = dialogo(`<h3>Cerrar caso · ${esc(waNomV(c || { telefono: tel }))}${ii(`Elija el resultado. Es obligatorio y alimenta las estadísticas. El cliente no recibe ningún mensaje. Los resultados y los motivos cambian según el tipo de gestión.`, 'Cerrar caso')}</h3>
     <div class="small muted">Elija el resultado (obligatorio).</div>
     <div class="grid2" style="margin-top:10px"><div><label class="f" for="tcM">Motivo <span class="tip-req">*</span></label><select id="tcM">${tipLista('motivo').map(x => `<option value="${x.clave}"${x.clave === m0 ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></div>
       <div><label class="f" for="tcS">Tipo de gestión <span class="tip-req">*</span></label><select id="tcS"></select></div></div>
-    <label class="f">Resultado <span class="tip-req">*</span></label><div class="tip-ops" id="tcR">${res.map(x => op('tcR', x.clave, x.nombre)).join('')}</div>
-    <div id="tcPW" hidden><label class="f" id="tcPL">Motivo <span class="tip-req">*</span></label><div class="tip-ops" id="tcP"></div></div>
+    <label class="f">Resultado <span class="tip-req">*</span></label><div class="tip-ops" id="tcR"></div>
+    <div id="tcPW" hidden><label class="f" id="tcPL">Motivo <span class="tip-req">*</span> <span class="muted" style="font-weight:400">(puede marcar varios)</span></label><div class="tip-ops" id="tcP"></div></div>
     <label class="f" for="tcN">Nota (opcional)</label><textarea id="tcN" rows="2" maxlength="300" placeholder="Lo que conviene saber si el cliente vuelve a escribir"></textarea>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="tcOk">Cerrar caso</button></div>`);
   const mS = w.querySelector('#tcM'), sS = w.querySelector('#tcS');
-  const subs = sel => { sS.innerHTML = '<option value="">Elija…</option>' + tipLista('submotivo', mS.value).map(x => `<option value="${x.clave}"${x.clave === sel ? ' selected' : ''}>${esc(x.nombre)}</option>`).join(''); };
-  subs(s0); mS.onchange = () => subs('');
   const rv = () => w.querySelector('input[name="tcR"]:checked')?.value || '';
-  w.querySelector('#tcR').onchange = () => {
-    w.querySelectorAll('#tcR .tip-op').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
-    const r = rv(), ps = ['no_califica','no_interesa'].includes(r) ? tipLista('perdida', r) : [];
-    w.querySelector('#tcPW').hidden = !ps.length;
+  const pv = () => [...w.querySelectorAll('input[name="tcP"]:checked')].map(i => i.value);
+  const marcar = id => w.querySelectorAll(id + ' .tip-op').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+  // Porqués del resultado elegido que aplican al tipo de gestión; se pueden marcar varios (se conservan los marcados que sigan en la lista)
+  const perdidas = () => {
+    const r = rv(), antes = pv(), pide = ['no_califica','no_interesa'].includes(r);
+    const ps = pide ? tipLista('perdida', r).filter(x => tipAplica(x, mS.value, sS.value)).sort((a, b) => (a.nombre === 'Otro') - (b.nombre === 'Otro')) : [];
+    w.querySelector('#tcPW').hidden = !pide;
     w.querySelector('#tcPL').firstChild.textContent = r === 'no_califica' ? 'Por qué no califica ' : 'Por qué no le interesó ';
-    w.querySelector('#tcP').innerHTML = ps.map(x => op('tcP', x.clave, x.nombre)).join('');
+    w.querySelector('#tcP').innerHTML = !sS.value ? '<div class="small muted">Elija primero el tipo de gestión.</div>' : ps.map(x => op('tcP', x.clave, x.nombre, antes.includes(x.clave), true)).join('');
   };
-  w.querySelector('#tcP').onchange = () => w.querySelectorAll('#tcP .tip-op').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+  const resultados = () => {
+    const antes = rv(), rs = tipLista('resultado').filter(x => x.clave !== 'asesor' && tipAplica(x, mS.value, sS.value));
+    w.querySelector('#tcR').innerHTML = rs.map(x => op('tcR', x.clave, x.nombre, x.clave === antes)).join('');
+    perdidas();
+  };
+  const subs = sel => { sS.innerHTML = '<option value="">Elija…</option>' + tipLista('submotivo', mS.value).map(x => `<option value="${x.clave}"${x.clave === sel ? ' selected' : ''}>${esc(x.nombre)}</option>`).join(''); };
+  subs(s0); resultados();
+  mS.onchange = () => { subs(''); resultados(); };
+  sS.onchange = resultados;
+  w.querySelector('#tcR').onchange = () => { marcar('#tcR'); perdidas(); };
+  w.querySelector('#tcP').onchange = () => marcar('#tcP');
   w.querySelector('#tcOk').onclick = e => run(e.currentTarget, async () => {
-    const r = rv(), p = w.querySelector('input[name="tcP"]:checked')?.value || null;
+    const r = rv(), ps = pv(), p = ps[0] || null;
     if (!mS.value || !sS.value) throw new Error('Elija el motivo y el tipo de gestión');
     if (!r) throw new Error('Elija el resultado');
-    if (['no_califica','no_interesa'].includes(r) && !p) throw new Error(r === 'no_califica' ? 'Elija por qué no califica' : 'Elija por qué no le interesó');
-    await rpc('wa_cerrar_caso', { p_tel: tel, p_motivo: mS.value, p_submotivo: sS.value, p_resultado: r, p_perdida: p, p_nota: w.querySelector('#tcN').value.trim() || null, p_perfil: perfil || null });
-    Object.assign(TIP.info[tel] ||= {}, { motivo: mS.value, submotivo: sS.value, resultado: r, perdida: p });
-    if (c){ c.etapa = r === 'no_califica' ? 'no_aplica' : 'cerrado'; c.no_aplica_motivo = tipNom('resultado', r) + (p ? ': ' + tipNom('perdida', p) : ''); c.pasado_por = S.me.id; c.pasado_en = new Date().toISOString(); }
+    if (['no_califica','no_interesa'].includes(r) && !ps.length) throw new Error(r === 'no_califica' ? 'Elija por qué no califica' : 'Elija por qué no le interesó');
+    await rpc('wa_cerrar_caso', { p_tel: tel, p_motivo: mS.value, p_submotivo: sS.value, p_resultado: r, p_perdida: p, p_perdidas: ps.length ? ps : null, p_nota: w.querySelector('#tcN').value.trim() || null, p_perfil: perfil || null });
+    Object.assign(TIP.info[tel] ||= {}, { motivo: mS.value, submotivo: sS.value, resultado: r, perdida: p, perdidas: ps });
+    if (c){ c.etapa = r === 'no_califica' ? 'no_aplica' : 'cerrado'; c.no_aplica_motivo = tipNom('resultado', r) + (ps.length ? ': ' + ps.map(x => tipNom('perdida', x)).join(', ') : ''); c.pasado_por = S.me.id; c.pasado_en = new Date().toISOString(); }
     await cerrarDialogo(w);
     toast('Caso cerrado: ' + tipNom('resultado', r)); pintarWhatsapp(); waCargar();
   });
@@ -160,7 +172,7 @@ function tipEstadisticas(L){
       <td class="num">${ls.filter(k => k.resultado === 'asesora').length}</td><td class="num">${ls.filter(k => k.solicitud_id).length}</td>
       <td class="num">${ls.filter(k => k.sol_estado === 'desembolsada').length}</td><td class="num">${calPct(ls.filter(k => k.sol_estado === 'desembolsada').length, ls.length)}</td></tr>`;
   }).join('');
-  const perd = tipLista('perdida', undefined, true).map(x => [x, cnt(k => k.tip_perdida === x.clave)]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]);
+  const perd = tipLista('perdida', undefined, true).map(x => [x, cnt(k => k.tip_perdidas?.length ? k.tip_perdidas.includes(x.clave) : k.tip_perdida === x.clave)]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]);
   const sr = cnt(k => k.tip_resultado === 'sin_respuesta' || (k.cierre === 'sin_respuesta' && !k.tip_resultado));
   const perdidas = [...perd.map(([x, v]) => [`${tipNom('resultado', x.padre)}: ${x.nombre}`, v]), ...(sr ? [['Sin respuesta', sr]] : [])].sort((a, b) => b[1] - a[1]);
   const pmax = perdidas[0]?.[1] || 1;
@@ -182,11 +194,15 @@ async function tipAdmin(){
   await tipCargarCat(true);
   const grupos = [['motivo','Motivos'], ['submotivo','Tipos de gestión'], ['resultado','Resultados'], ['perdida','Motivos de pérdida']];
   const padreNom = x => x.tipo === 'submotivo' ? tipNom('motivo', x.padre) : x.tipo === 'perdida' ? tipNom('resultado', x.padre) : '';
-  const fila = x => `<tr><td>${esc(x.nombre)}</td><td class="muted">${esc(padreNom(x))}</td><td class="num">${x.orden}</td>
+  const conAplica = t => t === 'resultado' || t === 'perdida';
+  const aplicaNom = x => !x.aplica?.length ? 'Todos' : x.aplica.map(k => tipNom('submotivo', k) !== k ? tipNom('submotivo', k) : tipNom('motivo', k)).join(', ');
+  const fila = x => `<tr><td>${esc(x.nombre)}</td><td class="muted">${esc(padreNom(x))}</td>
+    ${conAplica(x.tipo) ? `<td>${x.clave === 'asesor' ? '' : `<button class="btn sm ghost tip-apl" data-tipapl="${x.id}" title="${esc(aplicaNom(x))}">${esc(aplicaNom(x))}</button>`}</td>` : ''}
+    <td class="num">${x.orden}</td>
     <td><label class="chk"><input type="checkbox" data-tipact="${x.id}"${x.activo ? ' checked' : ''}${x.clave === 'asesor' ? ' disabled' : ''}> Activo</label></td>
     <td><button class="btn sm ghost" data-tipren="${x.id}">${ico('edit','sm')}Renombrar</button></td></tr>`;
   const w = dialogo(`<h3>Tipos de gestión y resultados${ii(`Lo que la asistente elige al tipificar y al cerrar un caso. Lo que se desactiva deja de salir en las listas, pero los casos viejos lo conservan.`, 'Tipos de gestión y resultados')}</h3>
-    ${grupos.map(([t, nom]) => `<h4 style="margin:14px 0 6px">${nom}</h4><div class="tbl-wrap"><table class="t small"><thead><tr><th>Nombre</th><th>${t === 'submotivo' ? 'Motivo' : t === 'perdida' ? 'Resultado' : ''}</th><th class="num">Orden</th><th></th><th></th></tr></thead>
+    ${grupos.map(([t, nom]) => `<h4 style="margin:14px 0 6px">${nom}</h4><div class="tbl-wrap"><table class="t small"><thead><tr><th>Nombre</th><th>${t === 'submotivo' ? 'Motivo' : t === 'perdida' ? 'Resultado' : ''}</th>${conAplica(t) ? `<th>Sale en${ii('Tipos de gestión donde sale esta opción al cerrar un caso. Todos = sale siempre.', 'Sale en')}</th>` : ''}<th class="num">Orden</th><th></th><th></th></tr></thead>
       <tbody>${tipLista(t, undefined, true).map(fila).join('')}</tbody></table></div>
       ${t === 'resultado' ? '' : `<button class="btn sm ghost" data-tipnuevo="${t}">${ico('plus','sm')}Agregar</button>`}`).join('')}
     <div class="btns"><button class="btn pri" data-close>Listo</button></div>`, { pantalla:'Tipos de gestión' });
@@ -199,8 +215,25 @@ async function tipAdmin(){
     if (rn) return run(rn, async () => { const x = TIP.cat.find(y => y.id === +rn.dataset.tipren); const v = prompt('Nuevo nombre', x?.nombre || ''); if (!v || !v.trim() || v.trim() === x.nombre) return;
       const { error } = await sb.from('wa_tipificaciones').update({ nombre: v.trim().slice(0, 80), actualizado_en: new Date().toISOString(), actualizado_por: S.me.id }).eq('id', x.id); if (error) throw error;
       toast('Nombre guardado'); await recargar(); });
+    const ap = e.target.closest('[data-tipapl]');
+    if (ap) return tipAplicaDlg(TIP.cat.find(y => y.id === +ap.dataset.tipapl), recargar);
     const nv = e.target.closest('[data-tipnuevo]');
     if (nv) return tipNuevoDlg(nv.dataset.tipnuevo, recargar);
+  });
+}
+// Dónde sale un resultado o motivo de pérdida: por motivo completo o por tipo de gestión (nada marcado = todos)
+function tipAplicaDlg(x, despues){
+  if (!x) return;
+  const ap = new Set(x.aplica || []);
+  const ck = (k, t, b) => `<label class="tip-op${ap.has(k) ? ' on' : ''}"><input type="checkbox" value="${k}"${ap.has(k) ? ' checked' : ''}><span>${b ? `<b>${esc(t)}</b>` : esc(t)}</span></label>`;
+  const w = dialogo(`<h3>Dónde sale · ${esc(x.nombre)}${ii('Marque los tipos de gestión donde sale esta opción al cerrar un caso. Marcar un motivo (en negrita) lo incluye completo. Sin nada marcado, sale en todos.', 'Dónde sale')}</h3>
+    ${tipLista('motivo', undefined, true).map(m => `<label class="f">${esc(m.nombre)}</label><div class="tip-ops">${ck(m.clave, 'Todo ' + m.nombre, true)}${tipLista('submotivo', m.clave, true).map(sm => ck(sm.clave, sm.nombre)).join('')}</div>`).join('')}
+    <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="taOk">Guardar</button></div>`);
+  w.addEventListener('change', () => w.querySelectorAll('.tip-op').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)));
+  w.querySelector('#taOk').onclick = e => run(e.currentTarget, async () => {
+    const v = [...w.querySelectorAll('.tip-op input:checked')].map(i => i.value);
+    const { error } = await sb.from('wa_tipificaciones').update({ aplica: v.length ? v : null, actualizado_en: new Date().toISOString(), actualizado_por: S.me.id }).eq('id', x.id); if (error) throw error;
+    toast('Guardado'); await cerrarDialogo(w); despues && despues();
   });
 }
 function tipNuevoDlg(tipo, despues){

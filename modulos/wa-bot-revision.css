@@ -1,0 +1,44 @@
+/* WhatsApp · revisión del bot (modulos/wa-bot-revision.js) */
+.dlg-in.wbr-in{max-width:none;padding-bottom:24px;border:0}
+.wbr{width:100%;container-type:inline-size;container-name:wbr}
+.wbr-top{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.wbr-top2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wbr-top2 .wbr-fw{flex:0 1 auto;min-width:0}
+.wbr-ch{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-size:calc(13px + var(--fs,0px));color:var(--ink);cursor:pointer;white-space:nowrap}
+.wbr-ch.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.wbr-rango{display:inline-flex;align-items:center;gap:4px}
+.wbr-res{display:grid;grid-template-columns:1fr;gap:14px;align-items:start;margin-bottom:14px}
+.wbr .kpis.wbr-kpis{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.wbr-mal{color:var(--red)}
+@container wbr (min-width:1000px){.wbr-res{grid-template-columns:280px minmax(0,1fr)}.wbr .kpis.wbr-kpis{grid-template-columns:1fr;gap:10px}.wbr-kpis .kpi{padding:10px 14px}}
+.wbr-kpis .kpi.wbr-pend .v{color:var(--amber)}
+.wbr-card{padding:12px 14px;min-width:0}
+.wbr-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.wbr-h b{font-size:calc(15px + var(--fs,0px))}
+table.t.wbr-t{font-size:calc(13px + var(--fs,0px))}
+.wbr-t td,.wbr-t th{padding-left:6px;padding-right:6px;vertical-align:middle}
+.wbr-t th{white-space:nowrap;font-size:calc(11px + var(--fs,0px))}
+.wbr-t .num{text-align:right;white-space:nowrap}
+.wbr-t .chip{font-size:calc(11px + var(--fs,0px))}
+.wbr-lista{display:flex;flex-direction:column;gap:8px;min-width:0}
+.wbr-it{display:grid;grid-template-columns:minmax(210px,270px) minmax(170px,210px) minmax(0,1fr) minmax(110px,160px) auto;gap:6px 14px;align-items:center;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.wbr-it.hecho{opacity:.78}
+.wbr-c2{display:flex;flex-direction:column;min-width:0}.wbr-c2 .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbr-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wbr-c3 .chip,.wbr-c5 .chip{white-space:normal;text-align:left}
+.wbr-c4{min-width:0;font-size:calc(13px + var(--fs,0px));color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+.wbr-fotos{display:inline-flex;align-items:center;gap:3px;margin-left:8px;vertical-align:middle}
+.wbr-c6{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.wbr-reab{color:var(--amber)}
+.wbr-lnk{border:0;background:none;color:var(--brand);font-weight:600;padding:4px;cursor:pointer;font-size:calc(13px + var(--fs,0px))}
+/* Celular y pantallas angostas: cada decisión en tarjeta */
+@container wbr (max-width:899px){
+  .wbr-cont{display:flex;flex-direction:column;gap:14px}.wbr-res{display:contents}.wbr-kpis{order:1}.wbr-lista{order:2}.wbr-reglas{order:3}
+  .wbr-ocm{display:none}
+  .wbr .kpis.wbr-kpis{gap:8px}.wbr-kpis .kpi{padding:10px}
+  .wbr-it{grid-template-columns:1fr auto;grid-template-areas:"c2 c3" "c4 c4" "c5 c5" "c6 c6";padding:10px 12px}
+  .wbr-c2{grid-area:c2}.wbr-c3{grid-area:c3;text-align:right}.wbr-c4{grid-area:c4;-webkit-line-clamp:3}.wbr-c5{grid-area:c5}.wbr-c6{grid-area:c6;justify-content:flex-start}
+  .wbr-c6 .btn{flex:1 1 auto;justify-content:center}
+}
+.wbr-c6 .btn{display:inline-flex;align-items:center;gap:4px}

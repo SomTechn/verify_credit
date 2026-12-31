@@ -420,7 +420,7 @@ function rfTrabajoTarjeta(r){
         cuota = ` · cuota a ofrecer: ${A.cuota.plazo} meses, ${A.cuota.frec === 'Mensual' ? 'mensual' : 'quincenal'} de <b>${insL(q.cuota)}</b>`; }
     } catch(e){}
     const lim = g.limite ?? r.limG, vence = rfVenceAnalisis(g);
-    return `<div class="mt-c vi" data-rfk="${esc(r.k)}"><div class="mt-tx"><div class="mt-nm">${esc(r.nombre)} <span class="chip c-teal">Aplica</span></div>
+    return `<div class="mt-c vi" data-rfk="${esc(r.k)}"><div class="mt-tx"><div class="mt-nm">${esc(r.nombre)}${cpyBtn(r.nombre)} <span class="chip c-teal">Aplica</span></div>
       <div class="mt-meta">${esc(r.tipo || '')} · balance ${L(r.balance)}${g.aplica_si_en ? ` · marcado ${hace(g.aplica_si_en)}` : ''}${vence ? ` · vence ${rfFd(vence)}` : ''}</div>
       <div class="mt-why">${lim != null ? `Límite <b>${rfL0(lim)}</b> · ` : ''}disponible <b>${rfL0(r.disp)}</b>${cuota}${g.comentario ? `<br><span class="muted">${esc(String(g.comentario).slice(0, 160))}</span>` : ''}</div></div>
       <div class="mt-acc"><button class="mt-b" data-rfa="sol" data-rfk="${esc(r.k)}">${ico('plus')}Crear solicitud</button>

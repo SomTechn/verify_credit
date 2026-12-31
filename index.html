@@ -136,6 +136,10 @@ label.f{display:block;font-size:calc(12px + var(--fs,0px));color:var(--ink2);mar
 .cpy.lt{color:rgba(255,255,255,.85)}.cpy.lt:hover{background:rgba(255,255,255,.18);color:#fff}
 .cpy-wrap{display:inline-flex;align-items:center;gap:1px;max-width:100%}
 .sheet .bar .cpy{padding:5px}.sheet .bar .cpy svg{width:18px;height:18px}
+/* ícono de copiar dentro de filas que son botón (span): que no tome el estilo de los span de la fila */
+span.cpy{font-weight:400;font-size:0;flex:none}.wa-it-1 .cpy,.wa-it.nl .wa-it-1 .cpy{color:var(--muted);font-weight:400}
+.cpy:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.cl-nombre .cl-cpy{padding:4px;margin:0 0 0 4px;vertical-align:3px}.cl-nombre .cl-cpy svg{width:18px;height:18px}
 .sol .name{font-weight:650;font-size:calc(15.5px + var(--fs,0px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:520px){ .sol .name{white-space:normal;overflow:visible} }
 .sol .sub{font-size:calc(12.5px + var(--fs,0px));color:var(--ink2);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 10px}
@@ -1374,7 +1378,11 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:calc(12.5px + var(--fs,0px))
 .wa-fil button{flex:none;border:0;border-radius:999px;padding:6px 12px;background:var(--wa-gris);color:#54656f;font:500 calc(13.5px + var(--fs,0px)) Inter,sans-serif;cursor:pointer;white-space:nowrap}
 .wa-fil button:hover{background:#e4e7ea} .wa-fil button.on{background:#d9fdd3;color:var(--wa-v2);font-weight:600}
 .wa-lista .alert{margin:0 12px 8px}
-.wa-items{flex:1;min-height:0;overflow-y:auto} .wa-mas{padding:14px;text-align:center;color:var(--wa-t2,#667781);font-size:calc(13px + var(--fs,0px))}
+.wa-items{flex:1;min-height:0;overflow-y:auto;overflow-anchor:none}
+/* 31-dic-2026: aviso «N chats nuevos» cuando entran chats arriba mientras se baja por la lista (modulos/comun/lista-quieta.js) */
+.lq-sticky{position:sticky;top:0;height:0;z-index:6;display:flex;justify-content:center;align-items:flex-start;overflow:visible;pointer-events:none}
+.lq-nuevos{pointer-events:auto;margin-top:8px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:7px 14px 7px 11px;background:#00a884;color:#fff;font:600 calc(13px + var(--fs,0px)) Inter,sans-serif;box-shadow:0 2px 8px rgba(11,20,26,.22);cursor:pointer;white-space:nowrap}
+.lq-nuevos:hover{background:#008f6f} .lq-nuevos[hidden]{display:none} .wa-mas{padding:14px;text-align:center;color:var(--wa-t2,#667781);font-size:calc(13px + var(--fs,0px))}
 .wa-lista .empty{margin:24px 16px}
 .wa-it{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:13px;width:100%;padding-left:13px;cursor:pointer}
 .wa-it:hover{background:#f5f6f6} .wa-it.on{background:var(--wa-gris)} .wa-it:focus-visible{outline:2px solid var(--wa-v);outline-offset:-2px}
@@ -1417,6 +1425,10 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:calc(12.5px + var(--fs,0px))
 .wa-menu{position:relative;flex:none} .wa-menu summary{list-style:none} .wa-menu summary::-webkit-details-marker{display:none}
 .wa-menu > div{position:absolute;right:0;top:42px;z-index:8;min-width:200px;padding:6px 0;border-radius:8px;background:#fff;box-shadow:0 4px 18px rgba(11,20,26,.2)}
 .wa-menu > div button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 18px;font-size:calc(14.5px + var(--fs,0px));color:var(--wa-t);cursor:pointer} .wa-menu > div button:hover{background:var(--wa-gris)}
+.wa-acc{flex:none;display:flex;align-items:center;gap:8px}
+.wa-nav{flex:none;display:flex;align-items:center;gap:2px} .wa-nav .wa-ib:disabled{opacity:.3;cursor:default;background:none}
+.wa-sub{flex:none;display:flex;align-items:stretch;background:#fff;border-bottom:1px solid var(--wa-l)} .wa-sub .wa-tira{border-bottom:0}
+.wa-acc-m{display:none}
 .wa-tira{all:unset;box-sizing:border-box;flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;padding:7px 14px;background:#fff;border-bottom:1px solid var(--wa-l);font-size:calc(12.5px + var(--fs,0px));cursor:pointer}
 .wa-tira:focus-visible{outline:2px solid var(--wa-v);outline-offset:-2px}
 .wa-tira i{font-style:normal;display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:var(--amber-bg);color:var(--amber);font-weight:600}
@@ -1526,16 +1538,29 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 @container wa (min-width:1080px){
   .wa-wrap.con-perfil{grid-template-columns:minmax(320px,26%) minmax(0,1fr) minmax(360px,28%)}
   .wa-wrap.con-perfil .wa-perfil{position:static;width:auto;transform:none;visibility:visible;box-shadow:none;transition:none}
-  .wa-wrap .wa-velo,.wa-wrap .wa-pf-x,.wa-wrap .wa-tira,.wa-wrap .wa-pfb{display:none!important}
+  .wa-wrap .wa-velo,.wa-wrap .wa-pf-x,.wa-wrap .wa-tira,.wa-wrap .wa-pfb,.wa-wrap .wa-sub{display:none!important}
 }
+@container wa (min-width:700px){ .wa-sub.solo-m{display:none} }
 @container wa (max-width:699px){
   .wa-wrap{grid-template-columns:minmax(0,1fr)}
   .wa-wrap.con-chat .wa-lista{display:none} .wa-wrap:not(.con-chat) .wa-chat{display:none}
   .wa-ib.wa-back{display:inline-flex} .wa-ib.wa-cerrar{display:none}
   .wa-perfil{width:100%;border-left:0}
   .wa-b{max-width:86%} .wa-msjs{padding:10px 12px}
-  .wa-chat-h{padding-left:10px;gap:8px} .wa-tomar{padding:8px 12px} .wa-albot{padding:7px 11px}
+  /* 31-dic-2026 (Somar): el encabezado deja todo el espacio al nombre y al número; los botones bajan a la fila de los requisitos,
+     más pequeños, y esa fila se desliza de lado. El perfil se abre tocando el nombre o la fila de requisitos. */
+  .wa-chat-h{min-height:54px;padding:6px 4px 6px 8px;gap:6px} .wa-chat-h .av{width:34px;height:34px;font-size:calc(12.5px + var(--fs,0px))}
+  .wa-chat-h .wa-acc,.wa-chat-h .wa-pfb{display:none}
+  .wa-chat-t b{font-size:calc(15.5px + var(--fs,0px))} .wa-chat-t b.wa-chat-nc{font-size:calc(16px + var(--fs,0px))}
+  .wa-chat-t small,.wa-chat-t small.wa-chat-telc{font-size:calc(13px + var(--fs,0px))}
+  .wa-nav .wa-ib{width:34px;height:34px}
+  .wa-sub{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch} .wa-sub::-webkit-scrollbar{display:none}
+  .wa-acc-m{flex:none;display:flex;align-items:center;gap:6px;padding:5px 0 5px 10px}
+  .wa-acc-m .wa-tomar,.wa-acc-m .wa-albot{gap:4px;padding:4px 10px;font-size:calc(12.5px + var(--fs,0px));line-height:1.2}
+  .wa-acc-m .wa-albot{padding:3px 9px} .wa-acc-m .wav-gb{padding:3px 9px} .wa-acc-m .wav-gb span{display:inline}
+  .wa-chat-t small.wa-chat-q{display:none}   /* cliente: quién lo atiende ya sale en la fila de abajo */
   .wa-tira{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:7px 10px} .wa-tira::-webkit-scrollbar{display:none} .wa-tira i{flex:none;padding:3px 8px} .wa-tl{display:none}
+  .wa-sub .wa-tira{overflow:visible;width:auto;flex:1 0 auto}
 }
 @media (prefers-reduced-motion: reduce){ .wa-perfil{transition:none} }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -1589,7 +1614,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 .kc2 .kc-top{display:flex;align-items:flex-start;gap:8px}
 .kc2 .kc-top .nm{flex:1;min-width:0;font-weight:650;font-size:calc(14px + var(--fs,0px));line-height:1.3;color:var(--ink)}
 .kc2 .kc-top .com-n,.kc2 .kc-top .com-nuevo{flex:none;margin-top:1px}
-.kc2 .kc-top .nm .cpy{opacity:0;transition:opacity .15s}
+.kc2 .kc-top .nm .cpy{opacity:.55;transition:opacity .15s}
 .kc2:hover .kc-top .nm .cpy,.kc2 .kc-top .nm .cpy:focus-visible{opacity:1}
 @media (hover:none){.kc2 .kc-top .nm .cpy{opacity:.55}}
 .kc2 .kc-sub{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:3px;font-size:calc(12px + var(--fs,0px));color:var(--muted);line-height:1.35}
@@ -1624,7 +1649,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 .sol2 .sl-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .sol2 .sl-top .name-row{flex:1}
 .sol2 .name{font-size:calc(14.5px + var(--fs,0px));color:var(--ink)}
-.sol2 .name-row .cpy{opacity:0;transition:opacity .15s}.sol2:hover .name-row .cpy,.sol2 .name-row .cpy:focus-visible{opacity:1}
+.sol2 .name-row .cpy{opacity:.55;transition:opacity .15s}.sol2:hover .name-row .cpy,.sol2 .name-row .cpy:focus-visible{opacity:1}
 @media (hover:none){.sol2 .name-row .cpy{opacity:.55}}
 .sol2 .amt{flex:none;font-size:calc(14px + var(--fs,0px));color:var(--ink);white-space:nowrap}
 .sol2 .sl-sub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:3px;font-size:calc(12px + var(--fs,0px));color:var(--muted)}
@@ -1685,12 +1710,18 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/ruta-zonas.css?v=3">
 <link rel="stylesheet" href="modulos/ruta-calles.css?v=1">
 <link rel="stylesheet" href="modulos/zonas-rojas.css?v=2">
-<link rel="stylesheet" href="modulos/cobro-wa.css?v=7">
+<link rel="stylesheet" href="modulos/cobro-wa.css?v=8">
 <link rel="stylesheet" href="modulos/cobro-gestion.css?v=4">
 <link rel="stylesheet" href="modulos/cobro-pestanas.css?v=1">
+<link rel="stylesheet" href="modulos/cobro-recordatorios.css?v=1">
+<link rel="stylesheet" href="modulos/cobro-fecha-cuota.css?v=1">
 <link rel="stylesheet" href="modulos/familia.css?v=4">
-<link rel="stylesheet" href="modulos/wa-tipificacion.css?v=2">
+<link rel="stylesheet" href="modulos/wa-tipificacion.css?v=3">
 <link rel="stylesheet" href="modulos/wa-avisos.css?v=1">
+<link rel="stylesheet" href="modulos/wa-flujo.css?v=1">
+<link rel="stylesheet" href="modulos/wa-bot-revision.css?v=1">
+<link rel="stylesheet" href="modulos/sol-chat.css?v=1">
+<link rel="stylesheet" href="modulos/wa-ingresos.css?v=2">
 </head>
 <body>
 
@@ -1755,35 +1786,46 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/borrar-busqueda.js?v=3"></script>
 <script src="modulos/comun/telefono.js?v=1"></script>
 <script src="modulos/comun/paneles.js?v=1"></script>
+<script src="modulos/comun/lista-quieta.js?v=1"></script>
 <script src="modulos/comun/tabla-orden.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=2"></script>
 <script src="modulos/comun/pagos.js?v=6"></script>
-<script src="modulos/comun/visor.js?v=3"></script>
+<script src="modulos/comun/visor.js?v=4"></script>
+<script src="modulos/comun/firmadas.js?v=1"></script>
+<script src="modulos/comun/wa-ubicacion.js?v=2"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
-<script src="modulos/refi-detalle.js?v=30"></script>
-<script src="modulos/reingresos.js?v=3"></script>
+<script src="modulos/refi-detalle.js?v=31"></script>
+<script src="modulos/reingresos.js?v=4"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=43"></script>
-<script src="modulos/auto-analisis.js?v=7"></script>
+<script src="modulos/clientes.js?v=45"></script>
+<script src="modulos/auto-analisis.js?v=9"></script>
 <script src="modulos/caja.js?v=8"></script>
-<script src="modulos/reportes.js?v=5"></script>
+<script src="modulos/reportes.js?v=6"></script>
 <script src="modulos/incobrables.js?v=4"></script>
 <script src="modulos/calidad.js?v=13"></script>
-<script src="modulos/ruta-zonas.js?v=4"></script>
+<script src="modulos/ruta-zonas.js?v=5"></script>
 <script src="modulos/ruta-calles.js?v=2"></script>
-<script src="modulos/zonas-rojas.js?v=2"></script>
-<script src="modulos/cobro-wa.js?v=17"></script>
-<script src="modulos/cobro-bandeja.js?v=3"></script>
-<script src="modulos/familia.js?v=5"></script>
-<script src="modulos/wa-tipificacion.js?v=4"></script>
+<script src="modulos/zonas-rojas.js?v=3"></script>
+<script src="modulos/cobro-wa.js?v=21"></script>
+<script src="modulos/cobro-bandeja.js?v=10"></script>
+<script src="modulos/cobro-recordatorios.js?v=2"></script>
+<script src="modulos/cobro-fecha-cuota.js?v=1"></script>
+<script src="modulos/familia.js?v=6"></script>
+<script src="modulos/wa-tipificacion.js?v=5"></script>
 <script src="modulos/wa-seguimiento.js?v=7"></script>
 <script src="modulos/wa-chat-datos.js?v=1"></script>
 <script src="modulos/wa-avisos.js?v=2"></script>
+<script src="modulos/wa-flujo.js?v=1"></script>
+<script src="modulos/wa-bot-revision.js?v=2"></script>
+<script src="modulos/sol-chat.js?v=2"></script>
+<script src="modulos/wa-ingresos.js?v=2"></script>
+<script src="modulos/wa-pasar-solicitud.js?v=2"></script>
+<script src="modulos/wa-visor-datos.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-27.0200';
+const APP_VER = '2026-12-31.0800';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1794,15 +1836,90 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
-  { v:'2026-12-27.0200', f:'27 de diciembre de 2026', items:[
-    { i:'•', t:'Versión de prueba: el análisis automático se ve en el Perfil de crédito', r:['analista','admin'], pop:false,
-      d:'Solo en la versión de prueba. El Límite de crédito y el Disponible del Perfil de crédito muestran lo que calculó el análisis automático (marcado AUTO). En la (i) del límite están el resultado, los motivos y el límite guardado.' } ] },
+  { v:'2026-12-31.0800', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'Cobro: sin gestionar por fecha de cuota', r:['admin','analista','gestor'],
+      d:'En «Sin gestionar hoy» y «Nunca gestionados» sale «Cuota del … al …»: se eligen las fechas, o se toca Esta quincena, Quincena pasada, Este mes o Mes pasado, y la lista muestra solo a los clientes cuya cuota pendiente más antigua cae en esas fechas. «Siguiente sin gestionar» también respeta las fechas. La x las quita.' } ] },
+  { v:'2026-12-31.0700', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'Cobro cuadra con YIT en residuales, interés y mora', r:['admin','gestor'], pop:false,
+      d:'Toda cuota pendiente del préstamo actual cuenta como mora, aunque sea poco (antes, nivelados con menos de L 200 salían como Residual). El residual queda solo para el préstamo viejo con saldo pequeño cuando el cliente tiene otro préstamo activo. En solo interés, el interés de cada cuota sale de la tasa del préstamo, como en el plan de YIT. La mora estimada sale de la cuota del plan y ya no se suma si la cuota tuvo un pago tardío, porque YIT la cobró en ese pago. En la ficha, Interés pendiente dice cuánto de eso es mora.' } ] },
+  { v:'2026-12-31.0600', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'Ícono para copiar el nombre del cliente en todas las vistas', r:['admin','analista','asesor','asistente','gestor','verificador'], pop:false,
+      d:'Donde sale el nombre de un cliente (cartera y reportes de Cobro, chats de WhatsApp, Clientes, solicitudes, rutas, zonas, refinanciamientos y reingresos) ahora está el ícono de copiar a la par. Al tocarlo se copia el nombre y no se abre la tarjeta.' } ] },
+  { v:'2026-12-31.0400', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'La lista de chats ya no se mueve al entrar chats nuevos', r:['admin','analista','asesor','asistente','gestor'], pop:false,
+      d:'Si va bajando por la lista de chats (créditos o WhatsApp de cobro) y entran chats nuevos, los que está viendo se quedan en su lugar. Arriba sale un aviso verde con cuántos chats nuevos hay; al tocarlo sube al inicio. Mientras toca o desplaza la lista, la app espera a que suelte para actualizarla, así no se abre otro chat por error.' } ] },
+  { v:'2026-12-31.0300', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: Revisión del bot', r:['admin','asesor','asistente'],
+      d:'En la bandeja de créditos, el botón con la casilla abre «Revisión del bot»: cada chat que el bot negó (por ingresos, zona, rubro, comerciante, o efectivo o edad) o pasó a la asesora, con lo último que escribió el cliente. Márquelo «Correcto» si el bot decidió bien o «Reabrir» si se equivocó: el chat vuelve a Por filtrar. Arriba se ve en qué regla se equivoca más.' } ] },
+  { v:'2026-12-31.0200', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'Al pasar el chat a la asesora se crea la solicitud', r:['admin','asesor','asistente'],
+      d:'En préstamo nuevo, al tocar «Pasar a la asesora» se confirma el nombre y se escribe la identidad del cliente (de la foto que mandó). La solicitud queda creada a nombre de la asesora con la empresa, dónde vive y los pagos anotados. Si ya es cliente o tiene una solicitud abierta, se pasa el chat sin crearla.' },
+    { i:'•', t:'Ingresos en el chat: aplica o no aplica', r:['admin','asesor','asistente'],
+      d:'En el perfil del chat se anota cada cuánto le pagan al cliente y los pagos de sus comprobantes. Sale de una vez si aplica por ingresos, con el límite, usando la misma regla del análisis. Los pagos pasan solos a la solicitud.' },
+    { i:'•', t:'Ver y escribir el chat desde la solicitud', r:['admin','asesor'],
+      d:'Junto al teléfono de la solicitud está «Ver chat»: abre el chat de WhatsApp del cliente a la derecha, con sus fotos y documentos, y se le puede escribir dentro de la ventana de 24 h. Los mensajes nuevos se ven con el botón de actualizar.' },
+    { i:'•', t:'Solicitud de cliente nuevo más simple', r:['admin','asesor'], pop:false,
+      d:'En cliente nuevo el formulario muestra solo lo que se llena. El tipo, la cartera y las explicaciones están en el ícono (i).' } ] },
+  { v:'2026-12-31.0100', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: pasar al chat anterior o siguiente', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'En el encabezado del chat hay dos flechas para ir al chat de arriba o de abajo de la lista que estaba viendo, sin volver a la lista. En el celular, el nombre y el número del chat ya no se cortan: los botones Tomar, Al bot y Avisar pasaron a la fila de los requisitos, más pequeños.' } ] },
+  { v:'2026-12-30.0700', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'Arreglo: perfil de los chats de refinanciamiento', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'En los chats de refinanciamiento salía el error «Cannot set properties of null» y los botones Cerrar caso, Guardar perfil y Pasar a la asesora no hacían nada. Ya funcionan.' } ] },
+  { v:'2026-12-30.0600', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciamiento: se atiende y se crea la solicitud desde el chat', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'Los chats de refinanciamiento ya no salen como «Perfil completo» ni piden requisitos: la asesora responde al cliente y, si quiere refinanciar, toca «Crear solicitud» en el perfil del chat (sale como refinanciamiento). Si el cliente escribió por otra cosa, como mandar un pago, cambie el tipo de gestión.' } ] },
+  { v:'2026-12-30.0500', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'Cerrar caso: opciones según el tipo de gestión', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'Al cerrar un caso de WhatsApp, los resultados y los motivos de «No califica» cambian según el tipo de gestión. Refinanciamiento: pagos tardíos, crédito bloqueado, pasó a presencial, sin disponible. Reingreso: crédito bloqueado, pasó a presencial, terminó en arreglo, mal historial. Cobro: se envió estado de cuenta y otros resultados de cobro. En «Por qué no califica» y «Por qué no le interesó» ahora se pueden marcar varios motivos a la vez (por ejemplo zona y rubro). Los casos ya cerrados conservan su motivo. El admin decide dónde sale cada opción en Calidad de la atención › Editar tipos de gestión y resultados.' } ] },
+  { v:'2026-12-30.0400', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'Refinanciamiento sin requisitos en WhatsApp', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'Si el tipo de gestión es Refinanciamiento, ya no se piden comprobantes, estados de cuenta ni la empresa: el chat sale listo para pasarlo a la asesora. Reingreso y cambio a nivelado siguen pidiendo el comprobante y la empresa.' },
+    { i:'•', t:'El chat se cierra al desembolsar', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'Cuando se desembolsa la solicitud del cliente, su chat de WhatsApp de créditos se cierra solo con el motivo «Desembolsado». Si el cliente vuelve a escribir, el chat se abre otra vez como cualquier cerrado. En el chat, los cierres automáticos ahora dicen «El chat se cerró solo» con su motivo.' } ] },
+  { v:'2026-12-30.0300', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'Tiempo real más liviano', r:['admin'], pop:false,
+      d:'Después de la lentitud del mediodía: los mensajes de WhatsApp en vivo solo llegan a quien tiene permiso de ver WhatsApp y solo los del número de créditos (los de cobro ya se ignoraban). En la ficha de Gestión de cobro ya no se cuentan los posibles familiares por revisar; se siguen viendo en la ficha del cliente.' } ] },
+  { v:'2026-12-30.0200', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: filtro Refinanciamiento', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'En la bandeja de WhatsApp de créditos hay un filtro «Refinanciamiento» con los chats cuyo tipo de gestión es refinanciamiento, confirmado o propuesto por el sistema. No incluye los chats cerrados, No aplica ni los de empleados.' } ] },
+  { v:'2026-12-30.0100', f:'30 de diciembre de 2026', items:[
+    { i:'•', t:'Mensajes de WhatsApp por hora y día', r:['admin'], pop:false,
+      d:'En WhatsApp de créditos (botón de barras junto a Calidad de la atención) y en WhatsApp de cobro (botón «Mensajes por hora») se ven los mensajes recibidos y enviados por hora del día, por día y en un cuadro de día de la semana y hora, con la hora y el día con más mensajes. Se elige el período (hoy, ayer, 7 o 30 días, este mes o el anterior) y la bandeja: créditos, cobro o las dos; en cobro también por gestor. Lo ven el administrador y la gerencia; en cobro, también la supervisión de cobros. Los números se calculan al abrir la pantalla y no se actualizan solos, para no cargar la base.' }] },
+  { v:'2026-12-29.0800', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'El cliente como referencia de otro, también por nombre', r:['admin','analista','asesor','asistente'], pop:false,
+      d:'En el detalle de la solicitud, «Sistema anterior» y «Cruce de teléfonos» ahora avisan si el nombre del cliente aparece como referencia o referente de otro cliente, aunque el teléfono no coincida o todavía no esté anotado. Salen con la etiqueta «Por nombre» y el teléfono de esa referencia para comparar, porque puede ser otra persona con el mismo nombre.' }] },
+  { v:'2026-12-29.0700', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'Chats más livianos', r:['admin'], pop:false,
+      d:'Al abrir WhatsApp de créditos se traen los chats abiertos y los cerrados con mensajes sin leer. Los cerrados (No aplica y Cerrado) se traen de 250 en 250 al entrar a «Cerrados» o al bajar al final de «Todos» o «Míos»; el buscador también los encuentra y los números de los filtros siguen contando todos. La bandeja de WhatsApp de cobro y Pagos por postear buscan el cliente de todos los chats de una vez (unas 15 veces más rápido para un gestor).' } ] },
+  { v:'2026-12-29.0600', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'App más liviana para la base de datos', r:['admin'], pop:false,
+      d:'Después de la caída del mediodía: la bandeja de WhatsApp de créditos ya no vuelve a traer todos los chats cada 2 minutos, solo los que cambiaron (la lista completa se trae al abrir y cada hora). El WhatsApp de cobro se actualiza cada 30 segundos con la pantalla abierta (antes 12) y el contador de no leídos cada 2 minutos (antes 1). La base tiene índices nuevos para encontrar al cliente por su teléfono.' } ] },
+  { v:'2026-12-29.0500', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'Análisis automático más exacto', r:['analista','admin'], pop:false,
+      d:'El análisis automático cuenta el saldo de los préstamos de VerifyCredit que YIT todavía no muestra (en un refinanciamiento ya no cuenta el préstamo viejo de YIT), resta la mora del disponible y, si se sube la lista de pagos de YIT en Cobro > Cargar archivos, usa la fecha real de cada pago para los tardíos. En la misma pantalla el administrador pone la fecha en que YIT corrija la hora de su reporte.' } ] },
+  { v:'2026-12-29.0400', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'Empleados y comprobantes reenviados en Cobro', r:['gestor','analista','admin'], pop:false,
+      d:'Los números registrados como empleados en el WhatsApp de créditos salen con su nombre y el maletín en el WhatsApp de cobro (con filtro «Empleados») y en Pagos por postear. Si un empleado o un número desconocido reenvía un comprobante, queda sin cliente: se ve quién lo reenvió, se sugiere el cliente por el nombre de quien depositó y en «Ver pago» se elige el cliente antes de postear. Si lo manda un cliente desde su número, el pago es de ese cliente aunque la cuenta que pagó sea de otra persona. El mismo depositante con otra referencia es otro pago, no un repetido.' } ] },
+  { v:'2026-12-29.0300', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'Ubicaciones con su zona', r:['asistente','asesor','gestor','admin'], pop:false,
+      d:'Debajo del mapa de cada ubicación de WhatsApp sale la colonia, el sector y la ciudad. La ciudad y el sector salen de los polígonos de Zonas; la colonia es la del cliente registrado más cercano, por eso es aproximada. Si el punto cae en una zona roja o de precaución sale la etiqueta, y si queda lejos de las ciudades con cobertura lo dice. La (i) explica de dónde sale cada dato.' } ] },
+  { v:'2026-12-29.0200', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'Fotos de comprobantes siempre visibles', r:['cobro','gestor','analista','admin'], pop:false,
+      d:'Las fotos de WhatsApp (Pagos por postear, chats de Cobro y de Créditos) ya no salen como ícono roto después de una hora con la app abierta: la app pide un enlace nuevo cuando vence o cuando una foto no carga, y lo vuelve a intentar.' } ] },
+  { v:'2026-12-29.0100', f:'29 de diciembre de 2026', items:[
+    { i:'•', t:'Ubicaciones en los chats de WhatsApp', r:['asistente','asesor','gestor','admin'], pop:false,
+      d:'Cuando el cliente manda su ubicación por WhatsApp, en el chat sale un mapa pequeño con el punto. Al tocarlo se abre en Google Maps. Funciona en la bandeja de créditos y en las de cobro.' } ] },
+  { v:'2026-12-27.0400', f:'27 de diciembre de 2026', items:[
+    { i:'•', t:'Recordatorios de WhatsApp por grupo', r:['gestor','admin'], pop:false,
+      d:'En Cobro > Cartera y clientes hay tres botones para mandar el recordatorio de WhatsApp a todo un grupo: «Pagan hoy» (cuota que vence hoy o promesa para hoy), «En gracia» (1 a 3 días de atraso) y «En mora». Antes de enviar se ve quién lo recibe y quién no, y por qué. Salen poco a poco desde el número de cobro del gestor de cada cliente, aunque se cierre la app, y se pueden detener. No se manda a quien ya pagó o prometió hoy, ni a quien pidió que no le escriban. El administrador puede encender un envío automático diario por grupo (empieza apagado).' }]},
+  { v:'2026-12-27.0300', f:'27 de diciembre de 2026', items:[
+    { i:'•', t:'Análisis automático de disponible', r:['analista','admin'], pop:false,
+      d:'El Perfil de crédito de la ficha muestra el límite y el disponible que calcula el sistema (marcado AUTO), con las mismas reglas del análisis del analista: pagos tardíos después de los días de gracia, escalones de límite, regla del 100%, domicilio y comprobantes de ingreso con un año de vigencia. En la (i) del límite están el resultado, los motivos y el límite guardado. En nueva solicitud, al poner la identidad, sale el mismo análisis.' } ] },
   { v:'2026-12-27.0100', f:'27 de diciembre de 2026', items:[
     { i:'•', t:'Cobro en pestañas', r:['cobro','gestor','analista','admin'], pop:false,
       d:'La vista de Cobro se separa en pestañas: «Cartera y clientes» (indicadores y lista de clientes), «Pagos por postear» (cada comprobante se abre con «Ver pago» y desde ahí se postea) y «Metas» (meta del ciclo, meta del día y ranking). En la computadora usa todo el ancho de la pantalla; los botones de arriba y las vistas de la lista van en una sola fila que se desliza con el dedo en el celular o con flechas en la computadora. El indicador «Meta del ciclo» abre la pestaña Metas.' } ] },
   { v:'2026-12-26.0200', f:'26 de diciembre de 2026', items:[
-    { i:'•', t:'Versión de prueba: análisis automático de disponible', r:['analista','admin'], pop:false,
-      d:'Solo en la versión de prueba. La ficha del cliente y la nueva solicitud (al poner la identidad) muestran si el cliente tiene disponible y cuánto, con las mismas reglas del análisis del analista: pagos tardíos, escalones de límite, regla del 100%, domicilio y comprobantes de ingreso con un año de vigencia. Si falta un dato, pasa al asesor de crédito.' },
     { i:'•', t:'Cobro: mora de YIT incluida', r:['gestor','analista','admin'], pop:false,
       d:'Si el reporte de YIT trae una cuota vencida sin mora (YIT la carga hasta que se cobra), VerifyCredit la calcula: pasados 3 días de gracia, meses de 30 días, solo cuotas desde el 30/10/2026. El total en mora y los mensajes ya la incluyen.' },
     { i:'•', t:'Préstamos propios: mora como en YIT', r:['analista','admin'], pop:false,
@@ -2919,6 +3036,9 @@ const ICO_COPIAR = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" 
 const ICO_OK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const cpyBtn = (t, cls = '') => t ? `<button type="button" class="cpy ${cls}" data-cpy="${esc(t)}" title="Copiar nombre" aria-label="Copiar ${esc(t)}">${ICO_COPIAR}</button>` : '';
 const conCopiar = (t, html) => `<span class="cpy-wrap">${html ?? esc(t)}${cpyBtn(t)}</span>`;
+// Igual que cpyBtn pero para dentro de un <button> (fila o tarjeta que es botón): un botón no puede ir dentro de otro
+const cpyIn = (t, cls = '') => t ? `<span role="button" tabindex="0" class="cpy ${cls}" data-cpy="${esc(t)}" title="Copiar nombre" aria-label="Copiar ${esc(t)}">${ICO_COPIAR}</span>` : '';
+document.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const b = e.target.closest?.('span[data-cpy]'); if (!b) return; e.preventDefault(); e.stopPropagation(); b.click(); }, true);
 async function copiarTexto(t){
   try { await navigator.clipboard.writeText(t); }
   catch(e){ const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
@@ -4477,7 +4597,7 @@ function trabajoCard(x){
     if (k === 'navegar') return `<a class="mt-b gh" href="https://www.google.com/maps/dir/?api=1&destination=${s.dom_lat},${s.dom_lng}" target="_blank" rel="noopener" data-stop>${ico('pin')}${t}</a>`;
     return `<button class="mt-b${sec ? ' gh' : ''}" data-ma="${k}" data-id="${s.id}">${ico(i)}${t}</button>`;
   }).join('');
-  return `<div class="mt-c ${x.tono}" data-id="${s.id}"><div class="mt-tx"><div class="mt-nm">${esc(s.nombre_cliente)} ${tipoChip(s.tipo)}${x.chips}${comChip(s)}</div>
+  return `<div class="mt-c ${x.tono}" data-id="${s.id}"><div class="mt-tx"><div class="mt-nm">${esc(s.nombre_cliente)}${cpyBtn(s.nombre_cliente)} ${tipoChip(s.tipo)}${x.chips}${comChip(s)}</div>
     <div class="mt-meta">${esc(s.codigo)}${s.monto_solicitado || s.monto_aprobado ? ' · ' + L(s.monto_solicitado || s.monto_aprobado) : ''} · ${esc(PASO[pasoActual(s)]?.t || estT(s))}</div>
     <div class="mt-why">${x.motivo}</div>${mtTiempo(s)}</div><div class="mt-acc">${acc}</div></div>`;
 }
@@ -4654,7 +4774,7 @@ function pintarTrabajo(){
     <div class="mt-cols"><div class="mt-main">
       ${coms.length ? `<div class="mt-sec">Comentarios nuevos <small>${coms.length} solicitud(es)</small></div>
         ${coms.map(s => { const c = comNuevos(s), u = c[c.length - 1];
-          return `<div class="mt-c rd com" data-id="${s.id}"><div class="mt-tx"><div class="mt-nm">${esc(s.nombre_cliente)} <span class="chip c-red">${ico('chat', 'sm')}${c.length} nuevo${c.length > 1 ? 's' : ''}</span></div>
+          return `<div class="mt-c rd com" data-id="${s.id}"><div class="mt-tx"><div class="mt-nm">${esc(s.nombre_cliente)}${cpyBtn(s.nombre_cliente)} <span class="chip c-red">${ico('chat', 'sm')}${c.length} nuevo${c.length > 1 ? 's' : ''}</span></div>
             <div class="mt-meta">${esc(s.codigo)} · ${esc(estT(s))}</div>
             <div class="mt-why"><b>${esc(nombre(u.autor_id))}</b> ${hace(u.creado_en)}: ${esc((u.texto || '').slice(0, 140))}</div></div>
             <div class="mt-acc"><button class="mt-b" data-ma="com" data-id="${s.id}">${ico('chat')}Leer y responder</button></div></div>`; }).join('')}` : ''}
@@ -4668,7 +4788,7 @@ function pintarTrabajo(){
       <div class="mt-sec">Esperando a otros <small>no requiere acción</small></div>
       <div class="mt-box">${d.espera.length ? d.espera.map(e => `<button class="mt-row" data-ir="${e.tab || 'tablero'}"><span>${ico(e.i, 'sm')}${esc(e.t)}</span><b>${e.n}</b></button>`).join('') : '<div class="muted small">Nada en espera.</div>'}</div>
       <div class="mt-sec">Cerradas hoy</div>
-      <div class="mt-box">${d.cerradas.length ? d.cerradas.slice(0, 8).map(s => `<button class="mt-row" data-id="${s.id}"><span>${ico(s.estado === 'desembolsada' ? 'check' : 'x', 'sm')}${esc(s.nombre_cliente)}</span>
+      <div class="mt-box">${d.cerradas.length ? d.cerradas.slice(0, 8).map(s => `<button class="mt-row" data-id="${s.id}"><span>${ico(s.estado === 'desembolsada' ? 'check' : 'x', 'sm')}${esc(s.nombre_cliente)}${cpyIn(s.nombre_cliente)}</span>
         <span class="chip ${s.estado === 'desembolsada' ? 'c-green' : 'c-gray'}">${s.estado === 'desembolsada' ? L(s.monto_solicitado || s.monto_aprobado) : esc(estT(s))}</span></button>`).join('') : '<div class="muted small">Todavía nada hoy.</div>'}</div>
       <button class="mt-link" data-ir="tablero">${ico('board', 'sm')}Ver el tablero general</button>
     </div></div>`;
@@ -4695,7 +4815,7 @@ function pintarTrabajo(){
     const t = q.value.trim().toLowerCase(), res = $('#mtRes');
     if (t.length < 2){ res.innerHTML = ''; return; }
     const l = S.sols.filter(s => [s.nombre_cliente, s.codigo, s.dni, s.telefono].some(v => (v || '').toLowerCase().includes(t))).slice(0, 8);
-    res.innerHTML = `<div class="mt-box mt-res">${l.length ? l.map(s => `<button class="mt-row" data-id="${s.id}"><span>${esc(s.nombre_cliente)} <span class="muted small">${esc(s.codigo)}</span></span>${chipS(s)}</button>`).join('') : '<div class="muted small">Sin resultados.</div>'}</div>`;
+    res.innerHTML = `<div class="mt-box mt-res">${l.length ? l.map(s => `<button class="mt-row" data-id="${s.id}"><span>${esc(s.nombre_cliente)}${cpyIn(s.nombre_cliente)} <span class="muted small">${esc(s.codigo)}</span></span>${chipS(s)}</button>`).join('') : '<div class="muted small">Sin resultados.</div>'}</div>`;
     res.querySelectorAll('[data-id]').forEach(b => b.onclick = () => abrirDetalle(+b.dataset.id));
   };
   main.querySelectorAll('.mt-c').forEach(c => c.onclick = e => { if (e.target.closest('button,a,[data-stop]')) return; abrirDetalle(+c.dataset.id); });
@@ -4819,7 +4939,7 @@ function vtPintar(ya){
   const paso = s => PASO[pasoActual(s)]?.t || estT(s);
   const pl = i => `<span class="pl ${i.cls === 'ger' ? 'esp' : i.cls}">${i.cls === 'esp' ? 'En espera' : i.cls === 'ger' ? 'Por confirmar' : fmtDur(i.seg)}</span>`;
   const fila = i => `<div class="it${i.cls === 'late' ? ' late' : ''}" data-vt="abrir" data-id="${i.s.id}" role="button" tabindex="0">
-      <div class="tx"><div class="nm">${esc(i.s.nombre_cliente)}</div><div class="dt">${esc(paso(i.s))} · ${esc(TIPO[i.s.tipo] || i.s.tipo)}${i.s.monto_solicitado || i.s.monto_aprobado ? ' · ' + L(i.s.monto_solicitado || i.s.monto_aprobado) : ''}</div></div>
+      <div class="tx"><div class="nm">${conCopiar(i.s.nombre_cliente)}</div><div class="dt">${esc(paso(i.s))} · ${esc(TIPO[i.s.tipo] || i.s.tipo)}${i.s.monto_solicitado || i.s.monto_aprobado ? ' · ' + L(i.s.monto_solicitado || i.s.monto_aprobado) : ''}</div></div>
       ${pl(i)}${i.tomar ? `<button class="bt p" data-vt="tomar" data-id="${i.s.id}">Tomar</button>` : `<button class="bt" data-vt="abrir" data-id="${i.s.id}">Abrir</button>`}</div>`;
   // Parpadea mientras haya algo pendiente (las que están en espera no cuentan)
   doc.body.classList.toggle('parp', its.some(i => i.cls !== 'esp'));
@@ -4827,7 +4947,7 @@ function vtPintar(ya){
   if (VT.compacto){
     const u = late[0] || its.find(i => !['esp','ger'].includes(i.cls)) || its[0];
     root.innerHTML = `<div class="cp"><div class="tp"><div>${its.length} pendiente${its.length === 1 ? '' : 's'}${coms.length ? ` · ${coms.length} con comentarios` : ''}</div>${late.length ? `<span>${late.length} fuera de meta</span>` : vivo}</div>
-      <div class="row">${u ? `<div class="tx" style="flex:1;min-width:0" data-vt="abrir" data-id="${u.s.id}"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.s.nombre_cliente)}</div><div style="font-size:calc(11.5px + var(--fs,0px));color:var(--ink2)">${esc(paso(u.s))}</div></div>${pl(u)}`
+      <div class="row">${u ? `<div class="tx" style="flex:1;min-width:0" data-vt="abrir" data-id="${u.s.id}"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${conCopiar(u.s.nombre_cliente)}</div><div style="font-size:calc(11.5px + var(--fs,0px));color:var(--ink2)">${esc(paso(u.s))}</div></div>${pl(u)}`
         : '<div style="flex:1;color:var(--g);font-weight:600">Todo al día</div>'}
       <button class="bt" data-vt="compacto" title="Expandir" aria-label="Expandir la ventanita">${ico('chevR').replace('class="ic ', 'style="transform:rotate(-90deg)" class="ic ')}</button></div></div>`;
     return;
@@ -4842,7 +4962,7 @@ function vtPintar(ya){
   let mh = '';
   if (enH){ const min = Math.round(enH.seg / 60), pct = Math.min(100, min / 60 * 100), col = pct >= 100 ? 'var(--r)' : pct >= 75 ? '#D99A00' : 'var(--g)';
     mh = `<div class="mh"><div class="t"><span>Meta de 1 hora · la más antigua</span><span style="color:${col}">${min} de 60 min</span></div>
-      <div class="bar"><i style="width:${pct}%;background:${col}"></i></div><div class="s">${esc(enH.s.nombre_cliente)} · ${esc(TIPO[enH.s.tipo] || enH.s.tipo)} · desde que entró a análisis</div></div>`; }
+      <div class="bar"><i style="width:${pct}%;background:${col}"></i></div><div class="s">${esc(enH.s.nombre_cliente)}${cpyBtn(enH.s.nombre_cliente)} · ${esc(TIPO[enH.s.tipo] || enH.s.tipo)} · desde que entró a análisis</div></div>`; }
   const fecha = fechaDiaDMY(ahora, false, false);
   root.innerHTML = `
     <div class="hd"><div><b>${esc(S.me.nombre)}</b><span>${esc(rolTxt())} · ${fecha}</span></div>${vivo}</div>
@@ -4850,7 +4970,7 @@ function vtPintar(ya){
     <div class="kp"><div><span>Pendientes</span><b>${its.length}</b></div><div class="${late.length ? 'r' : ''}"><span>Fuera de meta</span><b>${late.length}</b></div><div class="g"><span>${hoyT}</span><b>${hoyV}</b></div></div>
     ${mh}
     <div class="ls">
-      ${coms.length ? `<div class="sec">Comentarios nuevos (${coms.length})</div>${coms.slice(0, 3).map(s => `<div class="it" data-vt="com" data-id="${s.id}" role="button" tabindex="0"><div class="tx"><div class="nm">${esc(s.nombre_cliente)}</div><div class="dt">${comNuevos(s).length} comentario(s) sin leer</div></div><button class="bt" data-vt="com" data-id="${s.id}">Leer</button></div>`).join('')}` : ''}
+      ${coms.length ? `<div class="sec">Comentarios nuevos (${coms.length})</div>${coms.slice(0, 3).map(s => `<div class="it" data-vt="com" data-id="${s.id}" role="button" tabindex="0"><div class="tx"><div class="nm">${conCopiar(s.nombre_cliente)}</div><div class="dt">${comNuevos(s).length} comentario(s) sin leer</div></div><button class="bt" data-vt="com" data-id="${s.id}">Leer</button></div>`).join('')}` : ''}
       ${its.length ? `<div class="sec">${r === 'verificador' ? 'Visitas asignadas' : 'Te toca a ti'} (${its.length})</div>${its.map(fila).join('')}`
         : coms.length || itsG.length ? '' : '<div class="vac"><b>Todo al día</b>No tiene nada pendiente por ahora.</div>'}
       ${itsG.length ? `<div class="sec">Transferencias por confirmar (${itsG.length})</div>${itsG.map(fila).join('')}` : ''}
@@ -5408,12 +5528,15 @@ function hojaPreDe(pre = {}){
   if (['semanal', 'quincenal', 'mensual'].includes(tp)){ h.dia = tp.charAt(0).toUpperCase() + tp.slice(1); lst.push(['Le pagan', h.dia]); }
   const ciu = t(w.ciudad) || t(l.ciudad), sec = t(w.sector) || t(l.sector), col = t(w.colonia);
   if (ciu){ h.dom = { depto:deptoDe(ciu), ciudad:ciu, sector:sec || '', colonia:col || '', ref:'' }; lst.push(['Vive en', [col, sec, ciu].filter(Boolean).join(', ')]); }
-  return { h, lst };
+  // Pagos que la asistente anotó en el chat (modulos/wa-ingresos.js): van a «Análisis de ingresos», no a la hoja
+  const ing = w.ing?.p?.length ? w.ing : null;
+  if (ing) lst.push(['Ingresos', `${ing.p.length} pago${ing.p.length > 1 ? 's' : ''}${ing.tp ? ' · ' + ing.tp.toLowerCase() : ''}`]);
+  return { h, lst, ing };
 }
 function hojaPreHTML(lst){
   if (!lst.length) return '';
-  return `<div class="ns-pre"><div class="ns-pre-h">${ico('check', 'sm')}Pasan solos a la hoja <span class="chip c-teal">${lst.length} dato${lst.length > 1 ? 's' : ''}</span>${ii('Lo que el cliente ya le dijo al bot o escribió en el chat se guarda en la hoja al crear la solicitud. Confírmelo con él cuando llene la hoja; puede cambiarlo ahí. Solo en solicitudes nuevas.', 'Datos que pasan solos')}</div>
-    <div class="ns-pre-l">${lst.map(([k, v]) => `<span><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join('')}</div></div>`;
+  // 31-dic-2026 (Somar: que el asesor vea solo lo que llena): una línea; la lista de datos va en el ícono (i)
+  return `<div class="ns-pre"><div class="ns-pre-h">${ico('check', 'sm')}${lst.length} dato${lst.length > 1 ? 's' : ''} del chat pasan solos a la hoja${ii(`<div class="ns-pre-l">${lst.map(([k, v]) => `<span><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join('')}</div><div style="margin-top:6px">Confírmelos con el cliente cuando llene la hoja; puede cambiarlos ahí.</div>`, 'Datos que pasan solos')}</div></div>`;
 }
 function nuevaSolicitudDlg(pre = {}){
   const hPre = hojaPreDe(pre);
@@ -5421,15 +5544,15 @@ function nuevaSolicitudDlg(pre = {}){
   const tipos = gestor ? [['refinanciamiento', TIPO.refinanciamiento], ['reingreso', TIPO.reingreso]] : Object.entries(TIPO);
   const misCart = gestor ? carterasLista().filter(c => (G.mias || []).includes(c.id)) : carterasLista();
   const w = dialogo(`
-    <h3>Nueva solicitud${pre.lead ? ' · prospecto del bot' : ''}</h3>
-    <label class="f">Número de identidad del cliente</label>
+    <h3>Nueva solicitud${pre.lead ? ' · prospecto del bot' : ''}<span id="nHelpI"></span></h3>
+    <label class="f">Número de identidad del cliente${ii('Escriba la identidad: si el cliente ya tuvo solicitudes o es cliente en YIT, sus datos se llenan solos.', 'Identidad')}</label>
     <div class="ns-dni"><input id="nDni" data-enter-skip inputmode="numeric" maxlength="15" placeholder="0501-1990-12345" autocomplete="off"><button type="button" class="btn" id="nBuscar">${ico('search', 'sm')}Buscar</button></div>
-    <div class="small muted" id="nDniHelp">Escriba la identidad: si el cliente ya tuvo solicitudes, sus datos se llenan solos.</div>
+    <div class="small muted" id="nDniHelp"></div>
     <div id="nEnc"></div>
     <div id="nAuto"></div>
     <div id="nResto" class="hidden">
-      <label class="f">Tipo</label>
-      <div class="seg" id="nTipo">${tipos.map(([k, t], i) => `<button type="button" data-v="${k}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div>
+      <div id="nTipoF"><label class="f">Tipo</label>
+      <div class="seg" id="nTipo">${tipos.map(([k, t], i) => `<button type="button" data-v="${k}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div></div>
       <div id="nResumen" class="ns-res hidden"></div>
       <div id="nDatos">
       <div id="nCartF"><label class="f">Cartera</label>
@@ -5445,7 +5568,7 @@ function nuevaSolicitudDlg(pre = {}){
       ${gestor ? '' : `<div id="nOrigen">${origenCampos()}</div>`}
       ${gestor ? `<label class="f">Nota para el asesor (opcional)</label><textarea id="nNota" rows="2" placeholder="Ej. el cliente pide L 15,000, prefiere que lo llamen en la tarde"></textarea>` : ''}
       <div id="nPre">${hojaPreHTML(hPre.lst)}</div>
-      <div id="nHelp" class="alert info small"></div>
+      <div id="nHelp" class="alert info small hidden"></div>
       <div id="nCoin"></div>
       <div id="nHist"></div>
     </div>
@@ -5464,12 +5587,17 @@ function nuevaSolicitudDlg(pre = {}){
     q('#nNacF')?.classList.toggle('hidden', !nuevo);
     q('#nOrigen')?.classList.toggle('hidden', !nuevo);
     q('#nCartF').classList.toggle('hidden', nuevo);
-    q('#nCartNueva').innerHTML = !nuevo ? '' : carteraNuevas() ? `${ico('briefcase', 'sm')} Cartera: <b>${esc(carteraNombre(carteraNuevas()))}</b> (predeterminada para nuevas en Parámetros)` : '';
-    q('#nHelp').textContent = !tipo ? 'Escoja el tipo: refinanciamiento, reingreso, cambio de modalidad o reestructuración.' : cm ? 'Al continuar se abre la negociación: el préstamo solo interés del cliente, la condonación, las cuotas y el contrato. Ahí sube el contrato firmado y la envía a análisis. No lleva ingresos ni hoja de solicitud.'
+    // 31-dic-2026 (Somar): en cliente nuevo el asesor ve solo lo que llena. El tipo (siempre Préstamo nuevo si no es cliente),
+    // la cartera predeterminada y la explicación pasan al ícono (i) del título.
+    q('#nTipoF').classList.toggle('hidden', nuevo && !existe && !gestor);
+    q('#nCartNueva').innerHTML = '';
+    const ayuda = !tipo ? 'Escoja el tipo: refinanciamiento, reingreso, cambio de modalidad o reestructuración.' : cm ? 'Al continuar se abre la negociación: el préstamo solo interés del cliente, la condonación, las cuotas y el contrato. Ahí sube el contrato firmado y la envía a análisis. No lleva ingresos ni hoja de solicitud.'
       : tipo === 'reestructuracion' ? 'Se crea con el nombre. No lleva ingresos ni hoja de solicitud: ponga los datos negociados con el cliente y suba el contrato firmado para enviarla a análisis.'
       : gestor ? 'La solicitud le llega al asesor para que la revise y la envíe a análisis. Usted verá aquí en qué paso va.'
       : nuevo ? 'Se crea con el nombre; luego agrega los ingresos y, cuando esté lista, la envía a análisis.'
       : 'Se crea con el nombre y puede enviarla a análisis de una vez: en refinanciamientos y reingresos los ingresos los puede agregar el analista.';
+    const cartTx = nuevo && carteraNuevas() ? ` Cartera: ${esc(carteraNombre(carteraNuevas()) || '')} (predeterminada para nuevas en Parámetros).` : '';
+    q('#nHelpI').innerHTML = ii((nuevo ? 'Préstamo nuevo. ' : '') + ayuda + cartTx, 'Nueva solicitud');
   };
   // Cliente existente con datos completos: los datos se muestran en un resumen y solo se escoge el tipo
   let verDatos = false;
@@ -5520,7 +5648,7 @@ function nuevaSolicitudDlg(pre = {}){
         q('#nNombre').focus(); coin(); return;
       }
       q('#nAuto').innerHTML = '';
-      q('#nEnc').innerHTML = `<div class="ns-enc no">${ico('user', 'sm')}<div><b>Cliente sin solicitudes anteriores</b><div class="small muted">Ingrese los datos del cliente.</div></div></div>`;
+      q('#nEnc').innerHTML = `<div class="ns-enc no">${ico('user', 'sm')}<div><b>Cliente nuevo</b> · sin solicitudes anteriores</div></div>`;
       if (!gestor && !pre.tipo){ tipo = 'nuevo'; pintarTipo(); }
       q('#nNombre').focus(); coin(); return;
     }
@@ -5602,11 +5730,13 @@ function nuevaSolicitudDlg(pre = {}){
     if (id > 0){
       try { if (tipo !== 'nuevo') await rpc('asignar_cartera', { p_id:id, p_cartera:cart }); } catch(x){ console.error(x); toast('La solicitud se creó, pero no se pudo guardar la cartera. Cámbiela en el detalle.', true); }
       try { if (enc?.encontrado) await rpc('copiar_datos_cliente', { p_id:id }); } catch(x){ console.error(x); }
+      if (tipo === 'nuevo' && hPre.ing && typeof wingPasarASolicitud === 'function')
+        try { hPre.nIng = await wingPasarASolicitud(id, hPre.ing); } catch(x){ console.error(x); toast('La solicitud se creó, pero no se pudieron pasar los ingresos del chat. Agréguelos en la solicitud.', true); }
     }
     if (pre.lead && id > 0){ try { await pbActualizar(pre.lead.id, { estado:'convertido', solicitud_id:id, atendido_por:S.me.id, atendido_en:new Date().toISOString() }, true); } catch(x){ console.error(x); toast('La solicitud se creó, pero el prospecto no se pudo marcar. Márquelo de nuevo al tener señal.', true); } }
     if (pre.alCrear){ await cerrarDialogo(w); await cargarSolicitudes(); pintarTabs(); return pre.alCrear({ id, codigo:S.sols.find(x => x.id === id)?.codigo || '' }); }
     await cerrarDialogo(w); await cargarSolicitudes(); pintarTabs(); pintar();
-    toast(tipo === 'cambio_modalidad' ? 'Cambio de modalidad creado. Lo recibe el analista designado para subir el contrato firmado y enviarlo a análisis.' : tipo === 'reestructuracion' ? 'Reestructuración creada. Ponga los datos negociados y suba el contrato firmado.' : tipo === 'nuevo' ? 'Solicitud creada. Agregue los ingresos.' : 'Solicitud creada. Puede enviarla a análisis; los ingresos son opcionales.');
+    toast(tipo === 'cambio_modalidad' ? 'Cambio de modalidad creado. Lo recibe el analista designado para subir el contrato firmado y enviarlo a análisis.' : tipo === 'reestructuracion' ? 'Reestructuración creada. Ponga los datos negociados y suba el contrato firmado.' : tipo === 'nuevo' ? (hPre.nIng ? `Solicitud creada con ${hPre.nIng} pago${hPre.nIng > 1 ? 's' : ''} del chat. Revise los ingresos y la hoja.` : 'Solicitud creada. Agregue los ingresos.') : 'Solicitud creada. Puede enviarla a análisis; los ingresos son opcionales.');
     if (S.sols.some(x => x.id === id)) abrirDetalle(id);   // un cambio de modalidad queda con el analista designado: puede no ser de este asesor
   });
 }
@@ -5644,7 +5774,7 @@ function gestorFiltrar(){
 function gestorCard(s){
   const fin = G_FIN[s.estado], tono = fin ? 'gy' : s.estado === 'desembolsada' ? 'gr' : s.en_espera ? 'am' : 'bl';
   return `<div class="mt-c ${tono} gs-c" data-gs="${s.id}"><div class="mt-tx">
-      <div class="mt-nm">${esc(s.nombre_cliente)} ${tipoChip(s.tipo)}${s.cartera_id ? `<span class="chip c-gray">${ico('briefcase', 'sm')}${esc(carteraNombre(s.cartera_id) || '')}</span>` : ''}${s.es_mia ? '<span class="chip c-blue">Registrada por mí</span>' : ''}</div>
+      <div class="mt-nm">${esc(s.nombre_cliente)}${cpyBtn(s.nombre_cliente)} ${tipoChip(s.tipo)}${s.cartera_id ? `<span class="chip c-gray">${ico('briefcase', 'sm')}${esc(carteraNombre(s.cartera_id) || '')}</span>` : ''}${s.es_mia ? '<span class="chip c-blue">Registrada por mí</span>' : ''}</div>
       <div class="mt-meta">${esc(s.codigo || '')} · ${esc(gestorEstadoTxt(s))} · ${s.estado === 'desembolsada' && s.desembolsado_en ? (esNeg(s) ? 'finalizada ' : 'desembolsada ') + fDate(s.desembolsado_en) : 'desde ' + hace(s.estado_desde || s.creado_en)}</div>
       ${gestorPasos(s)}</div>
     <div class="mt-acc">${s.telefono ? `<a class="mt-b gh ic" href="tel:${telLimpio(s.telefono)}" title="Llamar" data-stop>${ico('phone')}</a>${waUrl(s) ? `<a class="mt-b gh ic" href="${waUrl(s)}" target="_blank" rel="noopener" title="WhatsApp" data-stop>${ico('msg')}</a>` : ''}` : ''}</div></div>`;
@@ -5683,7 +5813,7 @@ function enlazarGs(){
 function gestorDetalle(id){
   const s = G.sols.find(x => x.id === id); if (!s) return;
   dialogo(`<div class="row" style="gap:6px;flex-wrap:wrap">${tipoChip(s.tipo)}${G_FIN[s.estado] ? `<span class="chip c-red">${esc(G_FIN[s.estado])}</span>` : chipS(s)}<span class="spacer"></span><span class="small muted">${esc(s.codigo || '')}</span></div>
-    <h3 style="margin:8px 0 2px">${esc(s.nombre_cliente)}</h3>
+    <h3 style="margin:8px 0 2px">${esc(s.nombre_cliente)}${cpyBtn(s.nombre_cliente)}</h3>
     <div class="small muted">${esc(gestorEstadoTxt(s))} · desde ${hace(s.estado_desde || s.creado_en)}</div>
     ${gestorPasos(s)}
     <dl class="kv" style="margin-top:12px">
@@ -5850,7 +5980,7 @@ function nvCard(r){
   const tono = { cambiado:'gr', solicitud:'vi', acepta:'gr', nointeresa:'rd', gestion:nvVencido(r) ? 'rd' : 'am', solfin:'am', pendiente:'', noaplica:'gy', salio:'gy' }[e] || '';
   const tp = String(r.tipo || '').replace(/^PREST\.\s*/i, '').toLowerCase();
   return `<div class="mt-c ${tono} nv-c" data-nv="${r.id}"><div class="mt-tx">
-      <div class="mt-nm">${esc(r.nombre)}${res ? `<span class="chip ${res[1]}">${res[0]}</span>` : e === 'pendiente' ? '<span class="chip c-gray">Sin gestionar</span>' : ''}${e === 'cambiado' ? '<span class="chip c-green">Cambiado a nivelado</span>' : ''}${e === 'salio' ? '<span class="chip c-gray">Salió de la lista</span>' : ''}${NV.d?.todos && r.cartera_id ? `<span class="chip c-gray">${ico('briefcase', 'sm')}${esc(carteraNombre(r.cartera_id) || r.cartera_txt || '')}</span>` : ''}${+r.mora > 0 ? `<span class="chip c-red">Mora ${rfL0(r.mora)}</span>` : ''}</div>
+      <div class="mt-nm">${esc(r.nombre)}${cpyBtn(r.nombre)}${res ? `<span class="chip ${res[1]}">${res[0]}</span>` : e === 'pendiente' ? '<span class="chip c-gray">Sin gestionar</span>' : ''}${e === 'cambiado' ? '<span class="chip c-green">Cambiado a nivelado</span>' : ''}${e === 'salio' ? '<span class="chip c-gray">Salió de la lista</span>' : ''}${NV.d?.todos && r.cartera_id ? `<span class="chip c-gray">${ico('briefcase', 'sm')}${esc(carteraNombre(r.cartera_id) || r.cartera_txt || '')}</span>` : ''}${+r.mora > 0 ? `<span class="chip c-red">Mora ${rfL0(r.mora)}</span>` : ''}</div>
       <div class="mt-meta">Solo interés ${esc(tp)} · desde ${rfFd(r.fecha)} (${nvMesesTxt(r.meses ?? nvMeses(r.fecha))})${r.dia ? ' · ' + esc(r.dia) : ''}</div>
       <div class="mt-meta">Capital ${rfL0(r.bal)}${r.aplica === 'sin_abono' ? ' (sin abono)' : ` de ${rfL0(r.capital)}`} · intereses ${rfL0(r.cuotas)}${+r.mora > 0 ? ` · mora ${rfL0(r.mora)}` : ''} · <b>total ${L(nvTotal(r))}</b>${r.gestiones ? ` · ${r.gestiones} gestión${r.gestiones > 1 ? 'es' : ''}` : ''}</div>
       ${r.seguimiento_en && ['gestion','pendiente'].includes(e) ? `<div class="mt-why" style="${nvVencido(r) ? 'color:var(--red);font-weight:600' : ''}">${ico('clock', 'sm')} Llamar ${fDT(r.seguimiento_en)}</div>` : ''}
@@ -6170,7 +6300,7 @@ function nvResumenHTML(r, sel, c, dniOk, dias, fpOk){
   return `<div class="nvc-w"><div class="nvc" id="nvCard">
       <div class="nvc-hd"><div class="nvc-logo"><img src="${LOGO_MP_BLANCO}" alt="Más Pisto"></div><div><div class="nvc-t">Nuevo préstamo por cambio de modalidad</div><div class="nvc-st">Plan nivelado · cuota fija</div></div></div>
       <div class="nvc-bd">
-        <div class="nvc-cli"><span>Cliente</span><b>${esc(r.nombre)}</b><small>Identidad: ${dniOk ? esc(RD.fmtId(sel.dni)) : falta}</small></div>
+        <div class="nvc-cli"><span>Cliente</span><b>${conCopiar(r.nombre)}</b><small>Identidad: ${dniOk ? esc(RD.fmtId(sel.dni)) : falta}</small></div>
         <div class="nvc-cuota"><span>Cuota ${c ? NV_FREC_TXT[sel.frec] : 'a pagar'}</span><b>${c ? nvL2(c.cuota) : falta}</b>${c ? `<small>${c.pagos} pagos ${sel.frec === 'Mensual' ? 'mensuales' : 'quincenales'}</small>` : ''}</div>
         <div class="nvc-g">
           <div><span>Monto del préstamo</span><b>${sel.monto > 0 ? nvL2(sel.monto) : falta}</b></div>
@@ -6221,7 +6351,7 @@ function nvSolicitudDlg(r, sel, vista, op = {}){
   // Fechas de pago confirmadas (solo desde la vista del gestor)
   const fpD = sel.fp ? nvDiasDe(sel.fp.d1, sel.frec) : null, fpC = fpD ? nvFechasCambian(nvDiasAntes(r), sel.frec, fpD) : false, comps = fpD ? sel.fp.comps : [];
   const w = dialogo(`<h3 style="margin-top:0">${esc(op.titulo || 'Generar solicitud de cambio a nivelado')}</h3>
-    <div class="nv-res-s"><div><span>Cliente</span><b>${esc(r.nombre)}</b></div><div><span>Identidad</span><b>${esc(RD.fmtId(sel.dni))}</b></div>
+    <div class="nv-res-s"><div><span>Cliente</span><b>${conCopiar(r.nombre)}</b></div><div><span>Identidad</span><b>${esc(RD.fmtId(sel.dni))}</b></div>
       <div><span>Total adeudado</span><b>${L(tot)}</b></div><div><span>Condonación</span><b>${sel.cond ? L(sel.cond) + ' · ' + esc(sel.condNota || '') : 'Ninguna'}</b></div>
       <div><span>Monto del nuevo préstamo</span><b>${L(sel.monto)}</b></div><div><span>Plazo</span><b>${sel.plazo} meses</b></div>
       <div><span>Forma de pago</span><b>${fx.charAt(0).toUpperCase() + fx.slice(1)}</b></div><div><span>Cuota</span><b>${L(c.cuota.toFixed(2))} · ${c.pagos} pagos · tasa ${pctT(c.tasa)}</b></div>
@@ -6286,7 +6416,7 @@ function cmBuscarListado(txt, excluir){
 }
 function cmVista(base){
   const w = document.createElement('div'); w.className = 'sheet nv-vista cm-vista';
-  w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2>${esc(base.nombre)}</h2><span class="chip c-violet">Cambio de modalidad</span></div><div class="body" data-b></div>`;
+  w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2>${esc(base.nombre)}</h2>${cpyBtn(base.nombre)}<span class="chip c-violet">Cambio de modalidad</span></div><div class="body" data-b></div>`;
   document.body.appendChild(w); history.pushState({ nv:1 }, ''); S.dlgs = (S.dlgs || []).concat(w);
   const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
   const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); document.body.style.overflow = ov; } }); obs.observe(document.body, { childList:true });
@@ -6336,7 +6466,7 @@ function cmVista(base){
     sel.monto = listo() ? abajo100(t - sel.cond) : 0; q('#cmMonto').value = sel.monto ? sel.monto.toFixed(2) : ''; pintarProy();
   };
   const opPrest = (r, on) => { const ocup = cmOcupado(r);
-    return `<button type="button" class="cm-op${on ? ' on' : ''}" data-cmr="${r.id}" ${ocup ? 'disabled' : ''}><span class="nv-rd"></span><div><b>${esc(r.nombre)}</b>
+    return `<button type="button" class="cm-op${on ? ' on' : ''}" data-cmr="${r.id}" ${ocup ? 'disabled' : ''}><span class="nv-rd"></span><div><b>${esc(r.nombre)}${cpyIn(r.nombre)}</b>
       <div class="small muted">${esc(r.tipo || 'Solo interés')} · desembolso ${rfFd(r.fecha)} · original ${rfL0(r.capital)}${r.cartera_id ? ' · ' + esc(carteraNombre(r.cartera_id) || r.cartera_txt || '') : ''}</div>
       <div class="small">${ocup ? `<span style="color:var(--red)">Ya tiene la solicitud ${esc(r.sol.codigo || '')} (${esc(gestorEstadoTxt(nvSol(r.sol)))})</span>` : `Total adeudado <b>${L(nvTotal(r))}</b>`}</div></div></button>`; };
   const pintarPrest = () => {
@@ -6722,6 +6852,7 @@ function cbFiltrar(){
     pres:c => !!c.pres?.ya, pres2:c => !!c.pres && !c.pres.ya,
     olv:c => !c.residual && c.dias >= 60 && (!c.g || cbDias(String(c.g.en).slice(0, 10), cbHoy()) >= 5) };
   ls = ls.filter(F[f.v] || (c => c.tramo === f.v));
+  if (typeof cbfqAplica === 'function') ls = cbfqAplica(ls, f.v);   // «Cuota del … al …» en las vistas de sin gestionar (modulos/cobro-fecha-cuota.js)
   if (q) ls = ls.filter(c => rfHn(c.nombre).includes(q) || (c.tel && telLimpio(c.tel).includes(q)) || (c.tl || []).some(x => x[0].includes(q.replace(/\D/g, '') || '~')));
   const o = { monto:(a, b) => cbAtr(b) - cbAtr(a) || (b.dias ?? -1) - (a.dias ?? -1),
     prioridad:(a, b) => a.prio - b.prio || (b.dias ?? -1) - (a.dias ?? -1) || b.ip - a.ip,
@@ -6730,7 +6861,7 @@ function cbFiltrar(){
 }
 function cbSiguiente(excluir){
   const ids = cbAlcance();
-  return (CB.d.clientes || []).filter(c => (!ids || ids.includes(c.cartera_id)) && (!c.residual || c.deHoy) && !c.gHoy && !c.prFut && c.k !== excluir)
+  return (CB.d.clientes || []).filter(c => (!ids || ids.includes(c.cartera_id)) && (!c.residual || c.deHoy) && !c.gHoy && !c.prFut && c.k !== excluir && (typeof cbfqOk !== 'function' || cbfqOk(c)))
     .sort((a, b) => a.prio - b.prio || (b.dias ?? -1) - (a.dias ?? -1) || b.ip - a.ip)[0] || null;
 }
 function cbHero(){
@@ -6935,10 +7066,10 @@ function cbLado(){
   const pctR = r => r.meta ? r.cob / r.meta * 100 : 0;
   const p7 = d.promesas_7d || {};
   return `<div class="card"><div class="mt-sec" style="margin:0 0 6px">Pagos detectados <small>reporte del ${rfFd(d.fecha_cuotas)}</small></div>
-      ${pagos.length ? pagos.slice(0, 8).map(p => `<div class="cb-feed" data-cbk="${esc(p.k)}"><span class="cb-fd">${ico('check', 'sm')}</span><div><b>${esc(p.nombre)} pagó ${cbL(p.monto)}</b><span>${p.pr ? 'Promesa cumplida' : p.completo ? 'Cuota pagada' : 'Abono'} · ${cbL(p.interes)} de interés</span></div></div>`).join('') + (pagos.length > 8 ? `<div class="small muted">y ${pagos.length - 8} más</div>` : '')
+      ${pagos.length ? pagos.slice(0, 8).map(p => `<div class="cb-feed" data-cbk="${esc(p.k)}"><span class="cb-fd">${ico('check', 'sm')}</span><div><b>${esc(p.nombre)}${cpyBtn(p.nombre)} pagó ${cbL(p.monto)}</b><span>${p.pr ? 'Promesa cumplida' : p.completo ? 'Cuota pagada' : 'Abono'} · ${cbL(p.interes)} de interés</span></div></div>`).join('') + (pagos.length > 8 ? `<div class="small muted">y ${pagos.length - 8} más</div>` : '')
         : '<div class="small muted">Aún no hay pagos detectados. Aparecen cuando se sube el reporte del día y una cuota bajó o salió.</div>'}</div>
     <div class="card"><div class="mt-sec" style="margin:0 0 6px">Promesas para hoy <small>${proms.length} · ${rfL0(cbSum(proms, c => c.pr.monto))}</small></div>
-      ${proms.length ? proms.slice(0, 8).map(c => `<div class="cb-pm" data-cbk="${esc(c.k)}"><span class="cb-pmh">${c.pr.fecha < hoy ? 'Vencida' : c.pr.hora ? String(c.pr.hora).slice(0, 5) : 'Hoy'}</span><div><b>${esc(c.nombre)}</b><span>${c.gHoy ? 'Ya gestionado hoy' : 'Llamar para confirmar'}</span></div><b>${rfL0(c.pr.monto)}</b></div>`).join('')
+      ${proms.length ? proms.slice(0, 8).map(c => `<div class="cb-pm" data-cbk="${esc(c.k)}"><span class="cb-pmh">${c.pr.fecha < hoy ? 'Vencida' : c.pr.hora ? String(c.pr.hora).slice(0, 5) : 'Hoy'}</span><div><b>${esc(c.nombre)}${cpyBtn(c.nombre)}</b><span>${c.gHoy ? 'Ya gestionado hoy' : 'Llamar para confirmar'}</span></div><b>${rfL0(c.pr.monto)}</b></div>`).join('')
         : '<div class="small muted">No hay promesas para hoy.</div>'}
       ${p7.cumplidas || p7.incumplidas ? `<div class="small muted" style="margin-top:6px">Últimos 7 días: ${p7.cumplidas || 0} cumplidas, ${p7.incumplidas || 0} incumplidas.</div>` : ''}</div>
     ${rk.length > 1 ? `<div class="card cb-pod"><div class="cb-pod-h"><div><b>Posición del equipo</b><span>por % de la meta del ciclo</span></div>${pos === 0 ? '<em>Va en primer lugar</em>' : ''}</div>
@@ -6955,14 +7086,14 @@ function cbCard(c){
   const sald = c.prest.reduce((s, p) => s + (+p.bal || 0), 0);
   const amt = c.aldia ? `<b>${cbL(sald)}</b><span>saldo de capital</span>` : `<b>${cbL(c.residual ? c.res : c.ip)}</b><span>${c.residual ? 'saldo residual' : 'interés pendiente'}</span>${c.cp > 0 ? `<span>+ capital ${rfL0(c.cp)}</span>` : ''}`;
   return `<div class="mt-c ${tono} cb-c${c.gHoy ? ' cb-hecho' : ''}" data-cb="${esc(c.k)}"><div class="mt-tx">
-      <div class="mt-nm">${esc(c.nombre)}</div><div class="cb-tags">${cbwChip(c)}${typeof famChip === 'function' ? famChip(c) : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${cbPresChip(c)}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
+      <div class="mt-nm">${esc(c.nombre)}${cpyBtn(c.nombre)}</div><div class="cb-tags">${cbwChip(c)}${typeof famChip === 'function' ? famChip(c) : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${cbPresChip(c)}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
       <div class="mt-meta">${c.aldia ? '' : cbMedidor(c.nq || c.cuotas.length)}${c.aldia ? 'Sin cuotas pendientes' : `${c.nq} cuota${c.nq === 1 ? '' : 's'}`} · ${atr} · ${c.ins ? 'Insoluto' : c.niv ? 'Nivelado' : 'Solo interés'}</div>
       ${g ? `<div class="mt-meta">Última gestión ${hace(g.en)} · ${esc(CB_RES[g.r]?.[0] || g.r)}${g.autor ? ' · ' + esc(g.autor.split(' ')[0]) : ''}${g.com ? ' · ' + esc(g.com.length > 60 ? g.com.slice(0, 60) + '…' : g.com) : ''}</div>` : ''}</div>
     <div class="cb-amt">${amt}</div>
     <div class="mt-acc">${tel ? `<a class="mt-b gh ic" href="tel:${telLimpio(c.tel)}" title="Llamar" data-stop>${ico('phone')}</a>` : ''}<button class="mt-b" data-cbg="${esc(c.k)}" data-stop>Gestionar</button></div></div>`;
 }
 function cbLista(ls){
-  if (!ls.length) return `<div class="empty">${CB.f.q ? 'No hay resultados para la búsqueda.' : CB.f.v === 'sinhoy' ? 'Ya gestionó a todos los clientes de esta vista hoy.' : 'No hay clientes en esta vista.'}</div>`;
+  if (!ls.length) return `<div class="empty">${CB.f.q ? 'No hay resultados para la búsqueda.' : typeof cbfqActivo === 'function' && cbfqActivo() && cbfqEnVista() ? 'No hay clientes en esta vista con la cuota pendiente más antigua en esas fechas.' : CB.f.v === 'sinhoy' ? 'Ya gestionó a todos los clientes de esta vista hoy.' : 'No hay clientes en esta vista.'}</div>`;
   const n = Math.ceil(ls.length / CB_PP); if (CB.pag > n) CB.pag = n;
   CB.ls = ls;   // la vista del cliente muestra esta lista a la izquierda (PC)
   return cbPager(ls.length, CB.pag) + cbPagina(ls, CB.pag).map(cbCard).join('') + cbPager(ls.length, CB.pag);
@@ -7036,9 +7167,11 @@ async function pintarCobro(){
         ${n2 ? `${n1 ? ' ' : ''}${n2} más pasaría${n2 > 1 ? 'n' : ''} el ${cbJuevesTxt(cbJueves(1))} si no pagan antes. <button class="cb-lk" data-cbv="pres2">Ver</button>` : ''}</div>`; })()}
     ${proms.filter(c => !c.gHoy).length ? `<div class="alert warn small">${proms.filter(c => !c.gHoy).length} promesa(s) de pago vencen hoy o ya vencieron sin gestión de hoy.${f.ord === 'prioridad' ? ' Están primero en la lista.' : ''}</div>` : ''}
     ${(gestor ? kpisGestor : kpisMora).replace('<div class="mt-kpis">', '<div class="mt-kpis">' + kMetaCi)}
+    ${typeof crgFilaHTML === 'function' ? crgFilaHTML(fila) : ''}
     <div class="mt-cols cb-cols"><div class="mt-main">
       <div class="cb-vsr">${fila('cbVs', vistas.map(([v, t]) => [v, t, cnt(v)]).filter(([v, , n]) => n || f.v === v).map(([v, t, n]) => `<button data-cbv="${v}" class="${f.v === v ? 'on' : ''}${v === 'prhoy' && n ? ' al' : ''}">${t} <b>${n}</b></button>`).join(''), 'cb-vsw')}
         <div class="cb-ordw">${f.ord === 'monto' || f.ord === 'prioridad' ? `<span class="cb-ord-i">${ii(f.ord === 'monto' ? 'Mayor monto atrasado primero: interés pendiente + capital de las cuotas que cuentan como mora.' : 'Primero las promesas que vencen hoy, luego cuotas de hoy, nunca gestionados, sin gestionar hoy (más atraso primero) y al final los ya gestionados hoy. Los que tienen promesa a futuro no cuentan como sin gestionar.', f.ord === 'monto' ? 'Orden: mayor monto atrasado' : 'Orden: prioridad')}</span>` : ''}<select id="cbOrd" class="cb-ord"><option value="monto" ${f.ord === 'monto' ? 'selected' : ''}>Mayor monto atrasado</option><option value="prioridad" ${f.ord === 'prioridad' ? 'selected' : ''}>Prioridad</option><option value="atraso" ${f.ord === 'atraso' ? 'selected' : ''}>Más días de atraso</option><option value="interes" ${f.ord === 'interes' ? 'selected' : ''}>Mayor interés pendiente</option><option value="nombre" ${f.ord === 'nombre' ? 'selected' : ''}>Nombre</option></select></div></div>
+      ${typeof cbfqHTML === 'function' ? cbfqHTML(fila) : ''}
       <div class="mt-srch cb-srch">${ico('search', 'sm')}<input id="cbQ" placeholder="Buscar cliente o teléfono" value="${esc(f.q)}"></div>
       <div id="cbL">${cbLista(cbFiltrar())}</div></div>
       <div class="mt-side">${cbLado()}</div></div>`;
@@ -7069,6 +7202,7 @@ async function pintarCobro(){
   if ($('#cbResB')) $('#cbResB').onclick = () => cbResultadosDlg();
   if ($('#cbWaPrueba')) $('#cbWaPrueba').onclick = () => cbwPruebaDlg();
   m.querySelectorAll('[data-irhoy]').forEach(b => b.onclick = () => cbIrTab('cobrohoy'));
+  if (typeof crgEnlazar === 'function') crgEnlazar(m);
   m.querySelectorAll('[data-cbpest]').forEach(b => b.onclick = () => { if (CB.pest === b.dataset.cbpest) return; CB.pest = b.dataset.cbpest; CB.pag = 1; pintarCobro();
     const t = $('#cbPestW'); if (t && t.getBoundingClientRect().top < 0) window.scrollTo({ top:t.getBoundingClientRect().top + window.scrollY - 70 }); });
   m.querySelectorAll('.cb-fw').forEach(cbFilaFlechas);
@@ -7076,6 +7210,7 @@ async function pintarCobro(){
   if (typeof wavBannerEnlazar === 'function'){ wavBannerEnlazar(); const n0 = WAV.mios.length, at0 = WAV.miosAt;
     wavMiosCargar().then(() => { if (WAV.miosAt !== at0 && WAV.mios.length !== n0 && S.tab === 'cobro' && !(S.dlgs || []).some(w => w.isConnected) && document.activeElement?.id !== 'cbQ') pintarCobro(); }); }
   m.querySelectorAll('[data-cbv]').forEach(b => b.onclick = () => { f.v = b.dataset.cbv; CB.pag = 1; pintarCobro(); });
+  if (typeof cbfqEnlazar === 'function') cbfqEnlazar(m);
   const qi = $('#cbQ'); if (qi) qi.oninput = e => { f.q = e.target.value; CB.pag = 1; if ($('#cbL')){ $('#cbL').innerHTML = cbLista(cbFiltrar()); cbEnlazar(); } };
   cbEnlazar();
   if (typeof cbwPorPostearEnlazar === 'function') cbwPorPostearEnlazar(m);
@@ -7138,7 +7273,7 @@ function cbVistaPintar(w, k){
     <div class="cbg-pane${vtab === 'cuotas' ? ' on' : ''}" data-pane="cuotas"><div class="mt-sec">Cuotas pendientes${ii(`<p><b>Nivelado:</b> interés pendiente = Balance total − Capital (si da menos de cero, 0).</p><p><b>Solo interés:</b> todo el Balance total es interés.</p>${c.prest.some(p => p.resid) ? `<p>Las cuotas de un préstamo viejo con saldo de capital menor a ${rfL0(CB_RES_CAP())} no cuentan en los días de atraso cuando el cliente tiene otro préstamo activo.</p>` : ''}`, 'Interés pendiente')} <small>reporte del ${rfFd(CB.d.fecha_cuotas)}</small></div>
       <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Fecha cuota</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Balance total</th><th class="num">Interés pend.</th><th class="num">Capital pend.</th><th class="num">Atraso</th></tr></thead>
         <tbody>${c.cuotas.map(filaQ).join('')}</tbody></table></div>
-      <div class="mt-kpis" style="margin-top:12px">${k2('Interés pendiente', cbL(c.ip), 'suma a la meta')}${k2('Capital pendiente', cbL(c.cp), c.niv ? (c.ins ? 'cuotas insolutas' : 'cuotas niveladas') : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div></div>
+      <div class="mt-kpis" style="margin-top:12px">${(m => k2('Interés pendiente', cbL(c.ip), m > 0 ? `suma a la meta · incluye mora ${cbL(m)}` : 'suma a la meta'))(c.cuotas.reduce((s, q) => s + (q.cuenta && q.mora > 0 ? +q.mora : 0), 0))}${k2('Capital pendiente', cbL(c.cp), c.niv ? (c.ins ? 'cuotas insolutas' : 'cuotas niveladas') : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div></div>
     <div class="cbg-pane${vtab === 'prest' ? ' on' : ''}" data-pane="prest"><div class="mt-sec">Préstamos${c.prest.length ? ii('Disponible para refinanciamiento = capital inicial − saldo de capital.', 'Disponible') : ''} <small>${c.prest.length ? `lista del ${rfFd(CB.d.fecha_prestamos)} · disponible total ${rfL0(c.disp)}` : ''}</small></div>
       ${c.prest.length ? `<div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Desembolso</th><th class="num">Capital inicial</th><th class="num">Saldo capital</th><th class="num">Disponible</th><th class="num">Balance total</th><th>Día de pago</th></tr></thead>
         <tbody>${c.prest.map(filaP).join('')}</tbody></table></div>` : '<div class="card small muted">El cliente no aparece en la última lista de préstamos cargada.</div>'}
@@ -7504,7 +7639,7 @@ async function pintarVisitas(){
   const card = v => {
     const c = cli(v.k), cerr = v.estado !== 'pendiente', tarde = !cerr && v.fecha < hoy;
     return `<div class="mt-c vs-c ${tarde ? 'rd' : !cerr && v.fecha === hoy ? 'am' : cerr ? 'gr' : ''}" data-vsk="${esc(v.k)}"><div class="mt-tx">
-        <div class="mt-nm">${esc(cbTitulo(v.nombre))}<span class="chip ${tarde ? 'c-red' : cerr ? VS_EST[v.estado][1] : 'c-violet'}">${cerr ? VS_EST[v.estado][0] : (tarde ? 'Atrasada · ' : '') + vsFechaTxt(v.fecha, v.hora)}</span>${v.cartera_id ? `<span class="chip c-gray">${esc(cbCN(v.cartera_id) || '')}</span>` : ''}${c && !c.residual && !c.aldia ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : ''}</div>
+        <div class="mt-nm">${esc(cbTitulo(v.nombre))}${cpyBtn(cbTitulo(v.nombre))}<span class="chip ${tarde ? 'c-red' : cerr ? VS_EST[v.estado][1] : 'c-violet'}">${cerr ? VS_EST[v.estado][0] : (tarde ? 'Atrasada · ' : '') + vsFechaTxt(v.fecha, v.hora)}</span>${v.cartera_id ? `<span class="chip c-gray">${esc(cbCN(v.cartera_id) || '')}</span>` : ''}${c && !c.residual && !c.aldia ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : ''}</div>
         <div class="mt-meta"><b>${esc(v.motivo)}</b>${v.nota ? ' · ' + esc(v.nota) : ''}</div>
         <div class="mt-meta">${pres ? `Programada por ${esc(v.por || '—')}` : `Para ${esc(v.gestor || '—')} · programada por ${esc(v.por || '—')}`} ${hace(v.en)}${cerr && v.cerrada_en ? ` · ${v.estado === 'hecha' ? 'hecha' : VS_EST[v.estado][0].toLowerCase()} ${hace(v.cerrada_en)}` : ''}</div>
         ${v.estado === 'hecha' ? `<div class="mt-meta">Resultado: <b>${esc(CB_RES[v.res]?.[0] || v.res || '—')}</b>${v.gcom ? ' · ' + esc(v.gcom.length > 90 ? v.gcom.slice(0, 90) + '…' : v.gcom) : ''}</div>` : ''}
@@ -7939,7 +8074,7 @@ async function pintarCobroSup(){
     </div><div class="mt-side">
       <div class="card"><div class="mt-sec" style="margin:0 0 6px">Alertas <small>${alertas.filter(a => a[0] !== 'ok').length}</small></div>
         ${alertas.length ? alertas.map(a => `<div class="cb-al ${a[0]}"${a[4] ? ` data-cbal="${a[4]}"` : ''}><span class="cb-ali">${ico(a[1], 'sm')}</span><div><b>${a[2]}</b><span>${a[3]}</span></div></div>`).join('') : '<div class="small muted">Sin alertas por ahora.</div>'}</div>
-      ${inc.length ? `<div class="card"><div class="mt-sec" style="margin:0 0 6px">Promesas incumplidas sin gestión</div>${inc.slice(0, 10).map(p => `<div class="cb-pm" data-cbk="${esc(p.k)}"><span class="cb-pmh">${rfFd(p.fecha)}</span><div><b>${esc(p.nombre)}</b><span>${esc(p.autor || '')}</span></div><b>${rfL0(p.monto)}</b></div>`).join('')}</div>` : ''}
+      ${inc.length ? `<div class="card"><div class="mt-sec" style="margin:0 0 6px">Promesas incumplidas sin gestión</div>${inc.slice(0, 10).map(p => `<div class="cb-pm" data-cbk="${esc(p.k)}"><span class="cb-pmh">${rfFd(p.fecha)}</span><div><b>${esc(p.nombre)}${cpyBtn(p.nombre)}</b><span>${esc(p.autor || '')}</span></div><b>${rfL0(p.monto)}</b></div>`).join('')}</div>` : ''}
     </div></div>`;
   if ($('#cbsCart')) $('#cbsCart').onchange = e => { f.cart = e.target.value; pintarCobroSup(); };
   if ($('#cbsCob')) $('#cbsCob').onclick = () => cbCobradoDlg();
@@ -8073,7 +8208,7 @@ function cbrPintarOut(){
     const rs = cbrMora(), max = 300;
     out.innerHTML = `<div class="mt-kpis">${k2('Clientes en mora', rs.length.toLocaleString('es-HN'))}${k2('Total en mora', cbL(cbSum(rs, r => r.c.bt)), 'capital + intereses + mora')}${k2('Intereses pendientes', cbL(cbSum(rs, r => r.c.ip)))}${k2('Cargos de mora', cbL(cbSum(rs, r => r.mora)))}</div>
       <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t cbr-t"><thead><tr><th>Cliente</th><th>Cartera</th><th class="num">Cuotas</th><th class="num">Días</th><th class="num">Interés pend.</th><th class="num">Capital pend.</th><th class="num">Mora</th><th class="num">Total</th><th>Última gestión</th></tr></thead>
-      <tbody>${rs.slice(0, max).map(({ c, mora, o }) => `<tr data-cbrk="${esc(c.k)}" class="cbr-row"><td><b>${esc(c.nombre)}</b> ${oChip(o)}${c.pr ? `<div class="small muted">Promesa ${cbL(c.pr.monto)} el ${rfFd(c.pr.fecha)}</div>` : ''}</td><td>${esc(cbCN(c.cartera_id) || '—')}</td><td class="num">${c.nq}</td>
+      <tbody>${rs.slice(0, max).map(({ c, mora, o }) => `<tr data-cbrk="${esc(c.k)}" class="cbr-row"><td><b>${esc(c.nombre)}</b>${cpyBtn(c.nombre)} ${oChip(o)}${c.pr ? `<div class="small muted">Promesa ${cbL(c.pr.monto)} el ${rfFd(c.pr.fecha)}</div>` : ''}</td><td>${esc(cbCN(c.cartera_id) || '—')}</td><td class="num">${c.nq}</td>
         <td class="num" title="${esc(cbrTramoN(c.tramo))}"><span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias}</span></td><td class="num">${cbL(c.ip)}</td><td class="num">${cbL(c.cp)}</td><td class="num">${mora ? cbL(mora) : '—'}</td><td class="num"><b>${cbL(c.bt)}</b></td>
         <td class="small">${c.g ? `${esc(CB_RES[c.g.r]?.[0] || c.g.r)} · ${hace(c.g.en)}` : '<span class="muted">Nunca</span>'}</td></tr>`).join('')}</tbody></table>
       ${rs.length > max ? `<div class="small muted" style="padding:6px 2px">Se muestran los primeros ${max} de ${rs.length}. El Excel trae todos.</div>` : rs.length ? '' : '<div class="empty">Ningún cliente en mora con estos filtros.</div>'}</div>`;
@@ -8113,7 +8248,7 @@ async function cbrCuotas(out, k2, oChip){
   const pct = (a, b) => b ? (a / b * 100).toFixed(1).replace('.0', '') + '%' : '—';
   out.innerHTML = `<div class="mt-kpis">${k2('Cuotas', rs.length.toLocaleString('es-HN'), `${rs.filter(r => r.est === 'pagada').length} pagadas`)}${k2('Monto de las cuotas', cbL(tot), 'capital + intereses + mora')}${k2('Cobrado', cbL(pag), pct(pag, tot) + ' del monto')}${k2('Pendiente de lo vencido', cbL(cbSum(ven, r => r.pend)), `${ven.filter(r => r.est !== 'pagada').length} cuotas vencidas sin pagar completas`, ven.some(r => r.est !== 'pagada') ? '' : 'g')}</div>
     <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t cbr-t"><thead><tr><th>Fecha</th><th>Cliente</th><th>Cartera y modalidad</th><th class="num">Cuota</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Mora</th><th class="num">Pagado${ii('De YIT salen las cuotas del reporte del ciclo (lo pagado se calcula con el balance de ese reporte); de VerifiCrédito, las cuotas de los préstamos con lo pagado al día de hoy.', 'Cómo se calcula lo pagado')}</th><th class="num">Pendiente</th><th>Estado</th></tr></thead>
-    <tbody>${rs.slice(0, max).map(r => `<tr><td>${rfFd(r.f)}</td><td><b>${esc(r.nombre)}</b> ${oChip(r.o)}</td><td>${esc(cbCN(r.cart) || '—')}<div class="small muted">${esc(cbMod(r.mod))}</div></td><td class="num">${r.n ?? '—'}</td><td class="num">${cbL(r.cap)}</td><td class="num">${cbL(r.i)}</td><td class="num">${r.mora ? cbL(r.mora) : '—'}</td><td class="num">${cbL(r.pag)}</td><td class="num"><b>${cbL(r.pend)}</b></td><td><span class="chip ${CBR_EST[r.est][1]}" ${r.en ? `title="Pagada el ${rfFd(r.en)}"` : ''}>${CBR_EST[r.est][0]}</span></td></tr>`).join('')}</tbody></table>
+    <tbody>${rs.slice(0, max).map(r => `<tr><td>${rfFd(r.f)}</td><td><b>${esc(r.nombre)}</b>${cpyBtn(r.nombre)} ${oChip(r.o)}</td><td>${esc(cbCN(r.cart) || '—')}<div class="small muted">${esc(cbMod(r.mod))}</div></td><td class="num">${r.n ?? '—'}</td><td class="num">${cbL(r.cap)}</td><td class="num">${cbL(r.i)}</td><td class="num">${r.mora ? cbL(r.mora) : '—'}</td><td class="num">${cbL(r.pag)}</td><td class="num"><b>${cbL(r.pend)}</b></td><td><span class="chip ${CBR_EST[r.est][1]}" ${r.en ? `title="Pagada el ${rfFd(r.en)}"` : ''}>${CBR_EST[r.est][0]}</span></td></tr>`).join('')}</tbody></table>
     ${rs.length > max ? `<div class="small muted" style="padding:6px 2px">Se muestran las primeras ${max} de ${rs.length}. El Excel trae todas.</div>` : rs.length ? '' : '<div class="empty">No hay cuotas en esas fechas.</div>'}
     </div>`;
 }
@@ -8187,7 +8322,7 @@ function chiPintar(){
   const fila = g => { const pr = g.pr;
     const det = [cbCN(g.cartera_id), g.dias != null ? (g.dias ? `${g.dias} días de atraso` : 'sin atraso') : '', g.interes ? `interés pendiente ${rfL0(g.interes)}` : '',
       g.pm ? `pagó ${cbL(g.pm)} el ${rfFd(g.pf)}` : '', pr ? `promesa ${rfL0(pr.monto)} para el ${rfFd(pr.fecha)} (${(CB_PR_EST[pr.estado]?.[0] || pr.estado).toLowerCase()})` : ''].filter(Boolean).join(' · ');
-    return `<div class="cb-hrow ${cbResCls(g.r)}"><div class="h1"><b${clis.has(g.k) ? ` data-cbk="${esc(g.k)}"` : ''}>${esc(g.nombre)}</b><span class="chip ${CB_RES[g.r]?.[1] || 'c-gray'}">${esc(CB_RES[g.r]?.[0] || g.r)}</span><span class="chip c-gray">${esc(CB_CANAL_TODOS[g.canal]?.[0] || g.canal)}</span></div>
+    return `<div class="cb-hrow ${cbResCls(g.r)}"><div class="h1"><b${clis.has(g.k) ? ` data-cbk="${esc(g.k)}"` : ''}>${esc(g.nombre)}</b>${cpyBtn(g.nombre)}<span class="chip ${CB_RES[g.r]?.[1] || 'c-gray'}">${esc(CB_RES[g.r]?.[0] || g.r)}</span><span class="chip c-gray">${esc(CB_CANAL_TODOS[g.canal]?.[0] || g.canal)}</span></div>
       <div class="h2">${fDT(g.en)}${g.autor ? ' · ' + esc(g.autor) : ''}${det ? ' · ' + esc(det) : ''}</div>${g.com ? `<p>${esc(g.com)}</p>` : ''}</div>`; };
   out.innerHTML = `<div class="mt-kpis">${k('Gestiones', h.total || 0, `${rfFd(h.desde)} al ${rfFd(h.hasta)}`)}${k('Clientes gestionados', h.clientes || 0)}
       ${k('Contacto efectivo', h.total ? Math.round(nCon / h.total * 100) + '%' : '—', `${nCon} de ${h.total || 0} gestiones`)}${k('Pagos reportados', rfL0(h.pagos?.monto || 0), `${h.pagos?.n || 0} gestiones "Ya pagó"`, h.pagos?.n ? 'g' : '')}</div>
@@ -8211,6 +8346,16 @@ async function cbLeer(file){
     const pk = (r, ...ns) => { for (const n of ns) if (n in idx) return r[idx[n]]; return null; };
     const rows = a.slice(hi + 1).filter(r => r && r[idx.cliente] != null && String(r[idx.cliente]).trim() !== '');
     const fs = file.name.match(/\d{4}-\d{2}-\d{2}/g) || [];
+    // (29-dic-2026, Somar) Lista de pagos de YIT: el único reporte de pagos, se baja por mes contable. Trae la fecha real del pago.
+    if ('valor' in idx && 'registrado' in idx && 'fecha' in idx && !('fechacuota' in idx)){
+      const reg = v => { if (v == null || v === '') return null;
+        if (v instanceof Date && !isNaN(v)) return `${rfISO(v)} ${String(v.getHours()).padStart(2, '0')}:${String(v.getMinutes()).padStart(2, '0')}:${String(v.getSeconds()).padStart(2, '0')}`;
+        const m = String(v).trim().match(/^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/); return m ? `${m[1]} ${m[2].padStart(2, '0')}:${m[3]}:${m[4] || '00'}` : null; };
+      const data = rows.map(r => ({ c:String(pk(r, 'cliente')).trim(), t:String(pk(r, 'tipo') || '').trim(), v:rfNum(pk(r, 'valor')), f:rfISO(pk(r, 'fecha')),
+        r:reg(pk(r, 'registrado')), caja:String(pk(r, 'caja') || '').trim(), cart:String(pk(r, 'cartera') || '').trim(), u:String(pk(r, 'usuario') || '').trim() })).filter(x => x.f && x.v > 0);
+      const fechas = data.map(x => x.f).sort();
+      return { kind:'pagos', name:file.name, rows:data, desde:fechas[0], hasta:fechas[fechas.length - 1] };
+    }
     if ('fechacuota' in idx){
       if (!['balancetotal', 'montopendientetotal', 'balance'].some(n => n in idx)) throw new Error(`${file.name}: no trae la columna "Balance total".`);
       const data = rows.map(r => ({ c:String(pk(r, 'cliente')).trim(), m:String(pk(r, 'modalidad', 'tipo') || '').trim(), f:rfISO(pk(r, 'fechacuota')),
@@ -8230,19 +8375,42 @@ async function cbLeer(file){
   return { kind:'desconocido', name:file.name, rows:[] };
 }
 const cbCicloIni = d => { const [y, m, dd] = d.split('-').map(Number); const t = dd >= 9 ? new Date(y, m - 1, 9) : new Date(y, m - 2, 9); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-09`; };
+// (29-dic-2026, Somar) Ajuste por la hora de YIT: el proveedor quedó de corregir la hora del reporte de cuotas. Cuando lo
+// corrija, el administrador pone la fecha y desde ahí ya no se ajustan cuotas nuevas (las de antes quedan como estaban).
+// Si después de esa fecha siguen saliendo cuotas con el sobrante, se avisa aquí.
+async function cbHoraPintar(box){
+  if (!box) return;
+  let e; try { e = await rpc('cobro_ajuste_hora_estado'); } catch(err){ box.innerHTML = ''; return; }
+  if (!box.isConnected) return;
+  const adm = rol() === 'admin';
+  const info = ii(`<p>YIT deja un sobrante en cuotas de solo interés pagadas de noche, porque su reporte usa otra hora. VerifyCredit las toma como pagadas.</p><p>Cuando el proveedor lo corrija, ponga aquí la fecha de la corrección: desde ese día ya no se ajustan cuotas nuevas y las de antes quedan como estaban. Sin fecha todo sigue igual.</p>`, 'Ajuste por la hora de YIT');
+  const estado = e.corregida_desde ? `Corregida desde el ${rfFd(e.corregida_desde)}` : 'Activo';
+  const aviso = e.corregida_desde && e.nuevas_con_sobrante ? `<div class="small" style="margin-top:4px;color:var(--amber)">${e.nuevas_con_sobrante} cuota(s) del ${rfFd(e.carga_fecha)} todavía traen el sobrante: puede que YIT no lo haya corregido del todo.</div>` : '';
+  box.innerHTML = `<div class="ob-item"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <span class="small"><b>Ajuste por la hora de YIT</b>${info} · ${esc(estado)}${e.ajustadas ? ` · ${e.ajustadas} cuota(s), ${rfL0(e.monto)} el ${rfFd(e.carga_fecha)}` : ''}</span>
+      ${adm ? `<span class="row" style="gap:6px"><input id="cbHoraF" type="date" max="${hoyHN()}" value="${e.corregida_desde || ''}" style="width:auto;padding:4px 8px">
+        <button class="btn sm" id="cbHoraG">Guardar</button>${e.corregida_desde ? '<button class="btn sm ghost" id="cbHoraQ">Quitar</button>' : ''}</span>` : ''}</div>${aviso}</div>`;
+  const guardar = async (b, v) => run(b, async () => { await rpc('cobro_ajuste_hora_guardar', { p_desde:v }); toast(v ? `Corrección de hora guardada desde el ${rfFd(v)}` : 'Se quitó la fecha: el ajuste sigue como antes'); cbHoraPintar(box); });
+  const bg = box.querySelector('#cbHoraG'), bq = box.querySelector('#cbHoraQ');
+  if (bg) bg.onclick = ev => { const v = box.querySelector('#cbHoraF').value; if (!v) return toast('Elija la fecha de la corrección', true); guardar(ev.target, v); };
+  if (bq) bq.onclick = ev => guardar(ev.target, null);
+}
 function cbCargaDlg(){
-  const KIND = { cuotas:['Cuotas pendientes','c-blue'], prestamos:['Lista de préstamos','c-green'], metas:['Cuotas del ciclo (meta)','c-amber'], desconocido:['No reconocido','c-red'] };
+  const KIND = { cuotas:['Cuotas pendientes','c-blue'], prestamos:['Lista de préstamos','c-green'], metas:['Cuotas del ciclo (meta)','c-amber'], pagos:['Lista de pagos','c-violet'], desconocido:['No reconocido','c-red'] };
   const P = CB.d?.params || {};
   let st = [];
   const w = dialogo(`<h3 style="margin-top:0">Cargar archivos del día</h3>
     <div class="small muted">Suba los 3 archivos del sistema (el tipo se detecta solo):<br>
       1. <b>Reporte de cuotas pendientes</b> desde el 1 de enero hasta hoy.<br>2. <b>Lista de préstamos</b> de todas las carteras.<br>Puede incluir Recuperación, Investigación e Incobrables: se separan solas, van al módulo Incobrables y no cuentan en Cobro.<br>3. <b>Reporte de cuotas del ciclo</b> (desde el 9) para la meta: trae cuotas pagadas y pendientes.<br>
+      4. <b>Lista de pagos</b> (opcional, por mes contable) ${ii('Es el reporte de pagos de YIT. Trae la fecha real de cada pago: el análisis automático la usa para contar los pagos tardíos, porque Cobro detecta los pagos el día en que se sube el reporte de cuotas. Se puede subir sola y repetirla: los pagos que ya estaban no se duplican.', 'Lista de pagos')}<br>
       Si vuelve a subir el mismo día se reemplaza lo de ese día. Los pagos se detectan comparando con el reporte de cuotas del día anterior.</div>
     <label class="btn ghost" style="display:block;text-align:center;margin-top:10px">${ico('file', 'sm')} Elegir archivos<input id="cbFiles" type="file" accept=".xlsx,.xls,.csv" multiple hidden></label>
     <div id="cbSt" style="margin-top:8px"></div>
     <label class="f">Fecha del reporte</label><input id="cbFecha" type="date" max="${hoyHN()}" value="${hoyHN()}">
+    <div id="cbHora" style="margin-top:12px"></div>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="cbSubir" disabled>Cargar</button></div>`);
   const q = s => w.querySelector(s);
+  cbHoraPintar(q('#cbHora'));
   const resumen = f => {
     if (f.kind === 'cuotas'){
       const niv = x => /^NIVEL/i.test(x.m), ip = x => niv(x) ? Math.max(0, x.bt - x.cap) : x.bt;
@@ -8261,6 +8429,11 @@ function cbCargaDlg(){
       const cli = new Set(f.rows.map(x => rfKey(x.c))), por = {}; f.rows.forEach(x => por[x.cart || 'Sin cartera'] = (por[x.cart || 'Sin cartera'] || 0) + 1);
       return { txt:`${f.rows.length} préstamos de ${cli.size} clientes${Object.entries(por).map(([c, n]) => `<br><span class="muted">${esc(c)}: ${n}</span>`).join('')}`,
                av:Object.keys(por).length < 3 ? ['La lista trae pocas carteras: revise que se haya bajado con todas.'] : [] };
+    }
+    if (f.kind === 'pagos'){
+      const cli = new Set(f.rows.map(x => rfKey(x.c))), sinReg = f.rows.filter(x => !x.r).length;
+      return { txt:`${f.rows.length} pagos de ${cli.size} clientes · ${rfFd(f.desde)} a ${rfFd(f.hasta)} · ${rfL0(cbSum(f.rows, x => x.v))}`,
+               av:sinReg ? [`${sinReg} pago(s) no traen la hora de registro y no se podrán juntar con lo que detecta Cobro.`] : [] };
     }
     return { txt:'No se reconoció el archivo. Debe ser el reporte de cuotas o la lista de préstamos del sistema.', av:[] };
   };
@@ -8289,7 +8462,12 @@ function cbCargaDlg(){
   q('#cbSubir').onclick = ev => run(ev.target, async () => {
     const g = k => st.find(f => f.kind === k), fecha = q('#cbFecha').value || hoyHN();
     if (fecha > hoyHN()) throw new Error('La fecha del reporte no puede ser posterior a hoy');
-    const nombresC = [...new Set(st.flatMap(f => (f.rows || []).map(r => r.cart)).filter(Boolean))];
+    // La lista de pagos se guarda aparte (se puede subir sola) y no crea carteras
+    const pg = g('pagos'), resto = ['cuotas', 'prestamos', 'metas'].some(k => g(k));
+    const rp = pg ? await rpc('yit_pagos_lista_cargar', { p_filas:pg.rows, p_archivo:pg.name }) : null;
+    const txtPg = rp ? `Lista de pagos: ${rp.nuevos} pago(s) nuevo(s)${rp.repetidos ? ` y ${rp.repetidos} que ya estaban` : ''}, del ${rfFd(rp.desde)} al ${rfFd(rp.hasta)}` : '';
+    if (!resto){ await cerrarDialogo(w); toast(txtPg); return; }
+    const nombresC = [...new Set(st.filter(f => f.kind !== 'pagos').flatMap(f => (f.rows || []).map(r => r.cart)).filter(Boolean))];
     const nuevas = nombresC.length ? await rpc('cobro_carteras_asegurar', { p_nombres:nombresC }) : [];
     if (nuevas && nuevas.length) toast(`Carteras nuevas creadas: ${nuevas.join(', ')}. Asígnelas a un gestor en Usuarios.`);
     const r = await rpc('cobro_cargar', { p_fecha:fecha, p_cuotas:g('cuotas')?.rows || null, p_prestamos:g('prestamos')?.rows || null, p_metas:g('metas')?.rows || null,
@@ -8297,7 +8475,7 @@ function cbCargaDlg(){
     await cerrarDialogo(w); await cbCargar(true); if (S.tab === 'cobro') pintarCobro();
     // Refinanciar toma el corte de esta carga
     rpc('refi_corte_sync').then(x => { if (x?.creado && RF.cargado) rfCargar(true).then(() => { if (S.tab === 'refi') rfPintar(); }); }).catch(() => {});
-    toast(`Cargado el ${rfFd(r.fecha)}: ${r.clientes} clientes con cuotas pendientes${r.pagos ? `, ${r.pagos} pago(s) detectado(s)` : ''}${r.ajuste_hora ? `. ${r.ajuste_hora} cuota(s) de solo interés pagadas de noche se tomaron como pagadas (YIT les dejaba un sobrante por la hora)` : ''}${r.fuera_prestamos ? `. ${r.fuera_prestamos} préstamo(s) de otras carteras pasaron a Incobrables` : ''}${r.yit_vc?.pasados ? `. ${r.yit_vc.pasados} pago(s) pasaron a préstamos de VerifyCredit` : ''}${r.yit_vc?.cancelados_yit?.length ? `. ${r.yit_vc.cancelados_yit.length} préstamo(s) ya no están en YIT y siguen activos en VerifyCredit: revíselos` : ''}${r.yit_vc?.abonos_capital?.length ? `. ${r.yit_vc.abonos_capital.length} abono(s) a capital en YIT no se pasaron solos: revíselos` : ''}`);
+    toast(`Cargado el ${rfFd(r.fecha)}: ${r.clientes} clientes con cuotas pendientes${r.pagos ? `, ${r.pagos} pago(s) detectado(s)` : ''}${r.ajuste_hora ? `. ${r.ajuste_hora} cuota(s) de solo interés pagadas de noche se tomaron como pagadas (YIT les dejaba un sobrante por la hora)` : ''}${r.fuera_prestamos ? `. ${r.fuera_prestamos} préstamo(s) de otras carteras pasaron a Incobrables` : ''}${r.yit_vc?.pasados ? `. ${r.yit_vc.pasados} pago(s) pasaron a préstamos de VerifyCredit` : ''}${r.yit_vc?.cancelados_yit?.length ? `. ${r.yit_vc.cancelados_yit.length} préstamo(s) ya no están en YIT y siguen activos en VerifyCredit: revíselos` : ''}${r.yit_vc?.abonos_capital?.length ? `. ${r.yit_vc.abonos_capital.length} abono(s) a capital en YIT no se pasaron solos: revíselos` : ''}${txtPg ? `. ${txtPg}` : ''}`);
     if (typeof INC !== 'undefined') INC.d = null;
   });
 }
@@ -8466,14 +8644,14 @@ function recorridoHTML(){
       : e === 'en_camino' ? `<button class="mt-b" data-vp="llegada" data-vi="${i.item}" data-vs="${s.id}">${ico('pin')}Llegué</button>`
       : `<button class="mt-b ok" data-vp="completar" data-vi="${i.item}" data-vs="${s.id}">${ico('check')}Verificación completada</button>`;
     return `<div class="rc-p ${e}"><div class="rc-n">${n}</div><div class="rc-tx"><div class="rc-t">${ico(lugIco(i.item), 'sm')}<b>${lugTx(i.item)}</b></div>
-      <div class="rc-cli">${esc(s.nombre_cliente)}</div>
+      <div class="rc-cli">${esc(s.nombre_cliente)}${cpyBtn(s.nombre_cliente)}</div>
       <div class="small muted">${esc(donde(s, i.item) || (i.item === 'entrega_efectivo' ? 'En la visita al cliente' : 'Sin sector registrado'))}</div><div class="small rc-est">${est}</div>${i.item === 'domicilio' && visitaDe(s) && visitaDe(s).k !== 'sin' ? `<div class="small" style="color:var(--blue,#1d6fe0)">${ico('cal', 'sm')}Visita: ${esc(visitaDe(s).txt)}</div>` : ''}</div>
       <div class="mt-acc">${i.item !== 'entrega_efectivo' ? nav(s, i.item) : ''}${acc}</div></div>`;
   };
   const hechas = vh.slice().reverse(), yo = S.me?.id;
   const cerrar = [...new Set(ps.map(p => p.s))].filter(s => s.verificador_id === yo && ps.filter(p => p.s === s).every(p => p.i.completado && !p.i._sin)).map(s => {
     const it = (S.detCache?.[s.id]?.items || S.recItems?.[s.id] || []).filter(i => itemAplica(s, i.item) && !i.completado);
-    return `<div class="rc-cerrar"><div class="rc-tx"><b>${esc(s.nombre_cliente)}</b><div class="small muted">${it.length ? 'Falta marcar: ' + esc(it.map(i => ITEM[i.item] || i.item).join(', ')) : 'Visitas hechas'}</div></div>
+    return `<div class="rc-cerrar"><div class="rc-tx"><b>${esc(s.nombre_cliente)}</b>${cpyBtn(s.nombre_cliente)}<div class="small muted">${it.length ? 'Falta marcar: ' + esc(it.map(i => ITEM[i.item] || i.item).join(', ')) : 'Visitas hechas'}</div></div>
       <button class="mt-b ok" data-rab="${s.id}">${ico('check')}Cerrar verificación</button></div>`; }).join('');
   return `<div class="rc"><div class="rc-hd"><div><b>Mi recorrido de hoy</b><div class="small muted">${pend.length ? `Le quedan <b>${pend.length}</b> parada${pend.length > 1 ? 's' : ''}` : 'Recorrido completo'} · ${hechasHoy} hecha${hechasHoy === 1 ? '' : 's'}</div></div>
       <div class="rc-pct">${total ? Math.round(hechasHoy / total * 100) : 0}%</div></div>
@@ -8691,7 +8869,7 @@ async function pintarRuta(recargar){
     const dist = pt && prev ? fKm(distKm(prev, pt)) + ' desde la parada anterior' : '', zn = pt ? rtZonaNombre(pt) : '';
     return `<div class="rt-p ${p.estado}" data-rtp="${p.id}">
       <div class="rt-num" style="--c:${rtColor(c, p.estado)}">${nItem(p)}</div>
-      <div class="rt-pb"><div class="rt-pt"><b data-rtficha="${esc(p.k)}">${esc(cbTitulo(p.nombre))}</b><span class="chip c-gray">${RT_TIPO[p.tipo][0]}</span>${c && !c.residual ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : c?.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${pt ? zrChipPt(pt) : ''}${p.estado !== 'pendiente' ? `<span class="chip ${RT_EST[p.estado][1]}">${RT_EST[p.estado][0]}${p.cerrada ? ' ' + horaC(p.cerrada) : p.llegada ? ' ' + horaC(p.llegada) : ''}</span>` : ''}</div>
+      <div class="rt-pb"><div class="rt-pt"><b data-rtficha="${esc(p.k)}">${esc(cbTitulo(p.nombre))}</b>${cpyBtn(cbTitulo(p.nombre))}<span class="chip c-gray">${RT_TIPO[p.tipo][0]}</span>${c && !c.residual ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : c?.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${pt ? zrChipPt(pt) : ''}${p.estado !== 'pendiente' ? `<span class="chip ${RT_EST[p.estado][1]}">${RT_EST[p.estado][0]}${p.cerrada ? ' ' + horaC(p.cerrada) : p.llegada ? ' ' + horaC(p.llegada) : ''}</span>` : ''}</div>
         <div class="small ${lugar ? '' : 'muted'}">${lugar ? esc(lugar) : 'Sin ciudad ni sector'}${zn ? ' · zona ' + esc(zn) : ''}${pt ? (pt.ok ? '' : ' · coordenadas sugeridas') : ' · <b class="cb-err">sin coordenadas</b>'}${dist ? ' · ' + dist : ''}</div>
         ${c ? `<div class="small">Interés pendiente <b>${cbL(c.ip)}</b> · total en mora ${cbL(c.bt)}${c.pr ? ` · promesa ${cbL(c.pr.monto)} para el ${rfFd(c.pr.fecha)}` : ''}</div>` : '<div class="small muted">Ya no aparece en el último reporte de cuotas.</div>'}
         <div class="rt-pa">${mia && p.estado === 'pendiente' ? `<button class="mt-b" data-rta="llegue">${ico('pin', 'sm')}Llegué</button>` : ''}
@@ -8850,7 +9028,7 @@ async function rtSugerirDlg(){
       ${S2.v === 'sin' ? `<div class="small muted" style="margin-bottom:6px">Sin coordenadas guardadas${ii('Estos clientes no tienen coordenadas guardadas ni en la solicitud. Cópielas del otro sistema o tómelas en la visita, y quedan guardadas para siempre.', 'Sin coordenadas')}</div>` : ''}
       ${S2.v === 'con' && lista.length ? `<div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap"><button class="mt-b gh" id="sg10">Marcar los 10 primeros</button><button class="mt-b gh" id="sg0">Desmarcar todos</button></div>` : ''}
       <div class="rt-sgl">${lista.length ? lista.slice(0, 150).map(x => `<label class="rt-sgi">${S2.v === 'con' ? `<input type="checkbox" data-sgk="${esc(x.c.k)}" ${S2.sel.has(x.c.k) ? 'checked' : ''}>` : ''}
-          <div class="rt-pb"><div class="rt-pt"><b>${esc(cbTitulo(x.c.nombre))}</b><span class="chip ${x.c.dias > 60 ? 'c-red' : 'c-amber'}">${x.c.dias} días</span>${x.pt ? `<span class="chip c-gray">${RT_TIPO[x.t][0]}</span>` : ''}${x.dist != null ? `<span class="chip c-blue">${fKm(x.dist)}</span>` : ''}</div>
+          <div class="rt-pb"><div class="rt-pt"><b>${esc(cbTitulo(x.c.nombre))}</b>${cpyBtn(cbTitulo(x.c.nombre))}<span class="chip ${x.c.dias > 60 ? 'c-red' : 'c-amber'}">${x.c.dias} días</span>${x.pt ? `<span class="chip c-gray">${RT_TIPO[x.t][0]}</span>` : ''}${x.dist != null ? `<span class="chip c-blue">${fKm(x.dist)}</span>` : ''}</div>
             <div class="small muted">${esc(rtLugar(x.c.k, x.t) || 'Sin ciudad ni sector')}${x.pt && rtZonaNombre(x.pt) ? ' · zona ' + esc(rtZonaNombre(x.pt)) : ''} · interés pendiente ${cbL(x.c.ip)}${x.uv ? ` · última visita ${rfFd(String(x.uv).slice(0, 10))}` : ' · nunca visitado'}</div></div>
           ${S2.v === 'sin' ? `<button type="button" class="mt-b gh" data-sgub="${esc(x.c.k)}">${ico('pin', 'sm')}Agregar ubicación</button>` : ''}</label>`).join('') : `<div class="empty">${S2.v === 'con' ? 'No hay clientes para sugerir con ubicación.' : 'Todos los clientes sugeridos tienen ubicación.'}</div>`}</div>
       ${S2.v === 'con' ? `<div class="rt-sgf"><div><b>${S2.sel.size}</b> seleccionado${S2.sel.size === 1 ? '' : 's'} · interés pendiente ${rfL0(selIp)}</div><button class="btn pri" id="sgOk" ${S2.sel.size ? '' : 'disabled'}>${ico('route', 'sm')} Agregar a mi ruta</button></div>` : ''}`;
@@ -8961,7 +9139,7 @@ function rtZonasPintar(){
       <div class="zn-lista">${ciud.map(c => fila(c) + sect(c.id).map(s => fila(s, true)).join('') + (!cred && st('f' + c.id).n && sect(c.id).length ? `<div class="zn-f sub fuera"><i></i><div class="zn-fb"><b>Fuera de los sectores</b><span>${linea(st('f' + c.id))}</span></div></div>` : '')).join('')}${zrAreasHTML(fila)}</div>
       ${sel && cred ? zrDetCredHTML(sel) : sel ? `<div class="card zn-det"><div class="mt-sec" style="margin:0 0 8px">${esc(sel.nombre)} <small>clientes en mora con ubicación dentro de la zona</small></div>
         ${sS.n ? `<div class="rt-ub" style="margin:0 0 8px"><button class="mt-b" id="znTodos">${ico('route', 'sm')}Agregar todos a mi ruta (${sS.n})</button><button class="mt-b gh" id="znElegir">${ico('checksq', 'sm')}Elegir clientes</button>${sS.d30 ? `<button class="mt-b gh" id="znRuta">Solo los de ${S3.minD}+ días (${sS.d30})</button>` : ''}</div>
-          <div class="zn-cl">${sS.cl.slice().sort((a, b) => b.dias - a.dias).map(c => `<button class="zn-c" data-znf="${esc(c.k)}"><b>${esc(cbTitulo(c.nombre))}</b><span class="chip ${c.dias > 90 ? 'c-red' : c.dias > 30 ? 'c-amber' : 'c-blue'}">${c.dias} días</span><span class="small muted">${cbL(c.ip)}</span></button>`).join('')}</div>` : '<div class="small muted">No hay clientes en mora con ubicación dentro de esta zona.</div>'}
+          <div class="zn-cl">${sS.cl.slice().sort((a, b) => b.dias - a.dias).map(c => `<button class="zn-c" data-znf="${esc(c.k)}"><b>${esc(cbTitulo(c.nombre))}${cpyIn(cbTitulo(c.nombre))}</b><span class="chip ${c.dias > 90 ? 'c-red' : c.dias > 30 ? 'c-amber' : 'c-blue'}">${c.dias} días</span><span class="small muted">${cbL(c.ip)}</span></button>`).join('')}</div>` : '<div class="small muted">No hay clientes en mora con ubicación dentro de esta zona.</div>'}
         ${zrDetExtraHTML(sel)}
         ${sel.por ? `<div class="small muted" style="margin-top:8px">Dibujada por ${esc(sel.por)} · ${hace(sel.en)}</div>` : ''}</div>` : ''}`;
   }
@@ -10697,7 +10875,7 @@ function coincidencias(s, clic = false){
     const tag = clic && o.id > 0 ? 'button' : 'div';
     return `<${tag} class="coin-it ${tono(o.estado)}"${tag === 'button' ? ` type="button" data-coin="${o.id}" title="Abrir ${esc(o.codigo || '')}"` : ''}>
       <div class="coin-l1"><b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span><span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span>${tag === 'button' ? `<span class="coin-ir">${ico('chevR')}</span>` : ''}</div>
-      ${h.nom ? '' : `<div class="coin-nm">${esc(o.nombre_cliente || '')}</div>`}
+      ${h.nom ? '' : `<div class="coin-nm">${esc(o.nombre_cliente || '')}${cpyBtn(o.nombre_cliente)}</div>`}
       <div class="coin-n"><span>${esc(et)}:</span> ${nota ? esc(nota) : '<i>sin nota</i>'}</div>${solo}</${tag}>`;
   };
   return `<div class="coin"><div class="coin-h">Coincidencias (${hits.length})</div>${hits.slice(0, 8).map(item).join('')}${hits.length > 8 ? `<div class="coin-s">y ${hits.length - 8} más</div>` : ''}</div>`;
@@ -10709,6 +10887,18 @@ function coincidencias(s, clic = false){
 // en atraso en la cartera (último reporte de cuotas), bloqueados, denegados, rechazados o desistidos.
 const tel8 = t => { const d = String(t || '').replace(/\D/g, ''); return d.length >= 8 ? d.slice(-8) : ''; };
 const telFmt = t => t ? t.slice(0, 4) + '-' + t.slice(4) : '';
+// Pedido de Somar (28-dic-2026): avisar si el cliente sale como referencia de otro aunque el teléfono no coincida (por nombre).
+// Coincide si todas las palabras del nombre de la referencia (sin parentesco) están en el nombre del cliente, con un nombre y un apellido.
+// La misma regla usa hist_buscar en el servidor para «Sistema anterior».
+const REF_NO = new Set('de del la las los el y e primo prima tio tia hermano hermana mama mami papa madre padre esposo esposa hijo hija amigo amiga cunado cunada suegro suegra sobrino sobrina abuelo abuela abuelita novio novia vecino vecina companero companera compa jefe jefa trabajo conocido conocida confianza nieto nieta yerno nuera pareja compadre comadre padrino madrina cliente nuestro solicitante referencia ref familiar sra sr don dona lic ing hermanastro hermanastra media medio prof tel cel celular telefono no sin'.split(' '));
+const refPal = t => norm(t).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length >= 2 && !/\d/.test(w) && !REF_NO.has(w));
+const refCli = n => { const c = refPal(n); return c.length >= 3 ? { c, nom:c.slice(0, -2), ape:c.slice(-2) } : null; };
+function refNomCoincide(ref, cli){
+  const r = refPal(ref); if (!cli || r.length < 2) return false;
+  return r.every(w => cli.c.includes(w)) && r.some(w => cli.nom.includes(w)) && r.some(w => cli.ape.includes(w));
+}
+const REF_NOM_INFO = 'Se busca el nombre del cliente entre las referencias de otros clientes. Coincide si todas las palabras del nombre de la referencia están en el nombre del cliente, con al menos un nombre y un apellido. Puede ser otra persona con el mismo nombre: compare el teléfono con el del cliente.';
+const refNomChip = () => `<span class="chip c-amber">Por nombre</span>${ii(REF_NOM_INFO, 'Referencia por nombre')}`;
 function telsDe(o){
   const r = [], c = tel8(o.telefono); if (c) r.push({ t:c, rol:'cliente' });
   (o.datos_cliente?.hoja?.refs || []).forEach(x => { const t = tel8(x.tel); if (t) r.push({ t, rol:'referencia', quien:x.nombre || '', par:x.par || '' }); });
@@ -10752,7 +10942,7 @@ function cruceCartera(){
   return CRUCE_RF.m;
 }
 function cruceTel(s){
-  const mios = telsDe(s); if (!mios.length) return { mios, hits:[] };
+  const mios = telsDe(s), cli = refCli(s.nombre_cliente); if (!mios.length && !cli) return { mios, hits:[] };
   const idx = cruceIndice(), dni = String(s.dni || '').replace(/\D/g, ''), nom = norm(s.nombre_cliente);
   const mismo = o => (dni.length >= 8 && String(o.dni || '').replace(/\D/g, '') === dni) || (nom.length >= 5 && norm(o.nombre_cliente) === nom);
   const hits = [], vistos = new Set();
@@ -10762,12 +10952,25 @@ function cruceTel(s){
     const k = [m.t, m.rol, x.o.id, x.rol].join('|'); if (vistos.has(k)) continue; vistos.add(k);
     hits.push({ m, x });
   }
+  // El nombre del cliente entre las referencias y referentes de otras solicitudes (si no salió ya por teléfono)
+  if (cli) for (const o of S.sols){
+    if (o.id <= 0 || o.id === s.id || mismo(o)) continue;
+    const refs = (o.datos_cliente?.hoja?.refs || []).map(x => ({ n:x.nombre, t:tel8(x.tel), rol:'referencia', par:x.par || '' }));
+    if (o.referido_nombre) refs.push({ n:o.referido_nombre, t:tel8(o.referido_telefono), rol:'referente', par:'' });
+    for (const x of refs){
+      if (!x.n || !refNomCoincide(x.n, cli) || hits.some(h => h.x.o.id === o.id && h.x.rol === x.rol && (!x.t || h.x.t === x.t))) continue;
+      const k = ['nom', o.id, x.rol, norm(x.n)].join('|'); if (vistos.has(k)) continue; vistos.add(k);
+      const nx = { o, rol:x.rol, quien:x.n, par:x.par, t:x.t }, ya = hits.find(h => h.x.o.id === o.id);
+      if (ya) (ya.nom ||= []).push(nx);   // esa solicitud ya salió por teléfono: va en la misma tarjeta
+      else hits.push({ m:{ rol:'nombre', t:x.t }, x:nx });
+    }
+  }
   return { mios, hits };
 }
 function cruceTelHTML(s){
   if (!s?.id || esGestor() || rol() === 'verificador') return '';
   const { mios, hits } = cruceTel(s);
-  if (!mios.length) return '';
+  if (!mios.length && !hits.length) return '';
   const cart = cruceCartera();
   const malo = e => ['denegada','rechazada_verificacion','desistida'].includes(e);
   const info = o => { const r = cart?.get(rfKey(o.nombre_cliente)); return r ? { atraso:r.atraso, bloq:r.bloq, pres:r.pres && !r.g?.bloqueado ? r.pres : null, monto:r.pd?.monto || 0, dias:r.pd?.max || 0, balance:r.balance } : null; };
@@ -10781,11 +10984,12 @@ function cruceTelHTML(s){
     const cart = (h.cr && !(h.c?.pres?.en && h.c.pres.cart === h.cr) ? `<span class="crz-b">Cartera ${esc(h.cr)}</span>` : '') + (h.c?.atraso ? `<span class="crz-b">En atraso ${L(h.c.monto)}${h.c.dias ? ` · ${h.c.dias} días` : ''}</span>` : h.c?.bloq ? `<span class="crz-b">${h.c.pres ? (h.c.pres.en ? 'Cartera ' + esc(h.c.pres.cart) : 'Regresó a Telefónica: bloqueado hasta ' + rfFd(h.c.pres.hasta)) : 'Bloqueado'}</span>` : h.c && o.estado === 'desembolsada' && !h.cr ? '<span class="crz-ok">Al día en cartera</span>' : '');
     return `<button type="button" class="coin-it ${tono}" data-coin="${o.id}" title="Abrir ${esc(o.codigo || '')}">
       <div class="coin-l1"><b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span>${cart}<span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span><span class="coin-ir">${ico('chevR')}</span></div>
-      <div class="coin-nm">${esc(yo(h.m))} <span class="crz-t">${telFmt(h.m.t)}</span> ${el(h.x)}</div>
+      ${h.m.rol === 'nombre' ? '' : `<div class="coin-nm">${esc(yo(h.m))} <span class="crz-t">${telFmt(h.m.t)}</span> ${el(h.x)}</div>`}
+      ${(h.m.rol === 'nombre' ? [h.x] : []).concat(h.nom || []).map(x => `<div class="coin-nm">El cliente podría ser ${x.rol === 'referente' ? 'el referente' : 'la referencia'} <b>${esc(x.quien)}</b>${x.par ? ` (${esc(x.par)})` : ''}${x.t ? ` <span class="crz-t">${telFmt(x.t)}</span>` : ''} de <b>${esc(o.nombre_cliente)}</b> ${refNomChip()}</div>`).join('')}
       <div class="coin-n"><span>${esc(et)}:</span> ${nota ? esc(nota) : '<i>sin nota</i>'}</div></button>`;
   };
   const nRojo = new Set(lista.filter(h => h.rojo).map(h => h.x.o.id)).size;
-  return `<div class="coin" id="cruceTel"><div class="coin-h">Cruce de teléfonos (${lista.length})</div>
+  return `<div class="coin" id="cruceTel"><div class="coin-h">Cruce de teléfonos${lista.some(h => h.m.rol === 'nombre' || h.nom) ? ' y nombres' : ''} (${lista.length})</div>
     ${nRojo ? `<div class="alert err small" style="margin:0 0 8px">Relacionado con ${nRojo} solicitud${nRojo === 1 ? '' : 'es'} de clientes en atraso, bloqueados, en una cartera de cobro que no es Telefónica o Telefónica #2, denegados, rechazados o desistidos. Revise antes de aprobar.</div>` : ''}
     ${lista.slice(0, 10).map(item).join('')}${lista.length > 10 ? `<div class="coin-s">y ${lista.length - 10} más</div>` : ''}
     ${!RF.corte ? `<div class="coin-s">${RF.cargando || (!RF.cargado && navigator.onLine) ? 'Revisando la cartera…' : 'Sin el reporte de cuotas no se puede ver el atraso en cartera.'}</div>` : ''}</div>`;
@@ -10940,6 +11144,8 @@ function hsPartes(c){
     c.incobrable && '<span class="crz-b">Incobrable</span>', c.rechazado && '<span class="crz-b">Solicitud rechazada</span>', (c.cartera_rechazo || c.cart_roja) && `<span class="crz-b">Cartera ${esc(c.cart_roja || c.zona || '')}</span>`, !c.malo && c.n_prestamos ? '<span class="crz-ok">Sin arreglos</span>' : ''].filter(Boolean).join('');
   const por = [c.por_dni && 'Misma identidad', c.por_nombre && 'Mismo nombre', c.por_apellidos && 'Mismos apellidos (posible familiar)'].filter(Boolean);
   const tels = (c.tels || []).map(h => `<div class="coin-nm">${esc(hsYo(h))} <span class="crz-t">${telFmt(h.t)}</span> es ${esc(HS_ROL_TXT[h.su_rol] || h.su_rol)}${h.su_quien && h.su_rol !== 'cliente' ? ` <b>${esc(h.su_quien)}</b>` : ''}</div>`).join('');
+  const refN = (c.ref_nombre || []).map(h => { const ts = [...new Set(h.tels || [])].slice(0, 2);
+    return `<div class="coin-nm">El cliente podría ser su referencia <b>${esc(h.quien)}</b>${ts.map(t => ` <span class="crz-t">${telFmt(t)}</span>`).join(' /')} ${refNomChip()}</div>`; }).join('');
   const x = c.extra || {}, sol = [x.solicitado ? 'Solicitó ' + L(x.solicitado) : '', x.empresa, x.puesto, x.sueldo ? 'gana ' + L(x.sueldo) : '', x.hojas ? 'hoja ' + x.hojas.join(', ') : ''].filter(Boolean).map(esc).join(' · ');
   const dat = [c.dni && 'Identidad ' + c.dni, c.telefono && 'Tel. ' + c.telefono, c.zona && (c.fuente === 'actual' ? 'Cartera ' + c.zona : /^zona/i.test(c.zona) ? c.zona : 'Zona ' + c.zona), c.modalidad && c.modalidad, c.estado && c.estado,
     c.tipo_cliente && c.tipo_cliente, c.limite ? 'Límite ' + L(c.limite) : ''].filter((v, i) => v && !(x.hojas && (i === 2 || i === 4))).map(esc).join(' · ');
@@ -10947,7 +11153,7 @@ function hsPartes(c){
       <div class="small muted">${[p.saldo != null ? 'Saldo ' + L(p.saldo) : '', p.ultimo_pago ? 'Último pago ' + fDate(p.ultimo_pago) : '', p.dias_atraso ? p.dias_atraso + ' días de atraso' : '', p.viene_de ? 'viene del #' + p.viene_de : '', p.zona || ''].filter(Boolean).map(esc).join(' · ')}</div>
       ${p.nota ? `<div class="small">${esc(p.nota)}</div>` : ''}</div>`).join('');
   const porH = por.length ? `<div class="coin-nm">${esc(por.join(' · '))}</div>` : '';
-  const cuerpo = `${tels}
+  const cuerpo = `${tels}${refN}
     ${c.compartido > 3 ? `<div class="coin-s">Ese número aparece en ${c.compartido} clientes del sistema anterior (puede ser de una oficina o un familiar común).</div>` : ''}
     ${dat ? `<div class="coin-s">${dat}</div>` : ''}${sol ? `<div class="coin-s">${sol}</div>` : ''}
     ${c.nota ? `<div class="coin-n"><span>Nota:</span> ${esc(c.nota.length > 260 ? c.nota.slice(0, 260) + '…' : c.nota)}</div>` : ''}
@@ -10959,22 +11165,21 @@ function hsPartes(c){
 function hsItem(c){
   const P = hsPartes(c);
   return `<div class="coin-it ${P.tono}">
-    <div class="coin-l1"><b>${esc(c.nombre)}</b><span class="coin-e">${esc(c.fuente_nombre)}</span>${P.marcas}${P.fecha}</div>
+    <div class="coin-l1"><b>${esc(c.nombre)}</b>${cpyBtn(c.nombre)}<span class="coin-e">${esc(c.fuente_nombre)}</span>${P.marcas}${P.fecha}</div>
     ${P.porH}${P.cuerpo}
   </div>`;
 }
 // Pedido de Somar (20-dic-2026): la misma persona en varios sistemas sale una sola vez, con el desglose de cada sistema adentro.
 // Misma persona = misma identidad, o mismo nombre sin identidades distintas.
 const hsDniDe = c => String(c.dni || '').replace(/\D/g, '');
+function hsMisma(a, b){
+  const d = hsDniDe(a), dm = hsDniDe(b), n = norm(a.nombre || '');
+  if (d.length >= 8 && dm.length >= 8) return d === dm;
+  return n.length >= 8 && n === norm(b.nombre || '');
+}
 function hsAgrupar(lista){
   const gs = [];
-  lista.forEach(c => {
-    const d = hsDniDe(c), n = norm(c.nombre || '');
-    const g = gs.find(g => g.some(m => { const dm = hsDniDe(m), nm = norm(m.nombre || '');
-      if (d.length >= 8 && dm.length >= 8) return d === dm;
-      return n.length >= 8 && n === nm; }));
-    if (g) g.push(c); else gs.push([c]);
-  });
+  lista.forEach(c => { const g = gs.find(g => g.some(m => hsMisma(c, m))); if (g) g.push(c); else gs.push([c]); });
   return gs;
 }
 function hsGrupo(g){
@@ -10982,7 +11187,7 @@ function hsGrupo(g){
   const ps = g.map(hsPartes), tono = ps.some(p => p.tono === 'rojo') ? 'rojo' : ps.some(p => p.tono === 'verde') ? 'verde' : 'amar';
   const nom = (g.find(c => c.por_dni || c.por_nombre) || g[0]).nombre, porIgual = ps.every(p => p.porH === ps[0].porH);
   return `<div class="coin-it ${tono} hs-g">
-    <div class="coin-l1"><b>${esc(nom)}</b><span class="hs-gn">${g.length} sistemas</span></div>${porIgual ? ps[0].porH : ''}
+    <div class="coin-l1"><b>${esc(nom)}</b>${cpyBtn(nom)}<span class="hs-gn">${g.length} sistemas</span></div>${porIgual ? ps[0].porH : ''}
     ${g.map((c, i) => `<div class="hs-sis ${ps[i].tono}"><div class="coin-l1"><span class="coin-e">${esc(c.fuente_nombre)}</span>${ps[i].marcas}${ps[i].fecha}</div>${porIgual ? '' : ps[i].porH}${ps[i].cuerpo}</div>`).join('')}
   </div>`;
 }
@@ -10993,12 +11198,17 @@ function hsHTML(r, revisados){
   (r.clientes || []).forEach(c => { const k = rfKey(c.nombre || ''), enCobro = !!RF.corte && (RF.corte.prestamos || []).some(p => rfKey(p.c) === k);
     const cr = enCobro ? cartRojaDe(c.nombre) : (c.fuente === 'actual' && CART_ROJA.test(c.zona || '') ? c.zona : null) || cartRojaDe(c.nombre);
     if (cr){ c.cart_roja = cr; c.malo = true; } });
-  const cs = r.clientes || [], fuertes = cs.filter(c => c.por_dni || c.por_nombre || c.tels), flojos = cs.filter(c => !(c.por_dni || c.por_nombre || c.tels));
+  const fuerte = c => c.por_dni || c.por_nombre || c.tels, comoRef = c => !fuerte(c) && c.ref_nombre?.length;
+  const cs = r.clientes || [], f0 = cs.filter(fuerte), r0 = cs.filter(comoRef), flojos = cs.filter(c => !fuerte(c) && !comoRef(c));
+  // Si esa persona ya salió por identidad, nombre o teléfono, lo de la referencia va en su misma tarjeta
+  const fuertes = f0.concat(r0.filter(c => f0.some(f => hsMisma(f, c)))), refs = r0.filter(c => !f0.some(f => hsMisma(f, c)));
   if (!cs.length) return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior</div><div class="small muted">${ico('check', 'sm')} No aparece en los históricos (${esc(revisados)}).</div></div>`;
-  const malos = fuertes.filter(c => c.malo).length, gF = hsAgrupar(fuertes), gA = hsAgrupar(flojos);
-  return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior (${gF.length}${gA.length ? ' + ' + gA.length + ' por apellidos' : ''})</div>
+  const malos = fuertes.filter(c => c.malo).length, gF = hsAgrupar(fuertes), gR = hsAgrupar(refs), gA = hsAgrupar(flojos);
+  const nMal = gs => gs.filter(g => g.some(c => c.malo)).length;
+  return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior (${gF.length}${gR.length ? ' + ' + gR.length + ' como referencia' : ''}${gA.length ? ' + ' + gA.length + ' por apellidos' : ''})</div>
     ${malos ? `<div class="alert err small" style="margin:0 0 8px">${fuertes.some(c => c.malo && (c.por_dni || c.por_nombre)) ? 'Este cliente' : 'Una persona relacionada por teléfono'} tuvo arreglo de pago, bloqueo de crédito, cuenta incobrable o una solicitud rechazada, o está en una cartera que no es Gestión Telefónica o Telefónica #2. Revise antes de aprobar.</div>` : ''}
     ${gF.map(hsGrupo).join('')}
+    ${gR.length ? `<details class="hs-det hs-ape" open><summary>Sale como referencia de ${gR.length} cliente${gR.length === 1 ? '' : 's'} (por nombre)${nMal(gR) ? ` (${nMal(gR)} con arreglo o bloqueo)` : ''}</summary>${gR.map(hsGrupo).join('')}</details>` : ''}
     ${gA.length ? `<details class="hs-det hs-ape"${fuertes.length ? '' : ' open'}><summary>Mismos apellidos: ${gA.length} posible${gA.length === 1 ? '' : 's'} familiar${gA.length === 1 ? '' : 'es'}${gA.some(g => g.some(c => c.malo)) ? ` (${gA.filter(g => g.some(c => c.malo)).length} con arreglo o bloqueo)` : ''}</summary>${gA.map(hsGrupo).join('')}</details>` : ''}
   </div>`;
 }
@@ -11487,7 +11697,7 @@ function renderDetalle(){
     <div class="row" style="flex-wrap:wrap;gap:6px">${tipoChip(s.tipo)} ${chipS(s)} ${esperaChip(s)} <span class="spacer"></span><span class="small muted">${esc(s.codigo)}</span></div>
     <dl class="kv" style="margin-top:10px">
       <dt>Asesor</dt><dd>${rol() === 'admin' && !CERRADAS.includes(s.estado) ? `<select id="dAsesor" style="padding:4px 8px">${Object.values(S.perfiles).filter(p => p.activo && ['asesor','admin'].includes(p.rol)).map(p => `<option value="${p.id}" ${p.id === s.asesor_id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select>` : esc(nombre(s.asesor_id))}</dd>
-      ${s.telefono ? `<dt>Teléfono</dt><dd><a href="tel:${esc(s.telefono)}">${esc(s.telefono)}</a> · <a href="https://wa.me/504${esc(s.telefono.replace(/\D/g,'').slice(-8))}" target="_blank">WhatsApp</a>${s.estado === 'por_verificar' ? ' · <a href="#" id="dWaPl">💬 Plantillas</a>' : ''}</dd>` : ''}
+      ${s.telefono ? `<dt>Teléfono</dt><dd><a href="tel:${esc(s.telefono)}">${esc(s.telefono)}</a> · <a href="https://wa.me/504${esc(s.telefono.replace(/\D/g,'').slice(-8))}" target="_blank">WhatsApp</a>${typeof schBoton === 'function' ? schBoton(s) : ''}${s.estado === 'por_verificar' ? ' · <a href="#" id="dWaPl">💬 Plantillas</a>' : ''}</dd>` : ''}
       ${s.dni ? `<dt>DNI</dt><dd>${esc(s.dni)}</dd>` : ''}
       <dt>Cartera</dt><dd>${s.cartera_id ? esc(carteraNombre(s.cartera_id) || '') : '<span class="muted">Sin cartera</span>'}${es('asesor', 'analista') && s.id > 0 ? ' · <a href="#" id="dCartera">' + (s.cartera_id ? 'Cambiar' : 'Asignar') + '</a>' : ''}</dd>
       ${s.campana === 'nivelado' ? `<dt>Campaña</dt><dd>Cámbiate a nivelado</dd>` : ''}
@@ -12167,6 +12377,7 @@ function enlazarDetalle(s, c){
     catch(e){ const w = dialogo(`<h3>Resumen</h3><textarea rows="10" readonly>${esc(txt)}</textarea><div class="btns"><button class="btn pri" data-close>Cerrar</button></div>`); w.querySelector('textarea').select(); }
   };
   if ($('#rdAbrir')) $('#rdAbrir').onclick = () => abrirContrato(S.detData.s);
+  if ($('#dChat')) $('#dChat').onclick = ev => { ev.preventDefault(); solChatVer(S.detData.s); };   // chat de WhatsApp del cliente (modulos/sol-chat.js)
   if ($('#mpAut')) $('#mpAut').onclick = () => abrirMediaPagina(S.detData.s, 'aut');
   if ($('#mpEf')) $('#mpEf').onclick = () => abrirMediaPagina(S.detData.s, 'ef');
   if ($('#fvAbrir')) $('#fvAbrir').onclick = () => abrirFormatoVerif(S.detData.s);
@@ -16820,11 +17031,60 @@ function pintarProspectos(){
 // ================== WhatsApp: bandeja de conversaciones del bot (CRM, fase 2: solo lectura) ==================
 // Solo la ven los usuarios con perfiles.ver_whatsapp (lo concede el administrador en Usuarios).
 // Las tablas wa_conversaciones / wa_mensajes y las fotos (bucket privado wa-media) también lo exigen en la base de datos.
-const WA = { pend:{}, convs:[], cargado:false, cargando:false, error:null, sel:null, msjs:{}, urls:{}, q:'', filtro:null, bor:{}, pf:{}, ases:{}, emp:{} };
+const WA = { pend:{}, convs:[], cargado:false, cargando:false, error:null, sel:null, msjs:{}, urls:FIRMA.wa, q:'', filtro:null, bor:{}, pf:{}, ases:{}, emp:{} };
 // Números de empleados (pedido de Somar 15-dic-2026): salen con su nombre y no cuentan en el proceso
 const waEmpDe = tel => WA.emp[waTel8(tel)] || null;
 const waVe = () => !!S.me?.ver_whatsapp && !S.verComo;
 const waTel8 = t => String(t || '').replace(/\D/g, '').slice(-8);
+// 29-dic-2026 (Somar: «buscar la forma que no vuelva a ocurrir»): al abrir se traen los chats abiertos (y los cerrados que
+// tienen mensajes sin leer). Los cerrados (No aplica y Cerrado, dos de cada tres chats) se traen de 250 en 250 al verlos en
+// «Cerrados», al bajar al final de «Todos» o «Míos», al buscarlos o al abrir uno desde otra pantalla.
+const WA_CERR_PAG = 250;
+const waCerrado = c => ['no_aplica','cerrado'].includes(c?.etapa);
+const waOrdenar = () => { const t = c => c.ultimo_en ? +new Date(c.ultimo_en) : 0; WA.convs.sort((a, b) => t(b) - t(a)); };
+// Agrega o actualiza chats en la lista (sin consultar la base)
+function waMezclar(rows){
+  if (!rows?.length) return;
+  const ix = new Map(WA.convs.map((c, i) => [c.telefono, i]));
+  rows.forEach(r => { if (!r?.telefono) return; const i = ix.get(r.telefono); if (i != null) WA.convs[i] = { ...WA.convs[i], ...r }; else { ix.set(r.telefono, WA.convs.length); WA.convs.push(r); } });
+  waOrdenar();
+}
+// Trae de la base los chats de estos teléfonos que todavía no están en la lista
+async function waTraerConvs(tels){
+  const falta = [...new Set((tels || []).filter(t => t && !WA.convs.some(c => c.telefono === t)))];
+  for (let i = 0; i < falta.length; i += 150){
+    const r = await sb.from('wa_conversaciones').select('*').in('telefono', falta.slice(i, i + 150));
+    if (!r.error) waMezclar(r.data);
+  }
+  return falta.length;
+}
+// Cuántos chats cerrados hay en la base (para el número del filtro) y los siguientes 250 por fecha
+async function waContarCerrados(){
+  const q = () => sb.from('wa_conversaciones').select('telefono', { count:'exact', head:true }).in('etapa', ['cerrado','no_aplica']);
+  const [r, rm] = await Promise.all([q(), S.me?.id ? q().eq('atendido_por', S.me.id) : null]);
+  if (!r.error) WA.cerrN = r.count || 0;
+  if (rm && !rm.error) WA.cerrMioN = rm.count || 0;
+}
+async function waCargarCerrados(){
+  if (WA.cerrCargando || WA.cerrFin) return false;
+  WA.cerrCargando = true;
+  try {
+    const desde = (WA.cerrPag || 0) * WA_CERR_PAG;
+    const r = await sb.from('wa_conversaciones').select('*').in('etapa', ['cerrado','no_aplica'])
+      .order('ultimo_en', { ascending:false, nullsFirst:false }).order('telefono').range(desde, desde + WA_CERR_PAG - 1);
+    if (r.error) throw r.error;
+    waMezclar(r.data);
+    WA.cerrPag = (WA.cerrPag || 0) + 1;
+    if ((r.data || []).length < WA_CERR_PAG) WA.cerrFin = true;
+    return true;
+  } catch(e){ return false; }
+  finally { WA.cerrCargando = false; }
+}
+// Chats cerrados que están en la base pero todavía no en la lista
+const waCerrFalta = () => WA.cerrFin ? 0 : Math.max(0, (WA.cerrN || 0) - WA.convs.filter(waCerrado).length);
+const waCerrMioFalta = () => WA.cerrFin ? 0 : Math.max(0, (WA.cerrMioN || 0) - WA.convs.filter(c => waCerrado(c) && c.atendido_por === S.me?.id && !waEmpDe(c.telefono)).length);
+// Vistas donde salen chats cerrados: ahí, al llegar al final, se traen los siguientes 250
+const waVistaConCerr = k => ['noaplica','todos','mios'].includes(k);
 const waTelFmt = t => { const d = String(t || '').replace(/\D/g, ''); const l = d.slice(-8); return (d.length > 8 ? '+' + d.slice(0, d.length - 8) + ' ' : '') + l.slice(0, 4) + '-' + l.slice(4); };
 const waSinLeer = () => WA.convs.filter(c => c.no_leidos > 0 && !waEmpDe(c.telefono)).length;
 // Formato de WhatsApp: *negrita*, _cursiva_, ~tachado~ y saltos de línea (después de escapar el texto)
@@ -16843,14 +17103,34 @@ async function waCargar(){
   try {
     // 20-dic-2026 (pedido de Somar): todos los chats, no solo los 300 más recientes. Se traen de 1000 en 1000
     // porque la base no entrega más de 1000 filas por consulta.
-    const data = [];
-    for (let desde = 0; ; desde += 1000){
-      const r = await sb.from('wa_conversaciones').select('*').order('ultimo_en', { ascending:false, nullsFirst:false }).order('telefono').range(desde, desde + 999);
+    // 29-dic-2026: la base se saturó. La lista completa se trae al abrir y cada hora; la recarga de respaldo (cada 2 min
+    // cuando llegan mensajes) trae solo los chats que cambiaron desde la última vez (columna cambiado_en, hora del servidor).
+    const completa = !WA.cargado || !WA.cursor || Date.now() - (WA.fullAt || 0) > 3600000;
+    const maxCur = rows => rows.reduce((m, c) => c.cambiado_en && c.cambiado_en > m ? c.cambiado_en : m, WA.cursor || '');
+    if (completa){
+      const data = [];
+      for (let desde = 0; ; desde += 1000){
+        const r = await sb.from('wa_conversaciones').select('*').or('etapa.is.null,etapa.not.in.(cerrado,no_aplica),no_leidos.gt.0')
+          .order('ultimo_en', { ascending:false, nullsFirst:false }).order('telefono').range(desde, desde + 999);
+        if (r.error) throw r.error;
+        data.push(...(r.data || []));
+        if (!r.data || r.data.length < 1000) break;
+      }
+      // Los cerrados que ya se habían traído se quedan (se actualizan con la recarga de cambios)
+      const nuevos = new Set(data.map(c => c.telefono)), viejosCerr = WA.convs.filter(c => waCerrado(c) && !nuevos.has(c.telefono));
+      WA.convs = data.concat(viejosCerr); waOrdenar(); WA.fullAt = Date.now(); WA.cursor = maxCur(data);
+      await waContarCerrados();
+    } else {
+      // un minuto de margen por cambios que se guardaron mientras se leía
+      const desde = new Date(new Date(WA.cursor).getTime() - 60000).toISOString();
+      const r = await sb.from('wa_conversaciones').select('*').gte('cambiado_en', desde).order('cambiado_en').limit(1000);
       if (r.error) throw r.error;
-      data.push(...(r.data || []));
-      if (!r.data || r.data.length < 1000) break;
+      const rows = r.data || [];
+      rows.forEach(row => waAplicarConv({ eventType:'UPDATE', new:row }));
+      WA.cursor = maxCur(rows);
+      if (rows.length >= 1000) WA.fullAt = 0;   // muchos cambios juntos: la próxima vez trae la lista completa
     }
-    WA.convs = data; WA.error = null; WA.cargado = true; WA.at = Date.now();
+    WA.error = null; WA.cargado = true; WA.at = Date.now();
     if (WA.telUsr === undefined){ const r = await sb.from('config_app').select('valor').eq('clave', 'wa_tel_usuario').maybeSingle(); WA.telUsr = r.data?.valor || null; }
     // La lista de empleados casi no cambia: se trae al abrir y luego cada 30 minutos (antes en cada recarga)
     if (!WA.empOk || Date.now() - (WA.empAt || 0) > 1800000){
@@ -16877,17 +17157,15 @@ async function waCargarChat(tel){
   // Los que se están enviando se quedan al final (sin repetir el que ya guardó el servidor)
   const pend = (WA.pend[tel] || []).filter(p => !(data || []).some(x => x.autor === 'asesor' && x.texto === p.texto && new Date(x.enviado_en) >= new Date(p.enviado_en) - 60000));
   WA.msjs[tel] = (data || []).concat(pend);
-  const rutas = WA.msjs[tel].filter(m => m.media_path && !WA.urls[m.media_path]).map(m => m.media_path);
-  if (rutas.length){
-    const { data:u } = await sb.storage.from('wa-media').createSignedUrls(rutas, 3600);
-    (u || []).forEach(x => { if (x.signedUrl) WA.urls[x.path] = x.signedUrl; });
-  }
+  await firmarWa(WA.msjs[tel].map(m => m.media_path));
 }
 async function waAbrir(tel){
   if (WA.sel && WA.sel !== tel) waAutoGuardarYa();
   // 20-dic-2026 (pedido de Somar): el botón «atrás» del celular cierra el chat y vuelve a la lista, sin salir de la app
   if (!WA.hist){ history.pushState({ wa:1 }, ''); WA.hist = true; }
-  WA.sel = tel; WA.pfAbierto = false; if (typeof TIP !== 'undefined') delete TIP.info[tel]; pintarWhatsapp();
+  WA.sel = tel; WA.pfAbierto = false; if (typeof TIP !== 'undefined') delete TIP.info[tel];
+  if (!WA.convs.some(c => c.telefono === tel)) try { await waTraerConvs([tel]); } catch(e){}
+  pintarWhatsapp();
   try { await waCargarChat(tel); } catch(e){ toast(esRed(e) ? 'Sin señal para cargar el chat' : errMsg(e)); }
   const c = WA.convs.find(x => x.telefono === tel);
   if (c?.no_leidos){ c.no_leidos = 0; pintarTabs(); sb.rpc('wa_marcar_leida', { p_tel: tel }).then(() => {}, () => {}); }
@@ -16897,6 +17175,8 @@ async function waAbrir(tel){
 function waRepintar(){
   if (S.tab !== 'whatsapp' || !$('#sheet').classList.contains('hidden')) return;
   if ((S.dlgs || []).some(w => w.isConnected) || ['waQ','waTx'].includes(document.activeElement?.id) || document.activeElement?.closest?.('.wa-perfil') || WA.rrUI?.abierto){ WA.pendPintar = true; return; }
+  // 31-dic-2026: si la persona está tocando o desplazando la lista, se espera a que suelte (así no se le cambia el chat que va a tocar)
+  if (ListaQuieta.ocupada('wa')){ WA.pendPintar = true; clearTimeout(WA.lqEspT); WA.lqEspT = setTimeout(waRepintar, 500); return; }
   WA.pendPintar = false; pintarWhatsapp();
 }
 let waT = null;
@@ -16996,6 +17276,7 @@ function waEtiqueta(c){
   if (et === 'no_aplica') return ['No aplica','c-gray'];
   if (et === 'cerrado') return ['Cerrado' + (c.no_aplica_motivo ? ': ' + c.no_aplica_motivo.split(':')[0] : ''),'c-gray'];
   const pf = WA.pf[c.telefono] || waPerfil(c), n = waNPasos(pf, c.telefono), t = waTotPasos(c.telefono), rf = WA_TIP_CORTO[waTipDe(c.telefono)] ? WA_TIP_CORTO[waTipDe(c.telefono)] + ' · ' : '';
+  if (!t) return [`${rf}${c.atendido_por ? 'Lo atiende ' + waNom1(c.atendido_por) : 'Sin tomar'}`, 'c-teal'];
   if (waLeadBot(c)) return [`${rf}Filtró el bot · revisar${n < t ? ' · ' + n + ' de ' + t : ''}`, n === t ? 'c-green' : 'c-teal'];
   if (n === t) return [rf + 'Perfil completo','c-green'];
   if (c.atendido_por) return [`${rf}Lo atiende ${waNom1(c.atendido_por)} · ${n} de ${t}`,'c-amber'];
@@ -17032,11 +17313,11 @@ function waKind(c){
 function waItem(c){
   const [et, cl] = waEtiqueta(c), cli = waEmpDe(c.telefono)?.nombre || waCliDe(c.telefono), nom = cli || waNomV(c), k = waKind(c);
   const pre = c.ultimo_autor === 'bot' ? 'Bot: ' : c.ultimo_autor === 'asesor' ? 'Asesor: ' : '';
-  return `<button class="wa-it${k ? ' ' + k : ''}${WA.sel === c.telefono ? ' on' : ''}${c.no_leidos ? ' nl' : ''}" data-wa="${esc(c.telefono)}">
+  return `<button class="wa-it${k ? ' ' + k : ''}${WA.sel === c.telefono ? ' on' : ''}${c.no_leidos ? ' nl' : ''}" data-wa="${esc(c.telefono)}" data-v="${esc(c.ultimo_en || '')}">
     <div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(nom))}</div>
-    <div class="wa-it-t">${cli ? `<div class="wa-it-1"><b class="wa-it-nc">${esc(cli)}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
-      <div class="wa-it-telc">${esc(waTelFmt(c.telefono))}</div>` : `<div class="wa-it-1"><b>${esc(nom)}${(c.nombre_cliente || '').trim() ? `<small class="wa-it-tel">${esc(waTelFmt(c.telefono))}</small>` : ''}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>`}
-      <div class="wa-it-2"><span>${esc(pre + (c.ultimo_texto || '').replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
+    <div class="wa-it-t">${cli ? `<div class="wa-it-1"><b class="wa-it-nc">${esc(cli)}${cpyIn(cli)}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
+      <div class="wa-it-telc">${esc(waTelFmt(c.telefono))}</div>` : `<div class="wa-it-1"><b>${esc(nom)}${(c.nombre_cliente || '').trim() ? cpyIn(nom) : ''}${(c.nombre_cliente || '').trim() ? `<small class="wa-it-tel">${esc(waTelFmt(c.telefono))}</small>` : ''}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>`}
+      <div class="wa-it-2"><span>${esc(pre + waUbiCorto(c.ultimo_texto).replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
       <div class="wa-it-3"><span class="chip ${cl}">${esc(et)}</span>${typeof wavChips === 'function' ? wavChips(c) : ''}${waCoinChip(c)}${typeof wavEsperaChip === 'function' ? wavEsperaChip(c) : (() => { const e = waEspera(c); return e >= 300 ? `<span class="chip ${e >= 900 ? 'c-red' : 'c-amber'}" title="Tiempo en horario laboral desde su último mensaje">Espera ${waDur(e)}</span>` : ''; })()}${c.ultimo_autor !== 'cliente' && typeof segChip === 'function' ? segChip(c) : ''}</div></div></button>`;
 }
 // Qué es cada foto o archivo del cliente (identidad, comprobante, estado de cuenta)
@@ -17044,7 +17325,7 @@ const waDocDe = m => (WA.pf[m.telefono] || waPerfil(WA.convs.find(x => x.telefon
 function waDocSel(m){
   if (m.autor !== 'cliente' || !m.id || !['image','document'].includes(m.tipo)) return '';
   const c = WA.convs.find(x => x.telefono === m.telefono), v = waDocDe(m);
-  if (!waPuedeFiltrar() || waEtapa(c) !== 'filtro') return v ? `<div class="wa-doc-t">${ico('check','sm')} ${WA_DOC[v]}</div>` : '';
+  if (WA.soloVer || !waPuedeFiltrar() || waEtapa(c) !== 'filtro') return v ? `<div class="wa-doc-t">${ico('check','sm')} ${WA_DOC[v]}</div>` : '';
   return `<label class="sr" for="wd${m.id}">Qué es este documento</label><select class="wa-doc-s" id="wd${m.id}" data-wadoc="${m.id}"><option value="">${v ? 'No es documento' : '¿Qué es? Marcar para el perfil'}</option>${Object.entries(WA_DOC).map(([k, t]) => `<option value="${k}"${v === k ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
 }
 // Separador de día como en WhatsApp: Hoy, Ayer, el día de la semana o la fecha
@@ -17077,18 +17358,20 @@ function waBurbuja(m, g){
   const sale = m.autor !== 'cliente';
   const quien = g && sale ? (m.autor === 'bot' ? 'Bot' : m.enviado_por ? S.perfiles[m.enviado_por]?.nombre || 'Asesor' : waQuienTel(m)) : '';
   let media = '';
-  if (m.tipo === 'image'){
+  const ubi = waUbi(m), tx = ubi ? '' : m.texto;   // (29-dic-2026) ubicación: mapa en vez del texto con las coordenadas
+  if (ubi) media = waUbiHTML(ubi);
+  else if (m.tipo === 'image'){
     const u = m.media_path && WA.urls[m.media_path];
-    media = u ? `<a href="${esc(u)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="wa" data-visor-nombre="Foto · ${esc(fechaHoraDMY(m.enviado_en))}"><img class="wa-img" src="${esc(u)}" alt="Foto enviada por el cliente" loading="lazy"></a>`
+    media = u ? `<a href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="wa"${m.autor === 'cliente' && m.id != null && !m._pend ? ` data-visor-mid="${esc(String(m.id))}"` : ''} data-visor-nombre="Foto · ${esc(fechaHoraDMY(m.enviado_en))}"><img class="wa-img" data-wa="${esc(m.media_path)}" src="${esc(u)}" alt="Foto enviada por el cliente" loading="lazy"></a>`
       : `<div class="wa-file"><span class="wa-fi gr">IMG</span><div>Foto<small>${m.media_estado === 'error' ? 'No disponible' : 'Cargando…'}</small></div></div>`;
-  } else if (m.tipo !== 'text'){
+  } else if (m.tipo !== 'text' && m.tipo !== 'location'){
     const u = m.media_path && WA.urls[m.media_path], ext = waExt(m), nom = { document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[m.tipo] || 'Archivo';
     const cuerpo = `<span class="wa-fi${ext === 'PDF' ? ' pdf' : ''}">${ext}</span><div>${nom}<small>${u ? 'Toque para abrir' : m.media_estado === 'error' ? 'No disponible' : 'Cargando…'}</small></div>`;
-    media = u ? `<a class="wa-file" href="${esc(u)}" data-visor="${esc(u)}" data-visor-grupo="wa" data-visor-tipo="${{ PDF:'pdf', AUD:'audio', VID:'video' }[ext] || (m.tipo === 'sticker' ? 'img' : 'otro')}" data-visor-nombre="${esc(nom + (ext !== 'ARCH' ? ' ' + ext : ''))}">${cuerpo}</a>` : `<div class="wa-file">${cuerpo}</div>`;
+    media = u ? `<a class="wa-file" href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-grupo="wa"${m.autor === 'cliente' && m.id != null && !m._pend ? ` data-visor-mid="${esc(String(m.id))}"` : ''} data-visor-tipo="${{ PDF:'pdf', AUD:'audio', VID:'video' }[ext] || (m.tipo === 'sticker' ? 'img' : 'otro')}" data-visor-nombre="${esc(nom + (ext !== 'ARCH' ? ' ' + ext : ''))}">${cuerpo}</a>` : `<div class="wa-file">${cuerpo}</div>`;
   }
   const hora = new Date(m.enviado_en).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
-  const cls = ['wa-b', m.autor, g && 'g', media && 'med', media && !m.texto && 'sin-tx', media && waDocDe(m) && 'wa-doc-on'].filter(Boolean).join(' ');
-  return `<div class="${cls}"${m.id != null && !m._pend ? ` data-mid="${esc(String(m.id))}"` : ''}>${quien ? `<div class="wa-q">${esc(quien)}</div>` : ''}${media}${media ? waDocSel(m) : ''}${m.texto ? `<div class="wa-tx">${waFmt(m.texto)}<span class="wa-esp"></span></div>` : ''}<span class="wa-h">${m._pend ? `${ico('clock','sm')} Enviando` : hora}</span></div>`;
+  const cls = ['wa-b', m.autor, g && 'g', media && 'med', media && !tx && 'sin-tx', media && !ubi && waDocDe(m) && 'wa-doc-on'].filter(Boolean).join(' ');
+  return `<div class="${cls}"${m.id != null && !m._pend ? ` data-mid="${esc(String(m.id))}"` : ''}>${quien ? `<div class="wa-q">${esc(quien)}</div>` : ''}${media}${media && !ubi ? waDocSel(m) : ''}${tx ? `<div class="wa-tx">${waFmt(tx)}<span class="wa-esp"></span></div>` : ''}<span class="wa-h">${m._pend ? `${ico('clock','sm')} Enviando` : hora}</span></div>`;
 }
 function waPie(tel, c){
   if (!WA.msjs[tel]) return '';
@@ -17107,11 +17390,34 @@ function waTira(tel){
   const pf = WA.pf[tel] || waPerfil(c), et = waEtapa(c);
   if (et === 'empleado') return `<i class="gr">Empleado · no cuenta en el proceso</i><u><span class="wa-tl">Ver registro</span> ›</u>`;
   if (et !== 'filtro' || !waPuedeFiltrar()){
-    const t = et === 'asesora' ? 'Con ' + (S.perfiles[c.atendido_por]?.nombre || 'la asesora') : et === 'no_aplica' ? 'No aplica' : waCompleto(pf, tel) ? 'Perfil completo' : `Perfil: ${waNPasos(pf, tel)} de ${waTotPasos(tel)}`;
-    return `<i class="${et === 'no_aplica' ? 'gr' : et === 'asesora' || waCompleto(pf, tel) ? 'ok' : ''}">${esc(t)}</i><u><span class="wa-tl">Ver perfil</span> ›</u>`;
+    const t = et === 'asesora' ? 'Con ' + (S.perfiles[c.atendido_por]?.nombre || 'la asesora') : et === 'no_aplica' ? 'No aplica' : waSinReq(tel) ? 'Refinanciamiento · sin requisitos' : waCompleto(pf, tel) ? 'Perfil completo' : `Perfil: ${waNPasos(pf, tel)} de ${waTotPasos(tel)}`;
+    return `<i class="${et === 'no_aplica' ? 'gr' : et === 'asesora' || waCompleto(pf, tel) || waSinReq(tel) ? 'ok' : ''}">${esc(t)}</i><u><span class="wa-tl">Ver perfil</span> ›</u>`;
   }
   const ps = waPasos(pf), rq = waReqKeys(tel);
+  if (!rq.length) return `<i class="ok">✓ Refinanciamiento · sin requisitos</i><u><span class="wa-tl">Ver perfil</span> ›</u>`;
   return WA_PASOS.filter(([k]) => rq.includes(k)).map(([k, t]) => `<i class="${ps[k] ? 'ok' : ''}">${ps[k] ? '✓' : '!'} ${t}</i>`).join('') + `<u><span class="wa-tl">${waCompleto(pf, tel) ? 'Pasar a la asesora' : 'Ver requisitos'}</span> ›</u>`;
+}
+// Anterior / siguiente chat (pedido de Somar 31-dic-2026): sigue la lista que se está viendo (filtro, búsqueda y orden),
+// la que ya está cargada; no hace consultas nuevas. Si el chat abierto salió de la lista (por ejemplo, en «Sin leer» al leerlo),
+// se toma el lugar donde estaba: «siguiente» es el que quedó en ese lugar.
+function waNavDe(tel){
+  const l = WA.listaV || [], i = l.findIndex(c => c.telefono === tel);
+  if (i >= 0){ WA.navTel = tel; WA.navPos = i; return { prev:l[i - 1], next:l[i + 1], i, n:l.length }; }
+  if (WA.navTel !== tel || WA.navPos == null) return { n:l.length };
+  const p = Math.min(WA.navPos, l.length);
+  return { prev:l[p - 1], next:l[p], n:l.length };
+}
+function waNavHTML(tel){
+  const d = waNavDe(tel); if (!d.prev && !d.next) return '';
+  const nm = c => c ? waEmpDe(c.telefono)?.nombre || waCliDe(c.telefono) || waNomV(c) : '';
+  const b = (dir, c, ic, t) => `<button class="wa-ib" data-wanav="${dir}" aria-label="${t}"${c ? ` title="${t} · ${esc(nm(c))}"` : ' disabled'}>${ico(ic)}</button>`;
+  return `<span class="wa-nav">${b(-1, d.prev, 'chevU', 'Chat anterior')}${b(1, d.next, 'chevD', 'Chat siguiente')}</span>`;
+}
+function waIr(dir){
+  const d = waNavDe(WA.sel), c = dir < 0 ? d.prev : d.next; if (!c) return;
+  const i = (WA.listaV || []).indexOf(c);
+  if (i >= WA.verN) WA.verN = i + WA_PASO;   // que el chat quede dibujado en la lista
+  WA.navVer = true; waAbrir(c.telefono);
 }
 function waChat(tel){
   const c = WA.convs.find(x => x.telefono === tel) || { telefono:tel }, conPf = WA.convs.includes(c);
@@ -17121,7 +17427,8 @@ function waChat(tel){
   let dia = '', cuerpo = '', prev = '', pase = c.etapa && c.pasado_en ? new Date(c.pasado_en) : null;
   const paseTxt = () => c.etapa === 'asesora' && !c.pasado_por ? `Ya es cliente: el chat pasó directo a ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')} · ${fDT(c.pasado_en)}`
     : c.etapa === 'asesora' ? `${esc(waNom1(c.pasado_por))} le pasó la conversación a ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')} · ${fDT(c.pasado_en)}`
-    : `${esc(waNom1(c.pasado_por))} lo marcó como No aplica · ${fDT(c.pasado_en)}`;
+    : c.etapa === 'cerrado' && !c.pasado_por ? `El chat se cerró solo${c.no_aplica_motivo ? ': ' + esc(c.no_aplica_motivo) : ''} · ${fDT(c.pasado_en)}`
+    : `${esc(waNom1(c.pasado_por))} lo marcó como ${c.etapa === 'cerrado' ? 'cerrado' : 'No aplica'} · ${fDT(c.pasado_en)}`;
   (ms || []).forEach(m => {
     const k = new Date(m.enviado_en).toDateString();
     if (pase && new Date(m.enviado_en) > pase){ cuerpo += `<div class="wa-pase">${paseTxt()}</div>`; pase = null; prev = ''; }
@@ -17133,17 +17440,21 @@ function waChat(tel){
   });
   if (pase && ms) cuerpo += `<div class="wa-pase">${paseTxt()}</div>`;
   const quien = emp ? 'Número de empleado' : c.atendido_por ? 'Lo atiende ' + (S.perfiles[c.atendido_por]?.nombre || 'un asesor') : 'Sin tomar';
+  // 31-dic-2026 (Somar): en el celular el nombre y el número se cortaban por los botones. Los botones (Tomar, Avisar, Al bot)
+  // salen en el encabezado en PC y, en el celular, en la fila de abajo junto a los requisitos (se desliza de lado).
+  const acc = (c.atendido_por || emp ? '' : `<button class="wa-tomar" data-waac="tomar">${ico('user','sm')}Tomar</button>`)
+    + (typeof wavBoton === 'function' ? wavBoton(tel) : '')
+    + (waAlBotOk(tel, c) ? `<button class="wa-albot" data-waac="al_bot" title="El bot le manda su saludo con las preguntas del filtro y sigue la conversación">${ico('bot','sm')}Al bot</button>` : '');
   return `<div class="wa-chat-h"><button class="wa-ib wa-back" data-waback aria-label="Volver a los chats">${ico('chevL')}</button>
       <div class="av" style="background:${avColor(tel)}">${esc(iniciales(nom))}</div>
-      <div class="wa-chat-t"${conPf ? ` data-wapfa role="button" tabindex="0" title="${emp ? 'Ver el registro del empleado' : 'Ver el perfil del cliente'}"` : ''}>${cliH ? `<b class="wa-chat-nc">${esc(cliH)}</b><small class="wa-chat-telc">${esc(waTelFmt(tel))}</small>` : `<b>${esc(nomWa && !(c.nombre_cliente || '').trim() ? nomWa : nom)}</b>`}<small>${cliH ? '' : (c.nombre_cliente || '').trim() || nomWa ? esc(waTelFmt(tel)) + ' · ' : ''}${esc(quien)}</small></div>
-      ${c.atendido_por || emp ? '' : `<button class="wa-tomar" data-waac="tomar">${ico('user','sm')}Tomar</button>`}
-      ${typeof wavBoton === 'function' ? wavBoton(tel) : ''}
-      ${waAlBotOk(tel, c) ? `<button class="wa-albot" data-waac="al_bot" title="El bot le manda su saludo con las preguntas del filtro y sigue la conversación">${ico('bot','sm')}Al bot</button>` : ''}
+      <div class="wa-chat-t"${conPf ? ` data-wapfa role="button" tabindex="0" title="${emp ? 'Ver el registro del empleado' : 'Ver el perfil del cliente'}"` : ''}>${cliH ? `<b class="wa-chat-nc">${esc(cliH)}</b>${cpyBtn(cliH)}<small class="wa-chat-telc">${esc(waTelFmt(tel))}</small>` : `<b>${esc(nomWa && !(c.nombre_cliente || '').trim() ? nomWa : nom)}</b>${(c.nombre_cliente || '').trim() || nomWa ? cpyBtn(nomWa && !(c.nombre_cliente || '').trim() ? nomWa : nom) : ''}`}<small${cliH ? ' class="wa-chat-q"' : ''}>${cliH ? '' : (c.nombre_cliente || '').trim() || nomWa ? esc(waTelFmt(tel)) + ' · ' : ''}${esc(quien)}</small></div>
+      ${waNavHTML(tel)}
+      ${acc ? `<span class="wa-acc">${acc}</span>` : ''}
       ${conPf ? `<button class="wa-ib wa-pfb" data-wapfa aria-label="Ver el perfil del cliente" title="Perfil del cliente">${ico('idcard')}</button>` : ''}
       ${c.atendido_por ? `<details class="wa-menu"><summary class="wa-ib" aria-label="Más opciones">${ico('more')}</summary><div><button data-waac="soltar">Devolver al bot</button></div></details>` : ''}
       <button class="wa-ib wa-cerrar" data-waback aria-label="Cerrar la conversación" title="Cerrar la conversación">${ico('x')}</button></div>
     ${typeof wavFranjas === 'function' ? wavFranjas(tel) : ''}
-    ${conPf ? `<button class="wa-tira" id="waTira" data-wapfa aria-label="Requisitos del cliente: ver el perfil">${waTira(tel)}</button>` : ''}
+    ${conPf || acc ? `<div class="wa-sub${conPf ? '' : ' solo-m'}">${acc ? `<span class="wa-acc-m">${acc}</span>` : ''}${conPf ? `<button class="wa-tira" id="waTira" data-wapfa aria-label="Requisitos del cliente: ver el perfil">${waTira(tel)}</button>` : ''}</div>` : ''}
     <div class="wa-msjs" id="waMsjs">${ms ? (cuerpo || '<div class="empty">Sin mensajes.</div>') : '<div class="empty">Cargando conversación…</div>'}</div>
     ${waPie(tel, c)}`;
 }
@@ -17152,7 +17463,9 @@ function waFiltros(){
   const pf = c => WA.pf[c.telefono] || waPerfil(c), fil = c => waEtapa(c) === 'filtro';
   const f = [['filtro','Por filtrar', c => fil(c) && !waCompleto(pf(c), c.telefono)], ['seg','Seguimientos de hoy', c => typeof segHoy === 'function' && segHoy(c)], ['bot','Filtró el bot', c => !!waLeadBot(c)], ['completo','Perfil completo', c => fil(c) && waCompleto(pf(c), c.telefono)],
     // 15-dic-2026: los chats de quienes ya son clientes (número registrado en Clientes) van en «Clientes»; «Con asesora» queda para los que aún no han sido desembolsados
-    ['asesora','Con asesora', c => waEtapa(c) === 'asesora' && !waCliDe(c.telefono)], ['clientes','Clientes', c => !!waCliDe(c.telefono) && !['no_aplica','cerrado','empleado'].includes(waEtapa(c))], ['noaplica','Cerrados', c => ['no_aplica','cerrado'].includes(waEtapa(c))]];
+    ['asesora','Con asesora', c => waEtapa(c) === 'asesora' && !waCliDe(c.telefono)], ['clientes','Clientes', c => !!waCliDe(c.telefono) && !['no_aplica','cerrado','empleado'].includes(waEtapa(c))],
+    // 30-dic-2026 (Somar): chats con tipo de gestión Refinanciamiento, confirmado o propuesto por el sistema (el que muestra el perfil). Sin cerrados ni empleados.
+    ['refi','Refinanciamiento', c => waTipDe(c.telefono) === 'refinanciamiento' && !['no_aplica','cerrado','empleado'].includes(waEtapa(c))], ['noaplica','Cerrados', c => ['no_aplica','cerrado'].includes(waEtapa(c))]];
   if (rol() !== 'asistente') f.unshift(['mios','Míos', c => c.atendido_por === S.me?.id && waEtapa(c) !== 'empleado']);
   const emp = Object.keys(WA.emp).length ? [['empleados','Empleados', c => waEtapa(c) === 'empleado']] : [];
   // Avisos (modulos/wa-avisos.js, 19-dic-2026): «Alertas» (solo admin) primero y «Sin respuesta 30 min»
@@ -17190,6 +17503,18 @@ function waBuscarMsjs(){
     const { data, error } = await sb.from('wa_mensajes').select('telefono').eq('canal', 'creditos').ilike('texto', pat).order('enviado_en', { ascending:false }).limit(2000);
     if (waNorm(WA.q.trim()) !== q) return;
     WA.qMsg = { q, tels: new Set(error ? [] : (data || []).map(m => String(m.telefono))) };
+    // 29-dic-2026: los chats cerrados que no están en la lista también se buscan en la base (nombre, teléfono, último mensaje)
+    try {
+      const s = WA.q.trim().replace(/[,()*%\\.:"']/g, ' ').replace(/\s+/g, ' ').trim(), d = s.replace(/\D/g, '');
+      const ors = s ? ['nombre', 'nombre_cliente', 'ultimo_texto'].map(c => `${c}.ilike.*${s}*`) : [];
+      if (d.length >= 3) ors.push(`telefono.like.*${d}*`);
+      if (ors.length && !WA.cerrFin){
+        const r = await sb.from('wa_conversaciones').select('*').in('etapa', ['cerrado','no_aplica']).or(ors.join(',')).order('ultimo_en', { ascending:false }).limit(200);
+        if (!r.error) waMezclar(r.data);
+      }
+      await waTraerConvs([...WA.qMsg.tels].slice(0, 300));
+    } catch(e){}
+    if (waNorm(WA.q.trim()) !== q) return;
     if (S.tab !== 'whatsapp') return;
     const qi = $('#waQ'), foco = document.activeElement === qi, c = qi?.selectionStart;
     pintarWhatsapp();
@@ -17201,10 +17526,15 @@ const waMasHtml = () => `<div class="wa-mas" data-wamas>Cargando más chats…</
 // Al acercarse al final de la lista, agrega los siguientes chats sin repintar todo
 function waMas(li){
   const l = WA.listaV || [];
-  if (WA.verN >= l.length || li.scrollHeight - li.scrollTop - li.clientHeight > 600) return;
+  if (li.scrollHeight - li.scrollTop - li.clientHeight > 600) return;
+  if (WA.verN >= l.length){
+    // 29-dic-2026: al final de la lista, si hay chats cerrados en la base que no se han traído, se traen los siguientes 250
+    if (WA.masCerr && !WA.cerrCargando) waCargarCerrados().then(ok => { if (ok && S.tab === 'whatsapp') waRepintar(); });
+    return;
+  }
   const desde = WA.verN; WA.verN += WA_PASO;
   li.querySelector('[data-wamas]')?.remove();
-  li.insertAdjacentHTML('beforeend', l.slice(desde, WA.verN).map(waItem).join('') + (l.length > WA.verN ? waMasHtml() : ''));
+  li.insertAdjacentHTML('beforeend', l.slice(desde, WA.verN).map(waItem).join('') + (l.length > WA.verN || WA.masCerr ? waMasHtml() : ''));
   li.querySelectorAll('[data-wa]').forEach(b => { if (!b.onclick) b.onclick = () => waAbrir(b.dataset.wa); });
   if (li.scrollHeight <= li.clientHeight + 10) requestAnimationFrame(() => waMas(li));
 }
@@ -17227,8 +17557,13 @@ function pintarWhatsapp(alFinal){
   const qBuscando = q.length >= 3 && !qm;
   // La lista se dibuja por partes (WA_PASO chats) y trae más al bajar: con todos los chats, dibujarlos de una vez
   // hacía lento cada repintado. Los números de los filtros sí cuentan todos.
-  const verK = fsel[0] + '|' + q; if (WA.verK !== verK){ WA.verK = verK; WA.verN = WA_PASO; WA.listaTop = 0; }
+  // 31-dic-2026 (Somar: la lista se corría al entrar chats y se abría otro): se anota qué chats se ven para dejarlos en su lugar
+  const li0 = $('#main .wa-items'); let lqF = li0 && li0.offsetParent ? ListaQuieta.foto(li0, 'data-wa') : WA.lqFoto;
+  if (!WA.lqNuevos) WA.lqNuevos = new Set();
+  const verK = fsel[0] + '|' + q; if (WA.verK !== verK){ WA.verK = verK; WA.verN = WA_PASO; WA.listaTop = 0; lqF = WA.lqFoto = null; WA.lqNuevos.clear(); }
   WA.listaV = lista;
+  WA.masCerr = waVistaConCerr(fsel[0]) && !WA.cerrFin && !q;
+  if (fsel[0] === 'noaplica' && WA.cargado && !WA.cerrPag && WA.masCerr && !WA.cerrCargando) waCargarCerrados().then(ok => { if (ok) waRepintar(); });
   const prevScroll = $('#waMsjs') ? $('#waMsjs').scrollTop : null, prevPf = $('#main .wa-pf-c')?.scrollTop;
   $('#main').classList.add('wa-full'); document.body.classList.toggle('wa-en-chat', !!WA.sel);
   if (WA.rrUI) WA.rrUI.abierto = false;
@@ -17236,12 +17571,14 @@ function pintarWhatsapp(alFinal){
     <section class="wa-lista" aria-label="Conversaciones">
       <div class="wa-lh"><h2>Chats</h2>${navigator.onLine && !S.rtCaido ? '<span class="pb-vivo"><i></i>En vivo</span>' : '<span class="pb-vivo off"><i></i>Sin conexión</span>'}
         ${calVe() ? `<button class="wa-ib" data-wacal aria-label="Calidad de la atención" title="Calidad de la atención">${ico('chart')}</button>` : ''}
+        ${calVe() ? `<button class="wa-ib" data-waflujo aria-label="Mensajes por hora y día" title="Mensajes por hora y día">${ico('bars')}</button>` : ''}
+        ${typeof wbrAbrir === 'function' ? `<button class="wa-ib" data-wabotrev aria-label="Revisión del bot" title="Revisión del bot: lo que negó y pasó">${ico('checksq')}</button>` : ''}
         ${rol() === 'admin' ? `<button class="wa-ib" data-waempl aria-label="Números de empleados" title="Números de empleados">${ico('briefcase')}</button>` : ''}
         ${botBoton()}</div>
       <label class="wa-bus">${ico('search','sm')}<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
-      <div class="wa-fil">${F.map(([k, t, f]) => { const n = WA.convs.filter(f).length; return `<button data-waf="${k}" class="${fsel[0] === k ? 'on' : ''}" aria-pressed="${fsel[0] === k}">${t}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>
+      <div class="wa-fil">${F.map(([k, t, f]) => { const n = WA.convs.filter(f).length + (k === 'noaplica' || k === 'todos' ? waCerrFalta() : k === 'mios' ? waCerrMioFalta() : 0); return `<button data-waf="${k}" class="${fsel[0] === k ? 'on' : ''}" aria-pressed="${fsel[0] === k}">${t}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>
       ${WA.error ? `<div class="alert warn small">${esc(WA.error)}</div>` : ''}
-      ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items">${lista.slice(0, WA.verN).map(waItem).join('')}${lista.length > WA.verN ? waMasHtml() : ''}</div>` : `<div class="empty">${q ? (qBuscando ? 'Buscando en los mensajes…' : 'Ningún chat coincide.') : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
+      ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items" data-lq="wa">${ListaQuieta.avisoHtml()}${lista.slice(0, WA.verN).map(waItem).join('')}${lista.length > WA.verN || WA.masCerr ? waMasHtml() : ''}</div>` : `<div class="empty">${q ? (qBuscando ? 'Buscando en los mensajes…' : 'Ningún chat coincide.') : WA.masCerr && (WA.cerrCargando || !WA.cerrPag) ? 'Cargando chats cerrados…' : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
     </section>
     <section class="wa-chat" aria-label="Conversación">${WA.sel ? waChat(WA.sel) : `<div class="wa-vacio">${ico('msg')}<b>Chats de WhatsApp</b><span>Elija una conversación de la lista para verla.</span></div>`}</section>
     ${WA.sel ? waPerfilPanel(WA.sel) + '<div class="wa-velo" data-wapfx></div>' : ''}
@@ -17255,9 +17592,20 @@ function pintarWhatsapp(alFinal){
     box.onscroll = () => { WA.alFinal = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }; }
   // 20-dic-2026 (pedido de Somar): al salir de un chat la lista vuelve donde estaba. En el celular la lista se oculta
   // mientras el chat está abierto (y oculta no tiene posición), así que el lugar se guarda en WA.listaTop al bajar.
+  // 31-dic-2026: si entraron chats arriba, el chat que se estaba viendo se queda en el mismo lugar de la pantalla
+  // y los que subieron se cuentan en el aviso «N chats nuevos» (tocarlo lleva arriba).
   const li = $('#main .wa-items');
-  if (li){ if (WA.listaTop) li.scrollTop = WA.listaTop;
-    li.onscroll = () => { if (li.offsetParent) WA.listaTop = li.scrollTop; waMas(li); }; waMas(li); }
+  if (li){ const nuevos = li.offsetParent ? ListaQuieta.poner(li, lqF, 'data-wa') : null;
+    if (!nuevos && WA.listaTop) li.scrollTop = WA.listaTop;
+    if (nuevos){ nuevos.forEach(k => WA.lqNuevos.add(k)); WA.listaTop = li.scrollTop; WA.lqFoto = ListaQuieta.foto(li, 'data-wa'); }
+    const avisar = () => ListaQuieta.aviso(li, ListaQuieta.arriba(li, WA.lqNuevos, 'data-wa'));
+    if (li.offsetParent) avisar();
+    const bn = li.querySelector('[data-lqn]'); if (bn) bn.onclick = () => { WA.lqNuevos.clear(); ListaQuieta.aviso(li, 0); li.scrollTo({ top:0, behavior:'smooth' }); };
+    li.onscroll = () => { if (li.offsetParent) WA.listaTop = li.scrollTop; waMas(li);
+      if (WA.lqNuevos.size) avisar();
+      clearTimeout(WA.lqT); WA.lqT = setTimeout(() => { if (li.isConnected && li.offsetParent) WA.lqFoto = ListaQuieta.foto(li, 'data-wa'); }, 150); }; waMas(li);
+    // Al pasar de chat con las flechas, la lista (en PC) se mueve para que se vea el chat abierto
+    if (WA.navVer){ WA.navVer = false; const on = li.querySelector('.wa-it.on'); if (on && li.offsetParent){ on.scrollIntoView({ block:'nearest' }); WA.listaTop = li.scrollTop; } } }
   const pc = $('#main .wa-pf-c'); if (pc && prevPf && !alFinal) pc.scrollTop = prevPf;
   // Las fotos cargan después: si se estaba al final, se queda al final
   if (box) box.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', () => { if (WA.alFinal) box.scrollTop = box.scrollHeight; }, { once:true }); });
@@ -17266,11 +17614,14 @@ function pintarWhatsapp(alFinal){
   $('#main').querySelectorAll('[data-waf]').forEach(b => b.onclick = () => { WA.filtro = b.dataset.waf; pintarWhatsapp(); });
   $('#main').querySelectorAll('[data-wa]').forEach(b => b.onclick = () => waAbrir(b.dataset.wa));
   document.querySelectorAll('#main [data-waback]').forEach(bk => bk.onclick = waCerrarChat);
+  $('#main').querySelectorAll('[data-wanav]').forEach(b => b.onclick = () => waIr(+b.dataset.wanav));
   $('#main').querySelectorAll('[data-wapfa]').forEach(b => b.onclick = () => waPfAbrir(!WA.pfAbierto));
   $('#main').querySelectorAll('[data-wapfx]').forEach(b => b.onclick = () => waPfAbrir(false));
   const bel = $('#main [data-waempl]'); if (bel) bel.onclick = () => waEmpLista();
   const bb = $('#main [data-wabot]'); if (bb) bb.onclick = () => { if (rol() === 'admin') return botDialogo(); const e = BOTC.d && botEstado(BOTC.d); if (e) toast(e.txt + ' · ' + e.sub); };
   const bc = $('#main [data-wacal]'); if (bc) bc.onclick = () => calAbrir();
+  const bfl = $('#main [data-waflujo]'); if (bfl) bfl.onclick = () => wflAbrir('creditos');
+  const bbr = $('#main [data-wabotrev]'); if (bbr) bbr.onclick = () => wbrAbrir();
   if (WA.sel) waPerfilEnlazar(WA.sel);
   if (WA.sel && typeof wavEnlazar === 'function') wavEnlazar(WA.sel);
   const tel = WA.sel, tx = $('#waTx'), env = $('#waEnv');
@@ -17381,6 +17732,7 @@ function waEnviar(tel){
 // Repinta sin quitarle el cursor a quien está escribiendo
 function waRepintarChat(tel, alFinal){
   if (S.tab !== 'whatsapp' || WA.sel !== tel) return;
+  if (!alFinal && ListaQuieta.ocupada('wa')){ clearTimeout(WA.lqChT); WA.lqChT = setTimeout(() => waRepintarChat(tel, alFinal), 500); return; }
   const t = $('#waTx'), foco = t && document.activeElement === t, a = t?.selectionStart, b = t?.selectionEnd, box = $('#waMsjs');
   const abajo = alFinal || !box || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   pintarWhatsapp(abajo);
@@ -17534,7 +17886,9 @@ async function calCargar(){
   try { const [a, b] = calRango(); CALQ.datos = await rpc('wa_calidad', { p_desde:a, p_hasta:b }) || []; CALQ.error = null;
     // Nombres de clientes registrados para los números de la tabla (como en la bandeja)
     const nv = [...new Set(CALQ.datos.map(k => k.telefono))].filter(t => t && !(waTel8(t) in (WA.cli ||= {})));
-    if (nv.length){ const r = await sb.rpc('wa_clientes_de', { p_tels:nv }); if (!r.error){ nv.forEach(t => WA.cli[waTel8(t)] = null); (r.data || []).forEach(x => WA.cli[x.tel8] = x.nombre); } } }
+    if (nv.length){ const r = await sb.rpc('wa_clientes_de', { p_tels:nv }); if (!r.error){ nv.forEach(t => WA.cli[waTel8(t)] = null); (r.data || []).forEach(x => WA.cli[x.tel8] = x.nombre); } }
+    // 29-dic-2026: los chats cerrados ya no se traen todos al abrir WhatsApp; se traen los de esta tabla para mostrar su nombre
+    if (waVe()) await waTraerConvs([...new Set(CALQ.datos.map(k => k.telefono))]); }
   catch(e){ CALQ.error = e.message || String(e); }
   CALQ.cargando = false; calPintar();
 }
@@ -17813,16 +18167,19 @@ const waPasos = pf => { const d = waDocs(pf);
   return { identidad: d.ambos > 0 || (d.frente > 0 && d.reverso > 0), ingresos: d.comp >= 1 || d.est >= 2,
     sector: waTiene(pf.ciudad) && (waTiene(pf.sector) || waTiene(pf.colonia)), empresa: waTiene(pf.empresa) }; };
 const WA_PASOS = [['identidad','Identidad'],['ingresos','Comprobantes'],['sector','Sector'],['empresa','Empresa']];
-// Requisitos según el tipo de gestión (pedido de Somar 14-dic-2026): en refinanciamiento, reingreso y cambio de modalidad
+// Requisitos según el tipo de gestión (pedido de Somar 14-dic-2026): en reingreso y cambio de modalidad
 // la identidad y el domicilio ya están en el sistema: solo se piden comprobantes (o estados de cuenta) y la empresa.
-// Los demás tipos piden los 4.
+// Refinanciamiento no pide nada (pedido de Somar 30-dic-2026). Los demás tipos piden los 4.
 const WA_REQ_REFI = ['ingresos','empresa'];
+const WA_REQ_TIP = { refinanciamiento:[] };
 const WA_TIP_CORTO = { refinanciamiento:'Refi', reingreso:'Reingreso', cambio_modalidad:'Nivelado' };
 const waTipDe = tel => (typeof TIP !== 'undefined' && (TIP.info[tel]?.submotivo || TIP.lista?.[tel])) || '';
-const waReqKeys = tel => tel && WA_TIP_CORTO[waTipDe(tel)] ? WA_REQ_REFI : WA_PASOS.map(x => x[0]);
+const waReqKeys = tel => { const t = tel ? waTipDe(tel) : ''; return WA_REQ_TIP[t] || (WA_TIP_CORTO[t] ? WA_REQ_REFI : WA_PASOS.map(x => x[0])); };
 const waTotPasos = tel => waReqKeys(tel).length;
 const waPasosReq = (pf, tel) => { const ps = waPasos(pf); return Object.fromEntries(waReqKeys(tel).map(k => [k, ps[k]])); };
-const waCompleto = (pf, tel) => Object.values(waPasosReq(pf, tel)).every(Boolean);
+// Refinanciamiento no tiene requisitos (30-dic-2026): nunca sale como «Perfil completo»; la asesora responde y crea la solicitud
+const waSinReq = tel => !waTotPasos(tel);
+const waCompleto = (pf, tel) => !waSinReq(tel) && Object.values(waPasosReq(pf, tel)).every(Boolean);
 const waNPasos = (pf, tel) => Object.values(waPasosReq(pf, tel)).filter(Boolean).length;
 const waFalta = ps => { const f = [!ps.identidad && 'identidad', !ps.ingresos && 'comprobantes o estados de cuenta', !ps.sector && 'sector', !ps.empresa && 'empresa'].filter(Boolean);
   return f.length ? `Falta: ${f.join(', ')}.` : ''; };
@@ -17849,11 +18206,13 @@ function waReqLista(pf, tel){
     <div><b>${t}</b><div class="small">${esc(ok ? v : falta)}</div></div>${!ok && pide ? `<button type="button" class="wa-req-p" data-wapedir="${k}" title="Poner en el chat el mensaje que lo pide">Pedir</button>` : ''}</div>`;
   const refi = rq.length < 4, emp = refi ? 'Empresa donde trabaja (confirme cuál es ahora)' : 'Empresa donde trabaja';
   const tipN = refi && typeof tipNom === 'function' ? tipNom('submotivo', waTipDe(tel)).toLowerCase() : '';
+  if (!rq.length) return `<div class="wa-req-h"><b>Requisitos de ${esc(tipN)}</b><span>No se piden</span></div>
+    <div class="small muted">Responda al cliente y cree la solicitud desde aquí.${ii('En refinanciamiento no se piden comprobantes, estados de cuenta ni la empresa: la identidad, el domicilio y los ingresos ya están en el sistema. Si el cliente escribió por otra cosa (un pago, una consulta), cambie el tipo de gestión. Si no es cliente, use Nuevo ingreso.')}</div>`;
   return `<div class="wa-req-h"><b>Requisitos${refi ? ' de ' + esc(tipN) : ''}</b><span>${n === t ? 'Completos' : `${n} de ${t} · faltan ${t - n}`}</span></div>
     ${rq.includes('identidad') ? fila('identidad', 'Fotos de la identidad', ps.identidad, waIdTxt(d), idF) : ''}
-    ${fila('ingresos', 'Comprobantes o estados de cuenta', ps.ingresos, waIngTxt(d), ingF)}
+    ${rq.includes('ingresos') ? fila('ingresos', 'Comprobantes o estados de cuenta', ps.ingresos, waIngTxt(d), ingF) : ''}
     ${rq.includes('sector') ? fila('sector', 'Sector donde vive', ps.sector, [pf.colonia, pf.sector, pf.ciudad].filter(waTiene).join(', '), waTiene(pf.ciudad) ? 'Falta el sector o la colonia' : 'Falta: ciudad y sector o colonia', 'wpCiu') : ''}
-    ${fila('empresa', emp, ps.empresa, pf.empresa, 'Falta: escriba la empresa', 'wpEmp')}
+    ${rq.includes('empresa') ? fila('empresa', emp, ps.empresa, pf.empresa, 'Falta: escriba la empresa', 'wpEmp') : ''}
     ${refi ? `<div class="small muted">La identidad y el domicilio ya están en el sistema.${ii('Si no es cliente o los datos no coinciden, cambie el tipo de gestión a Nuevo ingreso.')}</div>` : ''}
     ${(rq.includes('identidad') && !ps.identidad) || !ps.ingresos ? '<div class="small muted">Las fotos y archivos se marcan en el chat: abajo de cada uno, elija qué es.</div>' : ''}`;
 }
@@ -17861,7 +18220,7 @@ function waReqLista(pf, tel){
 function waContacto(c){
   const nc = (c.nombre_cliente || '').trim(), wa = waNomWa(c), nom = waNomV(c);
   return `<div class="wa-ct"><div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(nom))}</div>
-    <div class="wa-ct-t"><b>${esc(nc || wa || 'Sin nombre')}</b><span>${esc(waTelFmt(c.telefono))}</span>${nc && wa && norm(wa) !== norm(nc) ? `<span class="wa-ct-wa">En WhatsApp: ~${esc(wa)}</span>` : ''}</div></div>
+    <div class="wa-ct-t"><b>${esc(nc || wa || 'Sin nombre')}${cpyBtn(nc || wa)}</b><span>${esc(waTelFmt(c.telefono))}</span>${nc && wa && norm(wa) !== norm(nc) ? `<span class="wa-ct-wa">En WhatsApp: ~${esc(wa)}</span>` : ''}</div></div>
     <div class="wa-ct-b"><button class="btn sm ghost" data-wanom>${ico('edit','sm')}${nc ? 'Cambiar nombre' : 'Poner nombre'}</button><button class="btn sm ghost" data-wavcf>${ico('user','sm')}Guardar en contactos</button></div>`;
 }
 // Contacto en formato vCard: el teléfono lo abre en Contactos para guardarlo
@@ -18024,29 +18383,30 @@ function waPerfilPanel(tel){
   const et = waEtapa(c), pf = WA.pf[tel] || (WA.pf[tel] = waPerfil(c));
   // Los mensajes pueden llegar después de la primera vez que se pintó el perfil: se vuelve a leer lo vacío
   if (et === 'filtro' && waPuedeFiltrar() && typeof waChatLlenar === 'function') waChatLlenar(pf, tel);
-  const ps = waPasos(pf), n = waNPasos(pf, tel), tt = waTotPasos(tel), listo = n === tt;
+  const ps = waPasos(pf), n = waNPasos(pf, tel), tt = waTotPasos(tel), listo = !!tt && n === tt;
   const p = waLead(tel), lead = p && pbVe() ? `<button class="btn sm ghost" data-waprosp>${ico('inbox','sm')}Ver en Prospectos</button>` : '';
   if (et !== 'filtro' || !waPuedeFiltrar()){
     const quien = et === 'asesora' && !c.pasado_por && c.pasado_en ? `Ya es cliente: pasó directo · ${fDT(c.pasado_en)}` : c.pasado_por ? `${et === 'asesora' ? 'Lo pasó' : 'Lo revisó'} ${esc(waNom1(c.pasado_por))}${c.pasado_en ? ' · ' + fDT(c.pasado_en) : ''}` : '';
     const cab = et === 'asesora' ? `<div class="wa-pf-est ok">${ico('check','sm')} Con ${esc(S.perfiles[c.atendido_por]?.nombre || 'la asesora')}</div>`
       : et === 'no_aplica' ? `<div class="wa-pf-est no">No aplica${c.no_aplica_motivo ? ': ' + esc(c.no_aplica_motivo) : ''}</div>`
       : et === 'cerrado' ? `<div class="wa-pf-est no">Cerrado${c.no_aplica_motivo ? ': ' + esc(c.no_aplica_motivo) : ''}</div>`
-      : `<div class="wa-pf-est">${listo ? 'Perfil completo' : `Perfil en revisión · ${n} de ${tt}`}</div>`;
+      : `<div class="wa-pf-est">${!tt ? 'Refinanciamiento · sin requisitos' : listo ? 'Perfil completo' : `Perfil en revisión · ${n} de ${tt}`}</div>`;
     return `<aside class="wa-perfil" aria-label="Perfil del cliente"><div class="wa-pf-h"><button class="wa-ib wa-pf-x" data-wapfx aria-label="Cerrar el perfil">${ico('x')}</button><b>Perfil del cliente</b></div><div class="wa-pf-c">${waContacto(c)}${waCoinHTML(tel)}${cab}
       ${quien ? `<div class="small muted">${quien}</div>` : ''}
       ${waPuedeFiltrar() ? tipBloque(tel, true) : ''}
       <dl class="wa-pf-dl">${waPerfilResumen(pf).map(([i, t, v]) => `<dt>${ico(i,'sm')} ${t}</dt><dd>${v ? esc(v) : '<span class="muted">Sin dato</span>'}</dd>`).join('')}</dl>
       ${pf.nota ? `<div class="small wa-pf-nota">🗒 ${esc(pf.nota)}</div>` : ''}
+      ${typeof wingResumen === 'function' ? wingResumen(pf) : ''}
       ${waSolBtn(c, et)}${waPuedeFiltrar() && et !== 'filtro' && rol() !== 'asesor' ? `<button class="btn sm ghost" data-wapf="volver">${ico('refresh','sm')}Volver a revisar</button>` : ''}${lead}${waEmpBoton()}</div></aside>`;
   }
   const ases = waAsesoras(), selA = WA.ases[tel] || ases.find(u => u.ver_whatsapp)?.id || ases[0]?.id || '';
   const sinAcc = ases.find(u => u.id === selA && !u.ver_whatsapp);
   return `<aside class="wa-perfil" aria-label="Perfil del cliente">
-    <div class="wa-pf-h"><button class="wa-ib wa-pf-x" data-wapfx aria-label="Cerrar el perfil">${ico('x')}</button><b>Perfil del cliente</b><span class="chip ${listo ? 'c-green' : 'c-amber'}">${listo ? 'Completo' : n + ' de ' + tt}</span></div>
+    <div class="wa-pf-h"><button class="wa-ib wa-pf-x" data-wapfx aria-label="Cerrar el perfil">${ico('x')}</button><b>Perfil del cliente</b><span class="chip ${listo || !tt ? 'c-green' : 'c-amber'}">${!tt ? 'Sin requisitos' : listo ? 'Completo' : n + ' de ' + tt}</span></div>
     <div class="wa-pf-c">
     ${waContacto(c)}
     ${waCoinHTML(tel)}
-    <div class="wa-reqs" id="wpReq">${waReqLista(pf, tel)}</div>
+    ${tt ? `<div class="wa-reqs" id="wpReq">${waReqLista(pf, tel)}</div>` : waSolBtn(c, et)}
     ${pf.delBot ? '<div class="small muted">Algunos datos los dio el cliente antes en el chat: confírmelos con él.</div>' : ''}
     <div id="wpDc">${typeof waChatAviso === 'function' ? waChatAviso(pf) : ''}</div>
     <div class="wa-pf-g">
@@ -18055,6 +18415,7 @@ function waPerfilPanel(tel){
       ${comboHTML('wpCol', 'Barrio o colonia' + waDC(pf, 'colonia'), pf.colonia, 'Opcional si ya puso el sector')}
       <div class="wa-pf-sec">${ico('briefcase','sm')} Empresa donde trabaja</div>
       ${comboHTML('wpEmp', 'Empresa' + waDC(pf, 'empresa'), pf.empresa, 'Buscar o escribir la empresa')}
+      ${typeof wingBloque === 'function' && !waSinReq(tel) ? wingBloque(tel, pf) : ''}
       <label class="f">Nota para la asesora</label><textarea id="wpNota" rows="2" maxlength="300" placeholder="Opcional: lo que conviene que sepa">${esc(pf.nota || '')}</textarea>
     </div>
     ${tipBloque(tel, false)}
@@ -18064,14 +18425,14 @@ function waPerfilPanel(tel){
       ${listo ? `<div class="wa-pf-ok">${ico('check','sm')} Perfil completo: listo para pasarlo a la asesora</div>` : '<div hidden></div>'}
       <label class="f">Pasar a</label><select id="wpAse">${ases.map(u => `<option value="${u.id}"${u.id === selA ? ' selected' : ''}>${esc(u.nombre)}${u.ver_whatsapp ? '' : ' (sin acceso a WhatsApp)'}</option>`).join('') || '<option value="">No hay asesoras activas</option>'}</select>
       ${sinAcc ? '<div class="small wa-warn">Esta asesora no tiene el permiso «Ver los chats de WhatsApp del bot». El administrador lo activa en Usuarios.</div>' : ''}
-      <button class="btn pri" id="wpPasar" ${listo && selA && !sinAcc ? '' : 'disabled'}>${ico('send','sm')}Pasar a la asesora</button>
+      <button class="btn ${tt ? 'pri' : 'ghost'}" id="wpPasar" ${(listo || !tt) && selA && !sinAcc ? '' : 'disabled'}>${ico('send','sm')}Pasar a la asesora</button>
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ghost" id="wpGuardar">Guardar perfil</button><button class="btn sm ghost" id="wpNo" style="color:var(--red)">${ico('x','sm')}Cerrar caso</button>${lead}${waEmpBoton()}</div>
     </div>
   </aside>`;
 }
 // Crear la solicitud desde el chat: los datos del perfil y del bot pasan solos a la hoja (pedido de Somar 20-dic-2026)
 function waSolBtn(c, et){
-  if (et !== 'asesora' || !['asesor', 'admin'].includes(rol()) || S.verComo) return '';
+  if (!(et === 'asesora' || (et === 'filtro' && waSinReq(c.telefono))) || !['asesor', 'admin'].includes(rol()) || S.verComo) return '';
   const t8 = waTel8(c.telefono), ya = S.sols.find(s => !CERRADAS.includes(s.estado) && String(s.telefono || '').replace(/\D/g, '').slice(-8) === t8);
   return ya ? `<button class="btn sm ghost" data-wasolab="${ya.id}">${ico('arrow','sm')}Abrir solicitud ${esc(ya.codigo || '')}</button>` : `<button class="btn sm pri" data-wasol>${ico('plus','sm')}Crear solicitud</button>`;
 }
@@ -18080,7 +18441,7 @@ const WA_DC_CB = { empresa:'wpEmp', ciudad:'wpCiu', sector:'wpSec', colonia:'wpC
 function waPerfilLeer(box, tel){
   const v = id => (box.querySelector('#' + id)?.value || '').trim(), cb = k => (box.querySelector(`[data-cb="${k}"] [data-cbi]`)?.value || '').trim();
   const pv = WA.pf[tel] || {};
-  const o = { empresa:cb('wpEmp'), puesto:pv.puesto, antiguedad:pv.antiguedad, ciudad:cb('wpCiu'), sector:cb('wpSec'), colonia:cb('wpCol'), nota:v('wpNota') };
+  const o = { empresa:cb('wpEmp'), puesto:pv.puesto, antiguedad:pv.antiguedad, ciudad:cb('wpCiu'), sector:cb('wpSec'), colonia:cb('wpCol'), nota:v('wpNota'), ing:pv.ing, cliente_nombre:pv.cliente_nombre, dni:pv.dni };
   Object.keys(o).forEach(k => { if (o[k] == null || o[k] === '') delete o[k]; });
   const d = WA.pf[tel]?.docs; if (d && Object.keys(d).length) o.docs = { ...d };
   return o;
@@ -18114,7 +18475,7 @@ function waPerfilEnlazar(tel){
   if (waEmpDe(tel)) return;
   tipEnlazar(box, tel); if (typeof segEnlazar === 'function') segEnlazar(box, tel);
   const ws = box.querySelector('[data-wasol]'); if (ws) ws.onclick = () => { const c = WA.convs.find(x => x.telefono === tel) || {};
-    nuevaSolicitudDlg({ nombre:(c.nombre_cliente || waNomWa(c) || '').trim(), tel:waTel8(tel), tipo:'nuevo', lead:waLead(tel) || undefined, wa:WA.pf[tel] || waPerfil(c) }); };
+    nuevaSolicitudDlg({ nombre:(c.nombre_cliente || waNomWa(c) || '').trim(), tel:waTel8(tel), tipo:TIPO[waTipDe(tel)] ? waTipDe(tel) : 'nuevo', lead:waLead(tel) || undefined, wa:WA.pf[tel] || waPerfil(c) }); };
   const wsa = box.querySelector('[data-wasolab]'); if (wsa) wsa.onclick = () => abrirDetalle(+wsa.dataset.wasolab);
   const vp = box.querySelector('[data-waprosp]'); if (vp) vp.onclick = () => { S.tab = 'prospectos'; PB.filtro = 'todos'; PB.q = waTel8(tel); pintarTabs(); pintar(); window.scrollTo(0, 0); };
   const vo = box.querySelector('[data-wapf="volver"]');
@@ -18139,22 +18500,23 @@ function waPerfilEnlazar(tel){
     // Si cambió un dato que vino del chat, se quita su marca «del chat»
     Object.entries(WA_DC_CB).forEach(([k, cb]) => { if (!pf.delChat?.[k]) box.querySelector(`[data-cb="${cb}"] .wa-dc`)?.remove(); });
     const dc = box.querySelector('#wpDc'); if (dc && typeof waChatAviso === 'function') dc.innerHTML = waChatAviso(pf);
-    const n = waNPasos(pf, tel), tt = waTotPasos(tel), listo = n === tt;
-    const ch = box.querySelector('.wa-pf-h .chip'); ch.className = 'chip ' + (listo ? 'c-green' : 'c-amber'); ch.textContent = listo ? 'Completo' : n + ' de ' + tt;
+    const n = waNPasos(pf, tel), tt = waTotPasos(tel), listo = !!tt && n === tt;
+    const ch = box.querySelector('.wa-pf-h .chip'); ch.className = 'chip ' + (listo || !tt ? 'c-green' : 'c-amber'); ch.textContent = !tt ? 'Sin requisitos' : listo ? 'Completo' : n + ' de ' + tt;
     const rq = box.querySelector('#wpReq'); if (rq) rq.innerHTML = waReqLista(pf, tel);
     const ti = $('#waTira'); if (ti) ti.innerHTML = waTira(tel);
     const pz = box.querySelector('.wa-pf-pasar'); pz.classList.toggle('listo', listo);
     const msg = pz.firstElementChild;
     msg.outerHTML = listo ? `<div class="wa-pf-ok">${ico('check','sm')} Perfil completo: listo para pasarlo a la asesora</div>` : '<div hidden></div>';
     const sa = box.querySelector('#wpAse'), u = S.perfiles[sa.value];
-    box.querySelector('#wpPasar').disabled = !(listo && sa.value && u?.ver_whatsapp);
+    box.querySelector('#wpPasar').disabled = !((listo || !tt) && sa.value && u?.ver_whatsapp);
     const c = WA.convs.find(x => x.telefono === tel); if (c) pintarItem(c);
     waAutoGuardar(tel);
   };
   box.addEventListener('input', actualizar); box.addEventListener('change', actualizar);
+  if (typeof wingEnlazar === 'function') wingEnlazar(box, tel, actualizar);   // ingresos (modulos/wa-ingresos.js)
   const irA = ev => { const pb = ev.target.closest('[data-wapedir]'); if (pb) return waPedir(pb.dataset.wapedir);
     const r = ev.target.closest('[data-wair]'); if (!r) return; const i = box.querySelector(`[data-cb="${r.dataset.wair}"] [data-cbi]`); if (i){ i.scrollIntoView({ block:'center', behavior:'smooth' }); i.focus(); } };
-  box.querySelector('#wpReq').onclick = irA;
+  const wrq = box.querySelector('#wpReq'); if (wrq) wrq.onclick = irA;   // en refinanciamiento no hay tarjeta de requisitos
   // Tocar el mensaje citado lleva a él en el chat (en el celular primero se cierra el perfil)
   const dcb = box.querySelector('#wpDc');
   if (dcb) dcb.onclick = ev => { const q = ev.target.closest('[data-wadcm]'); if (!q || typeof waChatIrMsj !== 'function') return;
@@ -18172,21 +18534,27 @@ function waPerfilEnlazar(tel){
   const guardarLocal = pf => { clearTimeout(WA.ag?.[tel]); if (WA.ag) delete WA.ag[tel]; const c = WA.convs.find(x => x.telefono === tel); if (c) c.perfil = { ...pf }; delete WA.pf[tel]; };
   box.querySelector('#wpGuardar').onclick = e => run(e.currentTarget, async () => {
     const pf = waPerfilLeer(box, tel); await rpc('wa_guardar_perfil', { p_tel: tel, p_perfil: pf }); guardarLocal(pf);
-    toast(waCompleto(pf, tel) ? 'Perfil guardado: ya está completo' : `Perfil guardado · ${waNPasos(pf, tel)} de ${waTotPasos(tel)}`); pintarWhatsapp();
+    toast(waSinReq(tel) ? 'Perfil guardado' : waCompleto(pf, tel) ? 'Perfil guardado: ya está completo' : `Perfil guardado · ${waNPasos(pf, tel)} de ${waTotPasos(tel)}`); pintarWhatsapp();
   });
   // Cerrar caso (antes «No aplica»): pide motivo, tipo de gestión y resultado (modulos/wa-tipificacion.js)
   box.querySelector('#wpNo').onclick = () => { const pf = waPerfilLeer(box, tel); guardarLocal(pf); tipCerrarDlg(tel, pf); };
   box.querySelector('#wpPasar').onclick = e => run(e.currentTarget, async () => {
     const pf = waPerfilLeer(box, tel), ase = box.querySelector('#wpAse').value, c = WA.convs.find(x => x.telefono === tel);
     await tipAsegurar(tel);
-    if (!waCompleto(pf, tel)) throw new Error(waTotPasos(tel) < 4 ? 'Para este tipo de gestión: marque el comprobante (o estados de cuenta) y escriba la empresa' : 'Complete identidad, comprobantes, sector y empresa antes de pasarlo');
-    if (!confirm(`¿Pasar a ${waNomV(c || { telefono:tel })} a ${S.perfiles[ase]?.nombre || 'la asesora'}? La conversación queda a su nombre y le llega un aviso.`)) return;
+    if (!waSinReq(tel) && !waCompleto(pf, tel)) throw new Error(waTotPasos(tel) < 4 ? 'Para este tipo de gestión: marque el comprobante (o estados de cuenta) y escriba la empresa' : 'Complete identidad, comprobantes, sector y empresa antes de pasarlo');
+    // 31-dic-2026 (Somar): en préstamo nuevo, al pasar el chat se crea la solicitud (modulos/wa-pasar-solicitud.js)
+    let pp = null, sol = null;
+    if (typeof waPasarCreaSol === 'function' && waPasarCreaSol(tel)){ pp = await waPasarDlg(tel, ase, c, pf); if (!pp) return; }
+    else if (!confirm(`¿Pasar a ${waNomV(c || { telefono:tel })} a ${S.perfiles[ase]?.nombre || 'la asesora'}? La conversación queda a su nombre y le llega un aviso.`)) return;
     // Si el bot todavía le contesta, primero se toma la conversación (el bot deja de responderle)
     if (!c?.atendido_por) await waFn({ accion:'tomar', telefono:tel });
-    await rpc('wa_pasar_asesora', { p_tel: tel, p_asesora: ase, p_perfil: pf }); guardarLocal(pf);
+    if (pp?.modo === 'crear') sol = await rpc('wa_pasar_crear_solicitud', { p_tel: tel, p_asesora: ase, p_perfil: pf, p_nombre: pp.nombre, p_dni: pp.dni, p_hoja: hojaPreDe({ lead: waLead(tel) || {}, wa: pf }).h });
+    else await rpc('wa_pasar_asesora', { p_tel: tel, p_asesora: ase, p_perfil: pf });
+    guardarLocal(pf);
     if (c){ Object.assign(c, { etapa:'asesora', atendido_por:ase, pasado_por:S.me.id, pasado_en:new Date().toISOString() }); }
     if (TIP.info[tel]) TIP.info[tel].resultado = 'asesor';
-    toast(`Listo: ${waNom1(ase)} ya tiene la conversación`); pintarWhatsapp(); waCargar();
+    toast(sol?.codigo ? `Listo: ${waNom1(ase)} ya tiene la conversación y la solicitud ${sol.codigo}` : `Listo: ${waNom1(ase)} ya tiene la conversación`); pintarWhatsapp(); waCargar();
+    if (sol?.id && typeof cargarSolicitudes === 'function' && S.sols) cargarSolicitudes().then(() => pintarTabs(), () => {});
   });
 }
 function pintarItem(c){
@@ -18212,7 +18580,10 @@ let tRe = null, canal = null, reCom = false;
 function suscribir(){
   if (esGestor()) return;
   if (canal) sb.removeChannel(canal);
-  const este = canal = sb.channel('vc')
+  // (30-dic-2026, Somar: aligerar la base) WhatsApp en vivo solo para quien ve WhatsApp y solo mensajes de créditos:
+  // cada cambio en tiempo real se revisa una vez por cada pantalla suscrita, y quien no ve WhatsApp lo descartaba igual.
+  const verWa = !!(S.verComo?.admin || S.me)?.ver_whatsapp;
+  let ch = sb.channel('vc')
     .on('postgres_changes', { event:'*', schema:'public', table:'solicitudes' }, p => { try { avisar(p); } catch(e){ console.error(e); } programarRecarga(p); })
     .on('postgres_changes', { event:'*', schema:'public', table:'comentarios' }, p => {
       const sid = p.new?.solicitud_id || p.old?.solicitud_id;
@@ -18228,14 +18599,16 @@ function suscribir(){
     .on('postgres_changes', { event:'*', schema:'public', table:'refi_clientes' }, p => rfCambio(p))
     .on('postgres_changes', { event:'*', schema:'public', table:'refi_cortes' }, p => rfCambio(p, true))
     .on('postgres_changes', { event:'*', schema:'public', table:'bot_leads' }, p => pbCambio(p))
-    .on('postgres_changes', { event:'*', schema:'public', table:'wa_mensajes' }, p => waCambio(p))
-    .on('postgres_changes', { event:'*', schema:'public', table:'wa_conversaciones' }, p => waCambio(p))
-    .on('postgres_changes', { event:'*', schema:'public', table:'bot_control' }, p => { if (p.new && p.new.id === 1){ BOTC.d = p.new; if (S.tab === 'whatsapp') waRepintar(); } })
     .on('postgres_changes', { event:'*', schema:'public', table:'comentario_likes' }, () => { if (S.det) cargarComentarios(); })
     .on('postgres_changes', { event:'*', schema:'public', table:'ingresos' }, p => {
       const sid = p.new?.solicitud_id || p.old?.solicitud_id;
       if (S.det && sid === S.det && !S.dirty) recargarIngresos();
-    })
+    });
+  if (verWa) ch = ch
+    .on('postgres_changes', { event:'*', schema:'public', table:'wa_mensajes', filter:'canal=eq.creditos' }, p => waCambio(p))
+    .on('postgres_changes', { event:'*', schema:'public', table:'wa_conversaciones' }, p => waCambio(p))
+    .on('postgres_changes', { event:'*', schema:'public', table:'bot_control' }, p => { if (p.new && p.new.id === 1){ BOTC.d = p.new; if (S.tab === 'whatsapp') waRepintar(); } });
+  const este = canal = ch
     .subscribe(st => {
       if (este !== canal) return;   // el canal anterior se cerró a propósito al volver a suscribirse: no es una caída
       if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED'){ S.rtCaido = true; setTimeout(() => { if (este === canal) suscribir(); }, 5000); }   // también si el servidor cerró el canal
