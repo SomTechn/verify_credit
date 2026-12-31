@@ -1819,7 +1819,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/wa-bot-revision.js?v=2"></script>
 <script src="modulos/sol-chat.js?v=2"></script>
 <script src="modulos/wa-ingresos.js?v=2"></script>
-<script src="modulos/wa-pasar-solicitud.js?v=3"></script>
+<script src="modulos/wa-pasar-solicitud.js?v=2"></script>
 <script src="modulos/wa-visor-datos.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
@@ -12035,7 +12035,10 @@ function avanceBorrador(s){
   const pasos = [
     { t:'Hoja de solicitud', ok:!hojaF, d:hojaF ? `faltan ${hojaF} de ${hojaTot}` : 'completa', ir:'#hojaCard' },
     { t:'Pagos de planilla', ok:sal >= 1, d:sal ? `${sal} de ${esp}${sal < esp ? ' (puede enviar con menos)' : ''}` : 'ninguno', ir:'#iMonto, #pgHoja' } ];
-  const hechos = (hojaTot - hojaF) + Math.min(sal, esp), total = hojaTot + esp;
+  // 31-dic-2026 (Somar: "Me gustaría que sea la asesora quien ponga ese dato"): cómo llegó el cliente es parte de la captura
+  const org = !!s.origen_canal && !s.origen_asumido;
+  pasos.push({ t:'Cómo llegó', ok:org, d:org ? CANAL[s.origen_canal] || s.origen_canal : 'falta', ir:'#dOrigen' });
+  const hechos = (hojaTot - hojaF) + Math.min(sal, esp) + (org ? 1 : 0), total = hojaTot + esp + 1;
   return { pasos, pct:Math.round(hechos / total * 100), listo:pasos.every(p => p.ok) };
 }
 function borradorTopHTML(s){
@@ -12374,7 +12377,7 @@ function enlazarDetalle(s, c){
     toast(`${filas.length} pago${filas.length === 1 ? '' : 's'} guardado${filas.length === 1 ? '' : 's'}`); await recargarIngresos();
   });
   document.querySelectorAll('#sheetBody .av-p[data-ir]').forEach(a => a.onclick = ev => { ev.preventDefault();
-    const el = a.dataset.ir.split(',').map(x => $(x.trim())).find(Boolean); if (el){ el.scrollIntoView({ block:'center', behavior:'smooth' }); if (el.matches?.('input')) el.focus(); } });
+    const el = a.dataset.ir.split(',').map(x => $(x.trim())).find(Boolean); if (el?.id === 'dOrigen') return el.click(); if (el){ el.scrollIntoView({ block:'center', behavior:'smooth' }); if (el.matches?.('input')) el.focus(); } });
   if ($('#aEnviarTop')) $('#aEnviarTop').onclick = () => $('#aEnviar')?.click();
 
   enlazarRefi(s); enlazarNeg(s);
@@ -18557,7 +18560,7 @@ function waPerfilEnlazar(tel){
     else if (!confirm(`¿Pasar a ${waNomV(c || { telefono:tel })} a ${S.perfiles[ase]?.nombre || 'la asesora'}? La conversación queda a su nombre y le llega un aviso.`)) return;
     // Si el bot todavía le contesta, primero se toma la conversación (el bot deja de responderle)
     if (!c?.atendido_por) await waFn({ accion:'tomar', telefono:tel });
-    if (pp?.modo === 'crear') sol = await rpc('wa_pasar_crear_solicitud', { p_tel: tel, p_asesora: ase, p_perfil: pf, p_nombre: pp.nombre, p_dni: pp.dni, p_hoja: hojaPreDe({ lead: waLead(tel) || {}, wa: pf }).h, p_origen: pp.origen || null });
+    if (pp?.modo === 'crear') sol = await rpc('wa_pasar_crear_solicitud', { p_tel: tel, p_asesora: ase, p_perfil: pf, p_nombre: pp.nombre, p_dni: pp.dni, p_hoja: hojaPreDe({ lead: waLead(tel) || {}, wa: pf }).h });
     else await rpc('wa_pasar_asesora', { p_tel: tel, p_asesora: ase, p_perfil: pf });
     guardarLocal(pf);
     if (c){ Object.assign(c, { etapa:'asesora', atendido_por:ase, pasado_por:S.me.id, pasado_en:new Date().toISOString() }); }
