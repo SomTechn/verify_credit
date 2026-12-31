@@ -4,7 +4,7 @@
 // en borrador a nombre de la asesora, con lo del chat en la hoja y los pagos anotados en «Análisis de ingresos».
 // Si el cliente ya existe o ya tiene una solicitud abierta, se pasa el chat sin crearla (la asesora la crea con el tipo correcto).
 const waPasarCreaSol = tel => { const t = waTipDe(tel); return !waSinReq(tel) && (!t || t === 'nuevo_ingreso'); };
-function waPasarDlg(tel, ase, c){
+function waPasarDlg(tel, ase, c, pf){
   const p = waLead(tel) || {}, nom = (c?.nombre_cliente || p.nombre || waNomWa(c || {}) || '').trim(), quien = S.perfiles[ase]?.nombre || 'la asesora';
   return new Promise(res => {
     const w = dialogo(`<h3>Pasar a ${esc(quien)}${ii('El chat queda a nombre de la asesora y se crea la solicitud en borrador con lo del chat: empresa, dónde vive y los pagos anotados. La asesora la abre desde el chat y completa la hoja con el cliente.', 'Pasar a la asesora')}</h3>
@@ -12,6 +12,7 @@ function waPasarDlg(tel, ase, c){
       <label class="f">Número de identidad${ii('Tómela de la foto de la identidad que mandó el cliente.', 'Identidad')}</label>
       <input id="ppDni" data-enter-skip inputmode="numeric" maxlength="15" placeholder="0501-1990-12345" autocomplete="off" value="${esc(p.dni ? RD.fmtId(String(p.dni)) : '')}">
       <div id="ppEnc"></div>
+      ${hojaPreHTML(hojaPreDe({ lead:p, wa:pf || {} }).lst)}
       <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn ghost" id="ppSin">Pasar sin solicitud</button><button class="btn pri" id="ppOk" disabled>${ico('send', 'sm')}Pasar y crear solicitud</button></div>`);
     const q = s => w.querySelector(s); let listo = false, buscado = '';
     const fin = v => { listo = true; cerrarDialogo(w); res(v); };

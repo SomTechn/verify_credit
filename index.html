@@ -18483,7 +18483,7 @@ function waPerfilEnlazar(tel){
     if (!waSinReq(tel) && !waCompleto(pf, tel)) throw new Error(waTotPasos(tel) < 4 ? 'Para este tipo de gestión: marque el comprobante (o estados de cuenta) y escriba la empresa' : 'Complete identidad, comprobantes, sector y empresa antes de pasarlo');
     // 31-dic-2026 (Somar): en préstamo nuevo, al pasar el chat se crea la solicitud (modulos/wa-pasar-solicitud.js)
     let pp = null, sol = null;
-    if (typeof waPasarCreaSol === 'function' && waPasarCreaSol(tel)){ pp = await waPasarDlg(tel, ase, c); if (!pp) return; }
+    if (typeof waPasarCreaSol === 'function' && waPasarCreaSol(tel)){ pp = await waPasarDlg(tel, ase, c, pf); if (!pp) return; }
     else if (!confirm(`¿Pasar a ${waNomV(c || { telefono:tel })} a ${S.perfiles[ase]?.nombre || 'la asesora'}? La conversación queda a su nombre y le llega un aviso.`)) return;
     // Si el bot todavía le contesta, primero se toma la conversación (el bot deja de responderle)
     if (!c?.atendido_por) await waFn({ accion:'tomar', telefono:tel });
