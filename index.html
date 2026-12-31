@@ -136,6 +136,10 @@ label.f{display:block;font-size:calc(12px + var(--fs,0px));color:var(--ink2);mar
 .cpy.lt{color:rgba(255,255,255,.85)}.cpy.lt:hover{background:rgba(255,255,255,.18);color:#fff}
 .cpy-wrap{display:inline-flex;align-items:center;gap:1px;max-width:100%}
 .sheet .bar .cpy{padding:5px}.sheet .bar .cpy svg{width:18px;height:18px}
+/* ícono de copiar dentro de filas que son botón (span): que no tome el estilo de los span de la fila */
+span.cpy{font-weight:400;font-size:0;flex:none}.wa-it-1 .cpy,.wa-it.nl .wa-it-1 .cpy{color:var(--muted);font-weight:400}
+.cpy:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.cl-nombre .cl-cpy{padding:4px;margin:0 0 0 4px;vertical-align:3px}.cl-nombre .cl-cpy svg{width:18px;height:18px}
 .sol .name{font-weight:650;font-size:calc(15.5px + var(--fs,0px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:520px){ .sol .name{white-space:normal;overflow:visible} }
 .sol .sub{font-size:calc(12.5px + var(--fs,0px));color:var(--ink2);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 10px}
@@ -1610,7 +1614,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 .kc2 .kc-top{display:flex;align-items:flex-start;gap:8px}
 .kc2 .kc-top .nm{flex:1;min-width:0;font-weight:650;font-size:calc(14px + var(--fs,0px));line-height:1.3;color:var(--ink)}
 .kc2 .kc-top .com-n,.kc2 .kc-top .com-nuevo{flex:none;margin-top:1px}
-.kc2 .kc-top .nm .cpy{opacity:0;transition:opacity .15s}
+.kc2 .kc-top .nm .cpy{opacity:.55;transition:opacity .15s}
 .kc2:hover .kc-top .nm .cpy,.kc2 .kc-top .nm .cpy:focus-visible{opacity:1}
 @media (hover:none){.kc2 .kc-top .nm .cpy{opacity:.55}}
 .kc2 .kc-sub{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:3px;font-size:calc(12px + var(--fs,0px));color:var(--muted);line-height:1.35}
@@ -1645,7 +1649,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 .sol2 .sl-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .sol2 .sl-top .name-row{flex:1}
 .sol2 .name{font-size:calc(14.5px + var(--fs,0px));color:var(--ink)}
-.sol2 .name-row .cpy{opacity:0;transition:opacity .15s}.sol2:hover .name-row .cpy,.sol2 .name-row .cpy:focus-visible{opacity:1}
+.sol2 .name-row .cpy{opacity:.55;transition:opacity .15s}.sol2:hover .name-row .cpy,.sol2 .name-row .cpy:focus-visible{opacity:1}
 @media (hover:none){.sol2 .name-row .cpy{opacity:.55}}
 .sol2 .amt{flex:none;font-size:calc(14px + var(--fs,0px));color:var(--ink);white-space:nowrap}
 .sol2 .sl-sub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:3px;font-size:calc(12px + var(--fs,0px));color:var(--muted)}
@@ -1789,29 +1793,29 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/firmadas.js?v=1"></script>
 <script src="modulos/comun/wa-ubicacion.js?v=2"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
-<script src="modulos/refi-detalle.js?v=30"></script>
-<script src="modulos/reingresos.js?v=3"></script>
+<script src="modulos/refi-detalle.js?v=31"></script>
+<script src="modulos/reingresos.js?v=4"></script>
 <script src="modulos/recorte.js?v=1"></script>
-<script src="modulos/clientes.js?v=44"></script>
+<script src="modulos/clientes.js?v=45"></script>
 <script src="modulos/auto-analisis.js?v=9"></script>
 <script src="modulos/caja.js?v=8"></script>
-<script src="modulos/reportes.js?v=5"></script>
+<script src="modulos/reportes.js?v=6"></script>
 <script src="modulos/incobrables.js?v=4"></script>
 <script src="modulos/calidad.js?v=13"></script>
-<script src="modulos/ruta-zonas.js?v=4"></script>
+<script src="modulos/ruta-zonas.js?v=5"></script>
 <script src="modulos/ruta-calles.js?v=2"></script>
-<script src="modulos/zonas-rojas.js?v=2"></script>
-<script src="modulos/cobro-wa.js?v=20"></script>
-<script src="modulos/cobro-bandeja.js?v=9"></script>
-<script src="modulos/cobro-recordatorios.js?v=1"></script>
-<script src="modulos/familia.js?v=5"></script>
+<script src="modulos/zonas-rojas.js?v=3"></script>
+<script src="modulos/cobro-wa.js?v=21"></script>
+<script src="modulos/cobro-bandeja.js?v=10"></script>
+<script src="modulos/cobro-recordatorios.js?v=2"></script>
+<script src="modulos/familia.js?v=6"></script>
 <script src="modulos/wa-tipificacion.js?v=5"></script>
 <script src="modulos/wa-seguimiento.js?v=7"></script>
 <script src="modulos/wa-chat-datos.js?v=1"></script>
 <script src="modulos/wa-avisos.js?v=2"></script>
 <script src="modulos/wa-flujo.js?v=1"></script>
-<script src="modulos/wa-bot-revision.js?v=1"></script>
-<script src="modulos/sol-chat.js?v=1"></script>
+<script src="modulos/wa-bot-revision.js?v=2"></script>
+<script src="modulos/sol-chat.js?v=2"></script>
 <script src="modulos/wa-ingresos.js?v=2"></script>
 <script src="modulos/wa-pasar-solicitud.js?v=2"></script>
 <script src="modulos/wa-visor-datos.js?v=1"></script>
@@ -1819,7 +1823,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-31.0500';
+const APP_VER = '2026-12-31.0600';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1830,6 +1834,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-31.0600', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'Ícono para copiar el nombre del cliente en todas las vistas', r:['admin','analista','asesor','asistente','gestor','verificador'], pop:false,
+      d:'Donde sale el nombre de un cliente (cartera y reportes de Cobro, chats de WhatsApp, Clientes, solicitudes, rutas, zonas, refinanciamientos y reingresos) ahora está el ícono de copiar a la par. Al tocarlo se copia el nombre y no se abre la tarjeta.' } ] },
   { v:'2026-12-31.0400', f:'31 de diciembre de 2026', items:[
     { i:'•', t:'La lista de chats ya no se mueve al entrar chats nuevos', r:['admin','analista','asesor','asistente','gestor'], pop:false,
       d:'Si va bajando por la lista de chats (créditos o WhatsApp de cobro) y entran chats nuevos, los que está viendo se quedan en su lugar. Arriba sale un aviso verde con cuántos chats nuevos hay; al tocarlo sube al inicio. Mientras toca o desplaza la lista, la app espera a que suelte para actualizarla, así no se abre otro chat por error.' } ] },
@@ -3021,6 +3028,9 @@ const ICO_COPIAR = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" 
 const ICO_OK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const cpyBtn = (t, cls = '') => t ? `<button type="button" class="cpy ${cls}" data-cpy="${esc(t)}" title="Copiar nombre" aria-label="Copiar ${esc(t)}">${ICO_COPIAR}</button>` : '';
 const conCopiar = (t, html) => `<span class="cpy-wrap">${html ?? esc(t)}${cpyBtn(t)}</span>`;
+// Igual que cpyBtn pero para dentro de un <button> (fila o tarjeta que es botón): un botón no puede ir dentro de otro
+const cpyIn = (t, cls = '') => t ? `<span role="button" tabindex="0" class="cpy ${cls}" data-cpy="${esc(t)}" title="Copiar nombre" aria-label="Copiar ${esc(t)}">${ICO_COPIAR}</span>` : '';
+document.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const b = e.target.closest?.('span[data-cpy]'); if (!b) return; e.preventDefault(); e.stopPropagation(); b.click(); }, true);
 async function copiarTexto(t){
   try { await navigator.clipboard.writeText(t); }
   catch(e){ const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
@@ -4579,7 +4589,7 @@ function trabajoCard(x){
     if (k === 'navegar') return `<a class="mt-b gh" href="https://www.google.com/maps/dir/?api=1&destination=${s.dom_lat},${s.dom_lng}" target="_blank" rel="noopener" data-stop>${ico('pin')}${t}</a>`;
     return `<button class="mt-b${sec ? ' gh' : ''}" data-ma="${k}" data-id="${s.id}">${ico(i)}${t}</button>`;
   }).join('');
-  return `<div class="mt-c ${x.tono}" data-id="${s.id}"><div class="mt-tx"><div class="mt-nm">${esc(s.nombre_cliente)} ${tipoChip(s.tipo)}${x.chips}${comChip(s)}</div>
+  return `<div class="mt-c ${x.tono}" data-id="${s.id}"><div class="mt-tx"><div class="mt-nm">${esc(s.nombre_cliente)}${cpyBtn(s.nombre_cliente)} ${tipoChip(s.tipo)}${x.chips}${comChip(s)}</div>
     <div class="mt-meta">${esc(s.codigo)}${s.monto_solicitado || s.monto_aprobado ? ' · ' + L(s.monto_solicitado || s.monto_aprobado) : ''} · ${esc(PASO[pasoActual(s)]?.t || estT(s))}</div>
     <div class="mt-why">${x.motivo}</div>${mtTiempo(s)}</div><div class="mt-acc">${acc}</div></div>`;
 }
@@ -4756,7 +4766,7 @@ function pintarTrabajo(){
     <div class="mt-cols"><div class="mt-main">
       ${coms.length ? `<div class="mt-sec">Comentarios nuevos <small>${coms.length} solicitud(es)</small></div>
         ${coms.map(s => { const c = comNuevos(s), u = c[c.length - 1];
-          return `<div class="mt-c rd com" data-id="${s.id}"><div class="mt-tx"><div class="mt-nm">${esc(s.nombre_cliente)} <span class="chip c-red">${ico('chat', 'sm')}${c.length} nuevo${c.length > 1 ? 's' : ''}</span></div>
+          return `<div class="mt-c rd com" data-id="${s.id}"><div class="mt-tx"><div class="mt-nm">${esc(s.nombre_cliente)}${cpyBtn(s.nombre_cliente)} <span class="chip c-red">${ico('chat', 'sm')}${c.length} nuevo${c.length > 1 ? 's' : ''}</span></div>
             <div class="mt-meta">${esc(s.codigo)} · ${esc(estT(s))}</div>
             <div class="mt-why"><b>${esc(nombre(u.autor_id))}</b> ${hace(u.creado_en)}: ${esc((u.texto || '').slice(0, 140))}</div></div>
             <div class="mt-acc"><button class="mt-b" data-ma="com" data-id="${s.id}">${ico('chat')}Leer y responder</button></div></div>`; }).join('')}` : ''}
@@ -4770,7 +4780,7 @@ function pintarTrabajo(){
       <div class="mt-sec">Esperando a otros <small>no requiere acción</small></div>
       <div class="mt-box">${d.espera.length ? d.espera.map(e => `<button class="mt-row" data-ir="${e.tab || 'tablero'}"><span>${ico(e.i, 'sm')}${esc(e.t)}</span><b>${e.n}</b></button>`).join('') : '<div class="muted small">Nada en espera.</div>'}</div>
       <div class="mt-sec">Cerradas hoy</div>
-      <div class="mt-box">${d.cerradas.length ? d.cerradas.slice(0, 8).map(s => `<button class="mt-row" data-id="${s.id}"><span>${ico(s.estado === 'desembolsada' ? 'check' : 'x', 'sm')}${esc(s.nombre_cliente)}</span>
+      <div class="mt-box">${d.cerradas.length ? d.cerradas.slice(0, 8).map(s => `<button class="mt-row" data-id="${s.id}"><span>${ico(s.estado === 'desembolsada' ? 'check' : 'x', 'sm')}${esc(s.nombre_cliente)}${cpyIn(s.nombre_cliente)}</span>
         <span class="chip ${s.estado === 'desembolsada' ? 'c-green' : 'c-gray'}">${s.estado === 'desembolsada' ? L(s.monto_solicitado || s.monto_aprobado) : esc(estT(s))}</span></button>`).join('') : '<div class="muted small">Todavía nada hoy.</div>'}</div>
       <button class="mt-link" data-ir="tablero">${ico('board', 'sm')}Ver el tablero general</button>
     </div></div>`;
@@ -4797,7 +4807,7 @@ function pintarTrabajo(){
     const t = q.value.trim().toLowerCase(), res = $('#mtRes');
     if (t.length < 2){ res.innerHTML = ''; return; }
     const l = S.sols.filter(s => [s.nombre_cliente, s.codigo, s.dni, s.telefono].some(v => (v || '').toLowerCase().includes(t))).slice(0, 8);
-    res.innerHTML = `<div class="mt-box mt-res">${l.length ? l.map(s => `<button class="mt-row" data-id="${s.id}"><span>${esc(s.nombre_cliente)} <span class="muted small">${esc(s.codigo)}</span></span>${chipS(s)}</button>`).join('') : '<div class="muted small">Sin resultados.</div>'}</div>`;
+    res.innerHTML = `<div class="mt-box mt-res">${l.length ? l.map(s => `<button class="mt-row" data-id="${s.id}"><span>${esc(s.nombre_cliente)}${cpyIn(s.nombre_cliente)} <span class="muted small">${esc(s.codigo)}</span></span>${chipS(s)}</button>`).join('') : '<div class="muted small">Sin resultados.</div>'}</div>`;
     res.querySelectorAll('[data-id]').forEach(b => b.onclick = () => abrirDetalle(+b.dataset.id));
   };
   main.querySelectorAll('.mt-c').forEach(c => c.onclick = e => { if (e.target.closest('button,a,[data-stop]')) return; abrirDetalle(+c.dataset.id); });
@@ -4921,7 +4931,7 @@ function vtPintar(ya){
   const paso = s => PASO[pasoActual(s)]?.t || estT(s);
   const pl = i => `<span class="pl ${i.cls === 'ger' ? 'esp' : i.cls}">${i.cls === 'esp' ? 'En espera' : i.cls === 'ger' ? 'Por confirmar' : fmtDur(i.seg)}</span>`;
   const fila = i => `<div class="it${i.cls === 'late' ? ' late' : ''}" data-vt="abrir" data-id="${i.s.id}" role="button" tabindex="0">
-      <div class="tx"><div class="nm">${esc(i.s.nombre_cliente)}</div><div class="dt">${esc(paso(i.s))} · ${esc(TIPO[i.s.tipo] || i.s.tipo)}${i.s.monto_solicitado || i.s.monto_aprobado ? ' · ' + L(i.s.monto_solicitado || i.s.monto_aprobado) : ''}</div></div>
+      <div class="tx"><div class="nm">${conCopiar(i.s.nombre_cliente)}</div><div class="dt">${esc(paso(i.s))} · ${esc(TIPO[i.s.tipo] || i.s.tipo)}${i.s.monto_solicitado || i.s.monto_aprobado ? ' · ' + L(i.s.monto_solicitado || i.s.monto_aprobado) : ''}</div></div>
       ${pl(i)}${i.tomar ? `<button class="bt p" data-vt="tomar" data-id="${i.s.id}">Tomar</button>` : `<button class="bt" data-vt="abrir" data-id="${i.s.id}">Abrir</button>`}</div>`;
   // Parpadea mientras haya algo pendiente (las que están en espera no cuentan)
   doc.body.classList.toggle('parp', its.some(i => i.cls !== 'esp'));
@@ -4929,7 +4939,7 @@ function vtPintar(ya){
   if (VT.compacto){
     const u = late[0] || its.find(i => !['esp','ger'].includes(i.cls)) || its[0];
     root.innerHTML = `<div class="cp"><div class="tp"><div>${its.length} pendiente${its.length === 1 ? '' : 's'}${coms.length ? ` · ${coms.length} con comentarios` : ''}</div>${late.length ? `<span>${late.length} fuera de meta</span>` : vivo}</div>
-      <div class="row">${u ? `<div class="tx" style="flex:1;min-width:0" data-vt="abrir" data-id="${u.s.id}"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.s.nombre_cliente)}</div><div style="font-size:calc(11.5px + var(--fs,0px));color:var(--ink2)">${esc(paso(u.s))}</div></div>${pl(u)}`
+      <div class="row">${u ? `<div class="tx" style="flex:1;min-width:0" data-vt="abrir" data-id="${u.s.id}"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${conCopiar(u.s.nombre_cliente)}</div><div style="font-size:calc(11.5px + var(--fs,0px));color:var(--ink2)">${esc(paso(u.s))}</div></div>${pl(u)}`
         : '<div style="flex:1;color:var(--g);font-weight:600">Todo al día</div>'}
       <button class="bt" data-vt="compacto" title="Expandir" aria-label="Expandir la ventanita">${ico('chevR').replace('class="ic ', 'style="transform:rotate(-90deg)" class="ic ')}</button></div></div>`;
     return;
@@ -4944,7 +4954,7 @@ function vtPintar(ya){
   let mh = '';
   if (enH){ const min = Math.round(enH.seg / 60), pct = Math.min(100, min / 60 * 100), col = pct >= 100 ? 'var(--r)' : pct >= 75 ? '#D99A00' : 'var(--g)';
     mh = `<div class="mh"><div class="t"><span>Meta de 1 hora · la más antigua</span><span style="color:${col}">${min} de 60 min</span></div>
-      <div class="bar"><i style="width:${pct}%;background:${col}"></i></div><div class="s">${esc(enH.s.nombre_cliente)} · ${esc(TIPO[enH.s.tipo] || enH.s.tipo)} · desde que entró a análisis</div></div>`; }
+      <div class="bar"><i style="width:${pct}%;background:${col}"></i></div><div class="s">${esc(enH.s.nombre_cliente)}${cpyBtn(enH.s.nombre_cliente)} · ${esc(TIPO[enH.s.tipo] || enH.s.tipo)} · desde que entró a análisis</div></div>`; }
   const fecha = fechaDiaDMY(ahora, false, false);
   root.innerHTML = `
     <div class="hd"><div><b>${esc(S.me.nombre)}</b><span>${esc(rolTxt())} · ${fecha}</span></div>${vivo}</div>
@@ -4952,7 +4962,7 @@ function vtPintar(ya){
     <div class="kp"><div><span>Pendientes</span><b>${its.length}</b></div><div class="${late.length ? 'r' : ''}"><span>Fuera de meta</span><b>${late.length}</b></div><div class="g"><span>${hoyT}</span><b>${hoyV}</b></div></div>
     ${mh}
     <div class="ls">
-      ${coms.length ? `<div class="sec">Comentarios nuevos (${coms.length})</div>${coms.slice(0, 3).map(s => `<div class="it" data-vt="com" data-id="${s.id}" role="button" tabindex="0"><div class="tx"><div class="nm">${esc(s.nombre_cliente)}</div><div class="dt">${comNuevos(s).length} comentario(s) sin leer</div></div><button class="bt" data-vt="com" data-id="${s.id}">Leer</button></div>`).join('')}` : ''}
+      ${coms.length ? `<div class="sec">Comentarios nuevos (${coms.length})</div>${coms.slice(0, 3).map(s => `<div class="it" data-vt="com" data-id="${s.id}" role="button" tabindex="0"><div class="tx"><div class="nm">${conCopiar(s.nombre_cliente)}</div><div class="dt">${comNuevos(s).length} comentario(s) sin leer</div></div><button class="bt" data-vt="com" data-id="${s.id}">Leer</button></div>`).join('')}` : ''}
       ${its.length ? `<div class="sec">${r === 'verificador' ? 'Visitas asignadas' : 'Te toca a ti'} (${its.length})</div>${its.map(fila).join('')}`
         : coms.length || itsG.length ? '' : '<div class="vac"><b>Todo al día</b>No tiene nada pendiente por ahora.</div>'}
       ${itsG.length ? `<div class="sec">Transferencias por confirmar (${itsG.length})</div>${itsG.map(fila).join('')}` : ''}
@@ -5756,7 +5766,7 @@ function gestorFiltrar(){
 function gestorCard(s){
   const fin = G_FIN[s.estado], tono = fin ? 'gy' : s.estado === 'desembolsada' ? 'gr' : s.en_espera ? 'am' : 'bl';
   return `<div class="mt-c ${tono} gs-c" data-gs="${s.id}"><div class="mt-tx">
-      <div class="mt-nm">${esc(s.nombre_cliente)} ${tipoChip(s.tipo)}${s.cartera_id ? `<span class="chip c-gray">${ico('briefcase', 'sm')}${esc(carteraNombre(s.cartera_id) || '')}</span>` : ''}${s.es_mia ? '<span class="chip c-blue">Registrada por mí</span>' : ''}</div>
+      <div class="mt-nm">${esc(s.nombre_cliente)}${cpyBtn(s.nombre_cliente)} ${tipoChip(s.tipo)}${s.cartera_id ? `<span class="chip c-gray">${ico('briefcase', 'sm')}${esc(carteraNombre(s.cartera_id) || '')}</span>` : ''}${s.es_mia ? '<span class="chip c-blue">Registrada por mí</span>' : ''}</div>
       <div class="mt-meta">${esc(s.codigo || '')} · ${esc(gestorEstadoTxt(s))} · ${s.estado === 'desembolsada' && s.desembolsado_en ? (esNeg(s) ? 'finalizada ' : 'desembolsada ') + fDate(s.desembolsado_en) : 'desde ' + hace(s.estado_desde || s.creado_en)}</div>
       ${gestorPasos(s)}</div>
     <div class="mt-acc">${s.telefono ? `<a class="mt-b gh ic" href="tel:${telLimpio(s.telefono)}" title="Llamar" data-stop>${ico('phone')}</a>${waUrl(s) ? `<a class="mt-b gh ic" href="${waUrl(s)}" target="_blank" rel="noopener" title="WhatsApp" data-stop>${ico('msg')}</a>` : ''}` : ''}</div></div>`;
@@ -5795,7 +5805,7 @@ function enlazarGs(){
 function gestorDetalle(id){
   const s = G.sols.find(x => x.id === id); if (!s) return;
   dialogo(`<div class="row" style="gap:6px;flex-wrap:wrap">${tipoChip(s.tipo)}${G_FIN[s.estado] ? `<span class="chip c-red">${esc(G_FIN[s.estado])}</span>` : chipS(s)}<span class="spacer"></span><span class="small muted">${esc(s.codigo || '')}</span></div>
-    <h3 style="margin:8px 0 2px">${esc(s.nombre_cliente)}</h3>
+    <h3 style="margin:8px 0 2px">${esc(s.nombre_cliente)}${cpyBtn(s.nombre_cliente)}</h3>
     <div class="small muted">${esc(gestorEstadoTxt(s))} · desde ${hace(s.estado_desde || s.creado_en)}</div>
     ${gestorPasos(s)}
     <dl class="kv" style="margin-top:12px">
@@ -5962,7 +5972,7 @@ function nvCard(r){
   const tono = { cambiado:'gr', solicitud:'vi', acepta:'gr', nointeresa:'rd', gestion:nvVencido(r) ? 'rd' : 'am', solfin:'am', pendiente:'', noaplica:'gy', salio:'gy' }[e] || '';
   const tp = String(r.tipo || '').replace(/^PREST\.\s*/i, '').toLowerCase();
   return `<div class="mt-c ${tono} nv-c" data-nv="${r.id}"><div class="mt-tx">
-      <div class="mt-nm">${esc(r.nombre)}${res ? `<span class="chip ${res[1]}">${res[0]}</span>` : e === 'pendiente' ? '<span class="chip c-gray">Sin gestionar</span>' : ''}${e === 'cambiado' ? '<span class="chip c-green">Cambiado a nivelado</span>' : ''}${e === 'salio' ? '<span class="chip c-gray">Salió de la lista</span>' : ''}${NV.d?.todos && r.cartera_id ? `<span class="chip c-gray">${ico('briefcase', 'sm')}${esc(carteraNombre(r.cartera_id) || r.cartera_txt || '')}</span>` : ''}${+r.mora > 0 ? `<span class="chip c-red">Mora ${rfL0(r.mora)}</span>` : ''}</div>
+      <div class="mt-nm">${esc(r.nombre)}${cpyBtn(r.nombre)}${res ? `<span class="chip ${res[1]}">${res[0]}</span>` : e === 'pendiente' ? '<span class="chip c-gray">Sin gestionar</span>' : ''}${e === 'cambiado' ? '<span class="chip c-green">Cambiado a nivelado</span>' : ''}${e === 'salio' ? '<span class="chip c-gray">Salió de la lista</span>' : ''}${NV.d?.todos && r.cartera_id ? `<span class="chip c-gray">${ico('briefcase', 'sm')}${esc(carteraNombre(r.cartera_id) || r.cartera_txt || '')}</span>` : ''}${+r.mora > 0 ? `<span class="chip c-red">Mora ${rfL0(r.mora)}</span>` : ''}</div>
       <div class="mt-meta">Solo interés ${esc(tp)} · desde ${rfFd(r.fecha)} (${nvMesesTxt(r.meses ?? nvMeses(r.fecha))})${r.dia ? ' · ' + esc(r.dia) : ''}</div>
       <div class="mt-meta">Capital ${rfL0(r.bal)}${r.aplica === 'sin_abono' ? ' (sin abono)' : ` de ${rfL0(r.capital)}`} · intereses ${rfL0(r.cuotas)}${+r.mora > 0 ? ` · mora ${rfL0(r.mora)}` : ''} · <b>total ${L(nvTotal(r))}</b>${r.gestiones ? ` · ${r.gestiones} gestión${r.gestiones > 1 ? 'es' : ''}` : ''}</div>
       ${r.seguimiento_en && ['gestion','pendiente'].includes(e) ? `<div class="mt-why" style="${nvVencido(r) ? 'color:var(--red);font-weight:600' : ''}">${ico('clock', 'sm')} Llamar ${fDT(r.seguimiento_en)}</div>` : ''}
@@ -6282,7 +6292,7 @@ function nvResumenHTML(r, sel, c, dniOk, dias, fpOk){
   return `<div class="nvc-w"><div class="nvc" id="nvCard">
       <div class="nvc-hd"><div class="nvc-logo"><img src="${LOGO_MP_BLANCO}" alt="Más Pisto"></div><div><div class="nvc-t">Nuevo préstamo por cambio de modalidad</div><div class="nvc-st">Plan nivelado · cuota fija</div></div></div>
       <div class="nvc-bd">
-        <div class="nvc-cli"><span>Cliente</span><b>${esc(r.nombre)}</b><small>Identidad: ${dniOk ? esc(RD.fmtId(sel.dni)) : falta}</small></div>
+        <div class="nvc-cli"><span>Cliente</span><b>${conCopiar(r.nombre)}</b><small>Identidad: ${dniOk ? esc(RD.fmtId(sel.dni)) : falta}</small></div>
         <div class="nvc-cuota"><span>Cuota ${c ? NV_FREC_TXT[sel.frec] : 'a pagar'}</span><b>${c ? nvL2(c.cuota) : falta}</b>${c ? `<small>${c.pagos} pagos ${sel.frec === 'Mensual' ? 'mensuales' : 'quincenales'}</small>` : ''}</div>
         <div class="nvc-g">
           <div><span>Monto del préstamo</span><b>${sel.monto > 0 ? nvL2(sel.monto) : falta}</b></div>
@@ -6333,7 +6343,7 @@ function nvSolicitudDlg(r, sel, vista, op = {}){
   // Fechas de pago confirmadas (solo desde la vista del gestor)
   const fpD = sel.fp ? nvDiasDe(sel.fp.d1, sel.frec) : null, fpC = fpD ? nvFechasCambian(nvDiasAntes(r), sel.frec, fpD) : false, comps = fpD ? sel.fp.comps : [];
   const w = dialogo(`<h3 style="margin-top:0">${esc(op.titulo || 'Generar solicitud de cambio a nivelado')}</h3>
-    <div class="nv-res-s"><div><span>Cliente</span><b>${esc(r.nombre)}</b></div><div><span>Identidad</span><b>${esc(RD.fmtId(sel.dni))}</b></div>
+    <div class="nv-res-s"><div><span>Cliente</span><b>${conCopiar(r.nombre)}</b></div><div><span>Identidad</span><b>${esc(RD.fmtId(sel.dni))}</b></div>
       <div><span>Total adeudado</span><b>${L(tot)}</b></div><div><span>Condonación</span><b>${sel.cond ? L(sel.cond) + ' · ' + esc(sel.condNota || '') : 'Ninguna'}</b></div>
       <div><span>Monto del nuevo préstamo</span><b>${L(sel.monto)}</b></div><div><span>Plazo</span><b>${sel.plazo} meses</b></div>
       <div><span>Forma de pago</span><b>${fx.charAt(0).toUpperCase() + fx.slice(1)}</b></div><div><span>Cuota</span><b>${L(c.cuota.toFixed(2))} · ${c.pagos} pagos · tasa ${pctT(c.tasa)}</b></div>
@@ -6398,7 +6408,7 @@ function cmBuscarListado(txt, excluir){
 }
 function cmVista(base){
   const w = document.createElement('div'); w.className = 'sheet nv-vista cm-vista';
-  w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2>${esc(base.nombre)}</h2><span class="chip c-violet">Cambio de modalidad</span></div><div class="body" data-b></div>`;
+  w.innerHTML = `<div class="bar"><button class="back" data-x>←</button><h2>${esc(base.nombre)}</h2>${cpyBtn(base.nombre)}<span class="chip c-violet">Cambio de modalidad</span></div><div class="body" data-b></div>`;
   document.body.appendChild(w); history.pushState({ nv:1 }, ''); S.dlgs = (S.dlgs || []).concat(w);
   const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
   const obs = new MutationObserver(() => { if (!w.isConnected){ obs.disconnect(); document.body.style.overflow = ov; } }); obs.observe(document.body, { childList:true });
@@ -6448,7 +6458,7 @@ function cmVista(base){
     sel.monto = listo() ? abajo100(t - sel.cond) : 0; q('#cmMonto').value = sel.monto ? sel.monto.toFixed(2) : ''; pintarProy();
   };
   const opPrest = (r, on) => { const ocup = cmOcupado(r);
-    return `<button type="button" class="cm-op${on ? ' on' : ''}" data-cmr="${r.id}" ${ocup ? 'disabled' : ''}><span class="nv-rd"></span><div><b>${esc(r.nombre)}</b>
+    return `<button type="button" class="cm-op${on ? ' on' : ''}" data-cmr="${r.id}" ${ocup ? 'disabled' : ''}><span class="nv-rd"></span><div><b>${esc(r.nombre)}${cpyIn(r.nombre)}</b>
       <div class="small muted">${esc(r.tipo || 'Solo interés')} · desembolso ${rfFd(r.fecha)} · original ${rfL0(r.capital)}${r.cartera_id ? ' · ' + esc(carteraNombre(r.cartera_id) || r.cartera_txt || '') : ''}</div>
       <div class="small">${ocup ? `<span style="color:var(--red)">Ya tiene la solicitud ${esc(r.sol.codigo || '')} (${esc(gestorEstadoTxt(nvSol(r.sol)))})</span>` : `Total adeudado <b>${L(nvTotal(r))}</b>`}</div></div></button>`; };
   const pintarPrest = () => {
@@ -7047,10 +7057,10 @@ function cbLado(){
   const pctR = r => r.meta ? r.cob / r.meta * 100 : 0;
   const p7 = d.promesas_7d || {};
   return `<div class="card"><div class="mt-sec" style="margin:0 0 6px">Pagos detectados <small>reporte del ${rfFd(d.fecha_cuotas)}</small></div>
-      ${pagos.length ? pagos.slice(0, 8).map(p => `<div class="cb-feed" data-cbk="${esc(p.k)}"><span class="cb-fd">${ico('check', 'sm')}</span><div><b>${esc(p.nombre)} pagó ${cbL(p.monto)}</b><span>${p.pr ? 'Promesa cumplida' : p.completo ? 'Cuota pagada' : 'Abono'} · ${cbL(p.interes)} de interés</span></div></div>`).join('') + (pagos.length > 8 ? `<div class="small muted">y ${pagos.length - 8} más</div>` : '')
+      ${pagos.length ? pagos.slice(0, 8).map(p => `<div class="cb-feed" data-cbk="${esc(p.k)}"><span class="cb-fd">${ico('check', 'sm')}</span><div><b>${esc(p.nombre)}${cpyBtn(p.nombre)} pagó ${cbL(p.monto)}</b><span>${p.pr ? 'Promesa cumplida' : p.completo ? 'Cuota pagada' : 'Abono'} · ${cbL(p.interes)} de interés</span></div></div>`).join('') + (pagos.length > 8 ? `<div class="small muted">y ${pagos.length - 8} más</div>` : '')
         : '<div class="small muted">Aún no hay pagos detectados. Aparecen cuando se sube el reporte del día y una cuota bajó o salió.</div>'}</div>
     <div class="card"><div class="mt-sec" style="margin:0 0 6px">Promesas para hoy <small>${proms.length} · ${rfL0(cbSum(proms, c => c.pr.monto))}</small></div>
-      ${proms.length ? proms.slice(0, 8).map(c => `<div class="cb-pm" data-cbk="${esc(c.k)}"><span class="cb-pmh">${c.pr.fecha < hoy ? 'Vencida' : c.pr.hora ? String(c.pr.hora).slice(0, 5) : 'Hoy'}</span><div><b>${esc(c.nombre)}</b><span>${c.gHoy ? 'Ya gestionado hoy' : 'Llamar para confirmar'}</span></div><b>${rfL0(c.pr.monto)}</b></div>`).join('')
+      ${proms.length ? proms.slice(0, 8).map(c => `<div class="cb-pm" data-cbk="${esc(c.k)}"><span class="cb-pmh">${c.pr.fecha < hoy ? 'Vencida' : c.pr.hora ? String(c.pr.hora).slice(0, 5) : 'Hoy'}</span><div><b>${esc(c.nombre)}${cpyBtn(c.nombre)}</b><span>${c.gHoy ? 'Ya gestionado hoy' : 'Llamar para confirmar'}</span></div><b>${rfL0(c.pr.monto)}</b></div>`).join('')
         : '<div class="small muted">No hay promesas para hoy.</div>'}
       ${p7.cumplidas || p7.incumplidas ? `<div class="small muted" style="margin-top:6px">Últimos 7 días: ${p7.cumplidas || 0} cumplidas, ${p7.incumplidas || 0} incumplidas.</div>` : ''}</div>
     ${rk.length > 1 ? `<div class="card cb-pod"><div class="cb-pod-h"><div><b>Posición del equipo</b><span>por % de la meta del ciclo</span></div>${pos === 0 ? '<em>Va en primer lugar</em>' : ''}</div>
@@ -7067,7 +7077,7 @@ function cbCard(c){
   const sald = c.prest.reduce((s, p) => s + (+p.bal || 0), 0);
   const amt = c.aldia ? `<b>${cbL(sald)}</b><span>saldo de capital</span>` : `<b>${cbL(c.residual ? c.res : c.ip)}</b><span>${c.residual ? 'saldo residual' : 'interés pendiente'}</span>${c.cp > 0 ? `<span>+ capital ${rfL0(c.cp)}</span>` : ''}`;
   return `<div class="mt-c ${tono} cb-c${c.gHoy ? ' cb-hecho' : ''}" data-cb="${esc(c.k)}"><div class="mt-tx">
-      <div class="mt-nm">${esc(c.nombre)}</div><div class="cb-tags">${cbwChip(c)}${typeof famChip === 'function' ? famChip(c) : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${cbPresChip(c)}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
+      <div class="mt-nm">${esc(c.nombre)}${cpyBtn(c.nombre)}</div><div class="cb-tags">${cbwChip(c)}${typeof famChip === 'function' ? famChip(c) : ''}${c.gHoy ? '<span class="chip c-green">Gestionado hoy</span>' : c.nunca && !c.residual ? '<span class="chip c-red">Nunca gestionado</span>' : ''}${cbPresChip(c)}${hqTxt}${prTxt}${verCart && c.cartera_id ? `<span class="chip c-gray">${esc(cbCN(c.cartera_id) || '')}</span>` : ''}${c.prest.length > 1 ? `<span class="chip c-violet">${c.prest.length} préstamos</span>` : ''}${c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${c.pg.tardios ? `<span class="chip c-amber">${c.pg.tardios} pago${c.pg.tardios > 1 ? 's' : ''} tardío${c.pg.tardios > 1 ? 's' : ''}</span>` : ''}${c.vp ? `<span class="chip c-violet">${ico('pin', 'sm')}Visita ${vsFechaTxt(c.vp.fecha, c.vp.hora)}</span>` : ''}</div>
       <div class="mt-meta">${c.aldia ? '' : cbMedidor(c.nq || c.cuotas.length)}${c.aldia ? 'Sin cuotas pendientes' : `${c.nq} cuota${c.nq === 1 ? '' : 's'}`} · ${atr} · ${c.ins ? 'Insoluto' : c.niv ? 'Nivelado' : 'Solo interés'}</div>
       ${g ? `<div class="mt-meta">Última gestión ${hace(g.en)} · ${esc(CB_RES[g.r]?.[0] || g.r)}${g.autor ? ' · ' + esc(g.autor.split(' ')[0]) : ''}${g.com ? ' · ' + esc(g.com.length > 60 ? g.com.slice(0, 60) + '…' : g.com) : ''}</div>` : ''}</div>
     <div class="cb-amt">${amt}</div>
@@ -7618,7 +7628,7 @@ async function pintarVisitas(){
   const card = v => {
     const c = cli(v.k), cerr = v.estado !== 'pendiente', tarde = !cerr && v.fecha < hoy;
     return `<div class="mt-c vs-c ${tarde ? 'rd' : !cerr && v.fecha === hoy ? 'am' : cerr ? 'gr' : ''}" data-vsk="${esc(v.k)}"><div class="mt-tx">
-        <div class="mt-nm">${esc(cbTitulo(v.nombre))}<span class="chip ${tarde ? 'c-red' : cerr ? VS_EST[v.estado][1] : 'c-violet'}">${cerr ? VS_EST[v.estado][0] : (tarde ? 'Atrasada · ' : '') + vsFechaTxt(v.fecha, v.hora)}</span>${v.cartera_id ? `<span class="chip c-gray">${esc(cbCN(v.cartera_id) || '')}</span>` : ''}${c && !c.residual && !c.aldia ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : ''}</div>
+        <div class="mt-nm">${esc(cbTitulo(v.nombre))}${cpyBtn(cbTitulo(v.nombre))}<span class="chip ${tarde ? 'c-red' : cerr ? VS_EST[v.estado][1] : 'c-violet'}">${cerr ? VS_EST[v.estado][0] : (tarde ? 'Atrasada · ' : '') + vsFechaTxt(v.fecha, v.hora)}</span>${v.cartera_id ? `<span class="chip c-gray">${esc(cbCN(v.cartera_id) || '')}</span>` : ''}${c && !c.residual && !c.aldia ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : ''}</div>
         <div class="mt-meta"><b>${esc(v.motivo)}</b>${v.nota ? ' · ' + esc(v.nota) : ''}</div>
         <div class="mt-meta">${pres ? `Programada por ${esc(v.por || '—')}` : `Para ${esc(v.gestor || '—')} · programada por ${esc(v.por || '—')}`} ${hace(v.en)}${cerr && v.cerrada_en ? ` · ${v.estado === 'hecha' ? 'hecha' : VS_EST[v.estado][0].toLowerCase()} ${hace(v.cerrada_en)}` : ''}</div>
         ${v.estado === 'hecha' ? `<div class="mt-meta">Resultado: <b>${esc(CB_RES[v.res]?.[0] || v.res || '—')}</b>${v.gcom ? ' · ' + esc(v.gcom.length > 90 ? v.gcom.slice(0, 90) + '…' : v.gcom) : ''}</div>` : ''}
@@ -8053,7 +8063,7 @@ async function pintarCobroSup(){
     </div><div class="mt-side">
       <div class="card"><div class="mt-sec" style="margin:0 0 6px">Alertas <small>${alertas.filter(a => a[0] !== 'ok').length}</small></div>
         ${alertas.length ? alertas.map(a => `<div class="cb-al ${a[0]}"${a[4] ? ` data-cbal="${a[4]}"` : ''}><span class="cb-ali">${ico(a[1], 'sm')}</span><div><b>${a[2]}</b><span>${a[3]}</span></div></div>`).join('') : '<div class="small muted">Sin alertas por ahora.</div>'}</div>
-      ${inc.length ? `<div class="card"><div class="mt-sec" style="margin:0 0 6px">Promesas incumplidas sin gestión</div>${inc.slice(0, 10).map(p => `<div class="cb-pm" data-cbk="${esc(p.k)}"><span class="cb-pmh">${rfFd(p.fecha)}</span><div><b>${esc(p.nombre)}</b><span>${esc(p.autor || '')}</span></div><b>${rfL0(p.monto)}</b></div>`).join('')}</div>` : ''}
+      ${inc.length ? `<div class="card"><div class="mt-sec" style="margin:0 0 6px">Promesas incumplidas sin gestión</div>${inc.slice(0, 10).map(p => `<div class="cb-pm" data-cbk="${esc(p.k)}"><span class="cb-pmh">${rfFd(p.fecha)}</span><div><b>${esc(p.nombre)}${cpyBtn(p.nombre)}</b><span>${esc(p.autor || '')}</span></div><b>${rfL0(p.monto)}</b></div>`).join('')}</div>` : ''}
     </div></div>`;
   if ($('#cbsCart')) $('#cbsCart').onchange = e => { f.cart = e.target.value; pintarCobroSup(); };
   if ($('#cbsCob')) $('#cbsCob').onclick = () => cbCobradoDlg();
@@ -8187,7 +8197,7 @@ function cbrPintarOut(){
     const rs = cbrMora(), max = 300;
     out.innerHTML = `<div class="mt-kpis">${k2('Clientes en mora', rs.length.toLocaleString('es-HN'))}${k2('Total en mora', cbL(cbSum(rs, r => r.c.bt)), 'capital + intereses + mora')}${k2('Intereses pendientes', cbL(cbSum(rs, r => r.c.ip)))}${k2('Cargos de mora', cbL(cbSum(rs, r => r.mora)))}</div>
       <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t cbr-t"><thead><tr><th>Cliente</th><th>Cartera</th><th class="num">Cuotas</th><th class="num">Días</th><th class="num">Interés pend.</th><th class="num">Capital pend.</th><th class="num">Mora</th><th class="num">Total</th><th>Última gestión</th></tr></thead>
-      <tbody>${rs.slice(0, max).map(({ c, mora, o }) => `<tr data-cbrk="${esc(c.k)}" class="cbr-row"><td><b>${esc(c.nombre)}</b> ${oChip(o)}${c.pr ? `<div class="small muted">Promesa ${cbL(c.pr.monto)} el ${rfFd(c.pr.fecha)}</div>` : ''}</td><td>${esc(cbCN(c.cartera_id) || '—')}</td><td class="num">${c.nq}</td>
+      <tbody>${rs.slice(0, max).map(({ c, mora, o }) => `<tr data-cbrk="${esc(c.k)}" class="cbr-row"><td><b>${esc(c.nombre)}</b>${cpyBtn(c.nombre)} ${oChip(o)}${c.pr ? `<div class="small muted">Promesa ${cbL(c.pr.monto)} el ${rfFd(c.pr.fecha)}</div>` : ''}</td><td>${esc(cbCN(c.cartera_id) || '—')}</td><td class="num">${c.nq}</td>
         <td class="num" title="${esc(cbrTramoN(c.tramo))}"><span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias}</span></td><td class="num">${cbL(c.ip)}</td><td class="num">${cbL(c.cp)}</td><td class="num">${mora ? cbL(mora) : '—'}</td><td class="num"><b>${cbL(c.bt)}</b></td>
         <td class="small">${c.g ? `${esc(CB_RES[c.g.r]?.[0] || c.g.r)} · ${hace(c.g.en)}` : '<span class="muted">Nunca</span>'}</td></tr>`).join('')}</tbody></table>
       ${rs.length > max ? `<div class="small muted" style="padding:6px 2px">Se muestran los primeros ${max} de ${rs.length}. El Excel trae todos.</div>` : rs.length ? '' : '<div class="empty">Ningún cliente en mora con estos filtros.</div>'}</div>`;
@@ -8227,7 +8237,7 @@ async function cbrCuotas(out, k2, oChip){
   const pct = (a, b) => b ? (a / b * 100).toFixed(1).replace('.0', '') + '%' : '—';
   out.innerHTML = `<div class="mt-kpis">${k2('Cuotas', rs.length.toLocaleString('es-HN'), `${rs.filter(r => r.est === 'pagada').length} pagadas`)}${k2('Monto de las cuotas', cbL(tot), 'capital + intereses + mora')}${k2('Cobrado', cbL(pag), pct(pag, tot) + ' del monto')}${k2('Pendiente de lo vencido', cbL(cbSum(ven, r => r.pend)), `${ven.filter(r => r.est !== 'pagada').length} cuotas vencidas sin pagar completas`, ven.some(r => r.est !== 'pagada') ? '' : 'g')}</div>
     <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t cbr-t"><thead><tr><th>Fecha</th><th>Cliente</th><th>Cartera y modalidad</th><th class="num">Cuota</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Mora</th><th class="num">Pagado${ii('De YIT salen las cuotas del reporte del ciclo (lo pagado se calcula con el balance de ese reporte); de VerifiCrédito, las cuotas de los préstamos con lo pagado al día de hoy.', 'Cómo se calcula lo pagado')}</th><th class="num">Pendiente</th><th>Estado</th></tr></thead>
-    <tbody>${rs.slice(0, max).map(r => `<tr><td>${rfFd(r.f)}</td><td><b>${esc(r.nombre)}</b> ${oChip(r.o)}</td><td>${esc(cbCN(r.cart) || '—')}<div class="small muted">${esc(cbMod(r.mod))}</div></td><td class="num">${r.n ?? '—'}</td><td class="num">${cbL(r.cap)}</td><td class="num">${cbL(r.i)}</td><td class="num">${r.mora ? cbL(r.mora) : '—'}</td><td class="num">${cbL(r.pag)}</td><td class="num"><b>${cbL(r.pend)}</b></td><td><span class="chip ${CBR_EST[r.est][1]}" ${r.en ? `title="Pagada el ${rfFd(r.en)}"` : ''}>${CBR_EST[r.est][0]}</span></td></tr>`).join('')}</tbody></table>
+    <tbody>${rs.slice(0, max).map(r => `<tr><td>${rfFd(r.f)}</td><td><b>${esc(r.nombre)}</b>${cpyBtn(r.nombre)} ${oChip(r.o)}</td><td>${esc(cbCN(r.cart) || '—')}<div class="small muted">${esc(cbMod(r.mod))}</div></td><td class="num">${r.n ?? '—'}</td><td class="num">${cbL(r.cap)}</td><td class="num">${cbL(r.i)}</td><td class="num">${r.mora ? cbL(r.mora) : '—'}</td><td class="num">${cbL(r.pag)}</td><td class="num"><b>${cbL(r.pend)}</b></td><td><span class="chip ${CBR_EST[r.est][1]}" ${r.en ? `title="Pagada el ${rfFd(r.en)}"` : ''}>${CBR_EST[r.est][0]}</span></td></tr>`).join('')}</tbody></table>
     ${rs.length > max ? `<div class="small muted" style="padding:6px 2px">Se muestran las primeras ${max} de ${rs.length}. El Excel trae todas.</div>` : rs.length ? '' : '<div class="empty">No hay cuotas en esas fechas.</div>'}
     </div>`;
 }
@@ -8301,7 +8311,7 @@ function chiPintar(){
   const fila = g => { const pr = g.pr;
     const det = [cbCN(g.cartera_id), g.dias != null ? (g.dias ? `${g.dias} días de atraso` : 'sin atraso') : '', g.interes ? `interés pendiente ${rfL0(g.interes)}` : '',
       g.pm ? `pagó ${cbL(g.pm)} el ${rfFd(g.pf)}` : '', pr ? `promesa ${rfL0(pr.monto)} para el ${rfFd(pr.fecha)} (${(CB_PR_EST[pr.estado]?.[0] || pr.estado).toLowerCase()})` : ''].filter(Boolean).join(' · ');
-    return `<div class="cb-hrow ${cbResCls(g.r)}"><div class="h1"><b${clis.has(g.k) ? ` data-cbk="${esc(g.k)}"` : ''}>${esc(g.nombre)}</b><span class="chip ${CB_RES[g.r]?.[1] || 'c-gray'}">${esc(CB_RES[g.r]?.[0] || g.r)}</span><span class="chip c-gray">${esc(CB_CANAL_TODOS[g.canal]?.[0] || g.canal)}</span></div>
+    return `<div class="cb-hrow ${cbResCls(g.r)}"><div class="h1"><b${clis.has(g.k) ? ` data-cbk="${esc(g.k)}"` : ''}>${esc(g.nombre)}</b>${cpyBtn(g.nombre)}<span class="chip ${CB_RES[g.r]?.[1] || 'c-gray'}">${esc(CB_RES[g.r]?.[0] || g.r)}</span><span class="chip c-gray">${esc(CB_CANAL_TODOS[g.canal]?.[0] || g.canal)}</span></div>
       <div class="h2">${fDT(g.en)}${g.autor ? ' · ' + esc(g.autor) : ''}${det ? ' · ' + esc(det) : ''}</div>${g.com ? `<p>${esc(g.com)}</p>` : ''}</div>`; };
   out.innerHTML = `<div class="mt-kpis">${k('Gestiones', h.total || 0, `${rfFd(h.desde)} al ${rfFd(h.hasta)}`)}${k('Clientes gestionados', h.clientes || 0)}
       ${k('Contacto efectivo', h.total ? Math.round(nCon / h.total * 100) + '%' : '—', `${nCon} de ${h.total || 0} gestiones`)}${k('Pagos reportados', rfL0(h.pagos?.monto || 0), `${h.pagos?.n || 0} gestiones "Ya pagó"`, h.pagos?.n ? 'g' : '')}</div>
@@ -8623,14 +8633,14 @@ function recorridoHTML(){
       : e === 'en_camino' ? `<button class="mt-b" data-vp="llegada" data-vi="${i.item}" data-vs="${s.id}">${ico('pin')}Llegué</button>`
       : `<button class="mt-b ok" data-vp="completar" data-vi="${i.item}" data-vs="${s.id}">${ico('check')}Verificación completada</button>`;
     return `<div class="rc-p ${e}"><div class="rc-n">${n}</div><div class="rc-tx"><div class="rc-t">${ico(lugIco(i.item), 'sm')}<b>${lugTx(i.item)}</b></div>
-      <div class="rc-cli">${esc(s.nombre_cliente)}</div>
+      <div class="rc-cli">${esc(s.nombre_cliente)}${cpyBtn(s.nombre_cliente)}</div>
       <div class="small muted">${esc(donde(s, i.item) || (i.item === 'entrega_efectivo' ? 'En la visita al cliente' : 'Sin sector registrado'))}</div><div class="small rc-est">${est}</div>${i.item === 'domicilio' && visitaDe(s) && visitaDe(s).k !== 'sin' ? `<div class="small" style="color:var(--blue,#1d6fe0)">${ico('cal', 'sm')}Visita: ${esc(visitaDe(s).txt)}</div>` : ''}</div>
       <div class="mt-acc">${i.item !== 'entrega_efectivo' ? nav(s, i.item) : ''}${acc}</div></div>`;
   };
   const hechas = vh.slice().reverse(), yo = S.me?.id;
   const cerrar = [...new Set(ps.map(p => p.s))].filter(s => s.verificador_id === yo && ps.filter(p => p.s === s).every(p => p.i.completado && !p.i._sin)).map(s => {
     const it = (S.detCache?.[s.id]?.items || S.recItems?.[s.id] || []).filter(i => itemAplica(s, i.item) && !i.completado);
-    return `<div class="rc-cerrar"><div class="rc-tx"><b>${esc(s.nombre_cliente)}</b><div class="small muted">${it.length ? 'Falta marcar: ' + esc(it.map(i => ITEM[i.item] || i.item).join(', ')) : 'Visitas hechas'}</div></div>
+    return `<div class="rc-cerrar"><div class="rc-tx"><b>${esc(s.nombre_cliente)}</b>${cpyBtn(s.nombre_cliente)}<div class="small muted">${it.length ? 'Falta marcar: ' + esc(it.map(i => ITEM[i.item] || i.item).join(', ')) : 'Visitas hechas'}</div></div>
       <button class="mt-b ok" data-rab="${s.id}">${ico('check')}Cerrar verificación</button></div>`; }).join('');
   return `<div class="rc"><div class="rc-hd"><div><b>Mi recorrido de hoy</b><div class="small muted">${pend.length ? `Le quedan <b>${pend.length}</b> parada${pend.length > 1 ? 's' : ''}` : 'Recorrido completo'} · ${hechasHoy} hecha${hechasHoy === 1 ? '' : 's'}</div></div>
       <div class="rc-pct">${total ? Math.round(hechasHoy / total * 100) : 0}%</div></div>
@@ -8848,7 +8858,7 @@ async function pintarRuta(recargar){
     const dist = pt && prev ? fKm(distKm(prev, pt)) + ' desde la parada anterior' : '', zn = pt ? rtZonaNombre(pt) : '';
     return `<div class="rt-p ${p.estado}" data-rtp="${p.id}">
       <div class="rt-num" style="--c:${rtColor(c, p.estado)}">${nItem(p)}</div>
-      <div class="rt-pb"><div class="rt-pt"><b data-rtficha="${esc(p.k)}">${esc(cbTitulo(p.nombre))}</b><span class="chip c-gray">${RT_TIPO[p.tipo][0]}</span>${c && !c.residual ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : c?.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${pt ? zrChipPt(pt) : ''}${p.estado !== 'pendiente' ? `<span class="chip ${RT_EST[p.estado][1]}">${RT_EST[p.estado][0]}${p.cerrada ? ' ' + horaC(p.cerrada) : p.llegada ? ' ' + horaC(p.llegada) : ''}</span>` : ''}</div>
+      <div class="rt-pb"><div class="rt-pt"><b data-rtficha="${esc(p.k)}">${esc(cbTitulo(p.nombre))}</b>${cpyBtn(cbTitulo(p.nombre))}<span class="chip c-gray">${RT_TIPO[p.tipo][0]}</span>${c && !c.residual ? `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 7 ? 'c-amber' : 'c-blue'}">${c.dias} días de atraso</span>` : c?.residual ? '<span class="chip c-gray">Saldo residual</span>' : ''}${pt ? zrChipPt(pt) : ''}${p.estado !== 'pendiente' ? `<span class="chip ${RT_EST[p.estado][1]}">${RT_EST[p.estado][0]}${p.cerrada ? ' ' + horaC(p.cerrada) : p.llegada ? ' ' + horaC(p.llegada) : ''}</span>` : ''}</div>
         <div class="small ${lugar ? '' : 'muted'}">${lugar ? esc(lugar) : 'Sin ciudad ni sector'}${zn ? ' · zona ' + esc(zn) : ''}${pt ? (pt.ok ? '' : ' · coordenadas sugeridas') : ' · <b class="cb-err">sin coordenadas</b>'}${dist ? ' · ' + dist : ''}</div>
         ${c ? `<div class="small">Interés pendiente <b>${cbL(c.ip)}</b> · total en mora ${cbL(c.bt)}${c.pr ? ` · promesa ${cbL(c.pr.monto)} para el ${rfFd(c.pr.fecha)}` : ''}</div>` : '<div class="small muted">Ya no aparece en el último reporte de cuotas.</div>'}
         <div class="rt-pa">${mia && p.estado === 'pendiente' ? `<button class="mt-b" data-rta="llegue">${ico('pin', 'sm')}Llegué</button>` : ''}
@@ -9007,7 +9017,7 @@ async function rtSugerirDlg(){
       ${S2.v === 'sin' ? `<div class="small muted" style="margin-bottom:6px">Sin coordenadas guardadas${ii('Estos clientes no tienen coordenadas guardadas ni en la solicitud. Cópielas del otro sistema o tómelas en la visita, y quedan guardadas para siempre.', 'Sin coordenadas')}</div>` : ''}
       ${S2.v === 'con' && lista.length ? `<div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap"><button class="mt-b gh" id="sg10">Marcar los 10 primeros</button><button class="mt-b gh" id="sg0">Desmarcar todos</button></div>` : ''}
       <div class="rt-sgl">${lista.length ? lista.slice(0, 150).map(x => `<label class="rt-sgi">${S2.v === 'con' ? `<input type="checkbox" data-sgk="${esc(x.c.k)}" ${S2.sel.has(x.c.k) ? 'checked' : ''}>` : ''}
-          <div class="rt-pb"><div class="rt-pt"><b>${esc(cbTitulo(x.c.nombre))}</b><span class="chip ${x.c.dias > 60 ? 'c-red' : 'c-amber'}">${x.c.dias} días</span>${x.pt ? `<span class="chip c-gray">${RT_TIPO[x.t][0]}</span>` : ''}${x.dist != null ? `<span class="chip c-blue">${fKm(x.dist)}</span>` : ''}</div>
+          <div class="rt-pb"><div class="rt-pt"><b>${esc(cbTitulo(x.c.nombre))}</b>${cpyBtn(cbTitulo(x.c.nombre))}<span class="chip ${x.c.dias > 60 ? 'c-red' : 'c-amber'}">${x.c.dias} días</span>${x.pt ? `<span class="chip c-gray">${RT_TIPO[x.t][0]}</span>` : ''}${x.dist != null ? `<span class="chip c-blue">${fKm(x.dist)}</span>` : ''}</div>
             <div class="small muted">${esc(rtLugar(x.c.k, x.t) || 'Sin ciudad ni sector')}${x.pt && rtZonaNombre(x.pt) ? ' · zona ' + esc(rtZonaNombre(x.pt)) : ''} · interés pendiente ${cbL(x.c.ip)}${x.uv ? ` · última visita ${rfFd(String(x.uv).slice(0, 10))}` : ' · nunca visitado'}</div></div>
           ${S2.v === 'sin' ? `<button type="button" class="mt-b gh" data-sgub="${esc(x.c.k)}">${ico('pin', 'sm')}Agregar ubicación</button>` : ''}</label>`).join('') : `<div class="empty">${S2.v === 'con' ? 'No hay clientes para sugerir con ubicación.' : 'Todos los clientes sugeridos tienen ubicación.'}</div>`}</div>
       ${S2.v === 'con' ? `<div class="rt-sgf"><div><b>${S2.sel.size}</b> seleccionado${S2.sel.size === 1 ? '' : 's'} · interés pendiente ${rfL0(selIp)}</div><button class="btn pri" id="sgOk" ${S2.sel.size ? '' : 'disabled'}>${ico('route', 'sm')} Agregar a mi ruta</button></div>` : ''}`;
@@ -9118,7 +9128,7 @@ function rtZonasPintar(){
       <div class="zn-lista">${ciud.map(c => fila(c) + sect(c.id).map(s => fila(s, true)).join('') + (!cred && st('f' + c.id).n && sect(c.id).length ? `<div class="zn-f sub fuera"><i></i><div class="zn-fb"><b>Fuera de los sectores</b><span>${linea(st('f' + c.id))}</span></div></div>` : '')).join('')}${zrAreasHTML(fila)}</div>
       ${sel && cred ? zrDetCredHTML(sel) : sel ? `<div class="card zn-det"><div class="mt-sec" style="margin:0 0 8px">${esc(sel.nombre)} <small>clientes en mora con ubicación dentro de la zona</small></div>
         ${sS.n ? `<div class="rt-ub" style="margin:0 0 8px"><button class="mt-b" id="znTodos">${ico('route', 'sm')}Agregar todos a mi ruta (${sS.n})</button><button class="mt-b gh" id="znElegir">${ico('checksq', 'sm')}Elegir clientes</button>${sS.d30 ? `<button class="mt-b gh" id="znRuta">Solo los de ${S3.minD}+ días (${sS.d30})</button>` : ''}</div>
-          <div class="zn-cl">${sS.cl.slice().sort((a, b) => b.dias - a.dias).map(c => `<button class="zn-c" data-znf="${esc(c.k)}"><b>${esc(cbTitulo(c.nombre))}</b><span class="chip ${c.dias > 90 ? 'c-red' : c.dias > 30 ? 'c-amber' : 'c-blue'}">${c.dias} días</span><span class="small muted">${cbL(c.ip)}</span></button>`).join('')}</div>` : '<div class="small muted">No hay clientes en mora con ubicación dentro de esta zona.</div>'}
+          <div class="zn-cl">${sS.cl.slice().sort((a, b) => b.dias - a.dias).map(c => `<button class="zn-c" data-znf="${esc(c.k)}"><b>${esc(cbTitulo(c.nombre))}${cpyIn(cbTitulo(c.nombre))}</b><span class="chip ${c.dias > 90 ? 'c-red' : c.dias > 30 ? 'c-amber' : 'c-blue'}">${c.dias} días</span><span class="small muted">${cbL(c.ip)}</span></button>`).join('')}</div>` : '<div class="small muted">No hay clientes en mora con ubicación dentro de esta zona.</div>'}
         ${zrDetExtraHTML(sel)}
         ${sel.por ? `<div class="small muted" style="margin-top:8px">Dibujada por ${esc(sel.por)} · ${hace(sel.en)}</div>` : ''}</div>` : ''}`;
   }
@@ -10854,7 +10864,7 @@ function coincidencias(s, clic = false){
     const tag = clic && o.id > 0 ? 'button' : 'div';
     return `<${tag} class="coin-it ${tono(o.estado)}"${tag === 'button' ? ` type="button" data-coin="${o.id}" title="Abrir ${esc(o.codigo || '')}"` : ''}>
       <div class="coin-l1"><b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span><span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span>${tag === 'button' ? `<span class="coin-ir">${ico('chevR')}</span>` : ''}</div>
-      ${h.nom ? '' : `<div class="coin-nm">${esc(o.nombre_cliente || '')}</div>`}
+      ${h.nom ? '' : `<div class="coin-nm">${esc(o.nombre_cliente || '')}${cpyBtn(o.nombre_cliente)}</div>`}
       <div class="coin-n"><span>${esc(et)}:</span> ${nota ? esc(nota) : '<i>sin nota</i>'}</div>${solo}</${tag}>`;
   };
   return `<div class="coin"><div class="coin-h">Coincidencias (${hits.length})</div>${hits.slice(0, 8).map(item).join('')}${hits.length > 8 ? `<div class="coin-s">y ${hits.length - 8} más</div>` : ''}</div>`;
@@ -11144,7 +11154,7 @@ function hsPartes(c){
 function hsItem(c){
   const P = hsPartes(c);
   return `<div class="coin-it ${P.tono}">
-    <div class="coin-l1"><b>${esc(c.nombre)}</b><span class="coin-e">${esc(c.fuente_nombre)}</span>${P.marcas}${P.fecha}</div>
+    <div class="coin-l1"><b>${esc(c.nombre)}</b>${cpyBtn(c.nombre)}<span class="coin-e">${esc(c.fuente_nombre)}</span>${P.marcas}${P.fecha}</div>
     ${P.porH}${P.cuerpo}
   </div>`;
 }
@@ -11166,7 +11176,7 @@ function hsGrupo(g){
   const ps = g.map(hsPartes), tono = ps.some(p => p.tono === 'rojo') ? 'rojo' : ps.some(p => p.tono === 'verde') ? 'verde' : 'amar';
   const nom = (g.find(c => c.por_dni || c.por_nombre) || g[0]).nombre, porIgual = ps.every(p => p.porH === ps[0].porH);
   return `<div class="coin-it ${tono} hs-g">
-    <div class="coin-l1"><b>${esc(nom)}</b><span class="hs-gn">${g.length} sistemas</span></div>${porIgual ? ps[0].porH : ''}
+    <div class="coin-l1"><b>${esc(nom)}</b>${cpyBtn(nom)}<span class="hs-gn">${g.length} sistemas</span></div>${porIgual ? ps[0].porH : ''}
     ${g.map((c, i) => `<div class="hs-sis ${ps[i].tono}"><div class="coin-l1"><span class="coin-e">${esc(c.fuente_nombre)}</span>${ps[i].marcas}${ps[i].fecha}</div>${porIgual ? '' : ps[i].porH}${ps[i].cuerpo}</div>`).join('')}
   </div>`;
 }
@@ -17294,8 +17304,8 @@ function waItem(c){
   const pre = c.ultimo_autor === 'bot' ? 'Bot: ' : c.ultimo_autor === 'asesor' ? 'Asesor: ' : '';
   return `<button class="wa-it${k ? ' ' + k : ''}${WA.sel === c.telefono ? ' on' : ''}${c.no_leidos ? ' nl' : ''}" data-wa="${esc(c.telefono)}" data-v="${esc(c.ultimo_en || '')}">
     <div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(nom))}</div>
-    <div class="wa-it-t">${cli ? `<div class="wa-it-1"><b class="wa-it-nc">${esc(cli)}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
-      <div class="wa-it-telc">${esc(waTelFmt(c.telefono))}</div>` : `<div class="wa-it-1"><b>${esc(nom)}${(c.nombre_cliente || '').trim() ? `<small class="wa-it-tel">${esc(waTelFmt(c.telefono))}</small>` : ''}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>`}
+    <div class="wa-it-t">${cli ? `<div class="wa-it-1"><b class="wa-it-nc">${esc(cli)}${cpyIn(cli)}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
+      <div class="wa-it-telc">${esc(waTelFmt(c.telefono))}</div>` : `<div class="wa-it-1"><b>${esc(nom)}${(c.nombre_cliente || '').trim() ? cpyIn(nom) : ''}${(c.nombre_cliente || '').trim() ? `<small class="wa-it-tel">${esc(waTelFmt(c.telefono))}</small>` : ''}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>`}
       <div class="wa-it-2"><span>${esc(pre + waUbiCorto(c.ultimo_texto).replace(/\s+/g, ' ').slice(0, 90))}</span>${c.no_leidos ? `<i class="wa-nl" aria-label="${c.no_leidos} sin leer">${c.no_leidos}</i>` : ''}</div>
       <div class="wa-it-3"><span class="chip ${cl}">${esc(et)}</span>${typeof wavChips === 'function' ? wavChips(c) : ''}${waCoinChip(c)}${typeof wavEsperaChip === 'function' ? wavEsperaChip(c) : (() => { const e = waEspera(c); return e >= 300 ? `<span class="chip ${e >= 900 ? 'c-red' : 'c-amber'}" title="Tiempo en horario laboral desde su último mensaje">Espera ${waDur(e)}</span>` : ''; })()}${c.ultimo_autor !== 'cliente' && typeof segChip === 'function' ? segChip(c) : ''}</div></div></button>`;
 }
@@ -17426,7 +17436,7 @@ function waChat(tel){
     + (waAlBotOk(tel, c) ? `<button class="wa-albot" data-waac="al_bot" title="El bot le manda su saludo con las preguntas del filtro y sigue la conversación">${ico('bot','sm')}Al bot</button>` : '');
   return `<div class="wa-chat-h"><button class="wa-ib wa-back" data-waback aria-label="Volver a los chats">${ico('chevL')}</button>
       <div class="av" style="background:${avColor(tel)}">${esc(iniciales(nom))}</div>
-      <div class="wa-chat-t"${conPf ? ` data-wapfa role="button" tabindex="0" title="${emp ? 'Ver el registro del empleado' : 'Ver el perfil del cliente'}"` : ''}>${cliH ? `<b class="wa-chat-nc">${esc(cliH)}</b><small class="wa-chat-telc">${esc(waTelFmt(tel))}</small>` : `<b>${esc(nomWa && !(c.nombre_cliente || '').trim() ? nomWa : nom)}</b>`}<small${cliH ? ' class="wa-chat-q"' : ''}>${cliH ? '' : (c.nombre_cliente || '').trim() || nomWa ? esc(waTelFmt(tel)) + ' · ' : ''}${esc(quien)}</small></div>
+      <div class="wa-chat-t"${conPf ? ` data-wapfa role="button" tabindex="0" title="${emp ? 'Ver el registro del empleado' : 'Ver el perfil del cliente'}"` : ''}>${cliH ? `<b class="wa-chat-nc">${esc(cliH)}</b>${cpyBtn(cliH)}<small class="wa-chat-telc">${esc(waTelFmt(tel))}</small>` : `<b>${esc(nomWa && !(c.nombre_cliente || '').trim() ? nomWa : nom)}</b>${(c.nombre_cliente || '').trim() || nomWa ? cpyBtn(nomWa && !(c.nombre_cliente || '').trim() ? nomWa : nom) : ''}`}<small${cliH ? ' class="wa-chat-q"' : ''}>${cliH ? '' : (c.nombre_cliente || '').trim() || nomWa ? esc(waTelFmt(tel)) + ' · ' : ''}${esc(quien)}</small></div>
       ${waNavHTML(tel)}
       ${acc ? `<span class="wa-acc">${acc}</span>` : ''}
       ${conPf ? `<button class="wa-ib wa-pfb" data-wapfa aria-label="Ver el perfil del cliente" title="Perfil del cliente">${ico('idcard')}</button>` : ''}
@@ -18199,7 +18209,7 @@ function waReqLista(pf, tel){
 function waContacto(c){
   const nc = (c.nombre_cliente || '').trim(), wa = waNomWa(c), nom = waNomV(c);
   return `<div class="wa-ct"><div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(nom))}</div>
-    <div class="wa-ct-t"><b>${esc(nc || wa || 'Sin nombre')}</b><span>${esc(waTelFmt(c.telefono))}</span>${nc && wa && norm(wa) !== norm(nc) ? `<span class="wa-ct-wa">En WhatsApp: ~${esc(wa)}</span>` : ''}</div></div>
+    <div class="wa-ct-t"><b>${esc(nc || wa || 'Sin nombre')}${cpyBtn(nc || wa)}</b><span>${esc(waTelFmt(c.telefono))}</span>${nc && wa && norm(wa) !== norm(nc) ? `<span class="wa-ct-wa">En WhatsApp: ~${esc(wa)}</span>` : ''}</div></div>
     <div class="wa-ct-b"><button class="btn sm ghost" data-wanom>${ico('edit','sm')}${nc ? 'Cambiar nombre' : 'Poner nombre'}</button><button class="btn sm ghost" data-wavcf>${ico('user','sm')}Guardar en contactos</button></div>`;
 }
 // Contacto en formato vCard: el teléfono lo abre en Contactos para guardarlo

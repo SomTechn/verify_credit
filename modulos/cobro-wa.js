@@ -124,7 +124,7 @@ function cbwBurbuja(m, g){
 function cbwChatHTML(c){
   const d = CBW.chat[c.k];
   const tels = d?.tels || [];
-  const cab = `<div class="cbw-h1">${cbwAvatar(c)}<div class="cbw-ht"><b>${esc(cbTitulo(c.nombre))}</b>
+  const cab = `<div class="cbw-h1">${cbwAvatar(c)}<div class="cbw-ht"><b>${esc(cbTitulo(c.nombre))}${cpyBtn(cbTitulo(c.nombre))}</b>
       <small>${d?.tel ? esc(telFmt(d.tel)) : c.tel ? esc(c.tel) : 'Sin teléfono'} · ${d ? d.propio ? 'desde su número de cobro ' + esc(d.numero || '') : d.atendido_por ? (d.atendido_por === S.me?.id ? 'a su cargo' : 'lo atiende ' + esc((d.atendido_nombre || '').split(' ')[0] || 'otro usuario')) : 'lo atiende el bot' : 'cargando…'}</small></div>
       ${tels.length > 1 ? `<label class="sr" for="cbwTel">Teléfono del chat</label><select id="cbwTel" class="cbw-tel">${tels.map(t => `<option value="${t}"${t === d.tel ? ' selected' : ''}>${esc(telFmt(t))}</option>`).join('')}</select>` : ''}</div>`;
   if (!d) return `<div class="card cbw">${cab}<div class="cbw-ms"><div class="cbw-vacio">Cargando el chat…</div></div></div>`;
@@ -218,7 +218,7 @@ function cbwListaHTML(kAct){
     const e = cbwEstado(c), atr = c.aldia ? 'Al día' : c.residual ? 'Residual' : c.dias === 0 ? 'Vence hoy' : `${c.dias} d`;
     const rojo = !c.aldia && !c.residual && c.dias > 25;   // (23-dic-2026, Somar) en rojo con más de 25 días de atraso
     return `<button class="cbw-li${c.k === kAct ? ' on' : ''}${c.gHoy ? ' hecho' : ''}${rojo ? ' rojo' : ''}" data-cbwli="${esc(c.k)}">${cbwAvatar(c, 'sm')}
-      <span class="cbw-lt"><b>${esc(cbTitulo(c.nombre))}</b><span><em class="cbw-atr">${esc(atr)}</em> · ${rfL0(c.residual ? c.res : c.ip)}${c.pr ? ' · promesa' : ''}${typeof famChip === 'function' ? famChip(c, true) : ''}</span></span>
+      <span class="cbw-lt"><b>${esc(cbTitulo(c.nombre))}${cpyIn(cbTitulo(c.nombre))}</b><span><em class="cbw-atr">${esc(atr)}</em> · ${rfL0(c.residual ? c.res : c.ip)}${c.pr ? ' · promesa' : ''}${typeof famChip === 'function' ? famChip(c, true) : ''}</span></span>
       ${e === 'respondio' ? '<i class="cbw-ld g" title="Respondió"></i>' : e === 'enviado' ? '<i class="cbw-ld t" title="Recordatorio enviado"></i>' : c.gHoy ? '<i class="cbw-ld" title="Gestionado hoy"></i>' : ''}</button>`;
   }).join('');
 }
@@ -330,7 +330,7 @@ function cbwElegirDlg(id){
   const ids = cbAlcance(), cls = (CB.d?.clientes || []).filter(c => !ids || ids.includes(c.cartera_id));
   const sug = cbwSugeridos(x);
   const li = c => `<button class="cbw-li" data-cbwe="${esc(c.k)}"><span class="cbw-av sm" style="background:${avColor(c.k)}">${esc(iniciales(cbTitulo(c.nombre)))}</span>
-      <span class="cbw-lt"><b>${esc(cbTitulo(c.nombre))}</b><span>${c.tel ? esc(c.tel) + ' · ' : ''}${esc(cbCN(c.cartera_id) || '')}${c.ip ? ' · ' + rfL0(c.ip) : ''}</span></span></button>`;
+      <span class="cbw-lt"><b>${esc(cbTitulo(c.nombre))}${cpyIn(cbTitulo(c.nombre))}</b><span>${c.tel ? esc(c.tel) + ' · ' : ''}${esc(cbCN(c.cartera_id) || '')}${c.ip ? ' · ' + rfL0(c.ip) : ''}</span></span></button>`;
   const w = dialogo(`<h3 style="margin-top:0">¿De qué cliente es este pago?${ii(`Elija el cliente de su lista de Cobro al que se le va a postear. Sirve cuando lo reenvía un empleado o cuando el cliente escribe desde otro número. Si lo mandó un cliente desde su propio número, el pago es de ese cliente aunque la cuenta que pagó sea de otra persona.${x.depositante ? ' Arriba salen los clientes que coinciden con quien depositó.' : ''}`, 'Elegir cliente')}</h3>
     <div class="small muted">${x.monto ? cbL(x.monto) + ' · ' : ''}${x.depositante ? 'Depositó ' + esc(x.depositante) : 'Sin nombre de quien depositó'}</div>
     ${sug.length ? `<div class="mt-sec" style="margin:12px 0 4px">Coinciden con quien depositó</div><div class="cbb-al">${sug.map(li).join('')}</div>` : x.depositante && x.remitente !== 'cliente' ? `<div class="small muted" style="margin-top:8px">Nadie de su lista coincide con quien depositó.</div>` : ''}

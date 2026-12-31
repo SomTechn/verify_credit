@@ -82,7 +82,7 @@ async function solChatVer(s){
   const tel = schTel(s); if (!tel) return toast('La solicitud no tiene teléfono', true);
   SCH.tel = tel; SCH.msjs = []; SCH.ver = 'todo';
   const w = dialogo(`<div class="sch-h"><div class="av" style="background:${avColor(tel)}">${esc(iniciales(s.nombre_cliente || ''))}</div>
-      <div class="sch-t"><b>${esc(s.nombre_cliente || '')}</b><small>${esc(telFmt ? telFmt(tel.slice(-8)) : tel)} · ${esc(s.codigo || '')}</small></div>
+      <div class="sch-t"><b>${esc(s.nombre_cliente || '')}${cpyBtn(s.nombre_cliente)}</b><small>${esc(telFmt ? telFmt(tel.slice(-8)) : tel)} · ${esc(s.codigo || '')}</small></div>
       <button type="button" class="wa-ib" id="schAct" aria-label="Actualizar el chat" title="Actualizar">${ico('refresh')}</button>
       <button type="button" class="btn sm wa-ir" id="schIr">${ico('msg', 'sm')}Ir al chat</button>${ii('Los últimos ' + SCH_LIM + ' mensajes. Puede escribirle al cliente desde aquí, dentro de la ventana de 24 h de WhatsApp. Los mensajes nuevos del cliente se ven al tocar Actualizar. Para marcar documentos o cerrar el caso, toque «Ir al chat».', 'Chat del cliente')}
       <button type="button" class="wa-ib" data-close aria-label="Cerrar el chat">${ico('x')}</button></div>

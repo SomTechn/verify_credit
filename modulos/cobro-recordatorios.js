@@ -69,7 +69,7 @@ async function crgDlg(g){
   try { mot = ls.length ? await rpc('cobro_rec_previa', { p_grupo:g, p_items:ls.map(c => ({ k:c.k })) }) || {} : {}; }
   catch(e){ w.querySelector('.crg-dl').innerHTML = `<div class="alert err">${esc(errMsg(e))}</div>`; return; }
   const si = ls.filter(c => !mot[c.k] && cbwPlantilla(c)), no = ls.filter(c => mot[c.k] || !cbwPlantilla(c));
-  const fila = c => `<tr><td><b>${esc(cbTitulo(c.nombre))}</b><div class="small muted">${esc(c.tel || '')}${!cbSoyGestor() && cbCN(c.cartera_id) ? ' · ' + esc(cbCN(c.cartera_id)) : ''}</div></td>
+  const fila = c => `<tr><td><b>${esc(cbTitulo(c.nombre))}</b>${cpyBtn(cbTitulo(c.nombre))}<div class="small muted">${esc(c.tel || '')}${!cbSoyGestor() && cbCN(c.cartera_id) ? ' · ' + esc(cbCN(c.cartera_id)) : ''}</div></td>
     <td>${c.dias ? `<span class="chip ${c.dias > CBW_GRACIA ? 'c-red' : 'c-amber'}">${c.dias} d</span>` : '<span class="chip c-blue">Hoy</span>'}</td><td class="num">${rfL0(c.bt || c.res)}</td>
     <td class="small">${mot[c.k] ? esc(mot[c.k]) : CBW_PLANT_TXT[cbwPlantilla(c)] || 'Sin plantilla'}${mot[c.k] === 'Pidió que no le escriban' ? ` <button type="button" class="crg-lk" data-crginc="${esc(c.k)}">Volver a incluir</button>` : ''}</td></tr>`;
   const t = (rows, cab) => `<table class="t crg-tb"><thead><tr><th>Cliente</th><th>Atraso</th><th class="num">Monto</th><th>${cab}</th></tr></thead><tbody>${rows.map(fila).join('')}</tbody></table>`;
@@ -109,7 +109,7 @@ async function crgAvanceDlg(g0){
       <div class="cb-fila crg-gs">${[['', 'Todos'], ...Object.entries(CRG_G).map(([k, v]) => [k, v[0]])].map(([k, t]) => `<button type="button" data-g="${k}" class="${g === k ? 'on' : ''}">${t} <b>${crgHoyItems(k).length}</b></button>`).join('')}</div>
       <div class="crg-bar"><i style="width:${q.tot ? (q.env + q.err + q.omi) / q.tot * 100 : 0}%"></i></div>
       <div class="small">${q.env} enviados · ${q.pend} en cola · ${q.omi} no se enviaron${q.err ? ` · <b class="cb-err">${q.err} con error</b>` : ''}</div>
-      ${ls.length ? `<div class="crg-sc"><table class="t crg-tb"><thead><tr><th>Cliente</th><th>Grupo</th><th>Estado</th></tr></thead><tbody>${ls.slice().reverse().map(x => `<tr><td><b>${esc(cbTitulo(x.nombre || x.k))}</b>${x.modo === 'auto' ? ' <span class="chip c-teal">Automático</span>' : ''}</td><td class="small">${esc(CRG_G[x.grupo]?.[0] || x.grupo)}</td>
+      ${ls.length ? `<div class="crg-sc"><table class="t crg-tb"><thead><tr><th>Cliente</th><th>Grupo</th><th>Estado</th></tr></thead><tbody>${ls.slice().reverse().map(x => `<tr><td><b>${esc(cbTitulo(x.nombre || x.k))}</b>${x.nombre ? cpyBtn(cbTitulo(x.nombre)) : ''}${x.modo === 'auto' ? ' <span class="chip c-teal">Automático</span>' : ''}</td><td class="small">${esc(CRG_G[x.grupo]?.[0] || x.grupo)}</td>
         <td><span class="chip ${EST[x.estado]?.[1] || ''}">${EST[x.estado]?.[0] || x.estado}</span>${x.motivo ? `<div class="small muted">${esc(x.motivo)}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="small muted">Hoy no se han puesto recordatorios en la cola.</div>'}
       <div class="row crg-bt">${q.pend ? `<button class="btn ghost crg-stop" id="crgStop">${ico('pause', 'sm')}Detener ${q.pend}</button>` : ''}<button class="btn pri" data-close>Cerrar</button></div>`;
     w.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { g = b.dataset.g; pinta(); });

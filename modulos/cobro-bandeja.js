@@ -58,7 +58,7 @@ function cbbItem(x){
   const res = x.tipo !== 'text' && !x.texto ? ({ image:'Foto', document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[x.tipo] || 'Mensaje') : waUbiCorto(x.texto);
   const av = cbbAvatar(x, 'sm');
   return `<button class="cbw-li cbb-li${on ? ' on' : ''}${x.no_leidos ? ' nl' : ''}" data-cbb="${esc(k)}" data-v="${esc(x.en || '')}">${av}
-    <span class="cbw-lt"><span class="cbb-l1"><b>${esc(cbbNombre(x))}</b><small>${esc(cbbHora(x.en))}</small></span>
+    <span class="cbw-lt"><span class="cbb-l1"><b>${esc(cbbNombre(x))}${x.nombre || x.empleado ? cpyIn(cbbNombre(x)) : ''}</b><small>${esc(cbbHora(x.en))}</small></span>
       <span class="cbb-l2">${x.autor !== 'cliente' ? ico('check', 'sm') : ''}${esc(res.length > 70 ? res.slice(0, 70) + '…' : res)}</span>
       <span class="cbb-l3">${x.empleado ? `<i class="cbb-t e">${ico('briefcase', 'sm')}Empleado</i>` : x.clave ? '<i class="cbb-t m">En su lista</i>' : '<i class="cbb-t">No está en su lista</i>'}${x.comprobantes ? `<i class="cbb-t c">${ico('receipt', 'sm')}Comprobante</i>` : ''}${cbbSup() && !CBB.num && x.gestor ? `<i class="cbb-t">${esc(x.gestor.split(' ')[0])}</i>` : CBB.nums > 1 && x.numero ? `<i class="cbb-t">${esc(x.numero)}</i>` : ''}</span></span>
     ${x.no_leidos ? `<span class="cbb-n">${x.no_leidos}</span>` : ''}</button>`;
@@ -84,7 +84,7 @@ function cbbChatHTML(){
   const d = CBB.hilo[CBB.sel];
   const cab = `<div class="cbw-h1"><button class="cbb-atras" id="cbbAtras" aria-label="Volver a la lista">${ico('chevL')}</button>
     ${cbbAvatar(x)}
-    <div class="cbw-ht"><b>${esc(cbbNombre(x))}</b><small>${esc(telFmt(cbbTel8(x.tel)))}${x.empleado ? ' · empleado de la financiera' + ii('Es un número registrado como empleado en el WhatsApp de créditos. Si reenvía un comprobante, en Pagos por postear sale quién lo reenvió y el cliente se elige en «Ver pago».', 'Número de empleado') : ''}${x.nombre && x.nombre_wa && !x.empleado ? ' · en WhatsApp: ' + esc(x.nombre_wa) : ''}${x.numero ? ' · a su número ' + esc(x.numero) : ''}${CBB.nums > 1 && x.gestor ? ' · ' + esc(x.gestor.split(' ')[0]) : ''}</small></div>
+    <div class="cbw-ht"><b>${esc(cbbNombre(x))}${x.nombre || x.empleado ? cpyBtn(cbbNombre(x)) : ''}</b><small>${esc(telFmt(cbbTel8(x.tel)))}${x.empleado ? ' · empleado de la financiera' + ii('Es un número registrado como empleado en el WhatsApp de créditos. Si reenvía un comprobante, en Pagos por postear sale quién lo reenvió y el cliente se elige en «Ver pago».', 'Número de empleado') : ''}${x.nombre && x.nombre_wa && !x.empleado ? ' · en WhatsApp: ' + esc(x.nombre_wa) : ''}${x.numero ? ' · a su número ' + esc(x.numero) : ''}${CBB.nums > 1 && x.gestor ? ' · ' + esc(x.gestor.split(' ')[0]) : ''}</small></div>
     ${x.empleado ? '' : x.clave ? `<button class="mt-b" id="cbbGestion">${ico('hand', 'sm')}Abrir gestión</button>` : `<button class="mt-b gh" id="cbbAsignar" title="Guardar este número como teléfono de un cliente de su lista">${ico('user', 'sm')}Es de un cliente</button>`}</div>`;
   if (!d) return `<div class="card cbw cbb-chat">${cab}<div class="cbw-ms"><div class="cbw-vacio">Cargando el chat…</div></div></div>`;
   if (d.error) return `<div class="card cbw cbb-chat">${cab}<div class="cbw-ms"><div class="cbw-vacio cb-err">${esc(d.error)}</div></div></div>`;
@@ -226,7 +226,7 @@ async function cbbAsignarDlg(x){
     const q = cbwSinTilde(w.querySelector('#cbbAq').value).trim(), dq = w.querySelector('#cbbAq').value.replace(/\D/g, '');
     const ls = cls.filter(c => !q || cbwSinTilde(c.nombre).includes(q) || (dq.length >= 3 && String(c.tel || '').replace(/\D/g, '').includes(dq))).slice(0, 30);
     w.querySelector('#cbbAl').innerHTML = ls.length ? ls.map(c => `<button class="cbw-li" data-cbba="${esc(c.k)}"><span class="cbw-av sm" style="background:${avColor(c.k)}">${esc(iniciales(cbTitulo(c.nombre)))}</span>
-        <span class="cbw-lt"><b>${esc(cbTitulo(c.nombre))}</b><span>${c.tel ? esc(c.tel) + ' · ' : ''}${esc(cbCN(c.cartera_id) || '')}</span></span></button>`).join('')
+        <span class="cbw-lt"><b>${esc(cbTitulo(c.nombre))}${cpyIn(cbTitulo(c.nombre))}</b><span>${c.tel ? esc(c.tel) + ' · ' : ''}${esc(cbCN(c.cartera_id) || '')}</span></span></button>`).join('')
       : `<div class="small muted" style="padding:10px 4px">${cls.length ? 'No hay clientes con esa búsqueda.' : 'No tiene clientes en su lista de Cobro.'}</div>`;
     w.querySelectorAll('[data-cbba]').forEach(b => b.onclick = () => run(b, async () => {
       const c = cls.find(y => y.k === b.dataset.cbba);

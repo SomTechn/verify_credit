@@ -51,7 +51,7 @@ function famFichaHTML(st){
   const redSolo = red.filter(r => !enLazo.has(r.cliente_id));
   const redChip = id => red.filter(r => r.cliente_id === id).map(r => `<span class="cl-chip vi">${esc(r.rel === 'referente' ? `Refirió a ${prim}` : `Referido por ${prim}`)}</span>`).join('');
   const fila = l => `<div class="cl-ref fam-li">
-      <div class="t"><b>${l.cliente_id ? `<button class="cl-refbtn" data-a="fam-abrir" data-v="${l.cliente_id}">${esc(l.nombre)}</button>` : esc(l.nombre)}</b>
+      <div class="t"><b>${l.cliente_id ? `<button class="cl-refbtn" data-a="fam-abrir" data-v="${l.cliente_id}">${esc(l.nombre)}</button>` : esc(l.nombre)}${l.cliente_id ? cpyBtn(l.nombre) : ''}</b>
         <span>${esc(famPar(l.parentesco))}${l.cliente_id ? '' : ' · No es cliente'}${l.telefono ? ' · ' + esc(l.telefono) : ''}</span>
         <div class="fam-chips">${famEstadoChip(l.estado)}${l.es_aval ? `<span class="cl-chip vi">Aval de ${esc(prim)}</span>` : ''}${l.aval_de ? `<span class="cl-chip vi">${esc(prim)} es su aval</span>` : ''}${l.cliente_id ? redChip(l.cliente_id) : ''}</div></div>
       ${ed ? `<button class="cl-mini" data-a="fam-editar" data-v="${l.id}">Editar</button>` : ''}${clContacto(l.telefono, l.nombre)}
@@ -63,7 +63,7 @@ function famFichaHTML(st){
       ${ed ? `<button class="cl-mini" data-a="ref" data-v="${r.id}">Editar</button>` : ''}${clContacto(r.celular, r.nombre)}
     </div>`; };
   const sugFila = s => `<div class="fam-sug">
-      <div class="t"><b><button class="cl-refbtn" data-a="fam-abrir" data-v="${s.cliente_id}">${esc(s.nombre)}</button></b>
+      <div class="t"><b><button class="cl-refbtn" data-a="fam-abrir" data-v="${s.cliente_id}">${esc(s.nombre)}</button>${cpyBtn(s.nombre)}</b>
         <span>${esc(s.razones.join(' · '))}</span><div class="fam-chips">${famEstadoChip(s.estado)}${s.fuerte ? '' : '<span class="cl-chip gr">Coincidencia débil</span>'}</div></div>
       ${ed ? `<div class="fam-sb"><button class="cl-mini ok" data-a="fam-si" data-v="${s.cliente_id}">Sí, es familia…</button>
         <button class="cl-mini" data-a="fam-no" data-v="${s.cliente_id}">No es familia</button>
@@ -75,7 +75,7 @@ function famFichaHTML(st){
     <div class="fam-sec">Familiares <small>${lz.length || 'ninguno todavía'}</small></div>
     ${lz.length ? `<div class="cl-datos">${lz.map(fila).join('')}</div>` : `<div class="small muted">Cuando sepa que ${esc(prim)} tiene familia entre los clientes o fuera de ellos, agréguela aquí.</div>`}
     ${redSolo.length ? `<div class="fam-sec">Referente y referidos <small>${redSolo.length}</small>${ii(`Quién recomendó a ${esc(prim)} y a quiénes recomendó ${esc(prim)}, según el referente guardado en cada perfil.`, 'Referente y referidos')}</div>
-      <div class="cl-datos">${redSolo.map(r => `<div class="cl-ref fam-li"><div class="t"><b><button class="cl-refbtn" data-a="fam-abrir" data-v="${r.cliente_id}">${esc(r.nombre)}</button></b>
+      <div class="cl-datos">${redSolo.map(r => `<div class="cl-ref fam-li"><div class="t"><b><button class="cl-refbtn" data-a="fam-abrir" data-v="${r.cliente_id}">${esc(r.nombre)}</button>${cpyBtn(r.nombre)}</b>
         <span>${r.rel === 'referente' ? 'Referente' : 'Referido'}${r.telefono ? ' · ' + esc(r.telefono) : ''}</span>
         <div class="fam-chips">${famEstadoChip(r.estado)}${redChip(r.cliente_id)}</div></div>${clContacto(r.telefono, r.nombre)}</div>`).join('')}</div>` : ''}
     <div class="fam-sec">Referencias <small>${rs.length}</small>${ed ? '<button class="cl-link" data-a="ref">Agregar</button>' : ''}</div>

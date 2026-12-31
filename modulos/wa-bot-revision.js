@@ -125,7 +125,7 @@ function wbrFila(d){
     : `<button type="button" class="btn sm ok" data-wbrm="correcto" data-id="${d.id}"${ocup ? ' disabled' : ''}>${ico('check','sm')}Correcto</button>
        <button type="button" class="btn sm ghost wbr-reab" data-wbrm="reabrir" data-id="${d.id}"${ocup ? ' disabled' : ''}>${ico('undo','sm')}Reabrir</button>`;
   return `<div class="wbr-it${d.m ? ' hecho' : ''}">
-    <div class="wbr-c2"><b class="wbr-nom">${esc(nom || waTelFmt(d.tel))}</b><span class="small muted">${nom ? esc(waTelFmt(d.tel)) + ' · ' : ''}${esc(fechaDM(d.en))} ${esc(horaHN(d.en))}</span></div>
+    <div class="wbr-c2"><b class="wbr-nom">${esc(nom || waTelFmt(d.tel))}</b>${cpyBtn(nom)}<span class="small muted">${nom ? esc(waTelFmt(d.tel)) + ' · ' : ''}${esc(fechaDM(d.en))} ${esc(horaHN(d.en))}</span></div>
     <div class="wbr-c3"><span class="chip ${wbrNego(d) ? 'c-red' : 'c-green'}">${esc(wbrNom(d.r))}</span></div>
     <div class="wbr-c4" title="${esc(dijo.join(' · '))}">${dijo.length ? `<span class="muted">Dijo:</span> ${dijo.map(t => '«' + esc(t.length > 120 ? t.slice(0, 117) + '…' : t) + '»').join(' ')}` : '<span class="muted">No escribió texto</span>'}${d.fotos ? `<span class="wbr-fotos small muted">${ico('camera','sm')}${d.fotos}</span>` : ''}</div>
     <div class="wbr-c5"><span class="chip ${ac}">${esc(ah)}</span></div>
