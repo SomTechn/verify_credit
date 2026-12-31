@@ -1819,7 +1819,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/wa-bot-revision.js?v=2"></script>
 <script src="modulos/sol-chat.js?v=2"></script>
 <script src="modulos/wa-ingresos.js?v=2"></script>
-<script src="modulos/wa-pasar-solicitud.js?v=2"></script>
+<script src="modulos/wa-pasar-solicitud.js?v=3"></script>
 <script src="modulos/wa-visor-datos.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
@@ -10620,15 +10620,21 @@ function visitaEnlazar(w){
 }
 function enviarConVerificador(s, msj, despues){
   if (!cargaVerificadores().length) return toast('No hay verificadores activos para asignar', true);
+  // 31-dic-2026 (Somar: "no está pidiendo como llegó el cliente, ese dato es importante"): si es cliente nuevo y no se sabe
+  // cómo llegó (o solo se asumió, p. ej. las creadas desde WhatsApp), se pregunta aquí y es obligatorio.
+  const pideOrg = s.tipo === 'nuevo' && (!s.origen_canal || s.origen_asumido) && puedeOrigen(s);
   const w = dialogo(`<h3>Enviar a análisis</h3>
     <p class="small">${esc(s.nombre_cliente)} · ${esc(msj).replace(/\n/g, '<br>')}</p>
+    ${pideOrg ? `<div class="ev-org">${origenCampos(s.origen_asumido ? {} : s)}</div>` : ''}
     ${visitaCampos()}
     <label class="f">Verificador que hará la visita${ii(`El verificador recibe el aviso ahora con la hora acordada. La visita se hace en cuanto la solicitud se aprueba, sin volver a llamar al cliente para agendar.`, 'Visita')}</label><select id="evVer">${opcionesVerificador(s.verificador_id)}</select>
     <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="evOk">Enviar a análisis</button></div>`);
-  visitaEnlazar(w);
+  visitaEnlazar(w); if (pideOrg) origenEnlazar(w);
   w.querySelector('#evOk').onclick = e => run(e.target, async () => {
+    const org = pideOrg ? origenLeer(w, true) : null;
     const vis = visitaLeer(w);
     const v = w.querySelector('#evVer').value; if (!v) throw new Error('Elija el verificador');
+    if (org){ await rpc('guardar_origen_cliente', { p_id:s.id, ...org }); Object.assign(s, { origen_canal:org.p_canal, origen_asumido:false }); }
     await rpc('guardar_hoja', { p_id:s.id, p_hoja:{ visita:vis } });
     await rpc('enviar_analisis', { p_id:s.id, p_verificador:v }); await cerrarDialogo(w); await despues?.(); });
 }
@@ -10651,7 +10657,7 @@ function precontactoDlg(s, despues){
 const puedeOrigen = s => s.tipo === 'nuevo' && s.id > 0 && (es('analista') || s.asesor_id === S.me.id);
 function abrirOrigen(s, despues){
   const w = dialogo(`<h3>¿Cómo llegó ${conCopiar(s.nombre_cliente)}?</h3>
-    ${s.origen_asumido ? '<div class="alert info small">Se asumió <b>Facebook</b> porque no estaba registrado. Confírmelo o cambie al canal real.</div>' : ''}
+    ${s.origen_asumido ? `<div class="alert info small">Se asumió <b>${esc(CANAL[s.origen_canal] || 'Facebook')}</b> porque no se preguntó. Confírmelo o cambie al canal real.</div>` : ''}
     ${origenCampos(s)}<div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="oOk">${s.origen_asumido ? 'Confirmar' : 'Guardar'}</button></div>`);
   origenEnlazar(w);
   w.querySelector('#oOk').onclick = e => run(e.target, async () => { const o = origenLeer(w, true);
@@ -14968,7 +14974,7 @@ const H_COLS = [
       const btn = t => puedeOrigen(s) ? ` <button class="btn sm ghost" data-org="${s.id}">${t}</button>` : '';
       if (!s.origen_canal) return `<span class="muted">Sin dato</span>${btn('＋ Agregar')}`;
       const txt = esc(CANAL[s.origen_canal] + (esReferido(s.origen_canal) ? ': ' + referidor(s) : ''));
-      return s.origen_asumido ? `${txt} <span class="chip c-amber" title="Se asumió Facebook: falta confirmarlo">asumido</span>${btn('Revisar')}` : txt; } },
+      return s.origen_asumido ? `${txt} <span class="chip c-amber" title="Se asumió ${esc(CANAL[s.origen_canal] || '')}: falta confirmarlo">asumido</span>${btn('Revisar')}` : txt; } },
   { k:'estado', t:'Estado', v:s => estT(s), h:s => chipS(s) + (s.en_espera ? ' ' + esperaChip(s) : '') },
   { k:'asesor', t:'Asesor', v:s => nombre(s.asesor_id) },
   { k:'analista', t:'Analista', v:s => s.analista_id ? nombre(s.analista_id) : '' },
@@ -18551,7 +18557,7 @@ function waPerfilEnlazar(tel){
     else if (!confirm(`¿Pasar a ${waNomV(c || { telefono:tel })} a ${S.perfiles[ase]?.nombre || 'la asesora'}? La conversación queda a su nombre y le llega un aviso.`)) return;
     // Si el bot todavía le contesta, primero se toma la conversación (el bot deja de responderle)
     if (!c?.atendido_por) await waFn({ accion:'tomar', telefono:tel });
-    if (pp?.modo === 'crear') sol = await rpc('wa_pasar_crear_solicitud', { p_tel: tel, p_asesora: ase, p_perfil: pf, p_nombre: pp.nombre, p_dni: pp.dni, p_hoja: hojaPreDe({ lead: waLead(tel) || {}, wa: pf }).h });
+    if (pp?.modo === 'crear') sol = await rpc('wa_pasar_crear_solicitud', { p_tel: tel, p_asesora: ase, p_perfil: pf, p_nombre: pp.nombre, p_dni: pp.dni, p_hoja: hojaPreDe({ lead: waLead(tel) || {}, wa: pf }).h, p_origen: pp.origen || null });
     else await rpc('wa_pasar_asesora', { p_tel: tel, p_asesora: ase, p_perfil: pf });
     guardarLocal(pf);
     if (c){ Object.assign(c, { etapa:'asesora', atendido_por:ase, pasado_por:S.me.id, pasado_en:new Date().toISOString() }); }

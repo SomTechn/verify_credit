@@ -3,6 +3,8 @@
 // y escribe la identidad (de la foto que mandó el cliente); la base (wa_pasar_crear_solicitud) pasa el chat y crea la solicitud
 // en borrador a nombre de la asesora, con lo del chat en la hoja y los pagos anotados en «Análisis de ingresos».
 // Si el cliente ya existe o ya tiene una solicitud abierta, se pasa el chat sin crearla (la asesora la crea con el tipo correcto).
+// 31-dic-2026 (Somar: "no está pidiendo como llegó el cliente, ese dato es importante"): el pase pide «¿Cómo llegó a nosotros?»
+// (mismo campo del formulario de cliente nuevo), obligatorio; ya no se asume WhatsApp.
 const waPasarCreaSol = tel => { const t = waTipDe(tel); return !waSinReq(tel) && (!t || t === 'nuevo_ingreso'); };
 function waPasarDlg(tel, ase, c, pf){
   // 31-dic-2026: el nombre y la identidad que la asistente anotó al abrir la foto de la cédula (perfil.cliente_nombre / perfil.dni) van primero
@@ -14,6 +16,7 @@ function waPasarDlg(tel, ase, c, pf){
       <label class="f">Número de identidad${ii('Tómela de la foto de la identidad que mandó el cliente.', 'Identidad')}</label>
       <input id="ppDni" data-enter-skip inputmode="numeric" maxlength="15" placeholder="0501-1990-12345" autocomplete="off" value="${esc(dni0 ? RD.fmtId(dni0) : '')}">
       <div id="ppEnc"></div>
+      <div id="ppOrg">${origenCampos({ origen_canal:pf?.origen || '' })}</div>
       ${hojaPreHTML(hojaPreDe({ lead:p, wa:pf || {} }).lst)}
       <div class="btns"><button class="btn ghost" data-close>Cancelar</button><button class="btn ghost" id="ppSin">Pasar sin solicitud</button><button class="btn pri" id="ppOk" disabled>${ico('send', 'sm')}Pasar y crear solicitud</button></div>`);
     const q = s => w.querySelector(s); let listo = false, buscado = '';
@@ -32,10 +35,12 @@ function waPasarDlg(tel, ase, c, pf){
       q('#ppEnc').innerHTML = `<div class="ns-enc no">${ico('user', 'sm')}<div><b>Cliente nuevo</b>${e.encontrado ? ' · tuvo solicitudes que no se desembolsaron' : ' · sin solicitudes anteriores'}</div></div>`;
       ok.disabled = false;
     };
+    origenEnlazar(w);
     q('#ppDni').oninput = () => { q('#ppDni').value = RD.fmtId(q('#ppDni').value); revisar(); };
     q('#ppSin').onclick = () => fin({ modo:'sin' });
     q('#ppOk').onclick = () => { const n = q('#ppNom').value.trim(); if (n.length < 3) return toast('Escriba el nombre completo del cliente', true);
-      fin({ modo:'crear', nombre:n, dni:q('#ppDni').value }); };
+      let origen; try { origen = origenLeer(w, true); } catch(x){ return toast(x.message, true); }   // 31-dic: Somar, "ese dato es importante"
+      fin({ modo:'crear', nombre:n, dni:q('#ppDni').value, origen }); };
     if (q('#ppDni').value) revisar(); else setTimeout(() => q('#ppDni').focus(), 50);
   });
 }
