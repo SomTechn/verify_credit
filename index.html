@@ -17439,7 +17439,14 @@ function waChat(tel){
 // Vistas de la lista: la asistente trabaja en «Por filtrar» y «Perfil completo»; la asesora en «Míos»
 function waFiltros(){
   const pf = c => WA.pf[c.telefono] || waPerfil(c), fil = c => waEtapa(c) === 'filtro';
-  const f = [['filtro','Por filtrar', c => fil(c) && !waCompleto(pf(c), c.telefono)], ['seg','Seguimientos de hoy', c => typeof segHoy === 'function' && segHoy(c)], ['bot','Filtró el bot', c => !!waLeadBot(c)], ['completo','Perfil completo', c => fil(c) && waCompleto(pf(c), c.telefono)],
+  const porF = c => fil(c) && !waCompleto(pf(c), c.telefono);
+  // 31-dic-2026 (Somar): separar a los que aún no mandan nada de los que ya mandaron documentos.
+  // «Con documentos»: el cliente mandó al menos una foto o PDF (columna docs_en, la pone la base al llegar el archivo) o ya hay documentos marcados.
+  // «Sin información»: ni fotos ni PDF y el perfil sin ningún dato (ciudad, sector, colonia ni empresa). Los dos salen de «Por filtrar».
+  const conDoc = c => !!c.docs_en || !!Object.keys(pf(c).docs || {}).length;
+  const sinInfo = c => !conDoc(c) && !['ciudad','sector','colonia','empresa'].some(k => waTiene(pf(c)[k]));
+  const f = [['filtro','Por filtrar', porF], ['sininfo','Sin información', c => porF(c) && sinInfo(c), 'Todavía no han mandado fotos, documentos ni datos (ciudad, sector o empresa)'],
+    ['condocs','Con documentos', c => porF(c) && conDoc(c), 'Ya mandaron al menos una foto o PDF; falta revisar o completar el perfil'], ['seg','Seguimientos de hoy', c => typeof segHoy === 'function' && segHoy(c)], ['bot','Filtró el bot', c => !!waLeadBot(c)], ['completo','Perfil completo', c => fil(c) && waCompleto(pf(c), c.telefono)],
     // 15-dic-2026: los chats de quienes ya son clientes (número registrado en Clientes) van en «Clientes»; «Con asesora» queda para los que aún no han sido desembolsados
     ['asesora','Con asesora', c => waEtapa(c) === 'asesora' && !waCliDe(c.telefono)], ['clientes','Clientes', c => !!waCliDe(c.telefono) && !['no_aplica','cerrado','empleado'].includes(waEtapa(c))],
     // 30-dic-2026 (Somar): chats con tipo de gestión Refinanciamiento, confirmado o propuesto por el sistema (el que muestra el perfil). Sin cerrados ni empleados.
@@ -17554,7 +17561,7 @@ function pintarWhatsapp(alFinal){
         ${rol() === 'admin' ? `<button class="wa-ib" data-waempl aria-label="Números de empleados" title="Números de empleados">${ico('briefcase')}</button>` : ''}
         ${botBoton()}</div>
       <label class="wa-bus">${ico('search','sm')}<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
-      <div class="wa-fil">${F.map(([k, t, f]) => { const n = WA.convs.filter(f).length + (k === 'noaplica' || k === 'todos' ? waCerrFalta() : k === 'mios' ? waCerrMioFalta() : 0); return `<button data-waf="${k}" class="${fsel[0] === k ? 'on' : ''}" aria-pressed="${fsel[0] === k}">${t}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>
+      <div class="wa-fil">${F.map(([k, t, f, tt]) => { const n = WA.convs.filter(f).length + (k === 'noaplica' || k === 'todos' ? waCerrFalta() : k === 'mios' ? waCerrMioFalta() : 0); return `<button data-waf="${k}" class="${fsel[0] === k ? 'on' : ''}" aria-pressed="${fsel[0] === k}"${tt ? ` title="${esc(tt)}"` : ''}>${t}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>
       ${WA.error ? `<div class="alert warn small">${esc(WA.error)}</div>` : ''}
       ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items" data-lq="wa">${ListaQuieta.avisoHtml()}${lista.slice(0, WA.verN).map(waItem).join('')}${lista.length > WA.verN || WA.masCerr ? waMasHtml() : ''}</div>` : `<div class="empty">${q ? (qBuscando ? 'Buscando en los mensajes…' : 'Ningún chat coincide.') : WA.masCerr && (WA.cerrCargando || !WA.cerrPag) ? 'Cargando chats cerrados…' : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
     </section>
