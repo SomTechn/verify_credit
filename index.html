@@ -1693,6 +1693,8 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=3">
 <link rel="stylesheet" href="modulos/wa-avisos.css?v=1">
 <link rel="stylesheet" href="modulos/wa-flujo.css?v=1">
+<link rel="stylesheet" href="modulos/sol-chat.css?v=1">
+<link rel="stylesheet" href="modulos/wa-ingresos.css?v=1">
 </head>
 <body>
 
@@ -1785,6 +1787,9 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/wa-chat-datos.js?v=1"></script>
 <script src="modulos/wa-avisos.js?v=2"></script>
 <script src="modulos/wa-flujo.js?v=1"></script>
+<script src="modulos/sol-chat.js?v=1"></script>
+<script src="modulos/wa-ingresos.js?v=1"></script>
+<script src="modulos/wa-pasar-solicitud.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -5462,12 +5467,15 @@ function hojaPreDe(pre = {}){
   if (['semanal', 'quincenal', 'mensual'].includes(tp)){ h.dia = tp.charAt(0).toUpperCase() + tp.slice(1); lst.push(['Le pagan', h.dia]); }
   const ciu = t(w.ciudad) || t(l.ciudad), sec = t(w.sector) || t(l.sector), col = t(w.colonia);
   if (ciu){ h.dom = { depto:deptoDe(ciu), ciudad:ciu, sector:sec || '', colonia:col || '', ref:'' }; lst.push(['Vive en', [col, sec, ciu].filter(Boolean).join(', ')]); }
-  return { h, lst };
+  // Pagos que la asistente anotó en el chat (modulos/wa-ingresos.js): van a «Análisis de ingresos», no a la hoja
+  const ing = w.ing?.p?.length ? w.ing : null;
+  if (ing) lst.push(['Ingresos', `${ing.p.length} pago${ing.p.length > 1 ? 's' : ''}${ing.tp ? ' · ' + ing.tp.toLowerCase() : ''}`]);
+  return { h, lst, ing };
 }
 function hojaPreHTML(lst){
   if (!lst.length) return '';
-  return `<div class="ns-pre"><div class="ns-pre-h">${ico('check', 'sm')}Pasan solos a la hoja <span class="chip c-teal">${lst.length} dato${lst.length > 1 ? 's' : ''}</span>${ii('Lo que el cliente ya le dijo al bot o escribió en el chat se guarda en la hoja al crear la solicitud. Confírmelo con él cuando llene la hoja; puede cambiarlo ahí. Solo en solicitudes nuevas.', 'Datos que pasan solos')}</div>
-    <div class="ns-pre-l">${lst.map(([k, v]) => `<span><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join('')}</div></div>`;
+  // 31-dic-2026 (Somar: que el asesor vea solo lo que llena): una línea; la lista de datos va en el ícono (i)
+  return `<div class="ns-pre"><div class="ns-pre-h">${ico('check', 'sm')}${lst.length} dato${lst.length > 1 ? 's' : ''} del chat pasan solos a la hoja${ii(`<div class="ns-pre-l">${lst.map(([k, v]) => `<span><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join('')}</div><div style="margin-top:6px">Confírmelos con el cliente cuando llene la hoja; puede cambiarlos ahí.</div>`, 'Datos que pasan solos')}</div></div>`;
 }
 function nuevaSolicitudDlg(pre = {}){
   const hPre = hojaPreDe(pre);
@@ -5475,15 +5483,15 @@ function nuevaSolicitudDlg(pre = {}){
   const tipos = gestor ? [['refinanciamiento', TIPO.refinanciamiento], ['reingreso', TIPO.reingreso]] : Object.entries(TIPO);
   const misCart = gestor ? carterasLista().filter(c => (G.mias || []).includes(c.id)) : carterasLista();
   const w = dialogo(`
-    <h3>Nueva solicitud${pre.lead ? ' · prospecto del bot' : ''}</h3>
-    <label class="f">Número de identidad del cliente</label>
+    <h3>Nueva solicitud${pre.lead ? ' · prospecto del bot' : ''}<span id="nHelpI"></span></h3>
+    <label class="f">Número de identidad del cliente${ii('Escriba la identidad: si el cliente ya tuvo solicitudes o es cliente en YIT, sus datos se llenan solos.', 'Identidad')}</label>
     <div class="ns-dni"><input id="nDni" data-enter-skip inputmode="numeric" maxlength="15" placeholder="0501-1990-12345" autocomplete="off"><button type="button" class="btn" id="nBuscar">${ico('search', 'sm')}Buscar</button></div>
-    <div class="small muted" id="nDniHelp">Escriba la identidad: si el cliente ya tuvo solicitudes, sus datos se llenan solos.</div>
+    <div class="small muted" id="nDniHelp"></div>
     <div id="nEnc"></div>
     <div id="nAuto"></div>
     <div id="nResto" class="hidden">
-      <label class="f">Tipo</label>
-      <div class="seg" id="nTipo">${tipos.map(([k, t], i) => `<button type="button" data-v="${k}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div>
+      <div id="nTipoF"><label class="f">Tipo</label>
+      <div class="seg" id="nTipo">${tipos.map(([k, t], i) => `<button type="button" data-v="${k}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div></div>
       <div id="nResumen" class="ns-res hidden"></div>
       <div id="nDatos">
       <div id="nCartF"><label class="f">Cartera</label>
@@ -5499,7 +5507,7 @@ function nuevaSolicitudDlg(pre = {}){
       ${gestor ? '' : `<div id="nOrigen">${origenCampos()}</div>`}
       ${gestor ? `<label class="f">Nota para el asesor (opcional)</label><textarea id="nNota" rows="2" placeholder="Ej. el cliente pide L 15,000, prefiere que lo llamen en la tarde"></textarea>` : ''}
       <div id="nPre">${hojaPreHTML(hPre.lst)}</div>
-      <div id="nHelp" class="alert info small"></div>
+      <div id="nHelp" class="alert info small hidden"></div>
       <div id="nCoin"></div>
       <div id="nHist"></div>
     </div>
@@ -5518,12 +5526,17 @@ function nuevaSolicitudDlg(pre = {}){
     q('#nNacF')?.classList.toggle('hidden', !nuevo);
     q('#nOrigen')?.classList.toggle('hidden', !nuevo);
     q('#nCartF').classList.toggle('hidden', nuevo);
-    q('#nCartNueva').innerHTML = !nuevo ? '' : carteraNuevas() ? `${ico('briefcase', 'sm')} Cartera: <b>${esc(carteraNombre(carteraNuevas()))}</b> (predeterminada para nuevas en Parámetros)` : '';
-    q('#nHelp').textContent = !tipo ? 'Escoja el tipo: refinanciamiento, reingreso, cambio de modalidad o reestructuración.' : cm ? 'Al continuar se abre la negociación: el préstamo solo interés del cliente, la condonación, las cuotas y el contrato. Ahí sube el contrato firmado y la envía a análisis. No lleva ingresos ni hoja de solicitud.'
+    // 31-dic-2026 (Somar): en cliente nuevo el asesor ve solo lo que llena. El tipo (siempre Préstamo nuevo si no es cliente),
+    // la cartera predeterminada y la explicación pasan al ícono (i) del título.
+    q('#nTipoF').classList.toggle('hidden', nuevo && !existe && !gestor);
+    q('#nCartNueva').innerHTML = '';
+    const ayuda = !tipo ? 'Escoja el tipo: refinanciamiento, reingreso, cambio de modalidad o reestructuración.' : cm ? 'Al continuar se abre la negociación: el préstamo solo interés del cliente, la condonación, las cuotas y el contrato. Ahí sube el contrato firmado y la envía a análisis. No lleva ingresos ni hoja de solicitud.'
       : tipo === 'reestructuracion' ? 'Se crea con el nombre. No lleva ingresos ni hoja de solicitud: ponga los datos negociados con el cliente y suba el contrato firmado para enviarla a análisis.'
       : gestor ? 'La solicitud le llega al asesor para que la revise y la envíe a análisis. Usted verá aquí en qué paso va.'
       : nuevo ? 'Se crea con el nombre; luego agrega los ingresos y, cuando esté lista, la envía a análisis.'
       : 'Se crea con el nombre y puede enviarla a análisis de una vez: en refinanciamientos y reingresos los ingresos los puede agregar el analista.';
+    const cartTx = nuevo && carteraNuevas() ? ` Cartera: ${esc(carteraNombre(carteraNuevas()) || '')} (predeterminada para nuevas en Parámetros).` : '';
+    q('#nHelpI').innerHTML = ii((nuevo ? 'Préstamo nuevo. ' : '') + ayuda + cartTx, 'Nueva solicitud');
   };
   // Cliente existente con datos completos: los datos se muestran en un resumen y solo se escoge el tipo
   let verDatos = false;
@@ -5574,7 +5587,7 @@ function nuevaSolicitudDlg(pre = {}){
         q('#nNombre').focus(); coin(); return;
       }
       q('#nAuto').innerHTML = '';
-      q('#nEnc').innerHTML = `<div class="ns-enc no">${ico('user', 'sm')}<div><b>Cliente sin solicitudes anteriores</b><div class="small muted">Ingrese los datos del cliente.</div></div></div>`;
+      q('#nEnc').innerHTML = `<div class="ns-enc no">${ico('user', 'sm')}<div><b>Cliente nuevo</b> · sin solicitudes anteriores</div></div>`;
       if (!gestor && !pre.tipo){ tipo = 'nuevo'; pintarTipo(); }
       q('#nNombre').focus(); coin(); return;
     }
@@ -5656,11 +5669,13 @@ function nuevaSolicitudDlg(pre = {}){
     if (id > 0){
       try { if (tipo !== 'nuevo') await rpc('asignar_cartera', { p_id:id, p_cartera:cart }); } catch(x){ console.error(x); toast('La solicitud se creó, pero no se pudo guardar la cartera. Cámbiela en el detalle.', true); }
       try { if (enc?.encontrado) await rpc('copiar_datos_cliente', { p_id:id }); } catch(x){ console.error(x); }
+      if (tipo === 'nuevo' && hPre.ing && typeof wingPasarASolicitud === 'function')
+        try { hPre.nIng = await wingPasarASolicitud(id, hPre.ing); } catch(x){ console.error(x); toast('La solicitud se creó, pero no se pudieron pasar los ingresos del chat. Agréguelos en la solicitud.', true); }
     }
     if (pre.lead && id > 0){ try { await pbActualizar(pre.lead.id, { estado:'convertido', solicitud_id:id, atendido_por:S.me.id, atendido_en:new Date().toISOString() }, true); } catch(x){ console.error(x); toast('La solicitud se creó, pero el prospecto no se pudo marcar. Márquelo de nuevo al tener señal.', true); } }
     if (pre.alCrear){ await cerrarDialogo(w); await cargarSolicitudes(); pintarTabs(); return pre.alCrear({ id, codigo:S.sols.find(x => x.id === id)?.codigo || '' }); }
     await cerrarDialogo(w); await cargarSolicitudes(); pintarTabs(); pintar();
-    toast(tipo === 'cambio_modalidad' ? 'Cambio de modalidad creado. Lo recibe el analista designado para subir el contrato firmado y enviarlo a análisis.' : tipo === 'reestructuracion' ? 'Reestructuración creada. Ponga los datos negociados y suba el contrato firmado.' : tipo === 'nuevo' ? 'Solicitud creada. Agregue los ingresos.' : 'Solicitud creada. Puede enviarla a análisis; los ingresos son opcionales.');
+    toast(tipo === 'cambio_modalidad' ? 'Cambio de modalidad creado. Lo recibe el analista designado para subir el contrato firmado y enviarlo a análisis.' : tipo === 'reestructuracion' ? 'Reestructuración creada. Ponga los datos negociados y suba el contrato firmado.' : tipo === 'nuevo' ? (hPre.nIng ? `Solicitud creada con ${hPre.nIng} pago${hPre.nIng > 1 ? 's' : ''} del chat. Revise los ingresos y la hoja.` : 'Solicitud creada. Agregue los ingresos.') : 'Solicitud creada. Puede enviarla a análisis; los ingresos son opcionales.');
     if (S.sols.some(x => x.id === id)) abrirDetalle(id);   // un cambio de modalidad queda con el analista designado: puede no ser de este asesor
   });
 }
@@ -11618,7 +11633,7 @@ function renderDetalle(){
     <div class="row" style="flex-wrap:wrap;gap:6px">${tipoChip(s.tipo)} ${chipS(s)} ${esperaChip(s)} <span class="spacer"></span><span class="small muted">${esc(s.codigo)}</span></div>
     <dl class="kv" style="margin-top:10px">
       <dt>Asesor</dt><dd>${rol() === 'admin' && !CERRADAS.includes(s.estado) ? `<select id="dAsesor" style="padding:4px 8px">${Object.values(S.perfiles).filter(p => p.activo && ['asesor','admin'].includes(p.rol)).map(p => `<option value="${p.id}" ${p.id === s.asesor_id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select>` : esc(nombre(s.asesor_id))}</dd>
-      ${s.telefono ? `<dt>Teléfono</dt><dd><a href="tel:${esc(s.telefono)}">${esc(s.telefono)}</a> · <a href="https://wa.me/504${esc(s.telefono.replace(/\D/g,'').slice(-8))}" target="_blank">WhatsApp</a>${s.estado === 'por_verificar' ? ' · <a href="#" id="dWaPl">💬 Plantillas</a>' : ''}</dd>` : ''}
+      ${s.telefono ? `<dt>Teléfono</dt><dd><a href="tel:${esc(s.telefono)}">${esc(s.telefono)}</a> · <a href="https://wa.me/504${esc(s.telefono.replace(/\D/g,'').slice(-8))}" target="_blank">WhatsApp</a>${typeof schBoton === 'function' ? schBoton(s) : ''}${s.estado === 'por_verificar' ? ' · <a href="#" id="dWaPl">💬 Plantillas</a>' : ''}</dd>` : ''}
       ${s.dni ? `<dt>DNI</dt><dd>${esc(s.dni)}</dd>` : ''}
       <dt>Cartera</dt><dd>${s.cartera_id ? esc(carteraNombre(s.cartera_id) || '') : '<span class="muted">Sin cartera</span>'}${es('asesor', 'analista') && s.id > 0 ? ' · <a href="#" id="dCartera">' + (s.cartera_id ? 'Cambiar' : 'Asignar') + '</a>' : ''}</dd>
       ${s.campana === 'nivelado' ? `<dt>Campaña</dt><dd>Cámbiate a nivelado</dd>` : ''}
@@ -12298,6 +12313,7 @@ function enlazarDetalle(s, c){
     catch(e){ const w = dialogo(`<h3>Resumen</h3><textarea rows="10" readonly>${esc(txt)}</textarea><div class="btns"><button class="btn pri" data-close>Cerrar</button></div>`); w.querySelector('textarea').select(); }
   };
   if ($('#rdAbrir')) $('#rdAbrir').onclick = () => abrirContrato(S.detData.s);
+  if ($('#dChat')) $('#dChat').onclick = ev => { ev.preventDefault(); solChatVer(S.detData.s); };   // chat de WhatsApp del cliente (modulos/sol-chat.js)
   if ($('#mpAut')) $('#mpAut').onclick = () => abrirMediaPagina(S.detData.s, 'aut');
   if ($('#mpEf')) $('#mpEf').onclick = () => abrirMediaPagina(S.detData.s, 'ef');
   if ($('#fvAbrir')) $('#fvAbrir').onclick = () => abrirFormatoVerif(S.detData.s);
@@ -17243,7 +17259,7 @@ const waDocDe = m => (WA.pf[m.telefono] || waPerfil(WA.convs.find(x => x.telefon
 function waDocSel(m){
   if (m.autor !== 'cliente' || !m.id || !['image','document'].includes(m.tipo)) return '';
   const c = WA.convs.find(x => x.telefono === m.telefono), v = waDocDe(m);
-  if (!waPuedeFiltrar() || waEtapa(c) !== 'filtro') return v ? `<div class="wa-doc-t">${ico('check','sm')} ${WA_DOC[v]}</div>` : '';
+  if (WA.soloVer || !waPuedeFiltrar() || waEtapa(c) !== 'filtro') return v ? `<div class="wa-doc-t">${ico('check','sm')} ${WA_DOC[v]}</div>` : '';
   return `<label class="sr" for="wd${m.id}">Qué es este documento</label><select class="wa-doc-s" id="wd${m.id}" data-wadoc="${m.id}"><option value="">${v ? 'No es documento' : '¿Qué es? Marcar para el perfil'}</option>${Object.entries(WA_DOC).map(([k, t]) => `<option value="${k}"${v === k ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
 }
 // Separador de día como en WhatsApp: Hoy, Ayer, el día de la semana o la fecha
@@ -18270,6 +18286,7 @@ function waPerfilPanel(tel){
       ${waPuedeFiltrar() ? tipBloque(tel, true) : ''}
       <dl class="wa-pf-dl">${waPerfilResumen(pf).map(([i, t, v]) => `<dt>${ico(i,'sm')} ${t}</dt><dd>${v ? esc(v) : '<span class="muted">Sin dato</span>'}</dd>`).join('')}</dl>
       ${pf.nota ? `<div class="small wa-pf-nota">🗒 ${esc(pf.nota)}</div>` : ''}
+      ${typeof wingResumen === 'function' ? wingResumen(pf) : ''}
       ${waSolBtn(c, et)}${waPuedeFiltrar() && et !== 'filtro' && rol() !== 'asesor' ? `<button class="btn sm ghost" data-wapf="volver">${ico('refresh','sm')}Volver a revisar</button>` : ''}${lead}${waEmpBoton()}</div></aside>`;
   }
   const ases = waAsesoras(), selA = WA.ases[tel] || ases.find(u => u.ver_whatsapp)?.id || ases[0]?.id || '';
@@ -18288,6 +18305,7 @@ function waPerfilPanel(tel){
       ${comboHTML('wpCol', 'Barrio o colonia' + waDC(pf, 'colonia'), pf.colonia, 'Opcional si ya puso el sector')}
       <div class="wa-pf-sec">${ico('briefcase','sm')} Empresa donde trabaja</div>
       ${comboHTML('wpEmp', 'Empresa' + waDC(pf, 'empresa'), pf.empresa, 'Buscar o escribir la empresa')}
+      ${typeof wingBloque === 'function' && !waSinReq(tel) ? wingBloque(tel, pf) : ''}
       <label class="f">Nota para la asesora</label><textarea id="wpNota" rows="2" maxlength="300" placeholder="Opcional: lo que conviene que sepa">${esc(pf.nota || '')}</textarea>
     </div>
     ${tipBloque(tel, false)}
@@ -18313,7 +18331,7 @@ const WA_DC_CB = { empresa:'wpEmp', ciudad:'wpCiu', sector:'wpSec', colonia:'wpC
 function waPerfilLeer(box, tel){
   const v = id => (box.querySelector('#' + id)?.value || '').trim(), cb = k => (box.querySelector(`[data-cb="${k}"] [data-cbi]`)?.value || '').trim();
   const pv = WA.pf[tel] || {};
-  const o = { empresa:cb('wpEmp'), puesto:pv.puesto, antiguedad:pv.antiguedad, ciudad:cb('wpCiu'), sector:cb('wpSec'), colonia:cb('wpCol'), nota:v('wpNota') };
+  const o = { empresa:cb('wpEmp'), puesto:pv.puesto, antiguedad:pv.antiguedad, ciudad:cb('wpCiu'), sector:cb('wpSec'), colonia:cb('wpCol'), nota:v('wpNota'), ing:pv.ing };
   Object.keys(o).forEach(k => { if (o[k] == null || o[k] === '') delete o[k]; });
   const d = WA.pf[tel]?.docs; if (d && Object.keys(d).length) o.docs = { ...d };
   return o;
@@ -18385,6 +18403,7 @@ function waPerfilEnlazar(tel){
     waAutoGuardar(tel);
   };
   box.addEventListener('input', actualizar); box.addEventListener('change', actualizar);
+  if (typeof wingEnlazar === 'function') wingEnlazar(box, tel, actualizar);   // ingresos (modulos/wa-ingresos.js)
   const irA = ev => { const pb = ev.target.closest('[data-wapedir]'); if (pb) return waPedir(pb.dataset.wapedir);
     const r = ev.target.closest('[data-wair]'); if (!r) return; const i = box.querySelector(`[data-cb="${r.dataset.wair}"] [data-cbi]`); if (i){ i.scrollIntoView({ block:'center', behavior:'smooth' }); i.focus(); } };
   const wrq = box.querySelector('#wpReq'); if (wrq) wrq.onclick = irA;   // en refinanciamiento no hay tarjeta de requisitos
@@ -18413,13 +18432,19 @@ function waPerfilEnlazar(tel){
     const pf = waPerfilLeer(box, tel), ase = box.querySelector('#wpAse').value, c = WA.convs.find(x => x.telefono === tel);
     await tipAsegurar(tel);
     if (!waSinReq(tel) && !waCompleto(pf, tel)) throw new Error(waTotPasos(tel) < 4 ? 'Para este tipo de gestión: marque el comprobante (o estados de cuenta) y escriba la empresa' : 'Complete identidad, comprobantes, sector y empresa antes de pasarlo');
-    if (!confirm(`¿Pasar a ${waNomV(c || { telefono:tel })} a ${S.perfiles[ase]?.nombre || 'la asesora'}? La conversación queda a su nombre y le llega un aviso.`)) return;
+    // 31-dic-2026 (Somar): en préstamo nuevo, al pasar el chat se crea la solicitud (modulos/wa-pasar-solicitud.js)
+    let pp = null, sol = null;
+    if (typeof waPasarCreaSol === 'function' && waPasarCreaSol(tel)){ pp = await waPasarDlg(tel, ase, c); if (!pp) return; }
+    else if (!confirm(`¿Pasar a ${waNomV(c || { telefono:tel })} a ${S.perfiles[ase]?.nombre || 'la asesora'}? La conversación queda a su nombre y le llega un aviso.`)) return;
     // Si el bot todavía le contesta, primero se toma la conversación (el bot deja de responderle)
     if (!c?.atendido_por) await waFn({ accion:'tomar', telefono:tel });
-    await rpc('wa_pasar_asesora', { p_tel: tel, p_asesora: ase, p_perfil: pf }); guardarLocal(pf);
+    if (pp?.modo === 'crear') sol = await rpc('wa_pasar_crear_solicitud', { p_tel: tel, p_asesora: ase, p_perfil: pf, p_nombre: pp.nombre, p_dni: pp.dni, p_hoja: hojaPreDe({ lead: waLead(tel) || {}, wa: pf }).h });
+    else await rpc('wa_pasar_asesora', { p_tel: tel, p_asesora: ase, p_perfil: pf });
+    guardarLocal(pf);
     if (c){ Object.assign(c, { etapa:'asesora', atendido_por:ase, pasado_por:S.me.id, pasado_en:new Date().toISOString() }); }
     if (TIP.info[tel]) TIP.info[tel].resultado = 'asesor';
-    toast(`Listo: ${waNom1(ase)} ya tiene la conversación`); pintarWhatsapp(); waCargar();
+    toast(sol?.codigo ? `Listo: ${waNom1(ase)} ya tiene la conversación y la solicitud ${sol.codigo}` : `Listo: ${waNom1(ase)} ya tiene la conversación`); pintarWhatsapp(); waCargar();
+    if (sol?.id && typeof cargarSolicitudes === 'function' && S.sols) cargarSolicitudes().then(() => pintarTabs(), () => {});
   });
 }
 function pintarItem(c){
