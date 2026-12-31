@@ -1823,7 +1823,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-31.0600';
+const APP_VER = '2026-12-31.0700';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1834,6 +1834,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-31.0700', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'Cobro cuadra con YIT en residuales, interés y mora', r:['admin','gestor'], pop:false,
+      d:'Toda cuota pendiente del préstamo actual cuenta como mora, aunque sea poco (antes, nivelados con menos de L 200 salían como Residual). El residual queda solo para el préstamo viejo con saldo pequeño cuando el cliente tiene otro préstamo activo. En solo interés, el interés de cada cuota sale de la tasa del préstamo, como en el plan de YIT. La mora estimada sale de la cuota del plan y ya no se suma si la cuota tuvo un pago tardío, porque YIT la cobró en ese pago. En la ficha, Interés pendiente dice cuánto de eso es mora.' } ] },
   { v:'2026-12-31.0600', f:'31 de diciembre de 2026', items:[
     { i:'•', t:'Ícono para copiar el nombre del cliente en todas las vistas', r:['admin','analista','asesor','asistente','gestor','verificador'], pop:false,
       d:'Donde sale el nombre de un cliente (cartera y reportes de Cobro, chats de WhatsApp, Clientes, solicitudes, rutas, zonas, refinanciamientos y reingresos) ahora está el ícono de copiar a la par. Al tocarlo se copia el nombre y no se abre la tarjeta.' } ] },
@@ -7262,7 +7265,7 @@ function cbVistaPintar(w, k){
     <div class="cbg-pane${vtab === 'cuotas' ? ' on' : ''}" data-pane="cuotas"><div class="mt-sec">Cuotas pendientes${ii(`<p><b>Nivelado:</b> interés pendiente = Balance total − Capital (si da menos de cero, 0).</p><p><b>Solo interés:</b> todo el Balance total es interés.</p>${c.prest.some(p => p.resid) ? `<p>Las cuotas de un préstamo viejo con saldo de capital menor a ${rfL0(CB_RES_CAP())} no cuentan en los días de atraso cuando el cliente tiene otro préstamo activo.</p>` : ''}`, 'Interés pendiente')} <small>reporte del ${rfFd(CB.d.fecha_cuotas)}</small></div>
       <div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Fecha cuota</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Balance total</th><th class="num">Interés pend.</th><th class="num">Capital pend.</th><th class="num">Atraso</th></tr></thead>
         <tbody>${c.cuotas.map(filaQ).join('')}</tbody></table></div>
-      <div class="mt-kpis" style="margin-top:12px">${k2('Interés pendiente', cbL(c.ip), 'suma a la meta')}${k2('Capital pendiente', cbL(c.cp), c.niv ? (c.ins ? 'cuotas insolutas' : 'cuotas niveladas') : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div></div>
+      <div class="mt-kpis" style="margin-top:12px">${(m => k2('Interés pendiente', cbL(c.ip), m > 0 ? `suma a la meta · incluye mora ${cbL(m)}` : 'suma a la meta'))(c.cuotas.reduce((s, q) => s + (q.cuenta && q.mora > 0 ? +q.mora : 0), 0))}${k2('Capital pendiente', cbL(c.cp), c.niv ? (c.ins ? 'cuotas insolutas' : 'cuotas niveladas') : 'solo interés: no aplica')}${k2('Total en mora', cbL(c.bt), 'capital + intereses + mora')}${c.res > 0 ? k2('Saldo residual', cbL(c.res), 'no cuenta como mora') : ''}</div></div>
     <div class="cbg-pane${vtab === 'prest' ? ' on' : ''}" data-pane="prest"><div class="mt-sec">Préstamos${c.prest.length ? ii('Disponible para refinanciamiento = capital inicial − saldo de capital.', 'Disponible') : ''} <small>${c.prest.length ? `lista del ${rfFd(CB.d.fecha_prestamos)} · disponible total ${rfL0(c.disp)}` : ''}</small></div>
       ${c.prest.length ? `<div class="card" style="overflow-x:auto;padding:4px 10px"><table class="t"><thead><tr><th>Desembolso</th><th class="num">Capital inicial</th><th class="num">Saldo capital</th><th class="num">Disponible</th><th class="num">Balance total</th><th>Día de pago</th></tr></thead>
         <tbody>${c.prest.map(filaP).join('')}</tbody></table></div>` : '<div class="card small muted">El cliente no aparece en la última lista de préstamos cargada.</div>'}
