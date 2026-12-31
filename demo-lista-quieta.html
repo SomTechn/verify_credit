@@ -1,0 +1,62 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo: lista de chats quieta (datos inventados)</title>
+<style>body{margin:0;font-family:Inter,system-ui,sans-serif} .demo-bar{display:flex;gap:10px;align-items:center;padding:10px 16px;background:#fff7e6;border-bottom:1px solid #f5d48a;font-size:13px}
+.demo-bar b{color:#8a5a00} .demo-bar button{padding:6px 12px;border-radius:8px;border:1px solid #d0d5dd;background:#fff;cursor:pointer}
+#main{display:block} .wa-wrap{height:calc(100vh - 46px)!important}
+.demo-ok{outline:3px solid #f59e0b;outline-offset:-3px;border-radius:6px}</style></head>
+<body><div class="demo-bar"><b>Datos inventados</b><span id="demoTxt">Lista de chats</span><span style="flex:1"></span><button id="bSim">Simular 3 chats nuevos</button></div>
+<main id="main" class="wa-full"></main>
+<script src="modulos/comun/lista-quieta.js?v=demo"></script>
+<script>
+const P = new URLSearchParams(location.search), VIEJO = P.has('viejo');
+const ico = (n) => n === 'chevU' ? '<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>' : n === 'search' ? '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' : '';
+const AVC = ['#5b8def','#e0795e','#3fb37f','#a274e6','#e5a93b','#3fb0c9','#d9658f','#7d8b99'];
+const avColor = id => AVC[[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%AVC.length];
+const ini = n => n.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const NOM = ['María José Quezada','Carlos Banegas','Josselyn Martínez','Eduardo Flores','Delmy Pineda','Kevin Rodríguez','Daniel Castro','Jorge Hernández','Heyde Claros','Grevis Ponce','Ingris López','Luis Mejía','Ana Rivera','Pedro Sánchez','Karla Reyes','Marvin Cruz','Sofía Paz','Óscar Ortiz','Wendy Chávez','Erick Zelaya','Glenda Matute','Nelson Aguilar','Paola Funes','Rony Bonilla','Iris Mendoza','Selvin Romero','Cindy Murillo','Franklin Díaz','Lesly Banegas','Hugo Valle','Yessenia Turcios','Allan Pineda','Dania Fuentes','Walter Ramos','Lourdes Erazo','Mario Lagos','Ruth Gómez','Byron Suazo','Tania Medina','Elvin Cáceres'];
+const TX = ['Buenas, quisiera información del préstamo','Ya le mandé las fotos','¿Cuánto me prestan?','Gracias, quedo pendiente','Le envío el comprobante','¿Qué requisitos piden?','Trabajo en una empresa de Choloma','Ok, mañana le mando','Sí, me interesa','¿A qué hora atienden?'];
+const ET = [['Por filtrar','c-amber'],['En proceso','c-blue'],['Requisitos','c-violet'],['Cliente','c-green']];
+let base = Date.parse('2026-12-30T21:00:00Z');
+let convs = NOM.map((n,i) => ({ tel:'9'+String(6100000+i*731).padStart(7,'0'), nombre:n, ultimo_en:new Date(base - i*7*60e3).toISOString(), txt:TX[i%TX.length], et:ET[i%4], nl:i%5===0?1+(i%3):0 }));
+const hora = d => new Date(d).toLocaleTimeString('es-HN',{hour:'numeric',minute:'2-digit',timeZone:'America/Tegucigalpa'});
+const item = c => `<button class="wa-it${c.nl?' nl':''}" data-wa="${c.tel}" data-v="${c.ultimo_en}"><div class="av" style="background:${avColor(c.tel)}">${ini(c.nombre)}</div>
+  <div class="wa-it-t"><div class="wa-it-1"><b>${c.nombre}<small class="wa-it-tel">${c.tel.slice(0,4)}-${c.tel.slice(4)}</small></b><span>${hora(c.ultimo_en)}</span></div>
+  <div class="wa-it-2"><span>${c.txt}</span>${c.nl?`<i class="wa-nl">${c.nl}</i>`:''}</div><div class="wa-it-3"><span class="chip ${c.et[1]}">${c.et[0]}</span></div></div></button>`;
+const W = { top:0, nuevos:new Set() };
+function pintar(){
+  const li0 = document.querySelector('.wa-items'), f = li0 ? ListaQuieta.foto(li0,'data-wa') : null, top0 = li0 ? li0.scrollTop : 0;
+  const lista = convs.slice().sort((a,b)=>new Date(b.ultimo_en)-new Date(a.ultimo_en));
+  document.getElementById('main').innerHTML = `<div class="wa-wrap"><section class="wa-lista"><div class="wa-lh"><h2>Chats</h2><span class="pb-vivo"><i></i>En vivo</span></div>
+    <label class="wa-bus">${ico('search')}<input placeholder="Buscar nombre, teléfono o texto"></label>
+    <div class="wa-fil"><button class="on">Todos · ${lista.length}</button><button>Sin leer · 8</button><button>Por filtrar · 10</button><button>Mis chats · 6</button><button>Refinanciamiento · 3</button></div>
+    <div class="wa-items" data-lq="wa">${ListaQuieta.avisoHtml()}${lista.map(item).join('')}</div></section>
+    <section class="wa-chat"><div class="wa-vacio"><b>Chats de WhatsApp</b><span>Elija una conversación de la lista para verla.</span></div></section></div>`;
+  const li = document.querySelector('.wa-items');
+  if (VIEJO){ li.scrollTop = top0; }
+  else { const nv = ListaQuieta.poner(li, f, 'data-wa'); if (nv) nv.forEach(k=>W.nuevos.add(k)); else li.scrollTop = top0;
+    const av = () => ListaQuieta.aviso(li, ListaQuieta.arriba(li, W.nuevos, 'data-wa')); av();
+    li.onscroll = () => { if (W.nuevos.size) av(); };
+    li.querySelector('[data-lqn]').onclick = () => { W.nuevos.clear(); ListaQuieta.aviso(li,0); li.scrollTo({top:0,behavior:'smooth'}); }; }
+  const m = P.get('marca'); if (m){ const it = li.querySelector(`[data-wa="${m}"]`); if (it) it.classList.add('demo-ok'); }
+}
+let n = 0;
+function simular(){
+  const t = Date.parse(convs.reduce((a,c)=>c.ultimo_en>a?c.ultimo_en:a,'')) ;
+  convs.push({ tel:'98'+String(700000+n).padStart(6,'0'), nombre:['Rosa Elvir','Javier Pérez'][n%2]+(n>1?' '+n:''), ultimo_en:new Date(t+60e3).toISOString(), txt:'Hola, vi el anuncio de Más Pisto', et:ET[0], nl:1 }); n++;
+  convs.push({ tel:'98'+String(700000+n).padStart(6,'0'), nombre:['Rosa Elvir','Javier Pérez'][n%2]+(n>1?' '+n:''), ultimo_en:new Date(t+120e3).toISOString(), txt:'Buenas tardes, quiero un préstamo', et:ET[0], nl:1 }); n++;
+  const viejo = convs[30]; viejo.ultimo_en = new Date(t+180e3).toISOString(); viejo.txt = 'Ya le mandé el comprobante'; viejo.nl = 1;
+  pintar();
+}
+document.getElementById('bSim').onclick = simular;
+(async () => {
+  const html = await (await fetch('index.html')).text(), d = new DOMParser().parseFromString(html,'text/html');
+  d.querySelectorAll('style').forEach(s => document.head.appendChild(s.cloneNode(true)));
+  d.querySelectorAll('link[rel=stylesheet]').forEach(l => document.head.appendChild(l.cloneNode(true)));
+  document.head.appendChild(document.querySelector('style'));   // la barra de la demo queda encima
+  pintar();
+  const li = document.querySelector('.wa-items'), baja = +(P.get('bajar') || 0);
+  if (baja){ li.scrollTop = baja; }
+  if (P.has('sim')) setTimeout(simular, 300);
+  document.getElementById('demoTxt').textContent = VIEJO ? 'Como está hoy (versión principal)' : 'Con el arreglo (versión de prueba)';
+})();
+</script></body></html>
