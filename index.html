@@ -1693,6 +1693,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/wa-tipificacion.css?v=3">
 <link rel="stylesheet" href="modulos/wa-avisos.css?v=1">
 <link rel="stylesheet" href="modulos/wa-flujo.css?v=1">
+<link rel="stylesheet" href="modulos/wa-bot-revision.css?v=1">
 </head>
 <body>
 
@@ -1785,11 +1786,12 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/wa-chat-datos.js?v=1"></script>
 <script src="modulos/wa-avisos.js?v=2"></script>
 <script src="modulos/wa-flujo.js?v=1"></script>
+<script src="modulos/wa-bot-revision.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-30.0700';
+const APP_VER = '2026-12-31.0200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1800,6 +1802,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-31.0200', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'WhatsApp: Revisión del bot', r:['admin','asesor','asistente'],
+      d:'En la bandeja de créditos, el botón con la casilla abre «Revisión del bot»: cada chat que el bot negó (por ingresos, zona, rubro, comerciante, o efectivo o edad) o pasó a la asesora, con lo último que escribió el cliente. Márquelo «Correcto» si el bot decidió bien o «Reabrir» si se equivocó: el chat vuelve a Por filtrar. Arriba se ve en qué regla se equivoca más.' } ] },
   { v:'2026-12-30.0700', f:'30 de diciembre de 2026', items:[
     { i:'•', t:'Arreglo: perfil de los chats de refinanciamiento', r:['admin','analista','asesor','asistente'], pop:false,
       d:'En los chats de refinanciamiento salía el error «Cannot set properties of null» y los botones Cerrar caso, Guardar perfil y Pasar a la asesora no hacían nada. Ya funcionan.' } ] },
@@ -17461,6 +17466,7 @@ function pintarWhatsapp(alFinal){
       <div class="wa-lh"><h2>Chats</h2>${navigator.onLine && !S.rtCaido ? '<span class="pb-vivo"><i></i>En vivo</span>' : '<span class="pb-vivo off"><i></i>Sin conexión</span>'}
         ${calVe() ? `<button class="wa-ib" data-wacal aria-label="Calidad de la atención" title="Calidad de la atención">${ico('chart')}</button>` : ''}
         ${calVe() ? `<button class="wa-ib" data-waflujo aria-label="Mensajes por hora y día" title="Mensajes por hora y día">${ico('bars')}</button>` : ''}
+        ${typeof wbrAbrir === 'function' ? `<button class="wa-ib" data-wabotrev aria-label="Revisión del bot" title="Revisión del bot: lo que negó y pasó">${ico('checksq')}</button>` : ''}
         ${rol() === 'admin' ? `<button class="wa-ib" data-waempl aria-label="Números de empleados" title="Números de empleados">${ico('briefcase')}</button>` : ''}
         ${botBoton()}</div>
       <label class="wa-bus">${ico('search','sm')}<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
@@ -17497,6 +17503,7 @@ function pintarWhatsapp(alFinal){
   const bb = $('#main [data-wabot]'); if (bb) bb.onclick = () => { if (rol() === 'admin') return botDialogo(); const e = BOTC.d && botEstado(BOTC.d); if (e) toast(e.txt + ' · ' + e.sub); };
   const bc = $('#main [data-wacal]'); if (bc) bc.onclick = () => calAbrir();
   const bfl = $('#main [data-waflujo]'); if (bfl) bfl.onclick = () => wflAbrir('creditos');
+  const bbr = $('#main [data-wabotrev]'); if (bbr) bbr.onclick = () => wbrAbrir();
   if (WA.sel) waPerfilEnlazar(WA.sel);
   if (WA.sel && typeof wavEnlazar === 'function') wavEnlazar(WA.sel);
   const tel = WA.sel, tx = $('#waTx'), env = $('#waEnv');
