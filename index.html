@@ -1798,7 +1798,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/reingresos.js?v=4"></script>
 <script src="modulos/recorte.js?v=1"></script>
 <script src="modulos/clientes.js?v=45"></script>
-<script src="modulos/auto-analisis.js?v=9"></script>
+<script src="modulos/auto-analisis.js?v=10"></script>
 <script src="modulos/caja.js?v=8"></script>
 <script src="modulos/reportes.js?v=6"></script>
 <script src="modulos/incobrables.js?v=4"></script>
@@ -1825,7 +1825,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-31.0800';
+const APP_VER = '2026-12-31.0900';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1836,6 +1836,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-31.0900', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'Análisis automático: límite aprobado e intereses de la cuota en curso', r:['analista','admin'], pop:false,
+      d:'El límite del análisis automático es el mayor entre el del perfil y el aprobado en la última solicitud desembolsada (aunque se haya desembolsado menos). En préstamos nivelados e insolutos se restan los intereses de la cuota en curso si faltan 7 días o menos (quincenal) o 15 o menos (mensual) y aún no está pagada. Se ve en la (i) del límite.' } ] },
   { v:'2026-12-31.0800', f:'31 de diciembre de 2026', items:[
     { i:'•', t:'Cobro: sin gestionar por fecha de cuota', r:['admin','analista','gestor'],
       d:'En «Sin gestionar hoy» y «Nunca gestionados» sale «Cuota del … al …»: se eligen las fechas, o se toca Esta quincena, Quincena pasada, Este mes o Mes pasado, y la lista muestra solo a los clientes cuya cuota pendiente más antigua cae en esas fechas. «Siguiente sin gestionar» también respeta las fechas. La x las quita.' } ] },
