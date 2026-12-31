@@ -1374,7 +1374,11 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:calc(12.5px + var(--fs,0px))
 .wa-fil button{flex:none;border:0;border-radius:999px;padding:6px 12px;background:var(--wa-gris);color:#54656f;font:500 calc(13.5px + var(--fs,0px)) Inter,sans-serif;cursor:pointer;white-space:nowrap}
 .wa-fil button:hover{background:#e4e7ea} .wa-fil button.on{background:#d9fdd3;color:var(--wa-v2);font-weight:600}
 .wa-lista .alert{margin:0 12px 8px}
-.wa-items{flex:1;min-height:0;overflow-y:auto} .wa-mas{padding:14px;text-align:center;color:var(--wa-t2,#667781);font-size:calc(13px + var(--fs,0px))}
+.wa-items{flex:1;min-height:0;overflow-y:auto;overflow-anchor:none}
+/* 31-dic-2026: aviso «N chats nuevos» cuando entran chats arriba mientras se baja por la lista (modulos/comun/lista-quieta.js) */
+.lq-sticky{position:sticky;top:0;height:0;z-index:6;display:flex;justify-content:center;overflow:visible;pointer-events:none}
+.lq-nuevos{pointer-events:auto;margin-top:8px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:7px 14px 7px 11px;background:#00a884;color:#fff;font:600 calc(13px + var(--fs,0px)) Inter,sans-serif;box-shadow:0 2px 8px rgba(11,20,26,.22);cursor:pointer;white-space:nowrap}
+.lq-nuevos:hover{background:#008f6f} .lq-nuevos[hidden]{display:none} .wa-mas{padding:14px;text-align:center;color:var(--wa-t2,#667781);font-size:calc(13px + var(--fs,0px))}
 .wa-lista .empty{margin:24px 16px}
 .wa-it{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:13px;width:100%;padding-left:13px;cursor:pointer}
 .wa-it:hover{background:#f5f6f6} .wa-it.on{background:var(--wa-gris)} .wa-it:focus-visible{outline:2px solid var(--wa-v);outline-offset:-2px}
@@ -1774,6 +1778,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/borrar-busqueda.js?v=3"></script>
 <script src="modulos/comun/telefono.js?v=1"></script>
 <script src="modulos/comun/paneles.js?v=1"></script>
+<script src="modulos/comun/lista-quieta.js?v=1"></script>
 <script src="modulos/comun/tabla-orden.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=2"></script>
 <script src="modulos/comun/pagos.js?v=6"></script>
@@ -1794,7 +1799,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/ruta-calles.js?v=2"></script>
 <script src="modulos/zonas-rojas.js?v=2"></script>
 <script src="modulos/cobro-wa.js?v=20"></script>
-<script src="modulos/cobro-bandeja.js?v=8"></script>
+<script src="modulos/cobro-bandeja.js?v=9"></script>
 <script src="modulos/cobro-recordatorios.js?v=1"></script>
 <script src="modulos/familia.js?v=5"></script>
 <script src="modulos/wa-tipificacion.js?v=5"></script>
@@ -1806,7 +1811,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-31.0100';
+const APP_VER = '2026-12-31.0200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1817,6 +1822,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-31.0200', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'Versión de prueba: la lista de chats ya no se mueve al entrar chats nuevos', r:['admin','analista','asesor','asistente','gestor'], pop:false,
+      d:'Solo en la versión de prueba. Si va bajando por la lista de chats (créditos o WhatsApp de cobro) y entran chats nuevos, los que está viendo se quedan en su lugar. Arriba sale un aviso verde con cuántos chats nuevos hay; al tocarlo sube al inicio. Mientras toca o desplaza la lista, la app espera a que suelte para actualizarla, así no se abre otro chat por error.' } ] },
   { v:'2026-12-31.0100', f:'31 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: pasar al chat anterior o siguiente', r:['admin','analista','asesor','asistente'], pop:false,
       d:'En el encabezado del chat hay dos flechas para ir al chat de arriba o de abajo de la lista que estaba viendo, sin volver a la lista. En el celular, el nombre y el número del chat ya no se cortan: los botones Tomar, Al bot y Avisar pasaron a la fila de los requisitos, más pequeños.' } ] },
@@ -17115,6 +17123,8 @@ async function waAbrir(tel){
 function waRepintar(){
   if (S.tab !== 'whatsapp' || !$('#sheet').classList.contains('hidden')) return;
   if ((S.dlgs || []).some(w => w.isConnected) || ['waQ','waTx'].includes(document.activeElement?.id) || document.activeElement?.closest?.('.wa-perfil') || WA.rrUI?.abierto){ WA.pendPintar = true; return; }
+  // 31-dic-2026: si la persona está tocando o desplazando la lista, se espera a que suelte (así no se le cambia el chat que va a tocar)
+  if (ListaQuieta.ocupada('wa')){ WA.pendPintar = true; clearTimeout(WA.lqEspT); WA.lqEspT = setTimeout(waRepintar, 500); return; }
   WA.pendPintar = false; pintarWhatsapp();
 }
 let waT = null;
@@ -17251,7 +17261,7 @@ function waKind(c){
 function waItem(c){
   const [et, cl] = waEtiqueta(c), cli = waEmpDe(c.telefono)?.nombre || waCliDe(c.telefono), nom = cli || waNomV(c), k = waKind(c);
   const pre = c.ultimo_autor === 'bot' ? 'Bot: ' : c.ultimo_autor === 'asesor' ? 'Asesor: ' : '';
-  return `<button class="wa-it${k ? ' ' + k : ''}${WA.sel === c.telefono ? ' on' : ''}${c.no_leidos ? ' nl' : ''}" data-wa="${esc(c.telefono)}">
+  return `<button class="wa-it${k ? ' ' + k : ''}${WA.sel === c.telefono ? ' on' : ''}${c.no_leidos ? ' nl' : ''}" data-wa="${esc(c.telefono)}" data-v="${esc(c.ultimo_en || '')}">
     <div class="av" style="background:${avColor(c.telefono)}">${esc(iniciales(nom))}</div>
     <div class="wa-it-t">${cli ? `<div class="wa-it-1"><b class="wa-it-nc">${esc(cli)}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>
       <div class="wa-it-telc">${esc(waTelFmt(c.telefono))}</div>` : `<div class="wa-it-1"><b>${esc(nom)}${(c.nombre_cliente || '').trim() ? `<small class="wa-it-tel">${esc(waTelFmt(c.telefono))}</small>` : ''}</b><span>${c.ultimo_en ? waHora(c.ultimo_en) : ''}</span></div>`}
@@ -17495,7 +17505,10 @@ function pintarWhatsapp(alFinal){
   const qBuscando = q.length >= 3 && !qm;
   // La lista se dibuja por partes (WA_PASO chats) y trae más al bajar: con todos los chats, dibujarlos de una vez
   // hacía lento cada repintado. Los números de los filtros sí cuentan todos.
-  const verK = fsel[0] + '|' + q; if (WA.verK !== verK){ WA.verK = verK; WA.verN = WA_PASO; WA.listaTop = 0; }
+  // 31-dic-2026 (Somar: la lista se corría al entrar chats y se abría otro): se anota qué chats se ven para dejarlos en su lugar
+  const li0 = $('#main .wa-items'); let lqF = li0 && li0.offsetParent ? ListaQuieta.foto(li0, 'data-wa') : WA.lqFoto;
+  if (!WA.lqNuevos) WA.lqNuevos = new Set();
+  const verK = fsel[0] + '|' + q; if (WA.verK !== verK){ WA.verK = verK; WA.verN = WA_PASO; WA.listaTop = 0; lqF = WA.lqFoto = null; WA.lqNuevos.clear(); }
   WA.listaV = lista;
   WA.masCerr = waVistaConCerr(fsel[0]) && !WA.cerrFin && !q;
   if (fsel[0] === 'noaplica' && WA.cargado && !WA.cerrPag && WA.masCerr && !WA.cerrCargando) waCargarCerrados().then(ok => { if (ok) waRepintar(); });
@@ -17512,7 +17525,7 @@ function pintarWhatsapp(alFinal){
       <label class="wa-bus">${ico('search','sm')}<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
       <div class="wa-fil">${F.map(([k, t, f]) => { const n = WA.convs.filter(f).length + (k === 'noaplica' || k === 'todos' ? waCerrFalta() : k === 'mios' ? waCerrMioFalta() : 0); return `<button data-waf="${k}" class="${fsel[0] === k ? 'on' : ''}" aria-pressed="${fsel[0] === k}">${t}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>
       ${WA.error ? `<div class="alert warn small">${esc(WA.error)}</div>` : ''}
-      ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items">${lista.slice(0, WA.verN).map(waItem).join('')}${lista.length > WA.verN || WA.masCerr ? waMasHtml() : ''}</div>` : `<div class="empty">${q ? (qBuscando ? 'Buscando en los mensajes…' : 'Ningún chat coincide.') : WA.masCerr && (WA.cerrCargando || !WA.cerrPag) ? 'Cargando chats cerrados…' : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
+      ${!WA.cargado && !WA.error ? '<div class="empty">Cargando chats…</div>' : lista.length ? `<div class="wa-items" data-lq="wa">${ListaQuieta.avisoHtml()}${lista.slice(0, WA.verN).map(waItem).join('')}${lista.length > WA.verN || WA.masCerr ? waMasHtml() : ''}</div>` : `<div class="empty">${q ? (qBuscando ? 'Buscando en los mensajes…' : 'Ningún chat coincide.') : WA.masCerr && (WA.cerrCargando || !WA.cerrPag) ? 'Cargando chats cerrados…' : WA.convs.length ? 'No hay chats en esta vista.' : 'Todavía no hay conversaciones.'}</div>`}
     </section>
     <section class="wa-chat" aria-label="Conversación">${WA.sel ? waChat(WA.sel) : `<div class="wa-vacio">${ico('msg')}<b>Chats de WhatsApp</b><span>Elija una conversación de la lista para verla.</span></div>`}</section>
     ${WA.sel ? waPerfilPanel(WA.sel) + '<div class="wa-velo" data-wapfx></div>' : ''}
@@ -17526,9 +17539,18 @@ function pintarWhatsapp(alFinal){
     box.onscroll = () => { WA.alFinal = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }; }
   // 20-dic-2026 (pedido de Somar): al salir de un chat la lista vuelve donde estaba. En el celular la lista se oculta
   // mientras el chat está abierto (y oculta no tiene posición), así que el lugar se guarda en WA.listaTop al bajar.
+  // 31-dic-2026: si entraron chats arriba, el chat que se estaba viendo se queda en el mismo lugar de la pantalla
+  // y los que subieron se cuentan en el aviso «N chats nuevos» (tocarlo lleva arriba).
   const li = $('#main .wa-items');
-  if (li){ if (WA.listaTop) li.scrollTop = WA.listaTop;
-    li.onscroll = () => { if (li.offsetParent) WA.listaTop = li.scrollTop; waMas(li); }; waMas(li);
+  if (li){ const nuevos = li.offsetParent ? ListaQuieta.poner(li, lqF, 'data-wa') : null;
+    if (!nuevos && WA.listaTop) li.scrollTop = WA.listaTop;
+    if (nuevos){ nuevos.forEach(k => WA.lqNuevos.add(k)); WA.listaTop = li.scrollTop; WA.lqFoto = ListaQuieta.foto(li, 'data-wa'); }
+    const avisar = () => ListaQuieta.aviso(li, ListaQuieta.arriba(li, WA.lqNuevos, 'data-wa'));
+    if (li.offsetParent) avisar();
+    const bn = li.querySelector('[data-lqn]'); if (bn) bn.onclick = () => { WA.lqNuevos.clear(); ListaQuieta.aviso(li, 0); li.scrollTo({ top:0, behavior:'smooth' }); };
+    li.onscroll = () => { if (li.offsetParent) WA.listaTop = li.scrollTop; waMas(li);
+      if (WA.lqNuevos.size) avisar();
+      clearTimeout(WA.lqT); WA.lqT = setTimeout(() => { if (li.isConnected && li.offsetParent) WA.lqFoto = ListaQuieta.foto(li, 'data-wa'); }, 150); }; waMas(li);
     // Al pasar de chat con las flechas, la lista (en PC) se mueve para que se vea el chat abierto
     if (WA.navVer){ WA.navVer = false; const on = li.querySelector('.wa-it.on'); if (on && li.offsetParent){ on.scrollIntoView({ block:'nearest' }); WA.listaTop = li.scrollTop; } } }
   const pc = $('#main .wa-pf-c'); if (pc && prevPf && !alFinal) pc.scrollTop = prevPf;
@@ -17656,6 +17678,7 @@ function waEnviar(tel){
 // Repinta sin quitarle el cursor a quien está escribiendo
 function waRepintarChat(tel, alFinal){
   if (S.tab !== 'whatsapp' || WA.sel !== tel) return;
+  if (!alFinal && ListaQuieta.ocupada('wa')){ clearTimeout(WA.lqChT); WA.lqChT = setTimeout(() => waRepintarChat(tel, alFinal), 500); return; }
   const t = $('#waTx'), foco = t && document.activeElement === t, a = t?.selectionStart, b = t?.selectionEnd, box = $('#waMsjs');
   const abajo = alFinal || !box || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   pintarWhatsapp(abajo);

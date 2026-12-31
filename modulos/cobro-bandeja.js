@@ -57,7 +57,7 @@ function cbbItem(x){
   const k = cbbKey(x), on = CBB.sel === k;
   const res = x.tipo !== 'text' && !x.texto ? ({ image:'Foto', document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[x.tipo] || 'Mensaje') : waUbiCorto(x.texto);
   const av = cbbAvatar(x, 'sm');
-  return `<button class="cbw-li cbb-li${on ? ' on' : ''}${x.no_leidos ? ' nl' : ''}" data-cbb="${esc(k)}">${av}
+  return `<button class="cbw-li cbb-li${on ? ' on' : ''}${x.no_leidos ? ' nl' : ''}" data-cbb="${esc(k)}" data-v="${esc(x.en || '')}">${av}
     <span class="cbw-lt"><span class="cbb-l1"><b>${esc(cbbNombre(x))}</b><small>${esc(cbbHora(x.en))}</small></span>
       <span class="cbb-l2">${x.autor !== 'cliente' ? ico('check', 'sm') : ''}${esc(res.length > 70 ? res.slice(0, 70) + '…' : res)}</span>
       <span class="cbb-l3">${x.empleado ? `<i class="cbb-t e">${ico('briefcase', 'sm')}Empleado</i>` : x.clave ? '<i class="cbb-t m">En su lista</i>' : '<i class="cbb-t">No está en su lista</i>'}${x.comprobantes ? `<i class="cbb-t c">${ico('receipt', 'sm')}Comprobante</i>` : ''}${cbbSup() && !CBB.num && x.gestor ? `<i class="cbb-t">${esc(x.gestor.split(' ')[0])}</i>` : CBB.nums > 1 && x.numero ? `<i class="cbb-t">${esc(x.numero)}</i>` : ''}</span></span>
@@ -116,7 +116,7 @@ function cbbListaHTML(){
       <div class="cbb-chw"><button type="button" class="cbb-chf izq" data-cbbf="-1" aria-label="Ver filtros anteriores" hidden>${ico('chevL')}</button>
         <div class="cbb-chs" role="toolbar" aria-label="Filtros">${chips.map(([k, t]) => { const c = k === 'todos' ? 0 : n(k); return `<button type="button" class="cbb-ch${CBB.f === k ? ' on' : ''}" data-cbbv="${k}">${t}${c ? ` <b>${c}</b>` : ''}</button>`; }).join('')}</div>
         <button type="button" class="cbb-chf der" data-cbbf="1" aria-label="Ver más filtros" hidden>${ico('chevR')}</button></div></div>
-    <div class="cbb-ls" id="cbbLs">${ls.length ? ls.map(cbbItem).join('') : `<div class="empty small">${all.length ? (CBB.num && cbbSup() ? 'Este gestor no tiene chats con ese filtro.' : 'No hay chats con ese filtro.') : cbbSup() ? 'Aún no le han escrito a ningún número de cobro.' : 'Aún no le han escrito a su número de cobro.'}</div>`}</div>`;
+    <div class="cbb-ls" id="cbbLs" data-lq="cbb">${ls.length ? ListaQuieta.avisoHtml() + ls.map(cbbItem).join('') : `<div class="empty small">${all.length ? (CBB.num && cbbSup() ? 'Este gestor no tiene chats con ese filtro.' : 'No hay chats con ese filtro.') : cbbSup() ? 'Aún no le han escrito a ningún número de cobro.' : 'Aún no le han escrito a su número de cobro.'}</div>`}</div>`;
 }
 async function pintarCobroWa(){
   const m = $('#main');
@@ -137,11 +137,19 @@ async function pintarCobroWa(){
     const x = (CBB.ls || []).find(y => cbbKey(y) === CBB.sel); if (x) cbbCargarHilo(x).then(cbbRepintarChat, () => {});
   }, 30000);   // 29-dic-2026: cada 30 s (antes 12 s) para no saturar la base
 }
-function cbbRepintarLista(){
+// 31-dic-2026 (Somar: la lista de chats se corría al entrar chats nuevos y se abría otro): el chat que se estaba viendo
+// se queda en su lugar, los que suben se cuentan en «N chats nuevos», y si está tocando o desplazando la lista se espera.
+// nuevo = true al cambiar de filtro: vuelve arriba.
+function cbbRepintarLista(nuevo){
   const izq = $('#cbbIzq'); if (!izq) return;
-  const q = $('#cbbQ'), foco = document.activeElement === q, pos = q?.selectionStart, sc = $('#cbbLs')?.scrollTop || 0, chs = izq.querySelector('.cbb-chs')?.scrollLeft || 0;
+  if (!nuevo && ListaQuieta.ocupada('cbb')){ clearTimeout(CBB.lqT); CBB.lqT = setTimeout(() => { if (S.tab === 'cobrowa') cbbRepintarLista(); }, 500); return; }
+  if (!CBB.lqNuevos) CBB.lqNuevos = new Set();
+  const l0 = $('#cbbLs'), f = nuevo ? null : ListaQuieta.foto(l0, 'data-cbb'), sc = nuevo ? 0 : l0?.scrollTop || 0;
+  if (nuevo) CBB.lqNuevos.clear();
+  const q = $('#cbbQ'), foco = document.activeElement === q, pos = q?.selectionStart, chs = izq.querySelector('.cbb-chs')?.scrollLeft || 0;
   izq.innerHTML = cbbListaHTML(); cbbEnlazarLista();
-  const l = $('#cbbLs'); if (l) l.scrollTop = sc; const c = izq.querySelector('.cbb-chs'); if (c) c.scrollLeft = chs;
+  const l = $('#cbbLs'); if (l){ const nv = ListaQuieta.poner(l, f, 'data-cbb'); if (nv) nv.forEach(k => CBB.lqNuevos.add(k)); else l.scrollTop = sc; cbbAvisoNuevos(); }
+  const c = izq.querySelector('.cbb-chs'); if (c) c.scrollLeft = chs;
   if (foco){ const n = $('#cbbQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch(e){} }
 }
 function cbbRepintarChat(){
@@ -160,7 +168,9 @@ function cbbEnlazarLista(){
   const nu = $('#cbbNum'); if (nu) nu.onchange = () => { CBB.num = nu.value;
     if (CBB.num && CBB.sel && !CBB.sel.startsWith(CBB.num + '|')) CBB.sel = null;   // el chat abierto era de otro gestor
     pintarCobroWa(); };
-  document.querySelectorAll('[data-cbbv]').forEach(b => b.onclick = () => { CBB.f = b.dataset.cbbv; cbbRepintarLista(); });
+  document.querySelectorAll('[data-cbbv]').forEach(b => b.onclick = () => { CBB.f = b.dataset.cbbv; cbbRepintarLista(true); });
+  const ls = $('#cbbLs'); if (ls){ ls.onscroll = () => { if (CBB.lqNuevos?.size) cbbAvisoNuevos(); };
+    const bn = ls.querySelector('[data-lqn]'); if (bn) bn.onclick = () => { CBB.lqNuevos?.clear(); ListaQuieta.aviso(ls, 0); ls.scrollTo({ top:0, behavior:'smooth' }); }; }
   // Fila de filtros: en PC flechas cuando no caben; en el celular se desliza
   const chs = document.querySelector('.cbb-chs');
   if (chs){
@@ -171,6 +181,7 @@ function cbbEnlazarLista(){
   }
   cbbEnlazarItems();
 }
+function cbbAvisoNuevos(){ const l = $('#cbbLs'); if (l && CBB.lqNuevos) ListaQuieta.aviso(l, ListaQuieta.arriba(l, CBB.lqNuevos, 'data-cbb')); }
 function cbbEnlazarItems(){
   document.querySelectorAll('[data-cbb]').forEach(b => b.onclick = () => cbbAbrir(b.dataset.cbb));
 }
