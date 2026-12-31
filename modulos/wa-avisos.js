@@ -75,7 +75,7 @@ function wavEnlazar(tel){
     if (!el) return toast('El mensaje es más antiguo que lo que se ve en el chat', true);
     el.scrollIntoView({ block:'center', behavior:'smooth' }); el.classList.add('wav-brillo'); setTimeout(() => el.classList.remove('wav-brillo'), 2400);
   });
-  const g = m.querySelector('[data-wavav]'); if (g) g.onclick = () => wavAvisarDlg(tel);
+  m.querySelectorAll('[data-wavav]').forEach(g => g.onclick = () => wavAvisarDlg(tel));   // sale dos veces: encabezado (PC) y fila de abajo (celular)
 }
 
 // ---------- Diálogo «Avisar al gestor» ----------
