@@ -1776,8 +1776,8 @@ a.wu-v:hover{text-decoration:underline}
   <p class="s">Más Pisto · Gestión de solicitudes</p>
   <div class="card" id="loginCard">
     <form id="fLogin">
-      <label class="f">Correo</label><input id="lEmail" type="email" autocomplete="username" required="">
-      <label class="f">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required="">
+      <label class="f">Correo</label><input id="lEmail" type="email" autocomplete="username" required="" value="">
+      <label class="f">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required="" value="">
       <div class="btns"><button class="btn pri" type="submit">Entrar</button></div>
       <p class="small muted" style="margin:10px 0 0;text-align:center">¿Olvidó su contraseña? Pida al administrador que se la restablezca.</p>
     </form>
@@ -1786,9 +1786,9 @@ a.wu-v:hover{text-decoration:underline}
   <div class="card hidden" id="bootCard">
     <div class="alert info">Primera vez: cree la cuenta del administrador.</div>
     <form id="fBoot">
-      <label class="f">Nombre</label><input id="bNombre" required="">
-      <label class="f">Correo</label><input id="bEmail" type="email" required="">
-      <label class="f">Contraseña (mín. 6)</label><input id="bPass" type="password" minlength="6" required="">
+      <label class="f">Nombre</label><input id="bNombre" required="" value="">
+      <label class="f">Correo</label><input id="bEmail" type="email" required="" value="">
+      <label class="f">Contraseña (mín. 6)</label><input id="bPass" type="password" minlength="6" required="" value="">
       <div class="btns"><button class="btn pri" type="submit">Crear administrador</button></div>
     </form>
   </div>
@@ -1878,7 +1878,7 @@ a.wu-v:hover{text-decoration:underline}
 <div class="dlg-wrap"><div class="dlg">
     <h3>Nueva solicitud · prospecto del bot<span id="nHelpI"><span class="ii" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-label="Más información: Nueva solicitud" data-ii-t="Nueva solicitud" data-ii="Préstamo nuevo. Se crea con el nombre; luego agrega los ingresos y, cuando esté lista, la envía a análisis. Cartera: Nuevos (predeterminada para nuevas en Parámetros)."></span></span></h3>
     <label class="f">Número de identidad del cliente<span class="ii" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-label="Más información: Identidad" data-ii-t="Identidad" data-ii="Escriba la identidad: si el cliente ya tuvo solicitudes o es cliente en YIT, sus datos se llenan solos."></span></label>
-    <div class="ns-dni"><input id="nDni" data-enter-skip="" inputmode="numeric" maxlength="15" placeholder="0501-1990-12345" autocomplete="off"><button type="button" class="btn" id="nBuscar"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Buscar</button></div>
+    <div class="ns-dni"><input id="nDni" data-enter-skip="" inputmode="numeric" maxlength="15" placeholder="0501-1990-12345" autocomplete="off" value="0501-1995-04567"><button type="button" class="btn" id="nBuscar"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Buscar</button></div>
     <div class="small muted" id="nDniHelp"></div>
     <div id="nEnc"><div class="ns-enc no"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><div><b>Cliente nuevo</b> · sin solicitudes anteriores</div></div></div>
     <div id="nAuto"></div>
@@ -1891,19 +1891,19 @@ a.wu-v:hover{text-decoration:underline}
         <div class="cart-op" id="nCart"><button type="button" class="cart-b" data-c="4"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"></path></svg>Nuevos</button></div>
         <div class="small muted" id="nCartHelp"></div></div>
       <div id="nCartNueva" class="small muted" style="margin-top:8px"></div>
-      <label class="f">Nombre completo del cliente</label><input id="nNombre" autocomplete="off">
-      <div id="nNacF"><div class="grid2"><div><label class="f">Fecha de nacimiento</label><input id="nNac" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off"></div><div class="cb" data-cb="sexo"><label class="f">Sexo</label><div class="cb-w"><input data-cbi="" autocomplete="off" value="" placeholder="H o M"><button type="button" class="cb-t" tabindex="-1" aria-label="Ver la lista"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div class="cb-s hidden"></div></div></div></div><div class="small" id="nEdad"></div></div>
+      <label class="f">Nombre completo del cliente</label><input id="nNombre" autocomplete="off" value="María José López">
+      <div id="nNacF"><div class="grid2"><div><label class="f">Fecha de nacimiento</label><input id="nNac" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" value=""></div><div class="cb" data-cb="sexo"><label class="f">Sexo</label><div class="cb-w"><input data-cbi="" autocomplete="off" value="" placeholder="H o M"><button type="button" class="cb-t" tabindex="-1" aria-label="Ver la lista"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div class="cb-s hidden"></div></div></div></div><div class="small" id="nEdad"></div></div>
       
-      <label class="f">Teléfono (opcional)</label><input id="nTel" inputmode="tel" autocomplete="off">
-      <div id="nIngF" class="hidden"><label class="f">Fecha de ingreso del cliente (antigüedad)</label><input id="nIng" type="date" max="2026-12-30"></div>
+      <label class="f">Teléfono (opcional)</label><input id="nTel" inputmode="tel" autocomplete="off" value="98765432">
+      <div id="nIngF" class="hidden"><label class="f">Fecha de ingreso del cliente (antigüedad)</label><input id="nIng" type="date" max="2026-12-30" value=""></div>
       </div>
       <div id="nOrigen"><label class="f">¿Cómo llegó a nosotros?</label>
-    <select id="oCanal"><option value="">— Seleccione —</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="whatsapp">WhatsApp</option><option value="referido_cliente">Referido por cliente</option><option value="referido_empleado">Referido por empleado</option><option value="oficina">Visitó la oficina</option><option value="volante">Volante / publicidad</option><option value="otro">Otro</option></select>
+    <select id="oCanal"><option value="">— Seleccione —</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="whatsapp" selected="">WhatsApp</option><option value="referido_cliente">Referido por cliente</option><option value="referido_empleado">Referido por empleado</option><option value="oficina">Visitó la oficina</option><option value="volante">Volante / publicidad</option><option value="otro">Otro</option></select>
     <div id="oRefC" class="hidden"><div class="grid2">
       <div><label class="f">Nombre del cliente que lo refirió</label><input id="oRefN" autocomplete="off" value=""></div>
       <div><label class="f">Teléfono de quien refirió (opcional)</label><input id="oRefT" inputmode="tel" autocomplete="off" value=""></div></div></div>
     <div id="oRefE" class="hidden"><label class="f">Empleado que lo refirió</label>
-      <select id="oEmp"><option value="">— Seleccione —</option></select>
+      <select id="oEmp"><option value="" selected="">— Seleccione —</option></select>
       <div class="small muted" style="margin-top:4px">¿No aparece? Pida al administrador que lo agregue a la lista de empleados.</div></div>
     <div id="oOtro" class="hidden"><label class="f">Especifique (opcional)</label><input id="oOtroN" autocomplete="off" value=""></div></div>
       

@@ -1776,8 +1776,8 @@ a.wu-v:hover{text-decoration:underline}
   <p class="s">Más Pisto · Gestión de solicitudes</p>
   <div class="card" id="loginCard">
     <form id="fLogin">
-      <label class="f">Correo</label><input id="lEmail" type="email" autocomplete="username" required="">
-      <label class="f">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required="">
+      <label class="f">Correo</label><input id="lEmail" type="email" autocomplete="username" required="" value="">
+      <label class="f">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required="" value="">
       <div class="btns"><button class="btn pri" type="submit">Entrar</button></div>
       <p class="small muted" style="margin:10px 0 0;text-align:center">¿Olvidó su contraseña? Pida al administrador que se la restablezca.</p>
     </form>
@@ -1786,9 +1786,9 @@ a.wu-v:hover{text-decoration:underline}
   <div class="card hidden" id="bootCard">
     <div class="alert info">Primera vez: cree la cuenta del administrador.</div>
     <form id="fBoot">
-      <label class="f">Nombre</label><input id="bNombre" required="">
-      <label class="f">Correo</label><input id="bEmail" type="email" required="">
-      <label class="f">Contraseña (mín. 6)</label><input id="bPass" type="password" minlength="6" required="">
+      <label class="f">Nombre</label><input id="bNombre" required="" value="">
+      <label class="f">Correo</label><input id="bEmail" type="email" required="" value="">
+      <label class="f">Contraseña (mín. 6)</label><input id="bPass" type="password" minlength="6" required="" value="">
       <div class="btns"><button class="btn pri" type="submit">Crear administrador</button></div>
     </form>
   </div>
@@ -1838,7 +1838,7 @@ a.wu-v:hover{text-decoration:underline}
         <div><label class="f">Tipo de pago</label>
           <select id="dPago"><option>Semanal</option><option selected="">Quincenal</option><option>Mensual</option></select></div>
         <div><label class="f">Rubro especial</label>
-          <select id="dRubro"><option value="0">NO</option><option value="1">SÍ</option></select></div>
+          <select id="dRubro"><option value="0" selected="">NO</option><option value="1">SÍ</option></select></div>
       </div>
       
       
@@ -1848,7 +1848,7 @@ a.wu-v:hover{text-decoration:underline}
     <div class="small muted">Sin registros.</div>
       <div class="addrow">
           <input type="date" id="iFecha" value="2026-12-30">
-          <input id="iMonto" inputmode="decimal" placeholder="Monto L">
+          <input id="iMonto" inputmode="decimal" placeholder="Monto L" value="">
           <div class="seg" id="iCat"><button type="button" data-v="salario" class="on">Salario</button><button type="button" data-v="comision">Comisión</button></div>
           <button class="btn pri" id="iAdd">Agregar</button></div>
       
