@@ -1716,7 +1716,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/wa-flujo.css?v=1">
 <link rel="stylesheet" href="modulos/wa-bot-revision.css?v=1">
 <link rel="stylesheet" href="modulos/sol-chat.css?v=1">
-<link rel="stylesheet" href="modulos/wa-ingresos.css?v=1">
+<link rel="stylesheet" href="modulos/wa-ingresos.css?v=2">
 </head>
 <body>
 
@@ -1785,7 +1785,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/comun/tabla-orden.js?v=1"></script>
 <script src="modulos/comun/graficos.js?v=2"></script>
 <script src="modulos/comun/pagos.js?v=6"></script>
-<script src="modulos/comun/visor.js?v=3"></script>
+<script src="modulos/comun/visor.js?v=4"></script>
 <script src="modulos/comun/firmadas.js?v=1"></script>
 <script src="modulos/comun/wa-ubicacion.js?v=2"></script>
 <script src="modulos/comun/insoluto.js?v=4"></script>
@@ -1812,8 +1812,9 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/wa-flujo.js?v=1"></script>
 <script src="modulos/wa-bot-revision.js?v=1"></script>
 <script src="modulos/sol-chat.js?v=1"></script>
-<script src="modulos/wa-ingresos.js?v=1"></script>
-<script src="modulos/wa-pasar-solicitud.js?v=1"></script>
+<script src="modulos/wa-ingresos.js?v=2"></script>
+<script src="modulos/wa-pasar-solicitud.js?v=2"></script>
+<script src="modulos/wa-visor-datos.js?v=1"></script>
 <script>
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -17340,12 +17341,12 @@ function waBurbuja(m, g){
   if (ubi) media = waUbiHTML(ubi);
   else if (m.tipo === 'image'){
     const u = m.media_path && WA.urls[m.media_path];
-    media = u ? `<a href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="wa" data-visor-nombre="Foto · ${esc(fechaHoraDMY(m.enviado_en))}"><img class="wa-img" data-wa="${esc(m.media_path)}" src="${esc(u)}" alt="Foto enviada por el cliente" loading="lazy"></a>`
+    media = u ? `<a href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-tipo="img" data-visor-grupo="wa"${m.autor === 'cliente' && m.id != null && !m._pend ? ` data-visor-mid="${esc(String(m.id))}"` : ''} data-visor-nombre="Foto · ${esc(fechaHoraDMY(m.enviado_en))}"><img class="wa-img" data-wa="${esc(m.media_path)}" src="${esc(u)}" alt="Foto enviada por el cliente" loading="lazy"></a>`
       : `<div class="wa-file"><span class="wa-fi gr">IMG</span><div>Foto<small>${m.media_estado === 'error' ? 'No disponible' : 'Cargando…'}</small></div></div>`;
   } else if (m.tipo !== 'text' && m.tipo !== 'location'){
     const u = m.media_path && WA.urls[m.media_path], ext = waExt(m), nom = { document:'Documento', audio:'Audio', video:'Video', sticker:'Sticker' }[m.tipo] || 'Archivo';
     const cuerpo = `<span class="wa-fi${ext === 'PDF' ? ' pdf' : ''}">${ext}</span><div>${nom}<small>${u ? 'Toque para abrir' : m.media_estado === 'error' ? 'No disponible' : 'Cargando…'}</small></div>`;
-    media = u ? `<a class="wa-file" href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-grupo="wa" data-visor-tipo="${{ PDF:'pdf', AUD:'audio', VID:'video' }[ext] || (m.tipo === 'sticker' ? 'img' : 'otro')}" data-visor-nombre="${esc(nom + (ext !== 'ARCH' ? ' ' + ext : ''))}">${cuerpo}</a>` : `<div class="wa-file">${cuerpo}</div>`;
+    media = u ? `<a class="wa-file" href="${esc(u)}" data-wa="${esc(m.media_path)}" data-visor="${esc(u)}" data-visor-grupo="wa"${m.autor === 'cliente' && m.id != null && !m._pend ? ` data-visor-mid="${esc(String(m.id))}"` : ''} data-visor-tipo="${{ PDF:'pdf', AUD:'audio', VID:'video' }[ext] || (m.tipo === 'sticker' ? 'img' : 'otro')}" data-visor-nombre="${esc(nom + (ext !== 'ARCH' ? ' ' + ext : ''))}">${cuerpo}</a>` : `<div class="wa-file">${cuerpo}</div>`;
   }
   const hora = new Date(m.enviado_en).toLocaleTimeString('es-HN', { hour:'numeric', minute:'2-digit' });
   const cls = ['wa-b', m.autor, g && 'g', media && 'med', media && !tx && 'sin-tx', media && !ubi && waDocDe(m) && 'wa-doc-on'].filter(Boolean).join(' ');
@@ -18419,7 +18420,7 @@ const WA_DC_CB = { empresa:'wpEmp', ciudad:'wpCiu', sector:'wpSec', colonia:'wpC
 function waPerfilLeer(box, tel){
   const v = id => (box.querySelector('#' + id)?.value || '').trim(), cb = k => (box.querySelector(`[data-cb="${k}"] [data-cbi]`)?.value || '').trim();
   const pv = WA.pf[tel] || {};
-  const o = { empresa:cb('wpEmp'), puesto:pv.puesto, antiguedad:pv.antiguedad, ciudad:cb('wpCiu'), sector:cb('wpSec'), colonia:cb('wpCol'), nota:v('wpNota'), ing:pv.ing };
+  const o = { empresa:cb('wpEmp'), puesto:pv.puesto, antiguedad:pv.antiguedad, ciudad:cb('wpCiu'), sector:cb('wpSec'), colonia:cb('wpCol'), nota:v('wpNota'), ing:pv.ing, cliente_nombre:pv.cliente_nombre, dni:pv.dni };
   Object.keys(o).forEach(k => { if (o[k] == null || o[k] === '') delete o[k]; });
   const d = WA.pf[tel]?.docs; if (d && Object.keys(d).length) o.docs = { ...d };
   return o;

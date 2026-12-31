@@ -9,3 +9,13 @@
 .wing-v{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--gray-bg);font-weight:600;font-size:calc(13.5px + var(--fs,0px))}
 .wing-v.si{background:#d9fdd3;color:var(--wa-v2,#008069)} .wing-v.no{background:var(--red-bg);color:var(--red)}
 .wing-ro{margin-top:10px}
+/* Datos del documento a la par de la foto (modulos/wa-visor-datos.js) */
+.vz-lado .wvd-h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:calc(15px + var(--fs,0px));margin-bottom:6px}
+.vz-lado .wvd-l{margin:10px 0 4px;font-size:calc(12.5px + var(--fs,0px));color:#54656f;font-weight:600}
+.vz-lado .wa-fil{padding:0;flex-wrap:wrap}
+.vz-lado .wa-fil button{flex:none;border:0;border-radius:999px;padding:6px 12px;background:#f0f2f5;color:#54656f;font:500 calc(13px + var(--fs,0px)) Inter,sans-serif;cursor:pointer}
+.vz-lado .wa-fil button.on{background:#d9fdd3;color:#008069;font-weight:600}
+.vz-lado .wvd-g{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(0,1fr);gap:8px}
+.vz-lado input{width:100%;min-width:0}
+.vz-lado .wvd-b{width:100%;margin-top:10px;justify-content:center}
+.vz-lado .wvd-ok{display:flex;align-items:center;gap:6px;margin-top:10px;padding:7px 10px;border-radius:8px;background:#d9fdd3;color:#008069;font-weight:600;font-size:calc(13px + var(--fs,0px))}

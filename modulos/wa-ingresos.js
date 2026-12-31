@@ -42,8 +42,10 @@ function wingResumen(pf){
   return `<div class="wing-ro"><div class="wa-pf-sec">${ico('cash', 'sm')} Ingresos · ${esc(ing.tp || 'sin tipo de pago')}</div><div class="wing-l">${wingLista(ing, false)}</div>${wingVeredicto(ing)}</div>`;
 }
 // Enlaza el bloque; alCambiar() guarda el perfil y actualiza la lista de chats
+const WING_CB = {};   // tel → { box, alCambiar }: para que el visor de fotos actualice el bloque y guarde el perfil
 function wingEnlazar(box, tel, alCambiar){
   const root = box.querySelector('#wing'); if (!root) return;
+  WING_CB[tel] = { box, alCambiar };
   const ingAct = () => { const pf = WA.pf[tel] || (WA.pf[tel] = {}); return pf.ing = wingDe(pf) || { tp:wingTpLead(tel), p:[] }; };
   const repintar = () => { root.outerHTML = wingBloque(tel, WA.pf[tel]); wingEnlazar(box, tel, alCambiar); alCambiar(); };
   root.querySelectorAll('[data-wingtp]').forEach(b => b.onclick = () => { ingAct().tp = b.dataset.wingtp; repintar(); });
@@ -60,6 +62,13 @@ function wingEnlazar(box, tel, alCambiar){
   root.querySelector('#wingM').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); go(); } };
   // Lo que se escribe en fecha y monto no es parte del perfil hasta tocar «Agregar»
   root.querySelectorAll('#wingF,#wingM').forEach(i => ['input', 'change'].forEach(t => i.addEventListener(t, e => e.stopPropagation())));
+}
+// Cambio hecho fuera del perfil (desde el visor de fotos): repinta el bloque y guarda el perfil como si se hubiera escrito ahí.
+// Si el perfil no está en pantalla (celular con el perfil cerrado), guarda de una vez.
+function wingAplicar(tel){
+  const r = WING_CB[tel];
+  if (r && r.box.isConnected && r.box.querySelector('#wing')){ r.box.querySelector('#wing').outerHTML = wingBloque(tel, WA.pf[tel]); wingEnlazar(r.box, tel, r.alCambiar); r.alCambiar(); return; }
+  if (typeof waAutoGuardar === 'function') waAutoGuardar(tel, true);
 }
 // Al crear la solicitud desde el chat: los pagos van a «Análisis de ingresos» y el tipo de pago a la solicitud
 async function wingPasarASolicitud(id, ing){
