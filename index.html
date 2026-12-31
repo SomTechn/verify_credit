@@ -1811,7 +1811,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2026-12-31.0100';
+const APP_VER = '2026-12-31.0200';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1822,6 +1822,15 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
+  { v:'2026-12-31.0200', f:'31 de diciembre de 2026', items:[
+    { i:'•', t:'Al pasar el chat a la asesora se crea la solicitud', r:['admin','asesor','asistente'],
+      d:'En préstamo nuevo, al tocar «Pasar a la asesora» se confirma el nombre y se escribe la identidad del cliente (de la foto que mandó). La solicitud queda creada a nombre de la asesora con la empresa, dónde vive y los pagos anotados. Si ya es cliente o tiene una solicitud abierta, se pasa el chat sin crearla.' },
+    { i:'•', t:'Ingresos en el chat: aplica o no aplica', r:['admin','asesor','asistente'],
+      d:'En el perfil del chat se anota cada cuánto le pagan al cliente y los pagos de sus comprobantes. Sale de una vez si aplica por ingresos, con el límite, usando la misma regla del análisis. Los pagos pasan solos a la solicitud.' },
+    { i:'•', t:'Ver y escribir el chat desde la solicitud', r:['admin','asesor'],
+      d:'Junto al teléfono de la solicitud está «Ver chat»: abre el chat de WhatsApp del cliente a la derecha, con sus fotos y documentos, y se le puede escribir dentro de la ventana de 24 h. Los mensajes nuevos se ven con el botón de actualizar.' },
+    { i:'•', t:'Solicitud de cliente nuevo más simple', r:['admin','asesor'], pop:false,
+      d:'En cliente nuevo el formulario muestra solo lo que se llena. El tipo, la cartera y las explicaciones están en el ícono (i).' } ] },
   { v:'2026-12-31.0100', f:'31 de diciembre de 2026', items:[
     { i:'•', t:'WhatsApp: pasar al chat anterior o siguiente', r:['admin','analista','asesor','asistente'], pop:false,
       d:'En el encabezado del chat hay dos flechas para ir al chat de arriba o de abajo de la lista que estaba viendo, sin volver a la lista. En el celular, el nombre y el número del chat ya no se cortan: los botones Tomar, Al bot y Avisar pasaron a la fila de los requisitos, más pequeños.' } ] },
