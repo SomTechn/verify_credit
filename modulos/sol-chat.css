@@ -13,3 +13,5 @@
 .sch-a{white-space:nowrap}
 .sch-a .ic{vertical-align:-2px;margin-right:2px}
 @media (max-width:599px){.sch-wrap .dlg{width:100%}}
+.sch-pie{flex:none}
+.sch-h #schAct{flex:none}
