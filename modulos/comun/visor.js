@@ -27,7 +27,7 @@
 .vz-pie{color:#cfd6e4;text-align:center;font:500 calc(12px + var(--fs,0px)) Inter,sans-serif;padding:6px}
 .vz-cu{flex:1;min-height:0;display:flex}
 .vz-cu > .vz-c{flex:1;min-width:0}
-.vz-lado{flex:none;width:340px;max-width:40%;overflow:auto;background:#fff;color:#1f2a44;border-radius:12px 0 0 12px;padding:14px 16px;font:500 calc(14px + var(--fs,0px)) Inter,sans-serif}
+.vz-lado{flex:none;width:380px;max-width:40%;overflow:auto;background:#fff;color:#1f2a44;border-radius:12px 0 0 12px;padding:14px 16px;font:500 calc(14px + var(--fs,0px)) Inter,sans-serif}
 @media (max-width:700px){.vz-cu{flex-direction:column}.vz-lado{width:auto;max-width:none;max-height:48%;border-radius:12px 12px 0 0}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const tipoDe = (url, t) => {
