@@ -13,7 +13,7 @@
 .vz-lado .wvd-h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:calc(15px + var(--fs,0px));margin-bottom:6px}
 .vz-lado .wvd-l{margin:10px 0 4px;font-size:calc(12.5px + var(--fs,0px));color:#54656f;font-weight:600}
 .vz-lado .wa-fil{padding:0;flex-wrap:nowrap;gap:6px;overflow:visible}
-.vz-lado .wa-fil button{flex:none;border:0;border-radius:999px;padding:6px 11px;white-space:nowrap;background:#f0f2f5;color:#54656f;font:500 calc(13px + var(--fs,0px)) Inter,sans-serif;cursor:pointer}
+.vz-lado .wa-fil button{flex:none;border:0;border-radius:999px;padding:6px 9px;white-space:nowrap;background:#f0f2f5;color:#54656f;font:500 calc(13px + var(--fs,0px)) Inter,sans-serif;cursor:pointer}
 .vz-lado .wa-fil button.on{background:#d9fdd3;color:#008069;font-weight:600}
 .vz-lado .wvd-g{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(0,1fr);gap:8px}
 .vz-lado input{width:100%;min-width:0}
