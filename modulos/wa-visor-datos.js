@@ -21,7 +21,7 @@ function wvdPintar(it, el){
   const pf = WA.pf[tel] || (WA.pf[tel] = waPerfil(WA.convs.find(x => x.telefono === tel))), v = waDocDe(m);
   const marcar = `<div class="wvd-l">¿Qué es este archivo?</div><div class="wa-fil wvd-tp">${[['id_ambos', 'Identidad'], ['comprobante', 'Comprobante'], ['estado', 'Estado de cuenta']]
     .map(([k, t]) => `<button type="button" data-wvdm="${k}" class="${(k === 'id_ambos' ? WVD_ID.includes(v) : v === k) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  let h = `<div class="wvd-h">${ico('idcard', 'sm')} Datos del documento${ii('Lo que anote aquí queda en el perfil del chat. Los pagos suman en Ingresos y el nombre e identidad llenan solos el pase a la asesora.', 'Datos del documento')}</div>${marcar}`;
+  let h = `<div class="wvd-h">${ico('idcard', 'sm')} Datos del documento${ii('Lo que anote aquí queda en el perfil del chat. Los pagos suman en Ingresos. El nombre de la identidad queda como nombre del chat y, con el número, llena solo el pase a la asesora.', 'Datos del documento')}</div>${marcar}`;
   if (WVD_PAGO.includes(v)){
     const ing = wingDe(pf) || { tp:wingTpLead(tel), p:[] }, de = ing.p.filter(x => String(x.d || '') === String(m.id));
     h += `<div class="wvd-l">Cada cuánto le pagan</div><div class="wa-fil wvd-tp">${WING_TP.map(t => `<button type="button" data-wvdtp="${t}" class="${ing.tp === t ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -35,7 +35,7 @@ function wvdPintar(it, el){
     h += `<label class="f" for="wvdN">Nombre completo</label><input id="wvdN" autocomplete="off" value="${esc(pf.cliente_nombre || '')}" placeholder="Como sale en la identidad">
       <label class="f" for="wvdD">Número de identidad</label><input id="wvdD" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="0501-1990-12345" value="${esc(pf.dni ? RD.fmtId(String(pf.dni)) : '')}">
       <button type="button" class="btn pri wvd-b" id="wvdGid">${ico('check', 'sm')}Guardar</button>
-      ${pf.cliente_nombre || pf.dni ? `<div class="wvd-ok">${ico('check', 'sm')}Guardado: pasa solo al pase a la asesora</div>` : ''}`;
+      ${pf.cliente_nombre || pf.dni ? `<div class="wvd-ok">${ico('check', 'sm')}Guardado: el chat sale con este nombre</div>` : ''}`;
   } else h += `<div class="small muted wvd-l">Marque qué es para anotar sus datos.</div>`;
   el.innerHTML = h;
   const otra = () => wvdPintar(it, el);
@@ -65,7 +65,15 @@ function wvdPintar(it, el){
     if (n && n.length < 3) return toast('Escriba el nombre completo', true);
     if (d && d.length !== 13) return toast('La identidad debe tener 13 dígitos', true);
     const p = WA.pf[tel]; if (n) p.cliente_nombre = n; else delete p.cliente_nombre; if (d) p.dni = d; else delete p.dni;
-    wingAplicar(tel); toast('Datos de la identidad guardados'); otra();
+    wingAplicar(tel);
+    // 31-dic-2026 (Somar: "el nombre que se ponga de la cedula con ese automaticamente se guarde ahi para etiquetar el numero"):
+    // el nombre también queda como nombre del chat (el mismo de «Poner nombre»), para todos
+    const c = WA.convs.find(x => x.telefono === tel);
+    if (n && c && norm(c.nombre_cliente || '') !== norm(n)) run(gid, async () => {
+      const r = await rpc('wa_nombrar', { p_tel: tel, p_nombre: n }); c.nombre_cliente = r || n;
+      toast('Datos guardados: el chat ya sale con el nombre de la identidad'); otra(); pintarWhatsapp();
+    });
+    else { toast('Datos de la identidad guardados'); otra(); }
   };
   return true;
 }
