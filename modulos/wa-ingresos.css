@@ -19,3 +19,12 @@
 .vz-lado input{width:100%;min-width:0}
 .vz-lado .wvd-b{width:100%;margin-top:10px;justify-content:center}
 .vz-lado .wvd-ok{display:flex;align-items:center;gap:6px;margin-top:10px;padding:7px 10px;border-radius:8px;background:#d9fdd3;color:#008069;font-weight:600;font-size:calc(13px + var(--fs,0px))}
+
+/* Pagos amarrados a su comprobante (1-ene-2027) */
+.wing-sd{font-size:calc(11.5px + var(--fs,0px));color:var(--amber);font-style:normal;white-space:nowrap}
+.wing-add select{grid-column:1/-1;min-width:0}
+.wing-sin{margin:6px 0}
+.wa-doc-pg{display:flex;flex-wrap:wrap;gap:2px 10px;margin:3px 6px 0;font-size:calc(12px + var(--fs,0px));color:var(--wa-t2,#667781)}
+.wa-doc-pg b{color:var(--wa-t,#111b21);font-variant-numeric:tabular-nums}
+.wa-doc-pg.falta{color:var(--amber);font-weight:600;align-items:center;gap:4px}
+.ing-doc{border:0;background:none;cursor:pointer;padding:2px 4px;color:var(--brand);vertical-align:middle}
