@@ -277,6 +277,15 @@ span.cpy{font-weight:400;font-size:0;flex:none}.wa-it-1 .cpy,.wa-it.nl .wa-it-1 
 .crz-b{font-size:calc(11.5px + var(--fs,0px));font-weight:700;color:#fff;background:var(--red);border-radius:6px;padding:1px 6px}.crz-ok{font-size:calc(11.5px + var(--fs,0px));font-weight:650;color:var(--green)}.crz-t{font-variant-numeric:tabular-nums;white-space:nowrap}
 .coin-nm{font-size:calc(13px + var(--fs,0px));color:var(--ink2);margin-top:2px}.coin-n{font-size:calc(13.5px + var(--fs,0px));margin-top:3px;overflow-wrap:anywhere}.coin-n>span{font-weight:650}
 .coin-s{font-size:calc(12px + var(--fs,0px));color:var(--ink2);margin-top:3px}
+/* Riesgo y porcentaje de coincidencia (1-ene-2027) */
+.al-r{font-size:calc(11.5px + var(--fs,0px));font-weight:700;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.al-r.alto{color:#fff;background:var(--red)}.al-r.medio{color:#7a4b00;background:#ffe3a3}.al-r.bajo{color:#fff;background:var(--green)}
+.al-p{font-size:calc(11.5px + var(--fs,0px));font-weight:650;color:var(--ink);background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:6px;padding:0 6px;white-space:nowrap}
+.al-res{border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:calc(13px + var(--fs,0px))}
+.al-res.alto{background:var(--red-bg);color:var(--red);border:1px solid rgba(220,38,38,.25)}.al-res.medio{background:var(--amber-bg);color:#7a4b00;border:1px solid rgba(217,119,6,.25)}
+.al-res>b{display:block;margin-bottom:2px}.al-res ul{margin:0;padding-left:18px}.al-res li{margin-top:1px;color:var(--ink)}
+.al-suya{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;font-size:calc(13px + var(--fs,0px));color:var(--ink2);background:var(--bg,#f5f6f8);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:6px;cursor:pointer}
+.al-suya b{color:var(--ink)}
 .ae-ing{display:grid;grid-template-columns:140px 120px 1fr 40px;gap:6px;margin-top:6px;align-items:center}.ae-b{display:flex;align-items:center;gap:6px;margin-top:22px}
 @media(max-width:600px){.ae-ing{grid-template-columns:1fr 1fr}}
 .ns-res{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg,#f5f6f8)}.ns-res a{display:inline-block;margin-top:4px}
@@ -1828,7 +1837,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2027-01-01.0300';
+const APP_VER = '2027-01-01.0400';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1839,9 +1848,9 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
-  { v:'2027-01-01.0300', f:'1 de enero de 2027', items:[
+  { v:'2027-01-01.0400', f:'1 de enero de 2027', items:[
     { i:'•', t:'Plan de pagos para el cliente, en imagen o PDF', r:['admin','analista','asesor','asistente'], pop:true,
-      d:'Versión de prueba. En el perfil del chat, cuando los ingresos anotados dicen que aplica, y en el análisis de la solicitud (préstamos insolutos) sale el botón «Plan de pagos». Arma el plan con los colores de Más Pisto: monto, cuota, plazo y primera cuota arriba, y la tabla de cuotas con fecha, capital, intereses y cuota, sin la tasa y sin totales. Se puede cambiar el monto, el plazo, el pago quincenal o mensual, los días de pago y la fecha del préstamo, incluir los siguientes escalones de límite si el cliente paga bien, descargarlo en imagen o PDF, o enviarlo al chat del cliente con «Enviar plan de pago».' } ] },
+      d:'En el perfil del chat, cuando los ingresos anotados dicen que aplica, y en el análisis de la solicitud (préstamos insolutos) sale el botón «Plan de pagos». Arma el plan con los colores de Más Pisto: monto, cuota, plazo y primera cuota arriba, y la tabla de cuotas con fecha, capital, intereses y cuota, sin la tasa y sin totales. Se puede cambiar el monto, el plazo, el pago quincenal o mensual, los días de pago y la fecha del préstamo, incluir los siguientes escalones de límite si el cliente paga bien, descargarlo en imagen o PDF, o enviarlo al chat del cliente con «Enviar plan de pago».' } ] },
   { v:'2027-01-01.0200', f:'1 de enero de 2027', items:[
     { i:'•', t:'Los buscadores ya no cambian el teclado ni escriben cosas raras', r:['admin','analista','asesor','asistente','gestor','verificador'], pop:false,
       d:'En el celular, al escribir en un buscador el teclado volvía a las letras después de cada número y a veces se metían letras repetidas o cortadas. Era porque la pantalla cambiaba el buscador por uno nuevo en cada tecla. Ahora el buscador se queda quieto mientras escribe y solo se actualizan los resultados.' } ] },
@@ -10881,6 +10890,25 @@ function coinNota(o){
   if (o.estado === 'aprobada' && o.dictamen_nota) return ['Nota del analista', o.dictamen_nota];
   return ['Sigue en proceso', 'asesor ' + nombre(o.asesor_id)];
 }
+// Riesgo y porcentaje de coincidencia (1-ene-2027, pedido de Somar: "los textos salen un poco confusos, me gustaría mejorar esa
+// parte que sea más entendible y ordenar por riesgo y mayor porcentaje de coincidencia"). Cada tarjeta dice su riesgo y qué tan
+// seguro es que sea la misma persona; arriba, en rojo, las razones de riesgo alto en una línea cada una; el detalle, en el (i).
+// Riesgo: 3 alto, 2 medio, 1 bajo. Se ordena por riesgo, luego porcentaje y luego lo más reciente.
+const AL_R = { 3:['alto', 'Riesgo alto'], 2:['medio', 'Riesgo medio'], 1:['bajo', 'Riesgo bajo'] };
+const AL_TONO = { 3:'rojo', 2:'amar', 1:'verde' };
+const AL_INFO = 'Riesgo alto: arreglo de pago, crédito bloqueado, cuenta incobrable, atraso, cartera de cobro que no es Telefónica o Telefónica #2, o solicitud denegada o rechazada. Riesgo medio: otra solicitud en proceso o desistida, o sin historial de pagos. Riesgo bajo: préstamos sin arreglos o al día.\n\nEl porcentaje dice qué tan seguro es que sea la misma persona o alguien cercano: 100% misma identidad · 90% mismo nombre completo · 80% mismo teléfono · 70% su teléfono está como referencia de otro cliente · 60% su referencia es cliente · 50% por nombre como referencia · 40% referencia en común o teléfono en notas · 30% mismos apellidos.';
+const alBadges = (r, pct, por) => `<span class="al-r ${AL_R[r][0]}">${AL_R[r][1]}</span><span class="al-p">${pct}% · ${esc(por)}</span>`;
+const alOrden = (a, b) => b.riesgo - a.riesgo || b.pct - a.pct || String(b.fecha || '').localeCompare(String(a.fecha || ''));
+// Resumen arriba del bloque: una línea por razón de riesgo alto (hasta 3)
+function alResumen(lineas){
+  const l = [...new Set(lineas.filter(Boolean))]; if (!l.length) return '';
+  return `<div class="al-res alto"><b>Riesgo alto · revise antes de ${rol() === 'asistente' ? 'pasarlo' : 'aprobar'}</b><ul>${l.slice(0, 3).map(x => `<li>${x}</li>`).join('')}${l.length > 3 ? `<li>y ${l.length - 3} más abajo</li>` : ''}</ul></div>`;
+}
+const alCab = (t, n) => `<div class="coin-h">${t}${n ? ` (${n})` : ''}${ii(AL_INFO, 'Riesgo y coincidencia')}</div>`;
+// Riesgo de una solicitud de VerifyCredit
+const alMalo = e => ['denegada', 'rechazada_verificacion'].includes(e);
+const alRiesgoSol = (o, cr) => cr || alMalo(o.estado) ? 3 : o.estado === 'desembolsada' ? 1 : 2;
+const alEstTxt = o => ({ denegada:'una solicitud denegada', rechazada_verificacion:'una solicitud rechazada en verificación' })[o.estado] || 'una solicitud ' + String(EST[o.estado]?.t || o.estado).toLowerCase();
 function coincidencias(s, clic = false){
   const n = norm(s.nombre_cliente), tel = (s.telefono||'').replace(/\D/g,''), dni = (s.dni||'').replace(/\D/g,'');
   if (n.length < 5 && !tel && !dni) return '';
@@ -10888,21 +10916,23 @@ function coincidencias(s, clic = false){
     const nom = n.length >= 5 && norm(o.nombre_cliente) === n;
     const t = tel.length >= 8 && (o.telefono||'').replace(/\D/g,'') === tel;
     const d = dni.length >= 8 && (o.dni||'').replace(/\D/g,'') === dni;
-    return nom || t || d ? { o, nom, t, d } : null;
-  }).filter(Boolean).sort((a, b) => String(b.o.creado_en || '').localeCompare(String(a.o.creado_en || '')));
+    if (!nom && !t && !d) return null;
+    const cr = cartRojaDe(o.nombre_cliente), riesgo = alRiesgoSol(o, cr);
+    const lst = [d && 'identidad', nom && 'nombre', t && 'teléfono'].filter(Boolean);
+    const por = (lst[0] === 'identidad' ? 'misma ' : 'mismo ') + (lst.length > 1 ? lst.slice(0, -1).join(', ') + ' y ' + lst[lst.length - 1] : lst[0]);
+    return { o, nom, t, d, cr, riesgo, pct: d ? 100 : nom ? 90 : 80, por, fecha:o.creado_en };
+  }).filter(Boolean).sort(alOrden);
   if (!hits.length) return '';
-  const tono = e => ['denegada','rechazada_verificacion','desistida'].includes(e) ? 'rojo' : e === 'desembolsada' ? 'verde' : 'amar';
   const item = h => {
     const o = h.o, [et, nota] = coinNota(o);
-    // Solo se aclara la coincidencia cuando NO es el mismo nombre (puede ser otra persona con el mismo teléfono o DNI)
-    const solo = h.nom ? '' : `<div class="coin-s">Otro nombre · coincide ${[h.t && 'el teléfono', h.d && 'el DNI'].filter(Boolean).join(' y ')}</div>`;
     const tag = clic && o.id > 0 ? 'button' : 'div';
-    return `<${tag} class="coin-it ${tono(o.estado)}"${tag === 'button' ? ` type="button" data-coin="${o.id}" title="Abrir ${esc(o.codigo || '')}"` : ''}>
-      <div class="coin-l1"><b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span><span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span>${tag === 'button' ? `<span class="coin-ir">${ico('chevR')}</span>` : ''}</div>
-      ${h.nom ? '' : `<div class="coin-nm">${esc(o.nombre_cliente || '')}${cpyBtn(o.nombre_cliente)}</div>`}
-      <div class="coin-n"><span>${esc(et)}:</span> ${nota ? esc(nota) : '<i>sin nota</i>'}</div>${solo}</${tag}>`;
+    return `<${tag} class="coin-it ${AL_TONO[h.riesgo]}"${tag === 'button' ? ` type="button" data-coin="${o.id}" title="Abrir ${esc(o.codigo || '')}"` : ''}>
+      <div class="coin-l1">${alBadges(h.riesgo, h.pct, h.por)}<b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span>${h.cr ? `<span class="crz-b">Cartera ${esc(h.cr)}</span>` : ''}<span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span>${tag === 'button' ? `<span class="coin-ir">${ico('chevR')}</span>` : ''}</div>
+      ${h.nom ? '' : `<div class="coin-nm">Otra persona: <b>${esc(o.nombre_cliente || '')}</b>${cpyBtn(o.nombre_cliente)}</div>`}
+      <div class="coin-n"><span>${esc(et)}:</span> ${nota ? esc(nota) : '<i>sin nota</i>'}</div></${tag}>`;
   };
-  return `<div class="coin"><div class="coin-h">Coincidencias (${hits.length})</div>${hits.slice(0, 8).map(item).join('')}${hits.length > 8 ? `<div class="coin-s">y ${hits.length - 8} más</div>` : ''}</div>`;
+  const res = alResumen(hits.filter(h => h.riesgo === 3).map(h => `${h.nom || h.d ? 'Este cliente tiene' : `${esc(h.o.nombre_cliente || 'Otra persona')}, con su ${h.d ? 'identidad' : 'teléfono'}, tiene`} ${h.cr ? 'un préstamo en cartera ' + esc(h.cr) : alEstTxt(h.o)} (${esc(h.o.codigo || '')})`));
+  return `<div class="coin">${alCab('Coincidencias en solicitudes', hits.length)}${res}${hits.slice(0, 8).map(item).join('')}${hits.length > 8 ? `<div class="coin-s">y ${hits.length - 8} más</div>` : ''}</div>`;
 }
 
 // ================== Cruce de teléfonos ==================
@@ -10991,30 +11021,48 @@ function cruceTel(s){
   }
   return { mios, hits };
 }
+// Porcentaje según cómo se relaciona (mi teléfono → su papel en la otra solicitud)
+function crucePct(m, x){
+  if (m.rol === 'nombre') return [50, 'por nombre como referencia'];
+  if (m.rol === 'cliente') return [70, x.rol === 'referente' ? 'su teléfono es referente' : 'su teléfono es referencia'];
+  if (x.rol === 'cliente') return m.rol === 'referencia' ? [60, 'su referencia es cliente'] : [50, 'su referente es cliente'];
+  return [40, 'referencia en común'];
+}
 function cruceTelHTML(s){
   if (!s?.id || esGestor() || rol() === 'verificador') return '';
   const { mios, hits } = cruceTel(s);
   if (!mios.length && !hits.length) return '';
   const cart = cruceCartera();
-  const malo = e => ['denegada','rechazada_verificacion','desistida'].includes(e);
   const info = o => { const r = cart?.get(rfKey(o.nombre_cliente)); return r ? { atraso:r.atraso, bloq:r.bloq, pres:r.pres && !r.g?.bloqueado ? r.pres : null, monto:r.pd?.monto || 0, dias:r.pd?.max || 0, balance:r.balance } : null; };
-  const lista = hits.map(h => ({ ...h, c:info(h.x.o) })).map(h => ({ ...h, cr:cartRojaDe(h.x.o.nombre_cliente) })).map(h => ({ ...h, rojo: !!(h.c?.atraso || h.c?.bloq || h.cr) || malo(h.x.o.estado) }))
-    .sort((a, b) => b.rojo - a.rojo || String(b.x.o.creado_en || '').localeCompare(String(a.x.o.creado_en || '')));
-  if (!lista.length) return `<div class="coin" id="cruceTel"><div class="coin-h">Cruce de teléfonos</div><div class="small muted">${ico('check', 'sm')} Ningún teléfono de esta solicitud aparece en otra solicitud (${mios.length} revisado${mios.length === 1 ? '' : 's'}: cliente${mios.some(m => m.rol === 'referencia') ? ', referencias' : ''}${mios.some(m => m.rol === 'referente') ? ', referente' : ''}).${mios.some(m => m.rol === 'referencia') ? '' : ' Llene las referencias en la hoja para cruzarlas también.'}</div></div>`;
-  const yo = m => m.rol === 'cliente' ? 'El teléfono del cliente' : m.rol === 'referencia' ? `La referencia ${m.quien}${m.par ? ` (${m.par})` : ''}` : `El referente ${m.quien}`;
-  const el = x => x.rol === 'cliente' ? `es el teléfono del cliente <b>${esc(x.o.nombre_cliente)}</b>` : x.rol === 'referencia' ? `es referencia de <b>${esc(x.o.nombre_cliente)}</b>${x.quien || x.par ? ` (como ${esc([x.quien, x.par].filter(Boolean).join(', '))})` : ''}` : `es el referente de <b>${esc(x.o.nombre_cliente)}</b>`;
+  const lista = hits.map(h => ({ ...h, c:info(h.x.o), cr:cartRojaDe(h.x.o.nombre_cliente) })).map(h => {
+    const rojo = !!(h.c?.atraso || h.c?.bloq || h.cr) || alMalo(h.x.o.estado), [pct, por] = crucePct(h.m, h.x);
+    return { ...h, rojo, riesgo: rojo ? 3 : h.x.o.estado === 'desembolsada' ? 1 : 2, pct, por, fecha:h.x.o.creado_en };
+  }).sort(alOrden);
+  const revis = `${mios.length} teléfono${mios.length === 1 ? '' : 's'}: ${['cliente', mios.some(m => m.rol === 'referencia') && 'referencias', mios.some(m => m.rol === 'referente') && 'referente'].filter(Boolean).join(', ')}`;
+  if (!lista.length) return `<div class="coin" id="cruceTel"><div class="coin-h">Relacionados por teléfono o nombre</div><div class="small muted">${ico('check', 'sm')} Nadie relacionado en otras solicitudes (revisado: ${revis}).${mios.some(m => m.rol === 'referencia') ? '' : ii('Llene las referencias en la hoja para cruzarlas también.', 'Referencias')}</div></div>`;
+  const quien = (q, par) => q || par ? ` <b>${esc(q || '')}</b>${par ? ` (${esc(par)})` : ''}` : '';
+  const papel = x => x.rol === 'cliente' ? 'es el cliente' : x.rol === 'referencia' ? 'está como referencia de' : 'está como referente de';
+  // Una línea por relación, siempre "de quién es el teléfono → qué es en la otra solicitud"
+  const linea = h => {
+    const m = h.m, x = h.x, o = x.o, t = ` <span class="crz-t">${telFmt(m.t)}</span>`;
+    const yo = m.rol === 'cliente' ? 'Su teléfono' : m.rol === 'referencia' ? `Su referencia${quien(m.quien, m.par)}` : `Su referente${quien(m.quien)}`;
+    const anot = x.rol !== 'cliente' && (x.quien || x.par) ? ` · la anotaron como ${esc([x.quien, x.par].filter(Boolean).join(', '))}` : '';
+    return `<div class="coin-nm">${yo}${t} ${papel(x)} <b>${esc(o.nombre_cliente)}</b>${anot}</div>`;
+  };
+  const porNom = (x, o) => `<div class="coin-nm">Podría ser ${x.rol === 'referente' ? 'el referente' : 'la referencia'}${quien(x.quien, x.par)}${x.t ? ` <span class="crz-t">${telFmt(x.t)}</span>` : ''} de <b>${esc(o.nombre_cliente)}</b> ${refNomChip()}</div>`;
+  const marca = h => (h.cr && !(h.c?.pres?.en && h.c.pres.cart === h.cr) ? `<span class="crz-b">Cartera ${esc(h.cr)}</span>` : '') + (h.c?.atraso ? `<span class="crz-b">En atraso ${L(h.c.monto)}${h.c.dias ? ` · ${h.c.dias} días` : ''}</span>` : h.c?.bloq ? `<span class="crz-b">${h.c.pres ? (h.c.pres.en ? 'Cartera ' + esc(h.c.pres.cart) : 'Bloqueado hasta ' + rfFd(h.c.pres.hasta)) : 'Bloqueado'}</span>` : h.c && h.x.o.estado === 'desembolsada' && !h.cr ? '<span class="crz-ok">Al día en cartera</span>' : '');
   const item = h => {
-    const o = h.x.o, [et, nota] = coinNota(o), tono = h.rojo ? 'rojo' : o.estado === 'desembolsada' ? 'verde' : 'amar';
-    const cart = (h.cr && !(h.c?.pres?.en && h.c.pres.cart === h.cr) ? `<span class="crz-b">Cartera ${esc(h.cr)}</span>` : '') + (h.c?.atraso ? `<span class="crz-b">En atraso ${L(h.c.monto)}${h.c.dias ? ` · ${h.c.dias} días` : ''}</span>` : h.c?.bloq ? `<span class="crz-b">${h.c.pres ? (h.c.pres.en ? 'Cartera ' + esc(h.c.pres.cart) : 'Regresó a Telefónica: bloqueado hasta ' + rfFd(h.c.pres.hasta)) : 'Bloqueado'}</span>` : h.c && o.estado === 'desembolsada' && !h.cr ? '<span class="crz-ok">Al día en cartera</span>' : '');
-    return `<button type="button" class="coin-it ${tono}" data-coin="${o.id}" title="Abrir ${esc(o.codigo || '')}">
-      <div class="coin-l1"><b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span>${cart}<span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span><span class="coin-ir">${ico('chevR')}</span></div>
-      ${h.m.rol === 'nombre' ? '' : `<div class="coin-nm">${esc(yo(h.m))} <span class="crz-t">${telFmt(h.m.t)}</span> ${el(h.x)}</div>`}
-      ${(h.m.rol === 'nombre' ? [h.x] : []).concat(h.nom || []).map(x => `<div class="coin-nm">El cliente podría ser ${x.rol === 'referente' ? 'el referente' : 'la referencia'} <b>${esc(x.quien)}</b>${x.par ? ` (${esc(x.par)})` : ''}${x.t ? ` <span class="crz-t">${telFmt(x.t)}</span>` : ''} de <b>${esc(o.nombre_cliente)}</b> ${refNomChip()}</div>`).join('')}
+    const o = h.x.o, [et, nota] = coinNota(o);
+    return `<button type="button" class="coin-it ${AL_TONO[h.riesgo]}" data-coin="${o.id}" title="Abrir ${esc(o.codigo || '')}">
+      <div class="coin-l1">${alBadges(h.riesgo, h.pct, h.por)}<b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span>${marca(h)}<span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span><span class="coin-ir">${ico('chevR')}</span></div>
+      ${h.m.rol === 'nombre' ? '' : linea(h)}
+      ${(h.m.rol === 'nombre' ? [h.x] : []).concat(h.nom || []).map(x => porNom(x, o)).join('')}
       <div class="coin-n"><span>${esc(et)}:</span> ${nota ? esc(nota) : '<i>sin nota</i>'}</div></button>`;
   };
-  const nRojo = new Set(lista.filter(h => h.rojo).map(h => h.x.o.id)).size;
-  return `<div class="coin" id="cruceTel"><div class="coin-h">Cruce de teléfonos${lista.some(h => h.m.rol === 'nombre' || h.nom) ? ' y nombres' : ''} (${lista.length})</div>
-    ${nRojo ? `<div class="alert err small" style="margin:0 0 8px">Relacionado con ${nRojo} solicitud${nRojo === 1 ? '' : 'es'} de clientes en atraso, bloqueados, en una cartera de cobro que no es Telefónica o Telefónica #2, denegados, rechazados o desistidos. Revise antes de aprobar.</div>` : ''}
+  const porque = h => h.c?.atraso ? `está en atraso ${L(h.c.monto)}` : h.cr ? `está en cartera ${esc(h.cr)}` : h.c?.bloq ? 'tiene el crédito bloqueado' : 'tiene ' + alEstTxt(h.x.o);
+  const rel = h => h.m.rol === 'nombre' ? 'Podría ser referencia de' : h.m.rol === 'cliente' ? (h.x.rol === 'cliente' ? 'Comparte teléfono con' : 'Su teléfono está como referencia de') : h.x.rol === 'cliente' ? 'Su referencia es el cliente' : 'Comparte una referencia con';
+  const res = alResumen(lista.filter(h => h.riesgo === 3).map(h => `${rel(h)} <b>${esc(h.x.o.nombre_cliente)}</b>, que ${porque(h)}`));
+  return `<div class="coin" id="cruceTel">${alCab('Relacionados por teléfono o nombre', lista.length)}${res}
     ${lista.slice(0, 10).map(item).join('')}${lista.length > 10 ? `<div class="coin-s">y ${lista.length - 10} más</div>` : ''}
     ${!RF.corte ? `<div class="coin-s">${RF.cargando || (!RF.cargado && navigator.onLine) ? 'Revisando la cartera…' : 'Sin el reporte de cuotas no se puede ver el atraso en cartera.'}</div>` : ''}</div>`;
 }
@@ -11186,11 +11234,30 @@ function hsPartes(c){
   const fecha = c.fecha_reg ? `<span class="coin-f">desde ${esc(fDate(c.fecha_reg))}</span>` : '';
   return { tono, marcas, fecha, porH, cuerpo };
 }
+// Riesgo y porcentaje de una persona del sistema anterior (1-ene-2027)
+function hsRiesgo(c){ return c.malo ? 3 : c.n_prestamos || (c.fuente === 'actual' && CART_VERDE.test(c.zona || '')) ? 1 : 2; }
+function hsPct(c){
+  if (c.por_dni) return [100, c.por_nombre ? 'misma identidad y nombre' : 'misma identidad'];
+  if (c.por_nombre) return [90, 'mismo nombre'];
+  const ts = c.tels || [];
+  if (ts.length){
+    const mismo = ts.some(h => h.mi_rol === 'cliente' && h.su_rol === 'cliente');
+    const p = c.compartido > 3 ? [40, 'teléfono que comparten varios'] : mismo ? [80, 'mismo teléfono'] : ts.every(h => h.su_rol === 'nota') ? [40, 'teléfono en sus notas'] : ts.some(h => h.mi_rol === 'cliente') ? [70, 'su teléfono es ' + (HS_ROL_TXT[ts.find(h => h.mi_rol === 'cliente').su_rol] || 'contacto').replace(/^(de su|su|el de su|aparece en sus) /, '')] : [60, 'teléfono de su referencia'];
+    return p;
+  }
+  if (c.ref_nombre?.length) return [50, 'por nombre como referencia'];
+  if (c.por_apellidos) return [30, 'mismos apellidos'];
+  return [30, 'coincidencia débil'];
+}
+function hsGrupoRP(g){
+  const r = Math.max(...g.map(hsRiesgo)), b = g.map(hsPct).sort((x, y) => y[0] - x[0])[0];
+  return { riesgo:r, pct:b[0], por:b[1] };
+}
 function hsItem(c){
-  const P = hsPartes(c);
-  return `<div class="coin-it ${P.tono}">
-    <div class="coin-l1"><b>${esc(c.nombre)}</b>${cpyBtn(c.nombre)}<span class="coin-e">${esc(c.fuente_nombre)}</span>${P.marcas}${P.fecha}</div>
-    ${P.porH}${P.cuerpo}
+  const P = hsPartes(c), r = hsRiesgo(c), [pct, por] = hsPct(c);
+  return `<div class="coin-it ${AL_TONO[r]}">
+    <div class="coin-l1">${alBadges(r, pct, por)}<b>${esc(c.nombre)}</b>${cpyBtn(c.nombre)}<span class="coin-e">${esc(c.fuente_nombre)}</span>${P.marcas}${P.fecha}</div>
+    ${P.cuerpo}
   </div>`;
 }
 // Pedido de Somar (20-dic-2026): la misma persona en varios sistemas sale una sola vez, con el desglose de cada sistema adentro.
@@ -11208,12 +11275,21 @@ function hsAgrupar(lista){
 }
 function hsGrupo(g){
   if (g.length === 1) return hsItem(g[0]);
-  const ps = g.map(hsPartes), tono = ps.some(p => p.tono === 'rojo') ? 'rojo' : ps.some(p => p.tono === 'verde') ? 'verde' : 'amar';
-  const nom = (g.find(c => c.por_dni || c.por_nombre) || g[0]).nombre, porIgual = ps.every(p => p.porH === ps[0].porH);
-  return `<div class="coin-it ${tono} hs-g">
-    <div class="coin-l1"><b>${esc(nom)}</b>${cpyBtn(nom)}<span class="hs-gn">${g.length} sistemas</span></div>${porIgual ? ps[0].porH : ''}
-    ${g.map((c, i) => `<div class="hs-sis ${ps[i].tono}"><div class="coin-l1"><span class="coin-e">${esc(c.fuente_nombre)}</span>${ps[i].marcas}${ps[i].fecha}</div>${porIgual ? '' : ps[i].porH}${ps[i].cuerpo}</div>`).join('')}
+  const ps = g.map(hsPartes), rp = hsGrupoRP(g);
+  const nom = (g.find(c => c.por_dni || c.por_nombre) || g[0]).nombre;
+  return `<div class="coin-it ${AL_TONO[rp.riesgo]} hs-g">
+    <div class="coin-l1">${alBadges(rp.riesgo, rp.pct, rp.por)}<b>${esc(nom)}</b>${cpyBtn(nom)}<span class="hs-gn">${g.length} sistemas</span></div>
+    ${g.map((c, i) => `<div class="hs-sis ${AL_TONO[hsRiesgo(c)]}"><div class="coin-l1"><span class="coin-e">${esc(c.fuente_nombre)}</span>${ps[i].marcas}${ps[i].fecha}</div>${ps[i].cuerpo}</div>`).join('')}
   </div>`;
+}
+// Qué tiene de malo, en palabras: "tuvo arreglo de pago en Jarsoft"
+function hsMalTxt(g){
+  const m = g.filter(c => c.malo), f = [...new Set(m.map(c => c.fuente_nombre))].join(' y ');
+  const q = [m.some(c => c.arreglo) && 'tuvo arreglo de pago', m.some(c => c.bloqueado) && 'tiene el crédito bloqueado', m.some(c => c.incobrable) && 'tiene una cuenta incobrable',
+    m.some(c => c.rechazado) && 'tuvo una solicitud rechazada'].filter(Boolean);
+  const cr = m.map(c => c.cart_roja || (c.cartera_rechazo ? c.zona : '')).find(Boolean);
+  const t = q.length ? (q.length > 1 ? q.slice(0, -1).join(', ') + ' y ' + q[q.length - 1] : q[0]) + (f ? ' en ' + esc(f) : '') : '';
+  return [t, cr && 'está en cartera ' + esc(cr)].filter(Boolean).join(' y ') || 'tiene una marca de riesgo';
 }
 function hsHTML(r, revisados){
   if (!r || !r.fuentes) return '';
@@ -11226,14 +11302,19 @@ function hsHTML(r, revisados){
   const cs = r.clientes || [], f0 = cs.filter(fuerte), r0 = cs.filter(comoRef), flojos = cs.filter(c => !fuerte(c) && !comoRef(c));
   // Si esa persona ya salió por identidad, nombre o teléfono, lo de la referencia va en su misma tarjeta
   const fuertes = f0.concat(r0.filter(c => f0.some(f => hsMisma(f, c)))), refs = r0.filter(c => !f0.some(f => hsMisma(f, c)));
-  if (!cs.length) return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior</div><div class="small muted">${ico('check', 'sm')} No aparece en los históricos (${esc(revisados)}).</div></div>`;
-  const malos = fuertes.filter(c => c.malo).length, gF = hsAgrupar(fuertes), gR = hsAgrupar(refs), gA = hsAgrupar(flojos);
-  const nMal = gs => gs.filter(g => g.some(c => c.malo)).length;
-  return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior (${gF.length}${gR.length ? ' + ' + gR.length + ' como referencia' : ''}${gA.length ? ' + ' + gA.length + ' por apellidos' : ''})</div>
-    ${malos ? `<div class="alert err small" style="margin:0 0 8px">${fuertes.some(c => c.malo && (c.por_dni || c.por_nombre)) ? 'Este cliente' : 'Una persona relacionada por teléfono'} tuvo arreglo de pago, bloqueo de crédito, cuenta incobrable o una solicitud rechazada, o está en una cartera que no es Gestión Telefónica o Telefónica #2. Revise antes de aprobar.</div>` : ''}
-    ${gF.map(hsGrupo).join('')}
-    ${gR.length ? `<details class="hs-det hs-ape" open><summary>Sale como referencia de ${gR.length} cliente${gR.length === 1 ? '' : 's'} (por nombre)${nMal(gR) ? ` (${nMal(gR)} con arreglo o bloqueo)` : ''}</summary>${gR.map(hsGrupo).join('')}</details>` : ''}
-    ${gA.length ? `<details class="hs-det hs-ape"${fuertes.length ? '' : ' open'}><summary>Mismos apellidos: ${gA.length} posible${gA.length === 1 ? '' : 's'} familiar${gA.length === 1 ? '' : 'es'}${gA.some(g => g.some(c => c.malo)) ? ` (${gA.filter(g => g.some(c => c.malo)).length} con arreglo o bloqueo)` : ''}</summary>${gA.map(hsGrupo).join('')}</details>` : ''}
+  if (!cs.length) return `<div class="coin" id="histSA"><div class="coin-h">Sistema anterior</div><div class="small muted">${ico('check', 'sm')} No aparece en los históricos (revisado: ${esc(revisados)}).</div></div>`;
+  // Cada grupo (la misma persona en varios sistemas) se ordena por riesgo y porcentaje
+  const ord = gs => gs.map(g => ({ g, ...hsGrupoRP(g) })).sort(alOrden);
+  const gF = ord(hsAgrupar(fuertes)), gR = ord(hsAgrupar(refs)), gA = ord(hsAgrupar(flojos));
+  const nMal = gs => gs.filter(x => x.riesgo === 3).length;
+  const yo = x => x.g.some(c => c.por_dni || c.por_nombre) ? 'Este cliente' : `<b>${esc(x.g[0].nombre)}</b> (${esc(x.por)})`;
+  const res = alResumen(gF.filter(x => x.riesgo === 3).map(x => `${yo(x)} ${hsMalTxt(x.g)}`)
+    .concat(gR.filter(x => x.riesgo === 3).map(x => `Sale como referencia de <b>${esc(x.g[0].nombre)}</b>, que ${hsMalTxt(x.g)}`)));
+  const n = gF.length + gR.length;
+  return `<div class="coin" id="histSA">${alCab('Sistema anterior', n)}${res}
+    ${gF.map(x => hsGrupo(x.g)).join('')}
+    ${gR.length ? `<details class="hs-det hs-ape" open><summary>Sale como referencia de ${gR.length} cliente${gR.length === 1 ? '' : 's'}${nMal(gR) ? ` · ${nMal(gR)} con riesgo alto` : ''}</summary>${gR.map(x => hsGrupo(x.g)).join('')}</details>` : ''}
+    ${gA.length ? `<details class="hs-det hs-ape"${fuertes.length || refs.length ? '' : ' open'}><summary>Mismos apellidos: ${gA.length} posible${gA.length === 1 ? '' : 's'} familiar${gA.length === 1 ? '' : 'es'}${nMal(gA) ? ` · ${nMal(gA)} con riesgo alto` : ''}</summary>${gA.map(x => hsGrupo(x.g)).join('')}</details>` : ''}
   </div>`;
 }
 const hsRevisados = (dni, nombre, tels) => [String(dni || '').replace(/\D/g, '').length >= 8 && 'identidad', norm(nombre).length >= 8 && 'nombre y apellidos', tels.length && `${tels.length} teléfono${tels.length === 1 ? '' : 's'}`].filter(Boolean).join(', ') || 'sin datos para buscar';
@@ -12069,7 +12150,7 @@ function tablaIng(cat, titulo, ing, edit){
   if (!rows.length && !edit) return '';
   return `<label class="f" style="margin-top:14px">${titulo}</label>
     ${rows.length ? `<table class="t"><thead><tr><th>Fecha</th><th class="num">Monto</th><th></th></tr></thead><tbody>
-    ${rows.map(i => `<tr data-ing="${i.id}"><td>${fDate(i.fecha+'T12:00')}</td><td class="num">${L(i.monto)}</td><td style="width:64px;white-space:nowrap;text-align:right">${edit?`<button class="x" data-edi="${i.id}" title="Editar">✏️</button><button class="x" data-del="${i.id}" title="Quitar">×</button>`:''}</td></tr>`).join('')}
+    ${rows.map(i => `<tr data-ing="${i.id}"><td>${fDate(i.fecha+'T12:00')}${i.wa_msj_id ? `<button type="button" class="ing-doc" data-ingdoc="${i.wa_msj_id}" title="Ver el comprobante de este pago" aria-label="Ver el comprobante de este pago">${ico('file', 'sm')}</button>` : ''}</td><td class="num">${L(i.monto)}</td><td style="width:64px;white-space:nowrap;text-align:right">${edit?`<button class="x" data-edi="${i.id}" title="Editar">✏️</button><button class="x" data-del="${i.id}" title="Quitar">×</button>`:''}</td></tr>`).join('')}
     </tbody></table>` : `<div class="small muted">Sin registros.</div>`}`;
 }
 function datosClienteHTML(s){
@@ -12357,6 +12438,8 @@ function enlazarDetalle(s, c){
     });
     add.onclick = go; $('#iMonto').onkeydown = e => { if (e.key === 'Enter') go(); };
   }
+  // Comprobante de donde salió el pago (anotado en el chat de WhatsApp, modulos/wa-ingresos.js)
+  B.querySelectorAll('[data-ingdoc]').forEach(b => b.onclick = ev => { ev.preventDefault(); if (typeof wingSolDoc === 'function') run(b, () => wingSolDoc(s, b.dataset.ingdoc, S.detData.ing)); });
   B.querySelectorAll('[data-edi]').forEach(b => b.onclick = () => {
     const ing = S.detData.ing.find(x => x.id === +b.dataset.edi); if (!ing) return;
     const tr = b.closest('tr');
@@ -17355,8 +17438,11 @@ const waDocDe = m => (WA.pf[m.telefono] || waPerfil(WA.convs.find(x => x.telefon
 function waDocSel(m){
   if (m.autor !== 'cliente' || !m.id || !['image','document'].includes(m.tipo)) return '';
   const c = WA.convs.find(x => x.telefono === m.telefono), v = waDocDe(m);
-  if (WA.soloVer || !waPuedeFiltrar() || waEtapa(c) !== 'filtro') return v ? `<div class="wa-doc-t">${ico('check','sm')} ${WA_DOC[v]}</div>` : '';
-  return `<label class="sr" for="wd${m.id}">Qué es este documento</label><select class="wa-doc-s" id="wd${m.id}" data-wadoc="${m.id}"><option value="">${v ? 'No es documento' : '¿Qué es? Marcar para el perfil'}</option>${Object.entries(WA_DOC).map(([k, t]) => `<option value="${k}"${v === k ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+  const puede = !WA.soloVer && waPuedeFiltrar() && waEtapa(c) === 'filtro';
+  // Pagos anotados de este comprobante (o que faltan), debajo del archivo (1-ene-2027, modulos/wa-ingresos.js)
+  const pg = v && typeof wingBajoArch === 'function' ? wingBajoArch(m, WA.pf[m.telefono] || waPerfil(c), puede) : '';
+  if (!puede) return v ? `<div class="wa-doc-t">${ico('check','sm')} ${WA_DOC[v]}</div>${pg}` : '';
+  return `<label class="sr" for="wd${m.id}">Qué es este documento</label><select class="wa-doc-s" id="wd${m.id}" data-wadoc="${m.id}"><option value="">${v ? 'No es documento' : '¿Qué es? Marcar para el perfil'}</option>${Object.entries(WA_DOC).map(([k, t]) => `<option value="${k}"${v === k ? ' selected' : ''}>${t}</option>`).join('')}</select>${pg}`;
 }
 // Separador de día como en WhatsApp: Hoy, Ayer, el día de la semana o la fecha
 function waDiaTxt(d){
@@ -18378,26 +18464,38 @@ function waCoinLocal(tel){
 const waCoinVe = tel => !waCliDe(tel) && !waEmpDe(tel) && rol() !== 'verificador';
 function waCoinChip(c){
   if (!waCoinVe(c.telefono)) return '';
-  const l = waCoinLocal(c.telefono); if (!l.length) return '';
+  const l0 = waCoinLocal(c.telefono), suya = l0.length ? waCoinSuya(c.telefono, l0) : null, l = l0.filter(x => x !== suya); if (!l.length) return '';
   const cli = l.some(x => x.rol === 'cliente');
   return `<span class="chip ${l.some(x => x.rojo) ? 'c-red' : 'c-amber'}" title="Ese número aparece en otras solicitudes">${cli ? 'Coincide con un cliente' : 'Es referencia de un cliente'}</span>`;
 }
+// Su propia solicitud (la que se creó al pasarlo o la que sigue abierta con su nombre o identidad) no es una coincidencia:
+// sale aparte, en gris, para abrirla (1-ene-2027)
+function waCoinSuya(tel, l){
+  const c = WA.convs.find(x => x.telefono === tel), pf = WA.pf[tel] || {}, dni = String(pf.dni || '').replace(/\D/g, ''), nom = norm(c?.nombre_cliente || pf.cliente_nombre || '');
+  const cerr = ['desembolsada', 'denegada', 'rechazada_verificacion', 'desistida'];
+  return l.filter(x => x.rol === 'cliente' && !cerr.includes(x.o.estado) && ((dni.length === 13 && String(x.o.dni || '').replace(/\D/g, '') === dni) || (nom.length >= 5 && norm(x.o.nombre_cliente) === nom)))
+    .sort((a, b) => String(b.o.creado_en || '').localeCompare(String(a.o.creado_en || '')))[0] || null;
+}
 function waCoinHTML(tel){
   if (!waCoinVe(tel)) return '';
-  const l = waCoinLocal(tel), h = (WA.hs || {})[tel];
-  const el = x => x.rol === 'cliente' ? `Es el teléfono del cliente <b>${esc(x.o.nombre_cliente)}</b>` : x.rol === 'referencia' ? `Es referencia de <b>${esc(x.o.nombre_cliente)}</b>${x.quien || x.par ? ` (como ${esc([x.quien, x.par].filter(Boolean).join(', '))})` : ''}` : `Es el referente de <b>${esc(x.o.nombre_cliente)}</b>${x.quien ? ` (${esc(x.quien)})` : ''}`;
+  const l0 = waCoinLocal(tel), h = (WA.hs || {})[tel], suya = waCoinSuya(tel, l0);
+  const l = l0.filter(x => x !== suya).map(x => { const r = x.rojo && x.o.estado !== 'desistida' ? 3 : x.o.estado === 'desembolsada' && !x.cr ? 1 : 2;
+    const [pct, por] = x.rol === 'cliente' ? [80, 'mismo teléfono'] : [70, x.rol === 'referente' ? 'su teléfono es referente' : 'su teléfono es referencia'];
+    return { ...x, riesgo:r, pct, por, fecha:x.o.creado_en }; }).sort(alOrden);
+  const el = x => x.rol === 'cliente' ? `Es el teléfono del cliente <b>${esc(x.o.nombre_cliente)}</b>` : `Está como ${x.rol === 'referencia' ? 'referencia' : 'referente'} de <b>${esc(x.o.nombre_cliente)}</b>${x.quien || x.par ? ` · lo anotaron como ${esc([x.quien, x.par].filter(Boolean).join(', '))}` : ''}`;
   const loc = l.slice(0, 8).map(x => { const o = x.o, [et, nota] = coinNota(o);
-    return `<button type="button" class="coin-it ${x.rojo ? 'rojo' : o.estado === 'desembolsada' ? 'verde' : 'amar'}" data-wacoin="${o.id}" title="Abrir ${esc(o.codigo || '')}">
-      <div class="coin-l1"><b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span>${x.cr ? `<span class="crz-b">Cartera ${esc(x.cr)}</span>` : ''}<span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span><span class="coin-ir">${ico('chevR')}</span></div>
+    return `<button type="button" class="coin-it ${AL_TONO[x.riesgo]}" data-wacoin="${o.id}" title="Abrir ${esc(o.codigo || '')}">
+      <div class="coin-l1">${alBadges(x.riesgo, x.pct, x.por)}<b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span>${x.cr ? `<span class="crz-b">Cartera ${esc(x.cr)}</span>` : ''}<span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span><span class="coin-ir">${ico('chevR')}</span></div>
       <div class="coin-nm">${el(x)}</div>${nota ? `<div class="coin-n"><span>${esc(et)}:</span> ${esc(nota)}</div>` : ''}</button>`; }).join('');
-  // Sistema anterior: el mismo bloque que en la solicitud (alerta roja, misma identidad o nombre, sale como referencia por nombre)
+  const suyaH = suya ? `<button type="button" class="al-suya" data-wacoin="${suya.o.id}">${ico('file', 'sm')}<span>Su solicitud <b>${esc(suya.o.codigo || '')}</b> · ${esc(EST[suya.o.estado]?.t || suya.o.estado)}</span><span class="coin-ir">${ico('chevR')}</span></button>` : '';
+  // Sistema anterior: el mismo bloque que en la solicitud (riesgo, porcentaje y razones arriba)
   const q = (WA.hsQ || {})[tel];
   const hist = !hsPuede() ? '' : h === undefined ? '<div class="small muted">Buscando en los sistemas anteriores…</div>' : h?.error ? `<div class="small muted">${esc(h.error)}</div>` : '';
   const hsBox = hsPuede() && h && !h.error && (h.clientes || []).length ? hsHTML(h, hsRevisados(q?.dni, q?.nom, q?.tels || [])).replace('id="histSA"', 'id="waHistSA"') : '';
   const nada = !l.length && h && !h.error && !(h.clientes || []).length;
-  return `<div class="wa-coin" id="waCoin"><div class="coin"><div class="coin-h">Coincidencias del número${l.length ? ` (${l.length})` : ''}</div>
-    ${l.some(x => x.rojo) ? '<div class="alert err small" style="margin:0 0 8px">Relacionado con solicitudes denegadas, rechazadas, desistidas o en una cartera de cobro de riesgo. Revise antes de pasarlo a la asesora.</div>' : ''}
-    ${nada ? `<div class="small muted">${ico('check','sm')} Este número no aparece en ninguna solicitud ni en los sistemas anteriores.</div>` : loc + (l.length > 8 ? `<div class="coin-s">y ${l.length - 8} más</div>` : '') + hist || `<div class="small muted">${ico('check','sm')} Este número no aparece en ninguna solicitud.</div>`}</div>${hsBox}</div>`;
+  const res = alResumen(l.filter(x => x.riesgo === 3).map(x => `${x.rol === 'cliente' ? 'Este número es de' : 'Este número está como referencia de'} <b>${esc(x.o.nombre_cliente)}</b>, que ${x.cr ? 'está en cartera ' + esc(x.cr) : 'tiene ' + alEstTxt(x.o)}`));
+  return `<div class="wa-coin" id="waCoin"><div class="coin">${alCab('Coincidencias del número', l.length)}${suyaH}${res}
+    ${nada ? `<div class="small muted">${ico('check','sm')} Este número no aparece en otras solicitudes ni en los sistemas anteriores.</div>` : loc + (l.length > 8 ? `<div class="coin-s">y ${l.length - 8} más</div>` : '') + hist || `<div class="small muted">${ico('check','sm')} Este número no aparece en otras solicitudes.</div>`}</div>${hsBox}</div>`;
 }
 // 1-ene-2027 (Somar: "en el chat no me tiro esas alertas"): se busca igual que en la solicitud, con la identidad y el nombre
 // (de la cédula, del chat o de su solicitud) además del número, y se vuelve a buscar cuando cambian
