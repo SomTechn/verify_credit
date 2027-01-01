@@ -10,7 +10,7 @@
 // - Se abre desde el perfil del chat (cuando los ingresos anotados dicen que aplica) y desde el análisis de la solicitud.
 const PP_TEL = '9498-8081';
 const PP_DIR = 'San Pedro Sula, Cortés, Honduras';
-const PP_FILAS_1 = 14, PP_FILAS_N = 24, PP_ESC_FILAS = 6;   // cuotas por página en el PDF (la primera lleva los datos del cliente); los escalones ocupan como 6
+const PP_FILAS_1 = 18, PP_FILAS_N = 26, PP_ESC_FILAS = 5;   // cuotas por página en el PDF (la primera lleva los datos del cliente); los escalones ocupan como 6
 
 // ---------- Fechas (copia de las funciones de la base) ----------
 const ppFin = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();                    // último día del mes (m 1-12)
