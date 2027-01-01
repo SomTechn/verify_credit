@@ -1722,7 +1722,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/wa-bot-revision.css?v=1">
 <link rel="stylesheet" href="modulos/sol-chat.css?v=1">
 <link rel="stylesheet" href="modulos/wa-ingresos.css?v=2">
-<link rel="stylesheet" href="modulos/plan-pagos.css?v=3">
+<link rel="stylesheet" href="modulos/plan-pagos.css?v=4">
 </head>
 <body>
 
@@ -1820,7 +1820,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/wa-bot-revision.js?v=2"></script>
 <script src="modulos/sol-chat.js?v=2"></script>
 <script src="modulos/wa-ingresos.js?v=3"></script>
-<script src="modulos/plan-pagos.js?v=2"></script>
+<script src="modulos/plan-pagos.js?v=3"></script>
 <script src="modulos/wa-pasar-solicitud.js?v=2"></script>
 <script src="modulos/wa-visor-datos.js?v=2"></script>
 <script>
@@ -1840,7 +1840,7 @@ const APP_AVISO = 'admin';
 const NOVEDADES = [
   { v:'2027-01-01.0200', f:'1 de enero de 2027', items:[
     { i:'•', t:'Plan de pagos para el cliente, en imagen o PDF', r:['admin','analista','asesor','asistente'], pop:true,
-      d:'Versión de prueba. En el perfil del chat, cuando los ingresos anotados dicen que aplica, y en el análisis de la solicitud (préstamos insolutos) sale el botón «Plan de pagos». Arma el plan con el formato de siempre (logo, servicio al cliente, datos del cliente y la tabla de cuotas con fecha, capital, intereses y cuota), sin la tasa y sin totales. Se puede cambiar el monto, el plazo, el pago quincenal o mensual, los días de pago y la fecha del préstamo, y se descarga en imagen o en PDF.' } ] },
+      d:'Versión de prueba. En el perfil del chat, cuando los ingresos anotados dicen que aplica, y en el análisis de la solicitud (préstamos insolutos) sale el botón «Plan de pagos». Arma el plan con los colores de Más Pisto: monto, cuota, plazo y primera cuota arriba, y la tabla de cuotas con fecha, capital, intereses y cuota, sin la tasa y sin totales. Se puede cambiar el monto, el plazo, el pago quincenal o mensual, los días de pago y la fecha del préstamo, incluir los siguientes escalones de límite si el cliente paga bien, descargarlo en imagen o PDF, o enviarlo al chat del cliente con «Enviar plan de pago».' } ] },
   { v:'2026-12-31.1100', f:'31 de diciembre de 2026', items:[
     { i:'•', t:'Los filtros se deslizan sin regresarse en el celular', r:['admin','analista','asesor','asistente','gestor'], pop:false,
       d:'En los chats de WhatsApp, la fila de filtros se quedaba volviendo al inicio cuando llegaban mensajes mientras se deslizaba. Ahora se queda donde la dejó, y mientras toca o desliza una fila de filtros la pantalla espera a que suelte para actualizarse.' } ] },
@@ -13271,7 +13271,7 @@ function cuotasPlazoHTML(monto, pref, tipoPago, prom, plan, B, sol){
       ${insTablaHTML(monto, tSI, { prom, tipoPago, elegido:el })}
       <div class="small muted" style="margin-top:4px">${insFrec(tipoPago) === 'Quincenal' ? `Pagos quincenales (${tipoPago === 'Semanal' ? 'días 15 y 30, porque al cliente le pagan semanal' : 'en los días en que al cliente le pagan el salario'}). ` : ''}Viable si lo que paga al mes es ≤ 25% del ingreso.${ii('La última cuota puede variar unos centavos.')}</div>
       ${c ? `<details style="margin-top:8px"><summary class="small" style="cursor:pointer;font-weight:600">Plan de pagos de ${el} meses (${c.n} cuotas de ${insL(c.cuota)})</summary>${insPlanHTML(c)}</details>` : ''}
-      ${typeof ppBotonSol === 'function' && sol?.id > 0 ? ppBotonSol(sol.id, monto, tSI, el, tipoPago) : ''}`;
+      ${typeof ppBotonSol === 'function' && sol?.id > 0 ? ppBotonSol(sol.id, monto, tSI, el, tipoPago, prom, +sol.monto_aprobado || monto) : ''}`;
   }
   const elegido = +sol?.plazo_meses || null;
   const filas = (B ? [B.plazo] : PLAZOS_CUOTA).map(n => ({ n, plazo:`${n} meses`, mes: monto / n + monto * tN, pagos: Math.round(n * f) }));
@@ -18786,7 +18786,8 @@ try { vigilarIconos(); } catch(e){ console.error(e); }
   S.params = Object.assign(S.params || {}, { redondeo:1000, ingreso_minimo:8000 });
   S.sols = [{ id:9001, nombre_cliente:'María Fernanda López Cruz', tipo_pago:'Quincenal', tipo:'nuevo', estado:'analisis', datos_cliente:{ hoja:{ cobro:{ mod:'quincenal', d1:15, d2:30 } } } }];
   window.rpc = async () => { throw new Error('demo'); };
-  wingCalc = () => ({ promedio:18000, limite:7000, promPago:9000, factor:2, motivo:'Límite por ingreso.', insuficiente:false });
+  wingCalc = () => ({ promedio:18000, promLim:18000, limite:9000, promPago:9000, factor:2, motivo:'Límite por ingreso.', insuficiente:false });
+  S.me = Object.assign(S.me || {}, { ver_whatsapp:true });
   const tel = '50499990000';
   WA.convs = [{ telefono:tel, nombre_cliente:'María Fernanda López Cruz' }];
   const pf = WA.pf[tel] = { cliente_nombre:'María Fernanda López Cruz', ing:{ tp:'Quincenal', p:[{ f:'2026-12-15', m:9100 }, { f:'2026-12-30', m:8900 }] } };
@@ -18798,12 +18799,12 @@ try { vigilarIconos(); } catch(e){ console.error(e); }
       <div style="border-right:1px solid var(--line);padding:14px;color:var(--muted)">Chats</div>
       <div style="background:#efeae2;padding:14px;color:var(--muted)">Conversación con el cliente</div>
       <div class="wa-wrap con-perfil" style="position:relative;overflow:auto"><aside class="wa-perfil" style="position:static;width:auto;transform:none;visibility:visible;box-shadow:none"><div class="wa-pf-h"><b>Perfil del cliente</b></div><div class="wa-pf-c"><div class="wa-pf-g">${wingBloque(tel, pf)}</div></div></aside></div></div>`;
-    if (v === 'plan') setTimeout(() => document.querySelector('[data-pptel]').click(), 300);
+    if (v === 'plan') setTimeout(() => { document.querySelector('[data-pptel]').click(); if (new URLSearchParams(location.search).has('esc')) setTimeout(() => { const x = document.querySelector('#ppEsc'); x.checked = true; x.dispatchEvent(new Event('change')); }, 200); }, 300);
   } else if (v === 'sol' || v === 'plansol'){
     d.innerHTML = `<div class="card" style="max-width:none">${cuotasPlazoHTML(10000, false, 'Quincenal', 18000, null, null, { id:9001, plazo_meses:10, tipo:'nuevo', estado:'analisis', plan_pago:'insoluto' })}</div>`;
     if (v === 'plansol') setTimeout(() => document.querySelector('[data-ppsid]').click(), 300);
   } else if (v === 'png' || v === 'pdf'){
-    const st = { nombre:'María Fernanda López Cruz', monto:7000, meses:10, frec:'Quincenal', tasa:0.20, dias:[15,30], fecha:'2026-12-28' };
+    const st = { nombre:'María Fernanda López Cruz', monto:9000, meses:10, frec:'Quincenal', tasa:0.20, dias:[15,30], fecha:'2026-12-28', prom:18000, lim:9000, conEsc:true };
     const c = ppCalcular(st);
     (async () => {
       const htmls = v === 'png' ? [ppDocHTML(st, c)] : ppPaginas(st, c);
