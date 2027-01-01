@@ -13,13 +13,14 @@ function wingCalc(ing){
   try { return calcular(ing.p.map(x => ({ categoria:'salario', monto:+x.m })), ing.tp, false); } catch(e){ return null; }
 }
 // Veredicto en una línea; el detalle (promedio por pago, factor, regla) en el ícono (i)
-function wingVeredicto(ing){
+function wingVeredicto(ing, tel){
   if (!ing?.p?.length) return '';
   if (!ing.tp) return `<div class="wing-v">Elija cada cuánto le pagan para calcular</div>`;
   const c = wingCalc(ing); if (!c || !c.promedio) return '';
   const det = `Promedio por pago ${L(c.promPago.toFixed(2))} × ${c.factor} (${ing.tp.toLowerCase()}) → ${L(c.promedio)} al mes, redondeado a ${S.params.redondeo || 1000}. Ingreso mínimo: ${L(S.params.ingreso_minimo)}. ${c.motivo} Es una estimación con los pagos anotados: el analista confirma con los comprobantes.`;
   if (c.limite == null || c.insuficiente) return `<div class="wing-v no">${ico('x', 'sm')}No aplica por ingresos · ${L(c.promedio)} al mes${ii(det, 'Ingresos')}</div>`;
-  return `<div class="wing-v si">${ico('check', 'sm')}Aplica · ${L(c.promedio)} al mes · límite ${L(c.limite)}${ii(det, 'Ingresos')}</div>`;
+  // 1-ene-2027: con los ingresos que aplican ya se puede sacar el plan de pagos para el cliente (modulos/plan-pagos.js)
+  return `<div class="wing-v si">${ico('check', 'sm')}Aplica · ${L(c.promedio)} al mes · límite ${L(c.limite)}${ii(det, 'Ingresos')}</div>${tel && typeof ppBotonChat === 'function' ? ppBotonChat(tel) : ''}`;
 }
 function wingLista(ing, editable){
   return (ing?.p || []).map((x, i) => `<div class="wing-r"><span>${esc(fechaDMY(x.f + 'T12:00'))}</span><b>${L(x.m)}</b>${editable ? `<button type="button" class="wa-ib" data-wingdel="${i}" aria-label="Quitar este pago">${ico('x', 'sm')}</button>` : ''}</div>`).join('');
@@ -34,12 +35,12 @@ function wingBloque(tel, pf){
     ${ing.p.length < WING_MAX ? `<div class="wing-add"><label class="sr" for="wingF">Fecha del pago</label><input type="date" id="wingF" max="${hoyHN()}" value="${hoyHN()}">
       <label class="sr" for="wingM">Monto del pago</label><input id="wingM" inputmode="decimal" placeholder="Monto L" autocomplete="off">
       <button type="button" class="btn sm pri" id="wingAdd">${ico('plus', 'sm')}Agregar</button></div>` : ''}
-    <div id="wingV">${wingVeredicto(ing)}</div></div>`;
+    <div id="wingV">${wingVeredicto(ing, tel)}</div></div>`;
 }
 // Resumen de solo lectura (asesora, chat ya pasado)
-function wingResumen(pf){
+function wingResumen(pf, tel){
   const ing = wingDe(pf); if (!ing?.p?.length) return '';
-  return `<div class="wing-ro"><div class="wa-pf-sec">${ico('cash', 'sm')} Ingresos · ${esc(ing.tp || 'sin tipo de pago')}</div><div class="wing-l">${wingLista(ing, false)}</div>${wingVeredicto(ing)}</div>`;
+  return `<div class="wing-ro"><div class="wa-pf-sec">${ico('cash', 'sm')} Ingresos · ${esc(ing.tp || 'sin tipo de pago')}</div><div class="wing-l">${wingLista(ing, false)}</div>${wingVeredicto(ing, tel)}</div>`;
 }
 // Enlaza el bloque; alCambiar() guarda el perfil y actualiza la lista de chats
 const WING_CB = {};   // tel → { box, alCambiar }: para que el visor de fotos actualice el bloque y guarde el perfil
