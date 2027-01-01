@@ -1405,7 +1405,7 @@ button.wa-bot{cursor:pointer;font:inherit;font-size:calc(12.5px + var(--fs,0px))
 .wa-it.k-cli .wa-it-t,.wa-it.k-no .wa-it-t,.wa-it.k-pf .wa-it-t,.wa-it.k-sr .wa-it-t{border-bottom-color:rgba(255,255,255,.9)}
 .wa-it-1 b.wa-it-nc{font-size:calc(17px + var(--fs,0px));font-weight:600;color:#0f2f6b}
 .wa-it-telc{font-size:calc(13.5px + var(--fs,0px));color:var(--wa-t2);margin-top:-1px}
-.wa-coin{margin:10px 0} .wa-coin .coin-it{width:100%;text-align:left}
+.wa-coin{margin:10px 0;display:flex;flex-direction:column;gap:10px} .wa-coin .coin{margin:0} .wa-coin .coin-it{width:100%;text-align:left}
 /* Chat */
 .wa-chat{display:flex;flex-direction:column;background:var(--wa-fondo)}
 .wa-chat:has(.wa-vacio){background:var(--wa-gris);border-bottom:6px solid var(--wa-v)}
@@ -18379,18 +18379,30 @@ function waCoinHTML(tel){
     return `<button type="button" class="coin-it ${x.rojo ? 'rojo' : o.estado === 'desembolsada' ? 'verde' : 'amar'}" data-wacoin="${o.id}" title="Abrir ${esc(o.codigo || '')}">
       <div class="coin-l1"><b>${esc(o.codigo || '')}</b><span class="coin-e">${esc(EST[o.estado]?.t || o.estado)}</span>${x.cr ? `<span class="crz-b">Cartera ${esc(x.cr)}</span>` : ''}<span class="coin-f">${o.creado_en ? esc(fDate(o.creado_en)) : ''}</span><span class="coin-ir">${ico('chevR')}</span></div>
       <div class="coin-nm">${el(x)}</div>${nota ? `<div class="coin-n"><span>${esc(et)}:</span> ${esc(nota)}</div>` : ''}</button>`; }).join('');
-  const hist = !hsPuede() ? '' : h === undefined ? '<div class="small muted">Buscando en los sistemas anteriores…</div>' : h?.error ? `<div class="small muted">${esc(h.error)}</div>`
-    : hsAgrupar((h.clientes || []).filter(c => c.tels || c.por_dni || c.por_nombre)).slice(0, 6).map(hsGrupo).join('');
-  const nada = !l.length && h && !h.error && !(h.clientes || []).some(c => c.tels || c.por_dni || c.por_nombre);
-  return `<div class="coin wa-coin" id="waCoin"><div class="coin-h">Coincidencias del número${l.length ? ` (${l.length})` : ''}</div>
+  // Sistema anterior: el mismo bloque que en la solicitud (alerta roja, misma identidad o nombre, sale como referencia por nombre)
+  const q = (WA.hsQ || {})[tel];
+  const hist = !hsPuede() ? '' : h === undefined ? '<div class="small muted">Buscando en los sistemas anteriores…</div>' : h?.error ? `<div class="small muted">${esc(h.error)}</div>` : '';
+  const hsBox = hsPuede() && h && !h.error && (h.clientes || []).length ? hsHTML(h, hsRevisados(q?.dni, q?.nom, q?.tels || [])).replace('id="histSA"', 'id="waHistSA"') : '';
+  const nada = !l.length && h && !h.error && !(h.clientes || []).length;
+  return `<div class="wa-coin" id="waCoin"><div class="coin"><div class="coin-h">Coincidencias del número${l.length ? ` (${l.length})` : ''}</div>
     ${l.some(x => x.rojo) ? '<div class="alert err small" style="margin:0 0 8px">Relacionado con solicitudes denegadas, rechazadas, desistidas o en una cartera de cobro de riesgo. Revise antes de pasarlo a la asesora.</div>' : ''}
-    ${nada ? `<div class="small muted">${ico('check','sm')} Este número no aparece en ninguna solicitud ni en los sistemas anteriores.</div>` : loc + (l.length > 8 ? `<div class="coin-s">y ${l.length - 8} más</div>` : '') + hist}</div>`;
+    ${nada ? `<div class="small muted">${ico('check','sm')} Este número no aparece en ninguna solicitud ni en los sistemas anteriores.</div>` : loc + (l.length > 8 ? `<div class="coin-s">y ${l.length - 8} más</div>` : '') + hist || `<div class="small muted">${ico('check','sm')} Este número no aparece en ninguna solicitud.</div>`}</div>${hsBox}</div>`;
+}
+// 1-ene-2027 (Somar: "en el chat no me tiro esas alertas"): se busca igual que en la solicitud, con la identidad y el nombre
+// (de la cédula, del chat o de su solicitud) además del número, y se vuelve a buscar cuando cambian
+function waCoinQ(tel){
+  const c = WA.convs.find(x => x.telefono === tel), pf = WA.pf[tel] || {}, t = tel8(tel);
+  const sol = waCoinLocal(tel).find(x => x.rol === 'cliente')?.o;
+  const dni = String(pf.dni || sol?.dni || '').replace(/\D/g, ''), nom = (c?.nombre_cliente || pf.cliente_nombre || sol?.nombre_cliente || '').trim();
+  const tels = t ? [{ t, rol:'cliente' }] : [];
+  return { dni: dni.length === 13 ? dni : '', nom, tels, k: [dni, norm(nom), t].join('|') };
 }
 async function waCoinHist(tel){
-  if (!waCoinVe(tel) || !hsPuede() || ((WA.hs ||= {})[tel] !== undefined) || (WA.hsPend ||= new Set()).has(tel)) return;
-  WA.hsPend.add(tel);
-  const c = WA.convs.find(x => x.telefono === tel), t = tel8(tel);
-  try { WA.hs[tel] = await hsBuscar('', (c?.nombre_cliente || '').trim(), t ? [{ t, rol:'cliente' }] : []) || { clientes:[] }; }
+  if (!waCoinVe(tel) || !hsPuede()) return;
+  const q = waCoinQ(tel); WA.hsK ||= {};
+  if (((WA.hs ||= {})[tel] !== undefined && WA.hsK[tel] === q.k) || (WA.hsPend ||= new Set()).has(tel)) return;
+  WA.hsPend.add(tel); WA.hsK[tel] = q.k; WA.hsQ ||= {}; WA.hsQ[tel] = q;
+  try { WA.hs[tel] = await hsBuscar(q.dni, q.nom, q.tels) || { clientes:[] }; }
   catch(e){ WA.hs[tel] = { error: esRed(e) ? 'Sin señal para buscar en los sistemas anteriores.' : errMsg(e) }; }
   WA.hsPend.delete(tel);
   const box = $('#main #waCoin'); if (box && WA.sel === tel){ box.outerHTML = waCoinHTML(tel); waCoinEnlazar(); }
