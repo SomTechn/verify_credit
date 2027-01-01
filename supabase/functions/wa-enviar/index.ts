@@ -11,6 +11,8 @@
 //   { accion: "enviar", telefono, texto, proyecto } → bandeja de cobro: contesta desde ese número de cobro a quien ya le escribió (23-dic-2026)
 //   (27-dic-2026) recordatorio: no sale a teléfonos en cobro_rec_excluidos (pidieron que no les escriban)
 //   { accion: "recordatorio_prueba", telefono, plantilla, vars, numero_id? } → solo admin: prueba de la plantilla a cualquier número
+//   { accion: "enviar_archivo", telefono, texto, mime, nombre, archivo (base64) } → (1-ene-2027) manda una imagen o un PDF hecho en
+//        VerifyCredit (el plan de pagos) al chat de créditos: se guarda en wa-media, sale por el bot con su enlace y queda en el chat
 // Usuarios con perfiles.ver_whatsapp (toda la bandeja) o gestores de cobro con el cliente (clave) en su cartera
 // y ese teléfono entre los del cliente (función cobro_wa_permiso). Desplegada con verify_jwt = true.
 // Cobro (con clave): sale del número de cobro asignado al usuario (wa_numeros uso cobro); el admin sin número sale desde el
@@ -217,6 +219,36 @@ Deno.serve(async (req) => {
       const { error: ef } = await admin.rpc("bot_forzar_chat", { p_tel: tel });
       if (ef) console.error("bot_forzar_chat", ef.message);
       return resp({ ok: true, texto: SALUDO_BOT });
+    }
+    if (accion === "enviar_archivo") {
+      if (clave) return resp({ ok: false, error: "Acción no válida" }, 400);
+      const mime = String(body.mime ?? "");
+      const ext = ({ "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" } as Record<string, string>)[mime];
+      if (!ext) return resp({ ok: false, error: "Tipo de archivo no permitido" }, 400);
+      const b64 = String(body.archivo ?? "");
+      if (!b64) return resp({ ok: false, error: "Falta el archivo" }, 400);
+      if (b64.length > 7_000_000) return resp({ ok: false, error: "El archivo es demasiado grande" }, 400);
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const texto = String(body.texto ?? "").trim().slice(0, 1000);
+      const ruta = `${tel}/vc-${Date.now()}.${ext}`;
+      const { error: eu } = await admin.storage.from("wa-media").upload(ruta, bytes, { contentType: mime, upsert: false });
+      if (eu) throw new Error("subir archivo: " + eu.message);
+      const { data: firm, error: ef } = await admin.storage.from("wa-media").createSignedUrl(ruta, 24 * 3600);
+      if (ef || !firm?.signedUrl) throw new Error("enlace del archivo: " + (ef?.message ?? "sin enlace"));
+      await Promise.all([
+        conv?.atendido_por ? null : tomar(tel, perfil.id, proyecto).catch((e) => console.error("tomar", (e as Error).message)),
+        bb("POST", `/api/v2/${proyecto}/messages`, { messages: { content: texto || " ", mediaUrl: firm.signedUrl }, number: tel, checkIfExists: false }),
+      ]);
+      // Queda en el chat como mensaje del asesor con su archivo, igual que wa_guardar_envio pero con tipo y archivo en una sola
+      // escritura (el chat en tiempo real lo dibuja de una vez). La copia que devuelve el webhook no se duplica: mismo texto.
+      const ahora = new Date().toISOString(), tipoM = ext === "pdf" ? "document" : "image";
+      const { error: ec } = await admin.from("wa_conversaciones").upsert(
+        { telefono: tel, ultimo_texto: texto || (tipoM === "image" ? "Imagen" : "Documento"), ultimo_autor: "asesor", ultimo_en: ahora, no_leidos: 0 }, { onConflict: "telefono" });
+      if (ec) console.error("wa_conversaciones", ec.message);
+      const { data: fila, error } = await admin.from("wa_mensajes").insert({ telefono: tel, autor: "asesor", tipo: tipoM, texto, enviado_en: ahora,
+        enviado_por: perfil.id, canal: "creditos", proyecto, media_path: ruta, media_mime: mime, media_estado: "guardada" }).select("id").maybeSingle();
+      if (error) console.error("wa_mensajes", error.message);
+      return resp({ ok: true, id: fila?.id ?? null, media_path: ruta });
     }
     if (accion === "enviar") {
       const texto = String(body.texto ?? "").trim();
