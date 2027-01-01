@@ -69,7 +69,7 @@ function ppInfo(st){
       <div>Modalidad: INSOLUTO. ${st.frec.toUpperCase()}</div><div>Monto solicitado: ${ppMonto(st.monto)}</div>
       <div></div><div>Documento generado: ${fechaDMY(hoyHN())}</div></div></div>`;
 }
-const ppTabla = filas => `<table class="pp-t"><thead><tr><th>#</th><th>Fecha</th><th>Capital</th><th>Intereses</th><th>Cuota</th></tr></thead><tbody>
+const ppTabla = filas => `<table class="pp-t no-orden"><thead><tr><th>#</th><th>Fecha</th><th>Capital</th><th>Intereses</th><th>Cuota</th></tr></thead><tbody>
   ${filas.map(q => `<tr><td>${q.n}</td><td>${fechaDMY(q.fecha)}</td><td>${pp2(q.capital)}</td><td>${pp2(q.interes)}</td><td>${pp2(q.cuota)}</td></tr>`).join('')}</tbody></table>`;
 const ppPie = (pg, tot) => `<div class="pp-pie"><span>© ${hoyHN().slice(0, 4)} - Todos los derechos reservados</span>${pg ? `<span>Página ${pg} de ${tot}</span>` : ''}<span></span></div>`;
 // Una sola hoja larga (vista previa e imagen)
