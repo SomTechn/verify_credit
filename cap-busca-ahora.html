@@ -1,0 +1,37 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buscador Ahora</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px Inter,system-ui,sans-serif;background:#f4f6fa;color:#1c2a44}
+.top{background:#1877F2;color:#fff;padding:10px 16px;font-weight:700;font-size:18px}
+.tag{display:inline-block;margin-left:10px;padding:2px 10px;border-radius:12px;background:#fff;color:#1877F2;font-size:13px}
+#main{padding:12px 16px}
+.wa-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}.wa-h b{font-size:20px}.vivo{color:#16a34a;font-size:12px}
+.wa-bus{display:flex;align-items:center;gap:8px;border:2px solid #1877F2;border-radius:10px;background:#fff;padding:6px 10px}
+.wa-bus input{border:0;outline:0;font:inherit;font-size:15px;flex:1;background:transparent}.sr{position:absolute;left:-9999px}
+.wa-fil{display:flex;gap:8px;margin:10px 0}.wa-fil span{border:1px solid #dfe4ec;border-radius:14px;padding:3px 10px;background:#fff;font-size:13px}
+.it{display:flex;gap:10px;align-items:center;background:#fff;border-bottom:1px solid #eef1f6;padding:10px}
+.av{width:36px;height:36px;border-radius:50%;background:#7c3aed;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.it small{display:block;color:#64748b}
+.cnt{margin:14px 16px;padding:12px 14px;border-radius:10px;background:#fff;border:1px solid #dfe4ec;font-size:15px}
+.cnt b{font-size:18px}.mal{color:#dc2626}.bien{color:#16a34a}
+</style></head><body>
+<div class="top">VerifyCredit<span class="tag">Ahora</span></div>
+<div class="cnt">Veces que el buscador se cambió por otro al escribir: <b id="cCamb">0</b><br>Veces que el campo tuvo que tomar el foco otra vez (en el celular el teclado se reinicia): <b id="cFoco">0</b></div>
+<div id="main"></div>
+<script src="modulos/comun/borrar-busqueda.js?v=4"></script>
+<script src="modulos/comun/busca-quieta.js?v=1"></script>
+<script>
+const $ = s => document.querySelector(s), esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const WA = { q:'' }, datos = [['+504 9414-6929','Asesor: Puede enviar el estado de cuenta'],['+504 8965-6645','Asesor: Agradecemos mucho su interés'],['+504 9577-8412','K barbaridad'],['+504 9743-2994','Asesor: Requisitos para procesar'],['+504 3298-3021','Me gustaría que me confirme por favor']];
+let camb = 0, foco = -1;
+document.addEventListener('focusin', e => { if (e.target.id === 'waQ'){ foco++; $('#cFoco').textContent = Math.max(0, foco); } });
+function pintarWhatsapp(){
+  const q = WA.q.replace(/\D/g,''), l = datos.filter(([t, m]) => !WA.q || (q && t.replace(/\D/g,'').includes(q)) || m.toLowerCase().includes(WA.q.toLowerCase()));
+  $('#main').innerHTML = `<div class="wa-h"><b>Chats</b><span class="vivo">● En vivo</span></div>
+    <label class="wa-bus">🔍<span class="sr">Buscar</span><input id="waQ" placeholder="Buscar nombre, teléfono o texto" value="${esc(WA.q)}"></label>
+    <div class="wa-fil"><span>Alertas · 1</span><span>Míos · 268</span><span>Por filtrar · 137</span></div>
+    <div class="wa-items">${l.map(([t, m]) => `<div class="it"><div class="av">59</div><div><b>${t}</b><small>${m}</small></div></div>`).join('') || '<div class="it">Sin resultados</div>'}</div>`;
+  const qi = $('#waQ'); qi.oninput = () => { WA.q = qi.value; const c = qi.selectionStart; pintarWhatsapp(); const n = $('#waQ'); if (n !== qi){ camb++; $('#cCamb').textContent = camb; } n.focus(); n.setSelectionRange(c, c); };
+}
+pintarWhatsapp();
+</script></body></html>
