@@ -1,0 +1,40 @@
+/* Plan de pagos para el cliente (modulos/plan-pagos.js) */
+.pp-dlg .dlg-in{max-width:none;padding:14px 16px 0}
+.pp-w{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+.pp-f{position:sticky;top:64px}
+.pp-f .f:first-child{margin-top:0}
+.pp-f input,.pp-f select{width:100%;box-sizing:border-box}
+.pp-nom{display:flex;align-items:center;gap:6px}.pp-nom input{flex:1;min-width:0}
+.pp-seg{display:flex;gap:6px}
+.pp-seg button{flex:1;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:600 calc(14px + var(--fs,0px)) Inter,sans-serif;cursor:pointer}
+.pp-seg button.on{background:var(--brand,#1877F2);border-color:var(--brand,#1877F2);color:#fff}
+.pp-dias{display:flex;gap:8px}.pp-dias input{width:90px;text-align:center}
+.pp-res{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--blue-bg,#eaf2ff);font-size:calc(14px + var(--fs,0px))}
+.pp-prev{overflow:auto;background:#e9ecef;border-radius:10px;padding:16px;min-height:200px}
+.pp-prev .pp-doc{margin:0 auto;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+.pp-acc{display:flex;align-items:center;gap:8px}
+.pp-btn{margin-top:8px}
+@media (max-width:860px){
+  .pp-w{grid-template-columns:1fr}
+  .pp-f{position:static}
+  .pp-prev{padding:8px}
+  .pp-prev .pp-doc{zoom:.46}
+}
+
+/* Documento: tamaño y colores fijos (igual en tema oscuro y al descargar) */
+.pp-render{position:fixed;left:-10000px;top:0;z-index:-1}
+.pp-doc{width:794px;box-sizing:border-box;padding:38px 56px 24px;background:#fff;color:#222;font:13px/1.35 Arial,Helvetica,sans-serif;display:flex;flex-direction:column}
+.pp-doc.pp-pag{height:1123px;padding-top:54px}
+.pp-cab{text-align:center;padding-bottom:18px;border-bottom:1px solid #cfcfcf;font-size:14px;color:#222}
+.pp-cab img{display:block;height:66px;margin:0 auto 10px}
+.pp-info{padding:18px 0 14px;border-bottom:1px solid #cfcfcf;margin-bottom:28px}
+.pp-it{font-weight:700;font-size:14px;margin-bottom:14px}
+.pp-ig{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;padding-left:18px;font-size:14px}
+.pp-t{width:100%;border-collapse:collapse;border:1px solid #cfcfcf}
+.pp-t th{background:#2fd13a;color:#fff;text-align:left;font-weight:700;font-size:12px;padding:16px 14px}
+.pp-t td{padding:14px 14px;font-size:12px;color:#555;border:0}
+.pp-t tbody tr:nth-child(odd) td{background:#f0f0f0}
+.pp-t th:first-child,.pp-t td:first-child{width:9%}
+.pp-pie{margin-top:auto;padding-top:10px;border-top:1px solid #cfcfcf;display:flex;justify-content:space-between;font-size:11px;color:#444}
+.pp-doc:not(.pp-pag) .pp-pie{margin-top:40px}
+.pp-pie span{flex:1}.pp-pie span:nth-child(2){text-align:center}

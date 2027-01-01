@@ -165,7 +165,7 @@ function rzPintar(){
     const c = x.c, on = !x.enRuta && !RZ.excl.has(c.k), lugar = rtLugar(c.k, x.t);
     const sit = c.aldia ? '<span class="chip c-teal">Al día</span>' : c.residual ? '<span class="chip c-gray">Saldo residual</span>' : `<span class="chip ${c.dias > 60 ? 'c-red' : c.dias > 30 ? 'c-amber' : 'c-blue'}">${c.dias} días</span>`;
     return `<label class="rt-sgi ${x.enRuta ? 'rz-en' : ''}">${x.enRuta ? `<span class="rz-enr">${ico('check', 'sm')}</span>` : `<input type="checkbox" data-rzk="${esc(c.k)}" ${on ? 'checked' : ''}>`}
-      <div class="rt-pb"><div class="rt-pt"><b>${esc(cbTitulo(c.nombre))}</b>${sit}${x.pt ? `<span class="chip c-gray">${RT_TIPO[x.t][0]}</span>` : '<span class="chip c-red">Sin coordenadas</span>'}${x.dist != null ? `<span class="chip c-blue">${fKm(x.dist)}</span>` : ''}${x.enRuta ? '<span class="chip c-violet">Ya en su ruta</span>' : ''}</div>
+      <div class="rt-pb"><div class="rt-pt"><b>${esc(cbTitulo(c.nombre))}</b>${cpyBtn(cbTitulo(c.nombre))}${sit}${x.pt ? `<span class="chip c-gray">${RT_TIPO[x.t][0]}</span>` : '<span class="chip c-red">Sin coordenadas</span>'}${x.dist != null ? `<span class="chip c-blue">${fKm(x.dist)}</span>` : ''}${x.enRuta ? '<span class="chip c-violet">Ya en su ruta</span>' : ''}</div>
         <div class="small muted">${esc(lugar || 'Sin ciudad ni sector')}${x.zs ? ' · zona ' + esc(x.zs.nombre) : ''} · ${c.aldia ? 'sin cuotas pendientes' : 'interés pendiente ' + cbL(c.ip)}${x.uv ? ` · última visita ${rfFd(String(x.uv).slice(0, 10))}` : ' · nunca visitado'}</div></div>
       ${!x.pt ? `<button type="button" class="mt-b gh" data-rzub="${esc(c.k)}">${ico('pin', 'sm')}Agregar ubicación</button>` : ''}</label>`;
   };

@@ -24,7 +24,11 @@
 .vz-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);color:#fff;border:0;width:44px;height:44px;border-radius:50%;font-size:calc(24px + var(--fs,0px));cursor:pointer}
 .vz-nav:hover{background:rgba(255,255,255,.3)}.vz-nav.p{left:14px}.vz-nav.s{right:14px}
 @media (max-width:600px){.vz-top{gap:6px;padding:8px 10px}.vz-top .vz-n{flex-basis:100%}.vz-b{padding:7px 10px}}
-.vz-pie{color:#cfd6e4;text-align:center;font:500 calc(12px + var(--fs,0px)) Inter,sans-serif;padding:6px}`;
+.vz-pie{color:#cfd6e4;text-align:center;font:500 calc(12px + var(--fs,0px)) Inter,sans-serif;padding:6px}
+.vz-cu{flex:1;min-height:0;display:flex}
+.vz-cu > .vz-c{flex:1;min-width:0}
+.vz-lado{flex:none;width:380px;max-width:40%;overflow:auto;background:#fff;color:#1f2a44;border-radius:12px 0 0 12px;padding:14px 16px;font:500 calc(14px + var(--fs,0px)) Inter,sans-serif}
+@media (max-width:700px){.vz-cu{flex-direction:column}.vz-lado{width:auto;max-width:none;max-height:48%;border-radius:12px 12px 0 0}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const tipoDe = (url, t) => {
     if (t) return t;
@@ -118,6 +122,7 @@
   const cerrar = () => { if (!w) return; w.remove(); w = null; img = null; caja = null; ptrs.clear(); document.removeEventListener('keydown', tecla, true); };
   const tecla = e => {
     if (!w) return;
+    if (e.target.closest?.('.vz-lado') && e.key !== 'Escape') return;   // se escribe en el panel: las flechas y + − no mueven la foto
     if (e.key === 'Escape'){ e.stopPropagation(); e.preventDefault(); cerrar(); }
     else if (e.key === 'ArrowLeft' && lista.length > 1){ e.preventDefault(); ir(-1); }
     else if (e.key === 'ArrowRight' && lista.length > 1){ e.preventDefault(); ir(1); }
@@ -142,8 +147,12 @@
           <button type="button" class="vz-b" data-vz="rot" title="Girar">Girar</button>` : ''}
         <a class="vz-b" href="${e2(it.url)}" download target="_blank" rel="noopener" title="Descargar">Descargar</a>
         <button type="button" class="vz-b" data-vz="x" title="Cerrar (Esc)">Cerrar</button></div>
-      <div class="vz-c">${cuerpo}${lista.length > 1 ? '<button type="button" class="vz-nav p" data-vz="p" aria-label="Anterior">&#8249;</button><button type="button" class="vz-nav s" data-vz="s" aria-label="Siguiente">&#8250;</button>' : ''}</div>
+      <div class="vz-cu"><div class="vz-c">${cuerpo}${lista.length > 1 ? '<button type="button" class="vz-nav p" data-vz="p" aria-label="Anterior">&#8249;</button><button type="button" class="vz-nav s" data-vz="s" aria-label="Siguiente">&#8250;</button>' : ''}</div><aside class="vz-lado" hidden></aside></div>
       ${t === 'img' ? '<div class="vz-pie">Toque la foto o use la rueda del mouse para acercar · arrastre para moverla · en el celular, pellizque · Esc para cerrar</div>' : ''}`;
+    // Panel a la par del archivo (31-dic-2026, pedido de Somar): la app pone ahí campos para anotar datos del documento
+    // (por ejemplo el pago de un comprobante o el nombre e identidad de una cédula). window.visorPanel(item, aside) devuelve true si lo usó.
+    const lado = w.querySelector('.vz-lado');
+    try { if (typeof window.visorPanel === 'function' && window.visorPanel(it, lado)) lado.hidden = false; } catch(x){ console.error(x); }
     if (t === 'img'){ z = 1; px = 0; py = 0; enlazarFoto(); }
   }
   window.visorAbrir = function(items, inicio = 0){
@@ -160,6 +169,7 @@
         return; }
       // Tocar el fondo cierra, pero no al soltar después de arrastrar o pellizcar la foto
       if (movido || enFoto){ movido = false; enFoto = false; return; }
+      if (e.target.closest('.vz-lado')) return;
       if (e.target === w || (e.target.classList.contains('vz-c') && !img)) cerrar();
       else if (e.target.classList.contains('vz-c') && img && z <= 1.001) cerrar();
     });
@@ -171,6 +181,6 @@
     if (e.target.closest('select,option,input,textarea')) return;
     e.preventDefault(); e.stopPropagation();
     const g = a.dataset.visorGrupo, todos = g ? [...document.querySelectorAll(`[data-visor][data-visor-grupo="${CSS.escape(g)}"]`)] : [a];
-    visorAbrir(todos.map(x => ({ url:x.dataset.visor, tipo:x.dataset.visorTipo || '', nombre:x.dataset.visorNombre || '' })), Math.max(todos.indexOf(a), 0));
+    visorAbrir(todos.map(x => ({ url:x.dataset.visor, tipo:x.dataset.visorTipo || '', nombre:x.dataset.visorNombre || '', mid:x.dataset.visorMid || '' })), Math.max(todos.indexOf(a), 0));
   }, true);
 })();

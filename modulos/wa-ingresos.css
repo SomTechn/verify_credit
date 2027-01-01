@@ -1,0 +1,21 @@
+/* Ingresos en el perfil del chat (modulos/wa-ingresos.js) */
+.wing-tp{padding:2px 0 6px}
+.wing-l{display:flex;flex-direction:column;gap:4px}
+.wing-r{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;background:var(--wa-gris,#f0f2f5);font-size:calc(13.5px + var(--fs,0px))}
+.wing-r span{flex:1;color:var(--wa-t2,#667781)} .wing-r b{font-variant-numeric:tabular-nums}
+.wing-r .wa-ib{width:26px;height:26px}
+.wing-add{display:grid;grid-template-columns:minmax(140px,1.3fr) minmax(0,1fr) auto;gap:6px;margin-top:6px}
+.wing-add input{min-width:0}
+.wing-v{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--gray-bg);font-weight:600;font-size:calc(13.5px + var(--fs,0px))}
+.wing-v.si{background:#d9fdd3;color:var(--wa-v2,#008069)} .wing-v.no{background:var(--red-bg);color:var(--red)}
+.wing-ro{margin-top:10px}
+/* Datos del documento a la par de la foto (modulos/wa-visor-datos.js) */
+.vz-lado .wvd-h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:calc(15px + var(--fs,0px));margin-bottom:6px}
+.vz-lado .wvd-l{margin:10px 0 4px;font-size:calc(12.5px + var(--fs,0px));color:#54656f;font-weight:600}
+.vz-lado .wa-fil{padding:0;flex-wrap:nowrap;gap:6px;overflow:visible}
+.vz-lado .wa-fil button{flex:none;border:0;border-radius:999px;padding:6px 9px;white-space:nowrap;background:#f0f2f5;color:#54656f;font:500 calc(13px + var(--fs,0px)) Inter,sans-serif;cursor:pointer}
+.vz-lado .wa-fil button.on{background:#d9fdd3;color:#008069;font-weight:600}
+.vz-lado .wvd-g{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(0,1fr);gap:8px}
+.vz-lado input{width:100%;min-width:0}
+.vz-lado .wvd-b{width:100%;margin-top:10px;justify-content:center}
+.vz-lado .wvd-ok{display:flex;align-items:center;gap:6px;margin-top:10px;padding:7px 10px;border-radius:8px;background:#d9fdd3;color:#008069;font-weight:600;font-size:calc(13px + var(--fs,0px))}

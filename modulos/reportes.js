@@ -90,7 +90,7 @@ function rpPintarOut(){
   if (!RP.d[v]){ out.innerHTML = '<div class="empty">Cargando…</div>'; return; }
   const rs = rpFiltrar(v), max = 300;
   const k2 = (t, val, s, cls = '') => `<div class="mt-kpi ${cls}"><span>${t}</span><b>${val}</b>${s ? `<span class="small">${s}</span>` : ''}</div>`;
-  const cli = r => `<b>${esc(r.nombre)}</b> <span class="rp-cc">${esc(r.cc)}</span>`;
+  const cli = r => `<b>${esc(r.nombre)}</b>${cpyBtn(r.nombre)} <span class="rp-cc">${esc(r.cc)}</span>`;
   const prCod = r => `<b class="rp-pr">${esc(r.cod)}</b>${r.yit != null ? `<div class="small muted">YIT n.º ${r.yit}</div>` : ''}`;
   const chip = (o, k) => o[k] ? `<span class="chip ${o[k][1]}">${o[k][0]}</span>` : esc(k || '—');
   const pie = rs.length > max ? `<div class="small muted" style="padding:6px 2px">Se muestran los primeros ${max} de ${rpN(rs.length)}. El Excel trae todos.</div>` : rs.length ? '' : '<div class="empty">Nada con estos filtros.</div>';
@@ -107,7 +107,7 @@ function rpPintarOut(){
     kp = k2('Clientes', rpN(rs.length)) + k2('Con préstamo activo', rpN(rs.filter(r => r.act).length)) + k2('Saldo de capital', rpL(rs.reduce((s, r) => s + r.cap, 0)))
       + k2('Bloqueados o vetados', rpN(rs.filter(r => rpBloq(r.aprob)).length), '', rs.some(r => rpBloq(r.aprob)) ? '' : 'g');
     th = '<th>Código</th><th>Cliente</th><th>DNI</th><th>Teléfono</th><th>Cartera</th><th>Aprobación</th><th class="num">Préstamos</th><th class="num">Saldo capital</th><th>Cliente desde</th><th>Ciudad y colonia</th>';
-    tb = rs.slice(0, max).map(r => `<tr data-cid="${r.cid}" class="${rpBloq(r.aprob) ? 'rp-bloq' : ''}"><td style="white-space:nowrap"><b>${esc(r.cc)}</b></td><td><b>${esc(r.nombre)}</b>${r.activo === false ? ' <span class="chip c-gray">Inactivo</span>' : ''}</td><td>${esc(r.dni || '—')}</td><td>${esc(r.tel || '—')}</td><td>${esc(r.cart || '—')}</td>
+    tb = rs.slice(0, max).map(r => `<tr data-cid="${r.cid}" class="${rpBloq(r.aprob) ? 'rp-bloq' : ''}"><td style="white-space:nowrap"><b>${esc(r.cc)}</b></td><td><b>${esc(r.nombre)}</b>${cpyBtn(r.nombre)}${r.activo === false ? ' <span class="chip c-gray">Inactivo</span>' : ''}</td><td>${esc(r.dni || '—')}</td><td>${esc(r.tel || '—')}</td><td>${esc(r.cart || '—')}</td>
       <td>${r.aprob ? `<span class="chip ${rpBloq(r.aprob) ? 'c-red' : r.aprob === 'Aprobado' ? 'c-green' : 'c-blue'}">${esc(r.aprob)}</span>` : '<span class="muted">—</span>'}</td>
       <td class="num" data-orden="${r.n}">${r.n ? `${r.act} activo${r.act === 1 ? '' : 's'}<div class="small muted">${r.n} en total</div>` : '<span class="muted">0</span>'}</td><td class="num">${r.cap ? rpL(r.cap) : '—'}</td>
       <td data-orden="${r.desde || ''}">${r.desde ? rfFd(r.desde) : '—'}</td><td>${esc([r.ciudad, r.colonia].filter(Boolean).join(' · ') || '—')}</td></tr>`).join('');

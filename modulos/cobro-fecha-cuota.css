@@ -1,0 +1,20 @@
+/* Filtro «Cuota del … al …» en las vistas de sin gestionar de Cobro (31-dic-2026, pedido de Somar) */
+.cbfq{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:-4px 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.cbfq.act{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}
+.cbfq-r{display:flex;align-items:center;gap:6px;flex:0 0 auto;flex-wrap:wrap}
+.cbfq-t{display:inline-flex;align-items:center;gap:5px;font:600 calc(13px + var(--fs,0px)) Inter,sans-serif;color:var(--ink2);white-space:nowrap}
+.cbfq-c{position:relative;display:inline-flex}
+.cbfq-b{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:8px;padding:6px 10px;font:600 calc(13px + var(--fs,0px)) Inter,sans-serif;cursor:pointer;min-width:104px;text-align:center;font-variant-numeric:tabular-nums}
+.cbfq-c.on .cbfq-b{color:var(--ink)}
+.cbfq-b:hover{border-color:var(--brand)}
+.cbfq-c input[type=date]{position:absolute;left:0;bottom:0;width:100%;height:100%;opacity:0;pointer-events:none;padding:0;border:0}
+.cbfq-x{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:8px;padding:5px;display:inline-flex;cursor:pointer}
+.cbfq-x:hover{color:var(--red);border-color:var(--red)}
+.cbfq .cbfq-w{flex:1 1 260px;min-width:0}
+.cbfq .cb-fila{gap:6px}
+.cbfq .cb-fila button{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:999px;padding:6px 12px;font:600 calc(12.5px + var(--fs,0px)) Inter,sans-serif;cursor:pointer}
+.cbfq .cb-fila button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.cbfq .cb-fw.pc:not(.ini)::before{background:linear-gradient(90deg,var(--card,#fff),transparent)}
+.cbfq .cb-fw.pc:not(.fin)::after{background:linear-gradient(270deg,var(--card,#fff),transparent)}
+@media (hover:none){ .cbfq-c input[type=date]{pointer-events:auto} }
+@media (max-width:700px){ .cbfq{padding:8px} .cbfq-r{flex:1 1 100%;flex-wrap:nowrap;gap:5px} .cbfq-c{flex:1 1 0;min-width:0} .cbfq-b{width:100%;min-width:0;padding:6px 4px} .cbfq .cbfq-w{flex:1 1 100%} .cbfq-t svg{display:none} .cbfq-b{font-size:calc(12.5px + var(--fs,0px))} .cbfq-r .ii{margin-left:2px} }

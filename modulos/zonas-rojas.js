@@ -273,7 +273,7 @@ function zrPlanHTML(mia){
   const D = zrPlanDatos(), lista = [...D.prom, ...D.atr];
   if (!lista.length && !D.rojas.length) return '';
   const k = (t, v, s, cls = '') => `<div class="zr-pki ${cls}"><b>${v}</b><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
-  const it = x => `<div class="zr-pl"><b data-rtficha="${esc(x.c.k)}">${esc(cbTitulo(x.c.nombre))}</b>
+  const it = x => `<div class="zr-pl"><b data-rtficha="${esc(x.c.k)}">${esc(cbTitulo(x.c.nombre))}</b>${cpyBtn(cbTitulo(x.c.nombre))}
       ${x.c.pr && D.prom.includes(x) ? `<span class="chip c-blue">Promesa ${rfL0(x.c.pr.monto)}</span>` : `<span class="chip ${x.c.dias > 60 ? 'c-red' : 'c-amber'}">${x.c.dias} días</span>`}
       ${x.z ? zrChipPt(x.pt) : ''}<span class="small muted">${esc(rtZonaNombre(x.pt) || rtSector(x.c.k, x.t) || '')}</span></div>`;
   return `<div class="card zr-plan"><div class="zr-ph"><div><div class="mt-sec" style="margin:0">Plan sugerido para hoy</div>
