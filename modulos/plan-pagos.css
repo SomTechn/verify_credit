@@ -14,6 +14,7 @@
 .pp-prev .pp-doc{margin:0 auto;box-shadow:0 2px 12px rgba(0,0,0,.15)}
 .pp-acc{display:flex;align-items:center;gap:8px}
 .pp-btn{margin-top:8px}
+.pp-chk{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:calc(14px + var(--fs,0px));cursor:pointer}.pp-chk input{width:auto}
 @media (max-width:860px){
   .pp-w{grid-template-columns:1fr}
   .pp-f{position:static}
@@ -21,23 +22,37 @@
   .pp-prev .pp-doc{zoom:.46}
 }
 
-/* Documento: tamaño y colores fijos (igual en tema oscuro y al descargar) */
+/* Documento: tamaño y colores fijos (igual en tema oscuro y al descargar). Colores de Más Pisto. */
 .pp-render{position:fixed;left:-10000px;top:0;z-index:-1}
-.pp-doc{width:794px;box-sizing:border-box;padding:38px 56px 24px;background:#fff;color:#222;font:13px/1.35 Arial,Helvetica,sans-serif;display:flex;flex-direction:column}
-.pp-doc.pp-pag{height:1123px;padding-top:54px}
-.pp-cab{text-align:center;padding-bottom:18px;border-bottom:1px solid #cfcfcf;font-size:14px;color:#222}
-.pp-cab img{display:block;height:66px;margin:0 auto 10px}
-.pp-info{padding:18px 0 14px;border-bottom:1px solid #cfcfcf;margin-bottom:28px}
-.pp-it{font-weight:700;font-size:14px;margin-bottom:14px}
-.pp-ig{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;padding-left:18px;font-size:14px}
-.pp-t{width:100%;border-collapse:collapse;border:1px solid #cfcfcf}
-.pp-doc .pp-t th,.pp-doc .pp-t th:hover{border:0;box-shadow:none;background:#2fd13a;color:#fff;text-align:left;font-weight:700;font-size:12px;padding:16px 14px}
-.pp-doc .pp-t td{padding:14px 14px;font-size:12px;color:#555;border:0}
-.pp-doc .pp-t tbody tr:nth-child(odd) td{background:#f0f0f0}
-.pp-t th:first-child,.pp-t td:first-child{width:9%}
-.pp-pie{margin-top:auto;padding-top:10px;border-top:1px solid #cfcfcf;display:flex;justify-content:space-between;font-size:11px;color:#444}
-.pp-doc:not(.pp-pag) .pp-pie{margin-top:40px}
-.pp-pie span{flex:1}.pp-pie span:nth-child(2){text-align:center}
-/* html2canvas deja una raya blanca entre celdas con fondo: el color va también en la fila */
-.pp-doc .pp-t thead tr{background:#2fd13a}
-.pp-doc .pp-t tbody tr:nth-child(odd){background:#f0f0f0}
+.pp-doc{width:794px;box-sizing:border-box;padding:34px 48px 24px;background:#fff;color:#0A2A66;font:13px/1.4 Inter,Arial,Helvetica,sans-serif;display:flex;flex-direction:column}
+.pp-doc.pp-pag{height:1123px}
+.pp-cab{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.pp-cab img{height:58px;display:block}
+.pp-cab-t{text-align:right}.pp-cab-t b{display:block;font:800 24px/1.1 Poppins,Inter,Arial,sans-serif;letter-spacing:.5px;color:#0A2A66}
+.pp-cab-t span{display:block;margin-top:4px;font-size:12px;color:#5B6B82}
+.pp-barra{height:6px;border-radius:6px;background:#1877F2;margin:16px 0 18px;overflow:hidden}.pp-barra i{display:block;width:22%;height:100%;background:#FFD400;margin-left:auto}
+.pp-cli span{display:block;font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#5B6B82}
+.pp-cli b{display:block;font:700 20px/1.25 Poppins,Inter,Arial,sans-serif;color:#0A2A66;margin-top:2px}
+.pp-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 10px}
+.pp-kpis>div{background:#EAF3FF;border-radius:10px;padding:10px 12px}
+.pp-kpis>div.on{background:#1877F2;color:#fff}
+.pp-kpis span{display:block;font-size:11px;font-weight:600;color:#5B6B82}.pp-kpis .on span,.pp-kpis .on small{color:#DCEBFF}
+.pp-kpis b{display:block;font:700 18px/1.3 Poppins,Inter,Arial,sans-serif;margin-top:2px}
+.pp-kpis small{display:block;font-size:11px;color:#5B6B82}
+.pp-dat{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:12px;color:#5B6B82;margin-bottom:18px}.pp-dat b{color:#0A2A66;font-weight:600}
+.pp-t{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #DCE6F5;border-radius:10px;overflow:hidden}
+.pp-doc .pp-t th,.pp-doc .pp-t th:hover{border:0;box-shadow:none;background:#0A2A66;color:#fff;text-align:left;font-weight:600;font-size:12px;padding:11px 14px;text-transform:none;letter-spacing:0}
+.pp-doc .pp-t td{padding:9px 14px;font-size:12.5px;color:#1f2d45;border:0;border-top:1px solid #EEF3FA}
+.pp-doc .pp-t .n{text-align:right}
+.pp-doc .pp-t td b{color:#0A2A66}
+.pp-doc .pp-t thead tr{background:#0A2A66}
+.pp-doc .pp-t tbody tr:nth-child(even),.pp-doc .pp-t tbody tr:nth-child(even) td{background:#F5F8FD}
+.pp-t th:first-child,.pp-t td:first-child{width:8%}
+.pp-esc{margin-top:18px;border:1px solid #DCE6F5;border-left:5px solid #FFD400;border-radius:10px;padding:12px 14px}
+.pp-esc-t{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.pp-esc-t b{font:700 14px Poppins,Inter,Arial,sans-serif}.pp-esc-t span{font-size:11px;color:#5B6B82}
+.pp-esc-l{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pp-esc-l>div{background:#FFF8D6;border-radius:8px;padding:8px 10px}
+.pp-esc-l span{display:block;font-size:11px;color:#5B6B82}.pp-esc-l b{display:block;font:700 15px Poppins,Inter,Arial,sans-serif;margin-top:2px}
+.pp-pie{margin-top:auto;padding-top:10px;border-top:1px solid #DCE6F5;display:flex;justify-content:space-between;gap:10px;font-size:10.5px;color:#5B6B82}
+.pp-doc:not(.pp-pag) .pp-pie{margin-top:28px}
