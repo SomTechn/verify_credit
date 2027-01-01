@@ -17,6 +17,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
   function poner(i){
     if (i.dataset.qx || !i.parentElement) return;
     i.dataset.qx = '1';
+    // 1-ene-2027: sin autocompletar del navegador ni corrector/sugerencias del teclado, que metían palabras que no se escribieron
+    [['autocomplete', 'off'], ['autocorrect', 'off'], ['autocapitalize', 'off'], ['spellcheck', 'false']].forEach(([k, v]) => { if (!i.hasAttribute(k)) i.setAttribute(k, v); });
     // Mover el campo dentro del contenedor le quita el foco. Muchas pantallas vuelven a pintar el buscador en cada tecla
     // y le devuelven el foco; si aquí no se devuelve otra vez, el cursor se pierde tras la primera letra (arreglo 22-dic-2026).
     const foco = document.activeElement === i; let a = null, z = null, dir;

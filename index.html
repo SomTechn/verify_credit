@@ -1784,7 +1784,8 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 
 <script src="modulos/comun/fechas.js?v=1"></script>
 <script src="modulos/comun/info.js?v=1"></script>
-<script src="modulos/comun/borrar-busqueda.js?v=3"></script>
+<script src="modulos/comun/borrar-busqueda.js?v=4"></script>
+<script src="modulos/comun/busca-quieta.js?v=1"></script>
 <script src="modulos/comun/telefono.js?v=1"></script>
 <script src="modulos/comun/paneles.js?v=1"></script>
 <script src="modulos/comun/lista-quieta.js?v=2"></script>
@@ -1827,7 +1828,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 // App disponible sin señal (sw.js debe estar junto a index.html). Va primero para registrarse aunque falle otra cosa.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Versión de esta copia de la app: cambia en cada entrega. La app la compara con la publicada y se actualiza sola.
-const APP_VER = '2027-01-01.0200';
+const APP_VER = '2027-01-01.0300';
 // Quién ve el aviso de versión nueva: 'todos', 'admin' o una lista de roles ('analista,asesor'). Los demás se actualizan en silencio.
 // Regla de Somar (4-dic-2026): si el cambio no es relevante para un rol, ese rol se actualiza en silencio y no ve la novedad.
 // Si es para el rol pero no es relevante, la novedad lleva pop:false: queda en la sección Novedades sin ventana emergente.
@@ -1838,9 +1839,12 @@ const APP_AVISO = 'admin';
 // Regla: las novedades de control (GPS, horas de los verificadores, permisos, auditoría) van SOLO con r:['admin'].
 // pop:false = no abre la ventana al actualizar (solo queda en Novedades).
 const NOVEDADES = [
-  { v:'2027-01-01.0200', f:'1 de enero de 2027', items:[
+  { v:'2027-01-01.0300', f:'1 de enero de 2027', items:[
     { i:'•', t:'Plan de pagos para el cliente, en imagen o PDF', r:['admin','analista','asesor','asistente'], pop:true,
       d:'Versión de prueba. En el perfil del chat, cuando los ingresos anotados dicen que aplica, y en el análisis de la solicitud (préstamos insolutos) sale el botón «Plan de pagos». Arma el plan con los colores de Más Pisto: monto, cuota, plazo y primera cuota arriba, y la tabla de cuotas con fecha, capital, intereses y cuota, sin la tasa y sin totales. Se puede cambiar el monto, el plazo, el pago quincenal o mensual, los días de pago y la fecha del préstamo, incluir los siguientes escalones de límite si el cliente paga bien, descargarlo en imagen o PDF, o enviarlo al chat del cliente con «Enviar plan de pago».' } ] },
+  { v:'2027-01-01.0200', f:'1 de enero de 2027', items:[
+    { i:'•', t:'Los buscadores ya no cambian el teclado ni escriben cosas raras', r:['admin','analista','asesor','asistente','gestor','verificador'], pop:false,
+      d:'En el celular, al escribir en un buscador el teclado volvía a las letras después de cada número y a veces se metían letras repetidas o cortadas. Era porque la pantalla cambiaba el buscador por uno nuevo en cada tecla. Ahora el buscador se queda quieto mientras escribe y solo se actualizan los resultados.' } ] },
   { v:'2026-12-31.1100', f:'31 de diciembre de 2026', items:[
     { i:'•', t:'Los filtros se deslizan sin regresarse en el celular', r:['admin','analista','asesor','asistente','gestor'], pop:false,
       d:'En los chats de WhatsApp, la fila de filtros se quedaba volviendo al inicio cuando llegaban mensajes mientras se deslizaba. Ahora se queda donde la dejó, y mientras toca o desliza una fila de filtros la pantalla espera a que suelte para actualizarse.' } ] },
@@ -10189,7 +10193,8 @@ function pintarSuave(){
   const id = a && a !== document.body && a.id && $('#main').contains(a) ? a.id : null;
   const mt = id === 'mtQ' ? { v: a.value, i: a.selectionStart, f: a.selectionEnd } : null;
   const volver = () => {
-    const n = id && document.getElementById(id); if (!n || n === document.activeElement) return;
+    const n = id && document.getElementById(id); if (!n) return;
+    if (n === document.activeElement){ if (mt && mt.v.trim().length >= 2 && n.oninput) n.oninput(); return; }   // 1-ene-2027: el buscador se quedó quieto (busca-quieta.js); solo se rellenan los resultados
     if (mt){ n.value = mt.v; try { n.focus({ preventScroll:true }); n.setSelectionRange(mt.i, mt.f); } catch(e){} if (mt.v.trim().length >= 2 && n.oninput) n.oninput(); }
     else if (document.activeElement === document.body) try { n.focus({ preventScroll:true }); } catch(e){}
   };
@@ -15087,13 +15092,13 @@ function pintarHistorial(){
       ${pags > 1 ? `<div class="hpag"><button class="btn sm ghost" data-pg="-1" ${f.page ? '' : 'disabled'}>‹ Anterior</button><span>Página ${f.page + 1} de ${pags} · ${f.size} por página</span><button class="btn sm ghost" data-pg="1" ${f.page < pags - 1 ? '' : 'disabled'}>Siguiente ›</button></div>` : ''}`
       : '<div class="empty">No hay solicitudes con estos filtros.</div>'}`;
   const M = $('#main');
-  M.querySelector('.hfd').addEventListener('toggle', e => { f.abierto = e.target.open; });
+  M.querySelector('.hfd').ontoggle = e => { f.abierto = e.target.open; };
   M.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => { f.preset = b.dataset.hp; [f.desde, f.hasta] = R[f.preset][1]; f.page = 0; pintarHistorial(); });
   M.querySelectorAll('[data-hf]').forEach(el => {
     const k = el.dataset.hf, ev = el.tagName === 'INPUT' && el.type !== 'date' ? 'input' : 'change';
-    el.addEventListener(ev, () => { f[k] = el.value; if (k === 'desde' || k === 'hasta') f.preset = ''; f.page = 0;
+    el['on' + ev] = () => { f[k] = el.value; if (k === 'desde' || k === 'hasta') f.preset = ''; f.page = 0;   // propiedad, no addEventListener: el buscador se queda entre pintadas (busca-quieta.js)
       const pos = el.selectionStart; pintarHistorial();
-      if (k === 'q'){ const n = M.querySelector('[data-hf="q"]'); n.focus(); n.setSelectionRange(pos, pos); } });
+      if (k === 'q'){ const n = M.querySelector('[data-hf="q"]'); n.focus(); n.setSelectionRange(pos, pos); } };
   });
   M.querySelectorAll('[data-hs]').forEach(th => th.onclick = () => { const k = th.dataset.hs;
     if (f.sort === k) f.dir = -f.dir; else { f.sort = k; f.dir = H_COLS.find(c => c.k === k).num || k === 'fecha' ? -1 : 1; } f.page = 0; pintarHistorial(); });
