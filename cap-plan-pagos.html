@@ -1722,7 +1722,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <link rel="stylesheet" href="modulos/wa-bot-revision.css?v=1">
 <link rel="stylesheet" href="modulos/sol-chat.css?v=1">
 <link rel="stylesheet" href="modulos/wa-ingresos.css?v=2">
-<link rel="stylesheet" href="modulos/plan-pagos.css?v=1">
+<link rel="stylesheet" href="modulos/plan-pagos.css?v=2">
 </head>
 <body>
 
@@ -1820,7 +1820,7 @@ table.t.cbh-t td{vertical-align:top}.cbh-tr{font-size:calc(12.5px + var(--fs,0px
 <script src="modulos/wa-bot-revision.js?v=2"></script>
 <script src="modulos/sol-chat.js?v=2"></script>
 <script src="modulos/wa-ingresos.js?v=3"></script>
-<script src="modulos/plan-pagos.js?v=1"></script>
+<script src="modulos/plan-pagos.js?v=2"></script>
 <script src="modulos/wa-pasar-solicitud.js?v=2"></script>
 <script src="modulos/wa-visor-datos.js?v=2"></script>
 <script>
@@ -18780,7 +18780,6 @@ setInterval(async () => { if (S.me && !document.hidden && $('#sheet').classList.
 
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
 try { vigilarIconos(); } catch(e){ console.error(e); }
-
 // ===== DEMO con datos inventados (rama capturas-demo-plan-pagos, nunca fusionar) =====
 (function(){
   document.getElementById('app')?.classList?.remove('hidden');
@@ -18814,6 +18813,7 @@ try { vigilarIconos(); } catch(e){ console.error(e); }
   }
   try { iconizar(document.body); } catch(e){}
 })();
+
 
 </script>
 </body>
